@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 19: Petrinetze (Stapel 20, kam in der Prüfung dran: Netz zum kritischen Abschnitt erklären!)</h1><h3>Wozu?</h3>
+<p>Locks, Semaphore usw. beantworten, <strong>wie</strong> man ein Problem löst. Petrinetze beschreiben, <strong>was</strong> erlaubt und was verboten sein soll, also die <strong>Synchronisationsbedingungen</strong> selbst, grafisch. (Carl Adam Petri, ab 1962. Im Kurs nur pragmatisch, keine Theorie.)</p>
+<h3>Bestandteile (die Begriffe musst du sicher benutzen)</h3>
+<ul>
+<li><strong>Stelle</strong> (Kreis) = Zustand bzw. Bedingung („vor A“, „im kritischen Abschnitt“, „Puffer hat ein Element“).</li>
+<li><strong>Transition</strong> (Rechteck/Balken) = Zustandsübergang, Aktion (Funktion A, lock, unlock).</li>
+<li><strong>Kanten</strong> (Pfeile): immer Stelle → Transition oder Transition → Stelle (Stellen und Transitionen wechseln sich ab, <strong>gerichteter Graph</strong>). Eingangsstellen / Ausgangsstellen einer Transition.</li>
+<li><strong>Marken (Token)</strong> (schwarze Punkte) = aktueller Zustand (<strong>Markierung</strong>). Mehrere Marken in einer Stelle = z. B. mehrere Prozesse im selben Zustand.</li>
+<li><strong>Schalten/Feuern</strong>: Eine Transition ist <strong>aktiviert</strong>, wenn <strong>alle</strong> Eingangsstellen mindestens eine Marke haben. Beim Schalten wird aus <strong>jeder Eingangsstelle eine Marke abgezogen</strong> und in <strong>jede Ausgangsstelle eine Marke gelegt</strong> (Schalten dauert „null Zeit“). Die Markenzahl muss dabei <strong>nicht</strong> gleich bleiben.</li>
+<li><strong>Kantengewichte</strong>: so viele Marken werden abgezogen bzw. hinzugefügt.</li>
+<li><strong>Kapazität</strong> einer Stelle: maximal so viele Marken → zusätzliche, implizite Schaltbedingung (Transition kann nicht schalten, wenn die Ausgangsstelle überlaufen würde).</li>
+<li><strong>Lebendig</strong>: Es gibt immer mindestens eine Transition, die schalten kann. <strong>Todesgefährdet (verklemmungsgefährdet)</strong>: Man kann in eine Markierung geraten, in der <strong>keine</strong> Transition mehr schalten kann (= Deadlock).</li>
+</ul>
+<h3>Die drei Synchronisationsbausteine</h3>
+<ol>
+<li><strong>Sequenz / einseitige Synchronisation</strong>: Stelle zwischen A (Thread 1) und B (Thread 2), anfangs <strong>ohne Marke</strong>. Erst wenn A geschaltet hat, liegt dort eine Marke und B kann schalten. → <strong>Semaphor mit 0</strong>: V nach A, P vor B.</li>
+<li><strong>Alternative / gegenseitiger Ausschluss</strong>: gemeinsame Eingangsstelle für A und B mit <strong>genau einer Marke</strong> → entweder A oder B. → <strong>Semaphor mit 1</strong>.</li>
+<li><strong>Beschränkte Nebenläufigkeit</strong>: gemeinsame Stelle mit <strong>n Marken</strong> → höchstens n gleichzeitig. → <strong>Semaphor mit n</strong>.</li>
+</ol>
+<div class="fig"><b>Skizze: Petrinetz: kritischer Abschnitt (Kreis = Stelle, Balken = Transition, • = Marke)</b><svg width="520" height="330" viewBox="0 0 520 330"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#333"/></marker></defs><circle cx="100" cy="30" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="100" cy="150" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="100" cy="290" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="420" cy="30" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="420" cy="150" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="420" cy="290" r="16" fill="#fff" stroke="#2b6cb0"/><circle cx="260" cy="150" r="18" fill="#fefcbf" stroke="#b7791f"/><text x="260" y="155" text-anchor="middle" font-size="20">•</text><text x="100" y="35" text-anchor="middle" font-size="20">•</text><text x="420" y="35" text-anchor="middle" font-size="20">•</text><text x="260" y="190" text-anchor="middle" font-size="11">„frei“ (1 Marke)</text><rect x="65" y="85" width="70" height="10" fill="#333"/><rect x="65" y="215" width="70" height="10" fill="#333"/><rect x="385" y="85" width="70" height="10" fill="#333"/><rect x="385" y="215" width="70" height="10" fill="#333"/><text x="30" y="93" font-size="11">lock1</text><text x="20" y="223" font-size="11">unlock1</text><text x="460" y="93" font-size="11">lock2</text><text x="460" y="223" font-size="11">unlock2</text><text x="125" y="155" font-size="11">im k.A.</text><text x="350" y="155" font-size="11">im k.A.</text><line x1="100" y1="46" x2="100" y2="84" stroke="#333" marker-end="url(#a)"/><line x1="100" y1="96" x2="100" y2="133" stroke="#333" marker-end="url(#a)"/><line x1="100" y1="166" x2="100" y2="214" stroke="#333" marker-end="url(#a)"/><line x1="100" y1="226" x2="100" y2="273" stroke="#333" marker-end="url(#a)"/><line x1="420" y1="46" x2="420" y2="84" stroke="#333" marker-end="url(#a)"/><line x1="420" y1="96" x2="420" y2="133" stroke="#333" marker-end="url(#a)"/><line x1="420" y1="166" x2="420" y2="214" stroke="#333" marker-end="url(#a)"/><line x1="420" y1="226" x2="420" y2="273" stroke="#333" marker-end="url(#a)"/><line x1="245" y1="140" x2="136" y2="92" stroke="#333" marker-end="url(#a)"/><line x1="275" y1="140" x2="384" y2="92" stroke="#333" marker-end="url(#a)"/><line x1="136" y1="222" x2="245" y2="162" stroke="#333" marker-end="url(#a)"/><line x1="384" y1="222" x2="275" y2="162" stroke="#333" marker-end="url(#a)"/></svg></div><h3>Das Netz zum kritischen Abschnitt (so zeichnet es der Prüfer)</h3>
+<pre><code> Prozess 1                         Prozess 2
+   ( • )  vor lock                    ( • )  vor lock
+     |                                  |
+  [lock1] &lt;------- ( • ) -------&gt;   [lock2]          ( • ) = Synchronisationsstelle &quot;frei&quot;,
+     |              ^  ^                |                     anfangs genau 1 Marke
+   (   )  im k.A.   |  |              (   )  im k.A.
+     |              |  |                |
+  [krit.Abschn.1]   |  |           [krit.Abschn.2]
+     |              |  |                |
+   (   )            |  |              (   )
+     |              |  |                |
+  [unlock1] --------+  +---------- [unlock2]
+     |                                  |
+   (   ) danach                       (   ) danach
+</code></pre>
+<p><strong>So erklärst du es:</strong></p>
+<ul>
+<li>Jeder Prozess ist eine Kette aus Stellen und Transitionen (lock → kritischer Abschnitt → unlock). Die Marke in seiner Kette zeigt, wo er gerade ist.</li>
+<li>In der Mitte liegt die <strong>gemeinsame Stelle „kritischer Abschnitt frei“</strong> mit <strong>genau einer Marke</strong>. Sie ist Eingangsstelle von <strong>beiden</strong> lock-Transitionen und Ausgangsstelle von <strong>beiden</strong> unlock-Transitionen.</li>
+<li><code>lock1</code> kann nur schalten, wenn Prozess 1 „vor lock“ ist <strong>und</strong> die Mittelmarke da ist. Beim Schalten wird die Mittelmarke <strong>verbraucht</strong>.</li>
+<li><strong>Warum nur einer im kritischen Abschnitt?</strong> Es gibt nur <strong>eine</strong> Mittelmarke. Hat lock1 sie genommen, fehlt <code>lock2</code> eine Eingangsmarke, <code>lock2</code> ist <strong>nicht aktiviert</strong>, Prozess 2 muss warten. Erst <code>unlock1</code> legt die Marke zurück, danach kann <code>lock2</code> schalten. Die Summe aus „Mittelmarke“ + „Prozesse im kritischen Abschnitt“ ist immer genau 1 (Invariante).</li>
+<li>Wollen beide gleichzeitig, ist <strong>nicht festgelegt</strong>, welche Transition schaltet (Nichtdeterminismus = der Scheduler).</li>
+<li>Läuft das Ganze in einer Schleife, geht die Marke in jedem Prozess im Kreis zurück nach „vor lock“. Das Netz ist <strong>lebendig</strong>, keine Verklemmung.</li>
+<li>Umsetzung in Code: Semaphor mit 1 (bzw. Mutex), P = lock, V = unlock.</li>
+</ul>
+<h3>Weitere Netze aus der Vorlesung</h3>
+<ul>
+<li><strong>Leser/Schreiber</strong>: gemeinsame Stelle mit <strong>N Marken</strong> (N = max. Leserzahl). Ein <strong>Leser</strong> zieht <strong>1</strong> Marke ab und legt sie beim Austritt zurück; ein <strong>Schreiber</strong> braucht <strong>alle N</strong> (Kantengewicht N) → solange auch nur ein Leser liest, kann kein Schreiber schalten; schreibt einer, bleibt keine Marke für Leser. Leser werden bevorzugt (Schreiber kann verhungern).</li>
+<li><strong>Erzeuger/Verbraucher</strong> (3 Prozesse: einlesen → verbuchen → drucken): zwischen benachbarten Prozessen je eine <strong>Pufferstelle</strong>, anfangs leer. „Ablegen“ legt eine Marke hinein, „Abnehmen“ braucht eine. <strong>Begrenzter Puffer</strong> = Kapazität an der Pufferstelle (z. B. 4).</li>
+<li><strong>Philosophen</strong>: Stellen „Stäbchen i liegt auf dem Tisch“; Transition „beide Stäbchen nehmen“ hat <strong>beide</strong> Stäbchen-Stellen als Eingang und schaltet <strong>atomar</strong> → kein Deadlock (die Bedingung „ich habe schon eins und warte aufs zweite“ entfällt). Das modelliert das <strong>Wunschverhalten</strong>; mit Semaphoren lässt sich „zwei auf einmal nehmen“ nicht direkt umsetzen (dafür die 4-Stühle-Lösung).</li>
+<li><strong>Grenzen</strong>: Netze werden bei realen Systemen groß und unübersichtlich, keine Zeitaussagen in der Grundform.</li>
+<li>Exkurs <strong>Pfadausdrücke</strong> (textuell): <code>;</code> = Sequenz (<code>erzeuge; verbrauche</code>), <code>n:</code> = höchstens n nebenläufig (<code>5:(erzeuge; verbrauche)</code> = 5 Pufferplätze), <code>+</code> = entweder/oder. Leser/Schreiber: beliebig viele Leser alternativ zu einem Schreiber.</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Was passiert, wenn die mittlere Stelle zwei Marken hätte?“</strong></p>
+<blockquote>
+<p>Dann könnten beide lock-Transitionen schalten und beide Prozesse wären gleichzeitig im kritischen Abschnitt. Der gegenseitige Ausschluss wäre weg. Mit zwei Marken beschreibt das Netz beschränkte Nebenläufigkeit (höchstens zwei gleichzeitig), das entspräche einem Semaphor mit 2. Mit <strong>null</strong> Marken könnte nie jemand eintreten, das Netz wäre sofort tot.</p>
+</blockquote>
+<hr /></html>

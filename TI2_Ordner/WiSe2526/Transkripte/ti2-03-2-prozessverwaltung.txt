@@ -1,0 +1,213 @@
+In diesem Teil wollen wir uns anschauen, wie man als Nutzer mit der UNIX-Prozessverwaltung
+interagieren kann.
+Sobald in einem UNIX-System mehrere Prozesse aktiv sind, möchte der Nutzer möglicherweise
+Controller darüber behalten, indem im folgenden Beispielhaft an, dass diese Prozesse dadurch
+entstanden sind, dass wir in einem Shellfenster mehrere Kommandos hintereinander aktiviert
+haben.
+Hier müssen nun zwei Situationen unterschieden werden.
+Der Shell-Prozess läuft im Vordergrund, hat also Kontrolle über die Tastatur, es gibt
+potenziell andere Prozesse, die dann im Hintergrund laufen oder vielleicht in eigenen Fenstern.
+In diesem Fall ist die Shell Kommandoschnittstelle direkt nutzbar für unsere Interaktion mit
+der Prozessverwaltung.
+Es kann aber auch sein, dass es einen anderen Vordergrundprozess innerhalb dieses Shellfensters
+gibt, der die Kontrolle über die Tastatur derzeit hat, der Shell-Prozess selber also
+inaktiv ist und es möglicherweise trotzdem weitere Hintergrundprozesse gibt.
+Um nun Shell-Kommandos zur Prozessverwaltung oder wofür auch immer eingeben zu können,
+muss zunächst der Vordergrundprozess inaktiviert werden.
+Im Unix-Kontext geschieht das dadurch, dass man entweder einen Kontroll Z eintippt, was
+als stoppendes Prozesses bezeichnet wird, aber in Wirklichkeit ein Unterbrechen oder
+pausieren ist, man kann den Prozess also später fortführen oder man tippt ein Kontroll
+C, was typischerweise für ein Abrechen der Prozessausführung steht.
+Die genaue Semantik hängt allerdings vom Prozess selber ab, man kann es also nicht
+hundertprozentig sagen, dass das immer ein Abrechen sein muss.
+In beiden Fällen läuft dieser Vordergrundprozess dann erst mal nicht mehr und die Tastatur
+wird wieder dem Shell-Prozess übereignet, das heißt, wir können jetzt die Shell-Kommandos nutzen.
+Dieses Szenario ist in diesem Bild nochmal veranschaulicht.
+Oben haben wir in Grün unsere aktuelle Prozess-Hirarchie, ein Shell-Prozess mit 3 Kindprozessen,
+unten unsere Nutzer an seinem Terminal und im Moment ist die Tastatur auf den Vordergrundprozess
+der jetzt in diesem Falle der C-Compiler ist gemappt.
+Das heißt, alle Tasteneingaben landen erst einmal im Kontext dieses Vordergrundprozesses.
+Wird nun ein Kontroll Z oder Kontroll C eingetippt, so sorgt das Betriebssystem dafür,
+dass dieser Schalter gewissermaßen umgelegt wird, hin zu einer Verbindung zum Shell-Prozess hin,
+das heißt, der Shell-Prozess wird jetzt der Vordergrundprozess.
+Im Folgenden wollen wir uns einige Shell-Kommandos zur Prozessverwaltung anschauen.
+Unser erstes Beispiel ist WAIT.
+Damit würde sich ein Shell-Prozess selbst inaktivieren und so lange warten,
+bis alle Hintergrundprozesse, die gerade noch laufen, terminiert sind.
+Damit kann man zum Beispiel auch herausfinden, ob es gerade noch aktive Hintergrundprozesse gibt.
+Denn der nächste Prompt wird erst ausgegeben, wenn alle Kindprozesse im Hintergrundprozess
+beendet sind.
+Hat man nun einen oder vielleicht auch mehrere Kindprozesse gestoppt,
+kann man das foreground-Kommando FG bzw. background-Kommando BG verwenden,
+um einen von ihnen ohne weiteren Parameter, den gerade zuletzt gestoppten,
+im Vordergrund bzw. Hintergrund fortführen zu lassen.
+Dabei kann ein Kindprozess, der ursprünglich im Vordergrund gestartet wurde,
+sehr wohl in so einem Fall im Hintergrund weitergeführt werden.
+Die Kommandos foreground und background benötigen offensichtlich einen Parameter,
+wenn es mehrere gerade gestoppte Prozesse gibt.
+Das heißt, wir müssen die Prozesse irgendwie auseinanderhalten können,
+wir brauchen eine Identifikation der Prozesse.
+FG und BG sind Kommandos, die im Shell ausgeführt werden
+und dafür eine Shell-spezifische Jobnummer verwenden.
+Wird aus einem Shell-Prozess heraus ein Kindprozess im Hintergrund gestartet,
+wird diese Jobnummer mit ausgegeben.
+Man könnte sie sich also notiert oder gemerkt haben.
+Man kann sich die Liste der Kindprozesse im Hintergrund allerdings auch noch mal anzeigen lassen
+durch das Shell-Kommando Jobs Ausgabe.
+Es ist einerseits die Jobnummer von jedem dieser Prozesse,
+von eckigen Klammern umschlossen.
+Ein aktueller Zustand dieser Prozesse, die sind in diesem Beispiel alle lauffähig,
+also gerade nicht gestoppt,
+und dann auch noch mal das Kommando, was zur Erzeugung dieses Prozesses geführt hat,
+also was sozusagen die Aufgabe dieses Prozesses ist.
+Während das Kommando Jobs also innerhalb des Shell-Prozesses ausgewertet wird,
+gibt es noch ein zweites Kommando zur Auflistung von laufenden Prozessen.
+Dieses heißt Processes, abgekürzt PS,
+und wird an das darunter liegende Betriebssystem weitergeleitet,
+und dort ausgewertet.
+Entsprechend werden hier nicht die Shell-Internen Jobnummern ausgegeben,
+sondern die Unix-Internen Process-IDs oder abgekürzt Pids.
+Auch die Process-ID wird beim Starten eines Kindprozesses im Hintergrund mit ausgegeben.
+Huft man PS ohne Parameter auf,
+werden die wichtigsten Informationen über Prozesse des aktuellen Fensters ausgegeben.
+Neben der Process-ID eben sowohl die Aussage,
+dass es sich jetzt um dieses Fenster handelt,
+in diesem Beispiel jetzt das Fensterkonsole,
+die CPU-Laufzeit dieses Prozesses,
+sowie auch hier das Kommando, was zur Erzeugung des Prozesses führt.
+Für das Kommando PS gibt es eine ganze Reihe von Optionen.
+Zum einen kann man sich mehr Prozesse anzeigen lassen,
+als jene des aktuellen Fensters.
+Mit einem PS-A kann man alle noch nicht terminierten Prozesse anzeigen lassen,
+die in einem Fenster des aktuellen Arbeitsplatz gestartet worden sind.
+Ein PS-E hingegen listet alle noch nicht terminierten Prozesse des Rechners auf.
+So könnte es zum Beispiel noch einen weiteren Arbeitsplatz geben,
+also ein weiteres Terminal, an dem auch Prozesse gestartet worden sind.
+Ein PS-F listet zusätzlich zu den oben genannten Informationen
+auch den Besitzer des Prozesses, die Startzeit, den Vaterprozess,
+die sogenannte Parent-Process-ID,
+sodass dadurch auch die Prozesshierarchie ermittelbar wird.
+PS-L listet noch eine ganze Reihe weiterer Betriebssystem interne Informationen auf,
+zum Beispiel der sogenannte Zustand des Prozesses,
+die Priorität, die Größe, die Adresse, also diverse Informationen,
+zu denen wir im laufl. Semesters noch kommen werden.
+Man kann bei einem PS-Aufruf auch eine Angabe aus Gruppe A und Gruppe B kombinieren,
+wie zum Beispiel hier unten ein PS-AF.
+Jobnummer und Prozess-ID können nun in den Shell-Kommandos
+zur Prozesssteuerhohrung als Parameter verwendet werden,
+wenn sich das eingegebene Kommando auf einen ganz spezifischen Prozess bezieht.
+Hier nochmal das Beispiel mit FG, foreground.
+Es wird eine Jobnummer angegeben.
+Dieser genannte Prozess soll jetzt im Vordergrund fortgeführt werden.
+Das zweite Beispiel ist das sogenannte Kommando kill,
+das sowohl mit einer Jobnummer als auch mit einer PID verwendet werden kann.
+Um diese beiden Nummernräume sauber unterscheiden zu können,
+wird bei der Jobnummer dann ein Prozentzeichen angegeben.
+Das kill Kommando dient dazu,
+einem Prozess, nämlich dem hier jetzt angegebenen,
+ein sogenanntes Signal schicken zu können.
+Welches Signal das ist, wird als Option angegeben.
+Hier in unseren beiden Beispielen, also im einen Fall das sogenannte Stop-Signal,
+im anderen Fall das Kill-Signal.
+Das Kill-Commando ist ein schönes Beispiel dafür,
+dass die Unix-Entwickler zum Teil mit sehr anschaulichen Begriffen gearbeitet haben.
+Hintergrund davon ist,
+dass Betriebssystemerei im Allgemeinen als eine sehr schwierige Materie angesehen wird
+und die Entwickler sich dachten,
+dass die Konzepte einfacher zu verstehen sind,
+wenn man sie halt mit sehr anschaulichen Begriffen füttert.
+So geht es bei dem oben genannten kill-Signal tatsächlich darum,
+den angegebenen Prozess zur Termination zu zwingen.
+Doch was sind Signale eigentlich?
+Es sind in Unix-Meldungen eine Ausnahmesituation an einem Prozess.
+Eine solche Meldung kann von einem Prozess ausgehen an einen anderen Prozess.
+Zu dieser Form werden wir später noch kommen.
+Im Moment befinden wir uns ja an der Nutzungsschnittstelle,
+also geht es jetzt hier darum,
+wie ein Nutzer einem Prozess ein solches Signal zukommen lassen kann.
+Handelt es sich dabei um einen Hintergrundprozess,
+kann man eben das Schellkommando kill verwenden
+unter Angabe von Jobnummer oder PID, wie oben genannt.
+Handelt es sich um den Vordergrundprozess,
+geschieht die Eingabe durch so eine Kontrollequenz.
+Zwei Beispiele dafür, Ctrl C und Ctrl Z, da haben wir ja schon kennengelernt.
+Das heißt, im Betriebssystem findet normalerweise eine Unterscheidung statt.
+Wenn eine normale Zeichenfolge eingegeben worden ist,
+wird sie direkt an den Prozess im Vordergrund weitergeleitet.
+Wird hingegen eine Kontrollequenz eingegeben,
+wird diese vom Betriebssystem typischerweise abgefangen
+und in einen Signal an diesem Prozess umgewandelt.
+Damit können wir unser Bildchen nun noch etwas verfeinern.
+Die Eingabe von Ctrl Z führt also zu dem Stoppsignal
+an unseren Vordergrundprozess in diesem Beispiel, CC.
+Die Eingabe von Ctrl C zum sogenannten Interab-Signal.
+Beide Signale führen dazu, dass der empfangende Prozess
+nun ein weiteres Signal namens Child an seinen Vaterprozess sendet,
+der daraufhin wieder reaktiviert wird.
+Nun hat der Shell-Prozess wieder Kontrolle über die Tastatur,
+wenn ich nun also BG eingebe, sendet der Shell-Prozess
+ein Continuousignal an den gerade gestoppten Kindprozess,
+wenn ich Kill-Kill-Prozent-2 eingebe,
+schickt der Shell-Prozess ein Kill-Signal an den Sortprozess.
+Signale sind offensichtlich eine sehr spezielle Form
+von Interprozesskommunikation.
+Der Empfängerprozess erhält dadurch eine bestimmte Information
+und wird zum Handeln veranlasst, zum Beispiel zum Abrechen
+oder auch weitermachen.
+Eine deutlich typische Reform der Interprozesskommunikation
+besteht darin, dass ein Prozess mit der Ausgabe
+eines anderen Prozesses weiterarbeiten soll.
+Hier ein sehr einfaches Beispiel.
+Das Kommando Date hat Datum und Uhrzeit ausgespuckt
+und das soll im Folgenden gedruckt werden
+und dazu würde das Kommando LPRX vielleicht aufgerufen werden.
+Die spannende Frage ist nun,
+wie kommt die Ausgabe von Date in die Eingabe von LPRX?
+Eine sehr banale Form besteht darin, LPRX von der Tastatur lesen zu lassen
+und die Ausgabe von Date dazu einfach noch mal einzutippen
+oder ein bisschen intelligenter,
+vielleicht Copy und Paste zu verwenden.
+Nicht gerade eine sehr elegante Lösung.
+Zweite Alternative, auch nicht viel intelligenter.
+Wir nutzen die Möglichkeit, die Ausgabe von Date
+über Ausgabeumlenkung in die Datei blubb zu lenken
+und lesen dann als Eingabe von LPRX
+den Inhalt von dieser Datei blubb per Eingabeumlenkung.
+Besser ist es hingegen, die Ausgabe von Date
+direkt in LPRX zu leiten
+und dazu verwendet man einen Kommunikationskanal,
+dessen einfachste Form in Unix Pipes heißt.
+Syntaktisch werden dazu beide Kommandos
+hintereinander geschrieben mit einem senkrechten Strich getrennt.
+Diesen kann man sich als Kommunikationskanal
+um 90 Grad gedreht vorstellen.
+Pipes erlauben ein sequenziales Schreiben
+der Ausgabe des ersten Kommandos
+in dieser Pipe in diesen Kanal hinein
+bzw. ein sequenziales Lesen
+aus diesem Kanal heraus
+bezogen auf das zweite Kommando.
+Dabei kann das Lesen schon begonnen werden,
+obwohl das Schreiben noch nicht beendet ist.
+Es kann natürlich nur das gelesen werden,
+was schon in der Pipe drin ist.
+Mit Hilfe von Pipes und einer Ausgabeumlenkung
+kann man sich auch komplexere Szenarien vorstellen,
+wie in diesem Beispiel angedeutet.
+Die Inhalte der Dateien F1 und F2
+werden hintereinander gehängt,
+dann in ein Sort-Programm weitergeleitet
+und die Ausgabe dieses Sortierens
+landet dann in der Datei Fn3.
+Die Verwaltung der Pipes erfolgt im Betriebssystem Kern.
+Das heißt, auch hier wird wieder
+mit Systemaufrufen gearbeitet.
+Date würde seine Ausgaben
+über den Write-Systemaufruf
+in die Pipe reinschreiben lassen.
+Per PAX liest über einen Read-Systemaufruf
+die Informationen aus der Pipe wieder raus.
+Abschließend noch eine kleine Aufgabe,
+was bewirkt die folgende
+Kommando-Zeilen-Eingabe in einem Shellfenster.
+Und hier noch die Verständnisfragen zu Teil 2.

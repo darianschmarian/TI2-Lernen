@@ -1,0 +1,124 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 12: Platte, SSD, Plattenzugriff (Stapel 12)</h1><h3>Block- vs. Zeichengeräte</h3>
+<ul>
+<li><strong>Blockgeräte</strong>: Zugriff in Blöcken fester Größe (klassisch 512 B, heute 4 KiB), <strong>wahlfrei</strong> über Blocknummer adressierbar (Platte, SSD).</li>
+<li><strong>Zeichengeräte (Character)</strong>: Bytestrom, meist <strong>sequentiell</strong> (Tastatur, Monitor, Drucker).</li>
+</ul>
+<h3>Aufbau einer Festplatte</h3>
+<ul>
+<li>Mehrere rotierende Scheiben auf einer <strong>Spindel</strong>, je Oberfläche ein <strong>Schreib-/Lesekopf</strong> an einem gemeinsamen beweglichen <strong>Arm</strong>.</li>
+<li>Oberfläche → <strong>Spuren</strong> → <strong>Sektoren</strong> (außen mehr Sektoren als innen). Sektor = Kopf (Sektornummer, Prüfsumme) + Daten (512 B) + Prüfsumme, dazwischen <strong>Gaps</strong>. Ein Block ist nur als Ganzes les-/schreibbar.</li>
+<li><strong>Zylinder</strong> = dieselbe Spur auf allen Oberflächen (ohne Armbewegung lesbar).</li>
+<li>Zugriff auf Block x (Oberfläche i, Spur j, Sektor k): Arm auf Spur j (<strong>Positionierzeit</strong>, im Mittel ~8,5 ms), warten bis Sektor k unter dem Kopf ist (<strong>Rotationswartezeit</strong>, bei 7200 U/min im Mittel eine halbe Umdrehung = 4,17 ms), dann Kopf i aktivieren.</li>
+<li><strong>Armbewegungen und Umdrehungen sind der Hauptgrund für die Langsamkeit</strong> → Daten einer Datei möglichst nah beieinander ablegen, sequentiell lesen.</li>
+<li>Platten-Cache: beim Warten auf den richtigen Sektor die überflogenen Blöcke gleich mitlesen.</li>
+<li><strong>Unix Fast File System (FFS/UFS)</strong>: größere Blöcke (4/8 KiB, letzter Block aus 512-B-Fragmenten), Platte in <strong>Zylindergruppen</strong> mit eigenen Inodes und Datenbereich; Datei und ihr Inode in derselben Zylindergruppe, Dateien eines Verzeichnisses ebenfalls; Unterverzeichnisse woanders (damit die ganze Platte genutzt wird).</li>
+<li><strong>Bad Blocks</strong>: früher eine spezielle Datei mit allen defekten Blöcken; heute <strong>plattenintern</strong> auf Ersatzblöcke umgeleitet (Abbildungstabelle im Controller).</li>
+</ul>
+<h3>Zugriffsstrategien (Stapel 12.2)</h3>
+<ul>
+<li>FIFO: Aufträge in Eingangsreihenfolge → viele lange Armwege.</li>
+<li>Kürzester Weg zuerst (SSTF): minimiert Armweg, aber Aufträge am Rand können verhungern.</li>
+<li><strong>Fahrstuhlalgorithmus (SCAN)</strong>: Arm fährt in einer Richtung, solange es dort Aufträge gibt, dann Richtungswechsel. Kurze Wege <strong>und</strong> kein Verhungern → wird häufig eingesetzt (heute im Plattencontroller, weil nur der die echten Positionen inkl. Ersatzblöcke kennt).</li>
+</ul>
+<h3>SSD (Unterschied Platte vs. SSD kam in der Prüfung dran!)</h3>
+<ul>
+<li><strong>Flash-Speicher</strong>, keine beweglichen Teile → <strong>keine Arm- oder Rotationswartezeiten</strong>, Zugriffszeit &lt; 1 ms, wahlfreier Zugriff (weiterhin blockweise). → <strong>Fahrstuhlalgorithmus sinnlos</strong>.</li>
+<li><strong>Teurer</strong> pro TB (~100 € vs. ~20 €).</li>
+<li>Ein Block kann <strong>nur überschrieben werden, wenn er vorher gelöscht wurde</strong>, und gelöscht wird nur in <strong>großen Einheiten</strong> (Löschblöcke, z. B. 512 KiB, viele Blöcke auf einmal).</li>
+<li>Jeder Löschbereich hat nur eine <strong>begrenzte Anzahl Löschzyklen</strong> (Verschleiß).</li>
+<li>Folge: Beim Überschreiben wird der neue Inhalt in einen <strong>freien Block</strong> geschrieben, der alte als „löschbar“ markiert. Eine <strong>Abbildungstabelle</strong> zwischen logischen Blocknummern (aus dem Inode) und physischen Blöcken ist nötig.</li>
+<li>Wenn der freie Bereich voll ist: Bereich mit den meisten „Löchern“ wählen, noch gültige Blöcke umkopieren, Bereich löschen (<strong>Garbage Collection</strong>). Ziel: alle Bereiche gleich oft löschen (<strong>Wear Leveling</strong>).</li>
+<li><strong>TRIM</strong>-Kommando: das Dateisystem teilt der SSD mit, welche Blöcke nicht mehr gebraucht werden.</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Was ist der Unterschied zwischen einer Festplatte und einer SSD, und was bedeutet das fürs Betriebssystem?“</strong></p>
+<blockquote>
+<p>Die Festplatte ist mechanisch: rotierende Scheiben, ein Arm mit Köpfen. Ein Zugriff kostet Positionierzeit für den Arm und Rotationswartezeit, zusammen etwa 10 ms. Deshalb lohnt es sich, Daten zusammenhängend abzulegen (Zylindergruppen im FFS) und Aufträge mit dem Fahrstuhlalgorithmus zu sortieren. Eine SSD ist Flash-Speicher ohne bewegliche Teile, Zugriff unter 1 ms und wahlfrei, also bringt der Fahrstuhlalgorithmus nichts. Dafür kann man einen Block nicht einfach überschreiben: Er muss erst gelöscht werden, und Löschen geht nur in großen Bereichen, die sich nur begrenzt oft löschen lassen. Deshalb schreibt die SSD Änderungen in freie Blöcke, führt eine Abbildungstabelle, räumt im Hintergrund auf und verteilt das Löschen gleichmäßig (Wear Leveling); mit TRIM hilft das Dateisystem dabei. SSDs sind schneller, aber pro Terabyte teurer.</p>
+</blockquote>
+<h3>Zugriffsalgorithmen im Detail (Stapel 12.2)</h3>
+<p>Beispiel aus der Vorlesung: Die Platte hat 12 Spuren, der Kopf steht auf Spur 5, und es kommen nacheinander Aufträge für die Spuren 2, 12, 3, 10, 1. Vereinfachend nimmt man einen Schrittmotor an, also eine konstante Armgeschwindigkeit.</p>
+<table>
+<thead>
+<tr>
+<th>Verfahren</th>
+<th>Vorgehen</th>
+<th>Bewertung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FCFS</strong> (first come first served, wie FIFO)</td>
+<td>in Eingangsreihenfolge: 5→2→12→3→10→1</td>
+<td>viele lange Armbewegungen, schlechte Auslastung bei verstreuten Aufträgen</td>
+</tr>
+<tr>
+<td><strong>SSF</strong> (shortest seek first, wie Shortest Job Next)</td>
+<td>immer den nächstgelegenen Auftrag: 5→2→3→1→10→12</td>
+<td>gute Auslastung, aber <strong>Verhungern</strong> möglich, wenn ständig Aufträge in der Nähe nachkommen</td>
+</tr>
+<tr>
+<td><strong>Fahrstuhl</strong> (elevator)</td>
+<td>in eine Richtung fahren, solange es dort noch Aufträge gibt, dann umkehren: 5→2, Umkehr →3→10→12, Umkehr →1</td>
+<td>akzeptable Zeiten, <strong>kein Verhungern</strong>; deshalb häufig eingesetzt</td>
+</tr>
+</tbody>
+</table>
+<p>Variante: <strong>Zwischenstopps</strong> einlegen, wenn unterwegs ein Auftrag für eine überfahrene Spur hinzukommt. Das geht nur mit einem Schrittmotor, bei Impulspositionierung ist das Ziel schon beim Start festgelegt.</p>
+<p><em>Übungsaufgabe:</em> einen gegebenen Auftragsverlauf mit dem Fahrstuhlalgorithmus zeichnen. Das sollte man können.</p>
+<h3>Exkurse (12.3)</h3>
+<ul>
+<li><strong>Bad Blocks:</strong></li>
+<li><em>Früher</em> wurden sie in einer <strong>eigenen Datei</strong> gesammelt, damit sie belegt sind. Nachteil: Backup-Programme müssen das Dateisystem kennen, um diese Datei auszulassen.</li>
+<li><em>Heute</em> übernimmt der <strong>Plattencontroller</strong> die Ersatzblöcke auf reservierten Spuren und führt eine Abbildungstabelle. Der Fahrstuhl muss dann <strong>im Controller</strong> laufen, weil nur der die echten Positionen kennt.</li>
+<li><strong>4-KiB-Blöcke hinter einer 512-Byte-Schnittstelle:</strong> Die Platte liest intern den ganzen 4-KiB-Block, puffert ihn und gibt nur den angefragten Teil zurück. Oft werden 8 Blocknummern auf einmal angefordert. Wichtig ist, die 4-KiB-Einheiten <strong>ausgerichtet</strong> abzulegen, sonst verteilt sich eine logische Einheit auf zwei physische Blöcke.</li>
+<li><strong>SSD:</strong> Details siehe oben. Neu ist hier die Abbildungstabelle zwischen den logischen Blocknummern im Inode und den physischen Blöcken. Dadurch bleibt <strong>das Dateisystem unverändert</strong>. Beim Überschreiben wird ein neuer Block geschrieben und der alte als löschbar markiert. Garbage Collection wählt den Löschbereich mit den meisten Löchern, kopiert die gültigen Blöcke um und löscht ihn. Das Ziel ist <strong>gleichmäßige Abnutzung</strong> (<em>wear leveling</em>), unterstützt durch <strong>TRIM</strong>.</li>
+</ul>
+<h3>Konsistenzprüfung (12.4)</h3>
+<p>Ein Absturz kann Änderungen im Buffer Cache verlieren (<code>bdwrite</code> ohne <code>sync</code>). Bei Datenblöcken ist das ärgerlich für den Nutzer. <strong>Kritisch</strong> wird es bei den <strong>Verwaltungsblöcken</strong>: Inodes, Verzeichnisse und Freiliste. Dann kann es Blöcke geben, die nirgends zugeordnet sind oder zu zwei Dateien gehören, falsche Linkzähler und Dateien, die in keinem Verzeichnis stehen.</p>
+<p><strong>Die Reihenfolge der Schritte entscheidet, wie schlimm es wird:</strong></p>
+<ul>
+<li><strong>Block freigeben:</strong></li>
+<li><em>Erst in die Freiliste, dann aus dem Inode austragen.</em> Ein Absturz dazwischen hinterlässt einen Block in der Freiliste <strong>und</strong> in der Datei. Er wird später einer zweiten Datei zugeteilt, und jemand sieht fremde Daten. <strong>Fatal.</strong></li>
+<li><em>Erst aus dem Inode, dann in die Freiliste.</em> Schlimmstenfalls ist der Block <strong>verloren</strong> und die Platte wird scheinbar kleiner. <strong>Harmloser.</strong></li>
+<li><strong>Block anlegen:</strong></li>
+<li><em>Erst im Inode eintragen, dann füllen, dann aus der Freiliste nehmen.</em> Das kann maximales Chaos erzeugen: falscher Inhalt, der zwei Dateien gehört.</li>
+<li><em>Besser:</em> erst füllen, dann aus der Freiliste austragen, dann in den Inode eintragen. Schlimmstenfalls hängt ein Block in der Luft.</li>
+<li><em>Üblich</em>, weil es zu delayed write passt: austragen, in den Inode eintragen, zuletzt schreiben. Risiko: Es stehen noch alte Daten im Block. Abhilfe ist, ihn vorher zu löschen. Bei der SSD passiert das automatisch.</li>
+</ul>
+<p>Mit klassischen Dateisystemen ist das grundsätzlich <strong>nicht ganz vermeidbar</strong>. Deshalb gibt es <strong><code>fsck</code></strong> beim Hochfahren:</p>
+<ul>
+<li>Es vergleicht für jeden Inode die Anzahl der Verzeichniseinträge mit dem <strong>Linkzähler</strong>.</li>
+<li>Es prüft, ob <strong>jeder Datenblock genau einmal</strong> referenziert ist (Inode, Indirektblock oder Freiliste).</li>
+<li>Manches repariert es selbst: verlorene Blöcke kommen in die Freiliste, der Zähler wird auf die tatsächliche Anzahl gesetzt. Das ist dann konsistent, aber nicht unbedingt der beabsichtigte Zustand.</li>
+<li>Ein Block, der zwei Dateien gehört, braucht den <strong>Administrator</strong>.</li>
+</ul>
+<h3>Moderne Dateisysteme (12.5)</h3>
+<ul>
+<li><strong>Journaling (log-based):</strong> Zuerst wird ein <strong>Log der geplanten Änderungen</strong> auf die Platte geschrieben, dann werden die Änderungen ausgeführt. Nach einem Absturz zieht man die fehlenden Schritte aus dem Log nach. Restrisiko: ein Absturz während das Log selbst geschrieben wird.</li>
+<li><strong>RAID</strong> (<em>redundant array of independent disks</em>): Viele billige Platten plus Redundanz statt einer teuren.</li>
+<li><strong>RAID 4:</strong> n Datenplatten und <strong>eine Paritätsplatte</strong> (bitweises XOR). Fällt eine Platte aus, ergibt das XOR der übrigen ihren Inhalt. Jede Änderung betrifft 2 Platten, und die Paritätsplatte wird zum <strong>Flaschenhals</strong>.</li>
+<li><strong>RAID 5:</strong> Die Parität ist <strong>über alle Platten verteilt</strong>, die Last damit gleichmäßig.</li>
+<li>Neue Inkonsistenzquelle: ein Absturz zwischen dem Datenschreiben auf Platte i und dem Paritätsupdate auf Platte j.</li>
+<li><strong>ZFS</strong> (bei Linux ähnlich: Btrfs):</li>
+<li><strong>Copy-on-Write-Transaktionen:</strong> Jede Änderung schreibt <strong>neue Blöcke</strong> und lässt die alten bestehen. Ein neuer Datenblock erfordert eine neue Inode-Kopie, dann einen neuen Verzeichnisblock, einen neuen Verzeichnis-Inode und so weiter <strong>bis zur Wurzel</strong>. Erst das <strong>Umsetzen der Wurzel</strong> macht die Änderung gültig. Man hat also <strong>entweder den alten oder den neuen Zustand, nie etwas dazwischen</strong>. Alte Versionen können als Schnappschüsse eine Weile erhalten bleiben.</li>
+<li><strong>Prüfsummen in jedem Knoten</strong> über die darunterliegende Struktur. Damit erkennt man bei gespiegelten Platten die richtige Kopie, auch wenn die Platte keinen Fehler meldet, und kann regelmäßig automatisch prüfen.</li>
+<li><strong>128-Bit-Blocknummern</strong> statt 32 Bit.</li>
+</ul>
+<p><strong>Prüferfragen:</strong></p>
+<ul>
+<li><em>„Warum ist der Fahrstuhlalgorithmus besser als SSF?“</em> SSF optimiert lokal und kann weit entfernte Aufträge verhungern lassen. Der Fahrstuhl garantiert, dass jede Spur spätestens bei der nächsten Fahrt in ihre Richtung bedient wird.</li>
+<li><em>„Warum braucht man fsck, und wie vermeiden moderne Dateisysteme das?“</em> Ein Absturz mitten in einer mehrschrittigen Operation hinterlässt inkonsistente Verwaltungsdaten. Journaling protokolliert die Änderungen vorher, ZFS macht Änderungen per Copy-on-Write erst mit dem Umsetzen der Wurzel atomar gültig.</li>
+<li><em>„Wie funktioniert RAID 4/5?“</em> Über die Datenplatten wird eine XOR-Parität gebildet. Fällt eine Platte aus, rekonstruiert man sie aus dem XOR der übrigen. RAID 5 verteilt die Parität und vermeidet so den Flaschenhals.</li>
+</ul>
+<hr /></html>

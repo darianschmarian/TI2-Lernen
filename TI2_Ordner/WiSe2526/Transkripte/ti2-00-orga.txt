@@ -1,0 +1,131 @@
+Ich begrüße euch zu Technischer Informatik 2, Einführung in Betriebssysteme und Nebenläufigkeit
+am Beispiel UNIX.
+Mein Name ist Uttar Bohrmann und die meisten von euch sollten mich aus vergangenen Veranstaltungen,
+vor allen Dingen im Kontext der 1. Mester Orientierung, ja schon kennen.
+Hier noch meine Kontaktdaten.
+In T2 gibt es eine ziemlich deutliche Arbeitsteilung, während ich für den Vorlesungsanteil
+primär verantwortlich bin.
+kümmert sich Stephanie Gerdes primär um den Übungsbetrieb, da hier auch ihre Kontaktdaten.
+Unterstützt wird der Übungsbetrieb von den hier genannten Tutoren, die im Wesentlichen
+die eigentlichen Tutorien durchführen werden.
+Leider ist es uns in diesem Jahr nur gelungen 3 Tutoren für den Übungsbetrieb von T2 zu gewinnen.
+Entsprechend werden die Tutorien leider deutlich größer sein, als wenn es normalerweise gewohnt ist.
+Im folgenden einige Angaben zur Organisation der Veranstaltung.
+T2 ist eine Veranstaltung mit 4 Vorlesungsstunden pro Woche und 2 Übungsstunden.
+Die beiden Vorlesungstermine sind Montag 10 bis 12 und danach nach 8 bis 10 im kleinen Hörsaal.
+Darüber hinaus finden sich Folien mit Audioerleuternung auch in Tutoripi bzw. werden nach und nach dort
+hochgeladen, so dass man die Vorlesung auch unabhängig von den Präsenzterminen nachvollziehen kann.
+Es gibt in diesem Semester 3 Tutorien, 2 Dienstag 10 bis 12 und 1 Mittwoch 16 bis 18.
+Wobei das Tutorium mit Woche 16 bis 18 im 1470 Hybrid angeboten wird,
+so dass man auch über eine BBB-Konferenz in dieser Studi-Pi-Veranstaltung daran teilnehmen kann.
+Die Anmeldung zu den Tutorien startet direkt nach dieser Vorlesung, also um 12.
+Wer in diesem Semester auch Pi 3 belegt, sollte möglichst einen 4-Stunden-Block auswählen,
+also Pi 3 plus T2 entweder Dienstag 10 bis 14 oder Mittwoch 14 bis 18.
+Der Beginn der Tutorien ist erst ab der nächsten Woche.
+Fragen zum Vorlesungsstoff können natürlich in den Vorlesungen selber und zu den Übungen
+insbesondere auch in den Tutorien gestellt werden.
+Für Fragen jenseits der Synchronentermine kann der hier angegebene Metamust-Kanal verwendet werden.
+Ich würde euch bitten, euch möglichst zeitnah dort anzumelden, da Steffi plant dort
+zeitnah noch weitere Informationen zum Übungsbetrieb bereitzustellen.
+Hier nun das geplante Wochenraste mit der Angabe, welche Folienstapel nun in welcher
+Kalenderwoche anstehen und wann voraussichtlich Übungszettel rausgegeben werden, besprochen
+werden und abzugeben sind.
+Dieses Raster wird voraussichtlich an zwei Stellen durchbrochen werden, einerseits in
+der Kalenderwoche 49, in der der sogenannte Tag der Lehre in diesem Jahr stattfinden wird.
+Dadurch fallen schon mal die Mittwocht-Tutorien aus.
+Wir haben uns entschieden, dann auch die Dienstag-Tutorien ausfallen zu lassen und in
+dieser Woche eben einfach keinen Übungsbetrieb zu machen.
+Der zweite Sonderfall sind die Weihnachtsferien.
+Auch hier wird der Übungsbetrieb mal eine Woche aussetzen.
+So dass aller Voraussicht nach insgesamt neuen Übungszetteln zu bearbeiten sind.
+Wie dem Zeitplan ja schon entnommen werden konnte, sind wöchentliche Übungen geplant.
+Sie sind vom Aufwand so zugeschnitten, dass sie in drei Personengruppen bearbeitet werden sollen.
+Da behandelt es sich zum Teil um Programmieraufgaben in C++.
+Dazu ist per Fernzugriff durchaus auch der Rechnerpool des Fachbereichs nutzbar.
+Insbesondere werden die Abgaben von uns auf den X-Rechnern dort getestet.
+Müssen also dort dann auch lauffähig sein.
+Als Vorbereitung für diese C++-Aufgaben gab es ja bereits im September einen Fokus.
+Die entsprechenden Materialien finden sich in Stadteipi.
+Die Übungen dienen im Grunde zwei verschiedenen Zwecken, was den Umgang mit ihnen ein bisschen zur Gratwanderung macht.
+Einerseits, wie der Name schon sagt, soll der Stoff dadurch eingeübt werden
+und üben setzt natürlich auch voraus, dass man Fehler machen kann.
+Andererseits erfordert das sorgfältige bearbeitende Übung auch signifikant viel Zeit
+und das soll natürlich auch belohnt werden, indem sich dieser Aufwand auch in der Note niederschlägt.
+Dies bedeutet aber, dass die Übungen Teil der Prüfungsleistung sind
+und deshalb gewisse Spielregeln einzuhalten sind.
+Im Sinne dieser Zweigleisigkeit haben wir zwar kein Problem damit,
+wenn auch Gruppen übergreifend geholfen wird oder diskutiert wird,
+aber wir verlangen, dass all diese Quellen auch offen gelegt werden.
+Und letztlich muss jede Gruppe eine eigene, selbst formulierte und programmierte Lösung abgeben.
+Ganz offensichtlich kann es keine Punkte fürs Abschreiben geben
+und auch ein Abschreiben lassen stört letztlich diesen Prüfungsvorgang und ist daher problematisch.
+Diese Zweigleisigkeit betreiben wir schon seit vielen Jahren eigentlich mit sehr guten Erfolg.
+Dabei haben sich im Laufe der Zeit immer mehr Regeln manifestiert,
+die wir auch schriftlich fixiert haben, um unsere Vorgehen möglichst schon im Vorfeld klarzumachen.
+Diese Regeln werden wir natürlich im FotoIP auch hochladen.
+Erstens, Abschreiben gilt als Täuschungsversuch.
+Eine Gruppenübergreifende Zusammenarbeit und Hilfestellung ist okay,
+sofern die Leistung jeder Gruppe erkennbar ist.
+Alle Quellen sind offen zu legen.
+Jedenfalls alles, was jenseits von Vorlesungsfolien und Tutoriumsstoff liegt.
+Andernfalls gilt es als Täuschungsversuch.
+Decken wir einen Täuschungsversuch auf, ist der Schein gefährdet
+und ihr werdet sofort in ein Fachgespräch geladen.
+In diesem wird geklärt, ob es denn noch Punkte geben kann
+und ob ihr noch weiterhin am Übungsbetrieb teilnehmen dürft.
+Wenn es in eurer Übungsgruppe ein Problem gibt,
+sprecht uns bitte rechtzeitig vor Abgabe der entsprechenden Übungszettel darauf an.
+Dann lässt sich meistens auch noch eine Lösung finden.
+Im Nachhinein ist das in der Regel nicht mehr möglich.
+Eine Ermunterung zum Täuschungsversuch, in die zum Beispiel die eigene Lösung veröffentlicht wird,
+sehen wir als Störung der Prüfung an.
+Kommen wir nun noch zu den Scheinkriterien.
+Diese bestehen aus zwei Teilen.
+Zunächst einmal müssen alle Übungsblätter bearbeitet werden.
+Wobei bearbeitet heißt, dass mindestens zu einer Aufgabe
+ein ernsthafter Lösungsvorschlag abgegeben werden muss.
+Wobei dieser auch durchaus falsch sein kann, also letztlich gar keine Punkte bringt.
+Über alle Übungszettel hinweg müssen mindestens 50% der Punkte erreicht werden.
+Daraus ergibt sich eine Vornote aus dem Übungsbetrieb,
+die mit 30% in die Endnote eingeht.
+Der zweite Teil besteht aus einem Fachgespräch.
+Das typischerweise innerhalb der Gruppe stattfindet, aber individuell bewertet wird.
+Die Leistung aus dem Fachgespräch geht entsprechend mit 70% in die T2 Endnote ein.
+Falls der Übungsbetrieb nicht bestanden wurde,
+wird am Anfang des Sammersemesters zur Wiederholung voraussichtlich eine Klausur angeboten.
+Sollte dies Covid-19 bedingt nicht möglich sein,
+müssen wir uns etwas anderes überlegen, wie man es wiederholen kann.
+Falls das Fachgespräch nicht bestanden wurde, kann man es im Sammersemester wiederholen.
+Nun noch kurz zu den Unterlagen.
+In Stuttip findet ihr sowohl die Folien und Übungen des C++-Kurs,
+als auch so nach und nach die Folien und Übungen zu TE2 selbst.
+Dabei sind die Folien vom letzten Jahr bereits hochgeladen.
+Die Folien von diesem Jahr werden nach und nach auch hochgeladen.
+Und zwar in zwei verschiedenen Versionen.
+Einerseits als PDF und andererseits in wochenspezifischen Ordnern, als mit Audio versehendes MP4.
+Wer sich vertieft mit dem Thema Betriebssystem beschäftigen möchte,
+dem empfehlen wir das Lehrbuch von Andreas Tannenbaum, Modern Operating Systems.
+Das in der englischen Fassung bei Prentice Hall entschieden ist
+und in der deutschen Fassung moderner Betriebssysteme bei Pearson das Studium.
+Bevor es einen ersten inhaltlichen Überblick gibt,
+hier noch eine Ankündigung, gewissermaßen ein kleiner Werbeblock.
+Im Januar nächsten Jahres findet wie in jedem Januar
+die Veranstaltung Probe für 3 Semester statt.
+Hier geht es um Informationen rund um das Projektstudium,
+was sich typischerweise im 5. Semester anschließt.
+Wir stellen die Projektangebote bereits zum Ende des 3. Semesters vor,
+damit es eine Chance gibt, im 4. Semester womöglich Einstiegsveranstaltungen
+in die Thematik des gewählten Projektes zu besuchen.
+Die genaue Zeitplanung steht noch nicht fest,
+wird Ende des Jahres dann noch genauer bekannt gegeben,
+aber im Moment sieht es so aus,
+als ob es ab Januar Kurzvorstellungen, Kurzbeschreibungen der angebotenen Projekte
+innerhalb der Studierbiveranstaltung Vorstellung Bachelorprojekte 2025 geben wird.
+Dazu habe ich vor, mit Januar auch einen synchronen Online-Termin
+mit einem Überblick über das Projektstudium anzubieten.
+Hinzu kommen voraussichtlich in der Kalenderwoche 3 und 4,
+sogenannte Schnuppertermine der verschiedenen Projektangebote in Präsenz,
+in der Dauer von ungefähr je 1 Stunde.
+Die konkreten Termine werden noch bekannt gegeben.
+Daran anschließend in der Kalenderwoche 5, also der letzten Woche der Vorlesungszeit,
+schließt sich dann die eigentliche Projektwahl an.

@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 23: Sicherheit: Verschlüsselung, Signatur, sichere E-Mail (Stapel 25, kam in der Prüfung dran!)</h1><h3>Schutzziele</h3>
+<p><strong>Geheimhaltung (Vertraulichkeit)</strong>, <strong>Integrität</strong> (unverfälscht), <strong>Authentizität</strong> (vom richtigen Absender), (Verfügbarkeit). Angreifer können mitlesen, verändern, sich als jemand anders ausgeben (Maskerade), alte Nachrichten wieder einspielen (Replay).</p>
+<h3>Symmetrische Verschlüsselung (Stapel 25.2, kurz)</h3>
+<ul>
+<li>A und B haben <strong>denselben geheimen Schlüssel</strong>. Verfahren: DES (veraltet), <strong>AES</strong> (Ersetzungen + Umstellungen kombiniert). <strong>Schnell</strong>, auch für Datenströme geeignet.</li>
+<li>Problem: <strong>Schlüsselverteilung</strong>. Wie bekommen beide den Schlüssel, ohne dass ein Angreifer mitliest?</li>
+<li><strong>Diffie-Hellman</strong>: beide vereinbaren über einen unsicheren Kanal einen gemeinsamen Schlüssel, ohne ihn je zu übertragen. Aber: <strong>keine Authentisierung</strong>, man weiß nicht, mit wem man den Schlüssel vereinbart hat (Man-in-the-Middle).</li>
+</ul>
+<h3>Asymmetrische Verschlüsselung</h3>
+<ul>
+<li>Jeder hat ein <strong>Schlüsselpaar</strong>: <strong>öffentlicher Schlüssel</strong> (darf jeder kennen) und <strong>geheimer/privater Schlüssel</strong> (nur der Besitzer, z. B. auf Chipkarte).</li>
+<li>Grundeigenschaft: Was mit dem einen Schlüssel verschlüsselt wurde, kann <strong>nur mit dem anderen</strong> entschlüsselt werden.</li>
+<li><strong>Zwei Anwendungen:</strong></li>
+<li><strong>Geheimhaltung</strong>: A verschlüsselt mit dem <strong>öffentlichen Schlüssel von B</strong> → nur B kann mit seinem <strong>geheimen Schlüssel</strong> entschlüsseln.</li>
+<li><strong>Integrität + Authentisierung</strong>: A verschlüsselt mit <strong>seinem eigenen geheimen Schlüssel</strong> → jeder kann mit A's öffentlichem Schlüssel entschlüsseln (keine Geheimhaltung!), aber <strong>nur A</strong> konnte das erzeugt haben.</li>
+<li><strong>RSA</strong> (Rivest, Shamir, Adleman): beruht darauf, dass die <strong>Primfaktorzerlegung großer Zahlen</strong> praktisch nicht machbar ist. p, q groß und prim; n = p·q; z = (p−1)(q−1); d teilerfremd zu z; e mit e·d mod z = 1. Verschlüsseln c = m^e mod n, entschlüsseln m = c^d mod n. Öffentlich (n, e), geheim d. Beispiel aus der Vorlesung: p = 3, q = 11 → n = 33, z = 20, d = 7, e = 3. <strong>Langsam</strong> und aufwendig. Alternative: elliptische Kurven.</li>
+<li>Kein Problem bei der Verteilung des geheimen Schlüssels (der wird nie verteilt). <strong>Neues Problem</strong>: Ist der öffentliche Schlüssel, den ich bekommen habe, <strong>wirklich</strong> der von B? Angreifer C könnte B's Schlüssel abfangen und <strong>seinen eigenen</strong> als „B's Schlüssel“ an A schicken → A verschlüsselt für C.</li>
+</ul>
+<h3>Digitale Signatur</h3>
+<ol>
+<li>A bildet einen <strong>Hashwert</strong> über den Klartext, hängt <strong>Name und Datum</strong> an.</li>
+<li>Das verschlüsselt A mit <strong>seinem geheimen Schlüssel</strong> → Signatur. Klartext + Signatur gehen an B.</li>
+<li>B berechnet selbst den Hash des Klartexts und entschlüsselt die Signatur mit <strong>A's öffentlichem Schlüssel</strong>. Stimmen die Hashes überein und passen Name/Datum → echt und unverändert.</li>
+<li>Das Datum verhindert <strong>Replay</strong>. Fälschen geht nicht, weil niemand außer A einen passenden verschlüsselten Hash erzeugen kann.</li>
+<li>Signatur allein gibt <strong>keine Geheimhaltung</strong> (jeder kann mitlesen). Für beides: Klartext + Signatur zusätzlich mit <strong>B's öffentlichem Schlüssel</strong> verschlüsseln.</li>
+</ol>
+<h3>Zertifikate</h3>
+<ul>
+<li>Eine vertrauenswürdige <strong>Zertifizierungsstelle (CA)</strong> bestätigt mit <strong>ihrer digitalen Signatur</strong>: „Dieser öffentliche Schlüssel gehört B.“</li>
+<li>Die Signatur der CA prüft man mit dem öffentlichen Schlüssel der CA. Woher den? → Er muss <strong>extrem öffentlich</strong> sein: Die <strong>Root-Zertifikate</strong> der obersten CAs werden mit Software (Browser, Betriebssystem) mitgeliefert.</li>
+<li><strong>Zertifikatsketten</strong>: Z3 (Root) zertifiziert Z2, Z2 zertifiziert Z1, Z1 zertifiziert B. Ein einziges <strong>korrumpiertes Glied</strong> macht die ganze Prüfung wertlos. Immer prüfen, ob das Zertifikat <strong>noch gültig</strong> ist.</li>
+</ul>
+<h3>Hybride Verfahren (so läuft es in der Praxis, z. B. HTTPS)</h3>
+<p>Symmetrisch ist schnell, hat aber das Verteil- und Authentisierungsproblem; asymmetrisch löst das, ist aber langsam. Also kombinieren:</p>
+<ol>
+<li><strong>Sitzungsschlüssel</strong> vereinbaren (Diffie-Hellman, oder zufällig erzeugen und mit dem öffentlichen Schlüssel des Partners verschlüsselt schicken).</li>
+<li><strong>Authentisierung</strong> asymmetrisch (Zertifikat/RSA), damit man weiß, mit wem man redet.</li>
+<li>Die eigentlichen Daten <strong>symmetrisch</strong> (AES) mit dem Sitzungsschlüssel verschlüsseln.</li>
+</ol>
+<h3>Prüferfrage (so wurde sie gestellt)</h3>
+<p><strong>„Wie stellt man sicher, dass eine E-Mail unterwegs nicht mitgelesen und nicht verändert wird?“</strong></p>
+<blockquote>
+<p>Gegen Mitlesen braucht man Verschlüsselung. Weil asymmetrische Verfahren langsam sind, macht man es hybrid: Ich erzeuge einen zufälligen symmetrischen Sitzungsschlüssel, verschlüssele damit die Mail mit AES und verschlüssele den Sitzungsschlüssel mit dem <strong>öffentlichen Schlüssel des Empfängers</strong>. Nur der Empfänger kann mit seinem <strong>geheimen Schlüssel</strong> den Sitzungsschlüssel und damit die Mail entschlüsseln. Gegen Verändern und für die Echtheit unterschreibe ich digital: Hash über die Mail bilden und mit <strong>meinem geheimen Schlüssel</strong> verschlüsseln; der Empfänger prüft mit meinem öffentlichen Schlüssel. Damit niemand einen falschen öffentlichen Schlüssel unterschiebt (Man-in-the-Middle), werden die öffentlichen Schlüssel durch <strong>Zertifikate</strong> einer vertrauenswürdigen Zertifizierungsstelle bestätigt. In der Praxis heißt das S/MIME (mit Zertifikaten) oder PGP.</p>
+</blockquote>
+<h3>Ergänzung 25.1: Angriffe, Schadprogramme, Sicherheitsziele, lokale Zugangspolitik</h3>
+<ul>
+<li><strong>Security vs. Safety:</strong> <strong>Security</strong> ist der Schutz vor Angriffen auf Hard- und Software. <strong>Safety</strong> ist der Schutz von Leib und Leben.</li>
+<li><strong>Angriffe nach Art:</strong></li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>versehentlich</th>
+<th>absichtlich</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hardware</strong></td>
+<td>Cola über die Tastatur, Wasserschaden, Mäuse am Kabel</td>
+<td>Hammer, Geldautomat sprengen, Kabel ziehen, Diebstahl</td>
+</tr>
+<tr>
+<td><strong>Software/Daten</strong></td>
+<td>Programmier- und Bedienfehler</td>
+<td><strong>Löschen, Fälschen, unbefugtes Kopieren</strong> (darum geht es im Folgenden)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Schadprogramme:</strong> Die Begriffe sagen, <em>wie</em> sie sich verbreiten, nicht wie gefährlich sie sind.</li>
+<li><strong>Trojanisches Pferd:</strong> zeigt eine bekannte Funktion und tut <strong>heimlich noch etwas anderes</strong>.</li>
+<li><strong>Virus:</strong> verbreitet sich beim <strong>Austausch von Datenträgern</strong> (früher Disketten, heute USB-Sticks).</li>
+<li><strong>Wurm:</strong> verbreitet sich <strong>aktiv durch Rechnernetze</strong>.</li>
+<li><strong>Sicherheitsziele und passende Angriffe:</strong></li>
+<li><strong>Geheimhaltung</strong> (Confidentiality): Nur Autorisierte erfahren die Information. Angriff: <strong>Interception</strong>, also Leitung anzapfen, Drucker oder Tastatur manipulieren, nach dem Passwort fragen.</li>
+<li><strong>Integrität:</strong> Nur Autorisierte ändern oder erzeugen etwas. Angriff: <strong>Modifikation/Fabrikation</strong>, also Daten oder Programme fälschen, Transaktionen einspielen (Replay, z. B. eine Buchung doppelt).</li>
+<li><strong>Verfügbarkeit:</strong> Autorisierte kommen immer heran. Angriff: <strong>Unterbrechung</strong>, also Geräte zerstören, Daten löschen, mit Unsinnsanfragen fluten (DoS).</li>
+<li><strong>Authentisierung</strong> ist die Voraussetzung für alle drei. Angriff: <strong>Maskerade</strong>.</li>
+<li><strong>Strategie:</strong> Angriffe <strong>vermeiden</strong>, sonst <strong>entdecken und verfolgen</strong>, und den <strong>Schaden begrenzen</strong> (Backups).</li>
+<li>Eine <strong>Sicherheitspolitik</strong> legt fest, welches Ziel wie stark gilt. Eine Uni ist anders zu bewerten als ein Atomkraftwerk.</li>
+<li>Man muss das <strong>Normalverhalten</strong> kennen, um Anomalien zu erkennen.</li>
+<li><strong>Isoliertes System:</strong></li>
+<li><strong>Physischer Zugang</strong> (abgeschlossener Raum).</li>
+<li><strong>Login</strong>, also Authentisierung.</li>
+<li><strong>Autorisierung</strong>: Wer darf welche Ressource nutzen?</li>
+<li><strong>Authentisierung über drei Faktoren:</strong></li>
+<li><strong>Wissen</strong> (Passwort):<ul>
+<li>Zu kurze Passwörter lassen sich durchprobieren, darum gibt es eine Versuchsbegrenzung. Die Sperre trifft dann aber den echten Nutzer, ist also selbst ein Angriff auf die Verfügbarkeit.</li>
+<li>Weitere Gefahren: erraten, erfragen (Social Engineering), aufgeschrieben, unverschlüsselt gespeichert, Tastatur manipuliert.</li>
+</ul>
+</li>
+<li><strong>Besitz</strong> (Chipkarte): Sie kann verloren gehen oder gestohlen werden, deshalb zusätzlich eine PIN.</li>
+<li><strong>Biometrie</strong> (Fingerabdruck, Augenhintergrund, Stimme): Stimme lässt sich aufzeichnen, ein verletzter Finger funktioniert nicht, Abdrücke lassen sich kopieren.</li>
+<li><strong>Autorisierung:</strong></li>
+<li>Unix unterscheidet grob <strong>Superuser</strong> und normale Nutzer. Das ist zu grob.</li>
+<li>Am mächtigsten ist die <strong>Zugriffskontrollmatrix</strong> (Subjekt × Objekt × Operation, also wer darf worauf was), z. B. Hugo darf Übung 1 lesen, Anna darf Übung 2 lesen und schreiben.</li>
+<li><strong>Unix</strong> setzt nur eine vereinfachte Form um: <strong>rwx</strong> für <strong>Eigentümer, Gruppe und Rest der Welt</strong>.</li>
+<li>Feiner geht es mit <strong>Access Control Lists</strong> (bei den <strong>Objekten</strong> gespeichert) oder <strong>Capabilities</strong> (Ausweise, die die <strong>Subjekte</strong> besitzen).</li>
+</ul>
+<h3>Ergänzung 25.2: Netzbedrohungen, Diffie-Hellman im Detail, klassische Chiffren, DES/AES</h3>
+<ul>
+<li><strong>Im Netz</strong> gibt es zusätzlich einen <strong>Eindringling (Intruder) C</strong> auf dem Medium: anzapfen, stören (Kabel durchtrennen, Funk überlagern). Außerdem vertrauen sich A und B oft nicht (z. B. eine Bestellung).</li>
+<li>Neues Ziel: <strong>Nichtabstreitbarkeit</strong>. A kann die Bestellung nicht leugnen, B nicht den Empfang. In komplexen Fällen hilft ein vertrauenswürdiger Dritter (Notar).</li>
+<li>Passwörter im Klartext durchs Netz zu schicken (das war früher üblich!) reicht nicht, weil C sie abfängt.</li>
+<li><strong>Kryptografie:</strong></li>
+<li>Klartext → E (Encryption) → Chiffretext → D (Decryption) → Klartext.</li>
+<li>C darf E kennen, solange sich daraus D nicht ableiten lässt.</li>
+<li>Die Verfahren sind öffentlich, das Geheimnis ist ein <strong>ausreichend langer Schlüssel</strong>.</li>
+<li><strong>Diffie-Hellman in Zahlen:</strong></li>
+<li>Öffentlich bekannt sind g (klein, z. B. 2 oder 3) und n (groß).</li>
+<li>A wählt geheim x und schickt X = gˣ mod n. B wählt geheim y und schickt Y = gʸ mod n.</li>
+<li>A rechnet Yˣ mod n, B rechnet Xʸ mod n. Beide erhalten <strong>g^(xy) mod n = k</strong>, weil die Multiplikation im Exponenten <strong>kommutativ</strong> ist. Das mod n verschleiert x und y.</li>
+<li><strong>Beispiel mit g = 3, n = 7, x = 5, y = 7:</strong><ol>
+<li>X = 3⁵ mod 7 = 243 mod 7 = <strong>5</strong>.</li>
+<li>Y = 3⁷ mod 7 = 2187 mod 7 = <strong>3</strong>.</li>
+<li>A rechnet 3⁵ mod 7 = <strong>5</strong>. B rechnet 5⁷ mod 7 = 78125 mod 7 = <strong>5</strong>.</li>
+<li>Ergebnis: <strong>k = 5</strong>.</li>
+</ol>
+</li>
+<li>Mit so kleinen Zahlen kann man alles durchprobieren. Mit sehr großen Zahlen geht das nicht mehr. Wichtig: DH <strong>authentisiert nicht</strong> (Man-in-the-Middle).</li>
+<li><strong>Substitutions- bzw. Ersetzungschiffre:</strong></li>
+<li><strong>Caesar:</strong> jeder Buchstabe +3, z. B. HELLO → <strong>KHOOR</strong>.</li>
+<li>Knacken per <strong>Häufigkeitsanalyse</strong>: Im Deutschen ist E am häufigsten, dann N, I, S, R, A, D, T, H, U.</li>
+<li>Weitere Hilfen: kurze Wörter (der/die/das/und), typische Kombinationen (sch, -heit, -ion), erratbare Textteile (Anrede, Grußformel).</li>
+<li><strong>Transpositions- bzw. Umstellungschiffre:</strong> Die Zeichen bleiben, werden aber umsortiert (HELLO → LHOEL). Auch das ist einfach zu knacken.</li>
+<li><strong>DES</strong> (1976):</li>
+<li>Wandelt <strong>64 Bit Klartext in 64 Bit Chiffretext</strong> mit einem <strong>56-Bit-Schlüssel</strong>.</li>
+<li>Ablauf: Anfangspermutation, <strong>16 Runden</strong> (links ← das alte Rechts, rechts ← altes Links XOR f(altes Rechts, Teilschlüssel)), 32-Bit-Swap, inverse Permutation. Der Schlüssel geht nur in die Runden ein.</li>
+<li>DES ist schnell, also auch für Audio und Video geeignet. Der Schlüssel war aber <strong>von Anfang an zu kurz</strong> (Verdacht: knackbar für Geheimdienste).</li>
+<li><strong>AES</strong> (seit Oktober 2000): <strong>128-Bit-Blöcke</strong>, Schlüssel mit <strong>128, 192 oder 256 Bit</strong>, eine andere Kombination aus Ersetzung und Umstellung.</li>
+<li><strong>Betriebsmodi:</strong></li>
+<li><strong>Blockmodus</strong> (ECB): Jeder Block wird isoliert verschlüsselt, deshalb sind <strong>wiederholte Muster erkennbar</strong>. Davon wird abgeraten.</li>
+<li><strong>Strommodus</strong> (Rückkopplung): Die Ausgabe wird per XOR in die Eingabe bzw. das Schieberegister zurückgekoppelt. Damit hängt jedes Ausgabebyte von der <strong>gesamten Vorgeschichte</strong> ab, und es sind keine Muster erkennbar. Man startet mit einem <strong>Initialisierungsvektor</strong>, den der Empfänger zusätzlich kennen muss.</li>
+</ul>
+<hr /></html>

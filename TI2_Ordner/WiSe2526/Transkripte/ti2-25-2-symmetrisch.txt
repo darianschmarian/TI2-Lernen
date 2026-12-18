@@ -1,0 +1,196 @@
+﻿[00:00:00.000 --> 00:00:09.000]  Dieser Teil beschäftigt sich vornehmlich mit einer Form von Verschlüsselungstechnik, der sogenannten Symmetrischenverschlüsselung.
+[00:00:09.000 --> 00:00:22.000]  Wir verlassen nun den Zugriff Schutzt in einem isolierten lokalen System und wenden uns der Informationssicherheit in Rechnernetzen zu.
+[00:00:22.000 --> 00:00:28.000]  Diese ist deutlich schwerer zu erreichen, denn wir haben es hier mit zusätzlichen Gefahren zu tun.
+[00:00:28.000 --> 00:00:35.000]  In einem Rechnernetz haben wir es mit verschiedenen Systemen zu tun, die untereinander verbunden sind und Nachrichten austauschen.
+[00:00:35.000 --> 00:00:40.000]  Anders als bei lokalen Systemen kann man Rechnernetze nicht komplett abschotten.
+[00:00:40.000 --> 00:00:47.000]  Es kann im Grundsatz also immer Eindringlinge auf den Kommunikationsmedien zwischen den Systemen geben, sogenannte Intruder.
+[00:00:47.000 --> 00:00:52.000]  Das heißt, Kommunikationsmedien können im Grundsatz angezapft und auch gestört werden.
+[00:00:52.000 --> 00:01:02.000]  So kann eine Kommunikationsleitung durchgeschnitten werden oder auch eine Funkstrecker durch Störsignale so überlagert werden, dass eine reguläre Kommunikation nicht mehr möglich ist.
+[00:01:02.000 --> 00:01:08.000]  Die Kommunikation zwischen A und B kann also durch den Eindringling C angegriffen werden.
+[00:01:13.000 --> 00:01:24.000]  Darüber hinaus gibt es auch eine ganze Reihe von Kommunikationsbeziehungen, wo sich die eigentlichen Kommunikationspartner A und B gar nicht weiter kennen und sich daher auch nicht unbedingt vertrauen.
+[00:01:24.000 --> 00:01:30.000]  Man denke nur an irgendwelche Geschäftsvorgänge über das Internet, zum Beispiel eine Bestellung.
+[00:01:30.000 --> 00:01:42.000]  Die Sicherheitsziele aus der lokalen Welt müssen in einer Rechnernetze Umgebung also entsprechend erweitert werden.
+[00:01:42.000 --> 00:01:51.000]  Bezogen auf das Problemfeld in Beispiel A soll kein unbefugtes Lesen durch den Eindringling C ermöglicht werden, also auch hier wieder eine Geheimhaltung erreicht werden.
+[00:01:51.000 --> 00:02:01.000]  C soll auch nicht in der Lage sein, unerkannt Nachrichten abzuändern oder wieder einzuspielen, also eine Interität der Nachrichtenübertragung sollte sichergestellt sein.
+[00:02:01.000 --> 00:02:12.000]  Man sollte möglichst auch Maßnahmen ergreifen, die die Gefahr des Störendes der Kommunikation durch C reduzieren und damit die Verfügbarkeit des Rechnernetzes möglichst sicherstellen.
+[00:02:12.000 --> 00:02:25.000]  Bezogen auf Szenario B sollte A nicht abstreiten können, dass er eine Bestellung zum Beispiel getätigt hat und B sollte auch nicht abstreiten können, dass er diese Nachricht erhalten hat.
+[00:02:25.000 --> 00:02:29.000]  Hier kommt also das zusätzliche Sicherheitsziel der Nichtabstreitbarkeit hinzu.
+[00:02:29.000 --> 00:02:41.000]  In beiden Fällen ist wieder eine wichtige Voraussetzung, dass die Kommunikationspartner sich sicher authentisieren können, dass ein Eindringling also keine unerkannte Maske gerade betreiben kann.
+[00:02:41.000 --> 00:02:45.000]  Die lokalen Verfahren zur Authentisierung sind dabei allerdings nicht ausreichend.
+[00:02:45.000 --> 00:02:52.000]  Wir können jetzt nicht einfach nur irgendwelche Passwörter austauschen, denn die kann ja ein Eindringling ebenfalls abfangen und dann für sich nutzen.
+[00:02:52.000 --> 00:03:02.000]  Allerdings hat man in der Frühzeit der Rechnernetze tatsächlich mit diesem Verfahren gearbeitet, hat also in diversen Kommunikationsprotokollen mit unverschlüsselten Passwörtern gearbeitet.
+[00:03:02.000 --> 00:03:06.000]  Dies hat sich glücklicherweise in den letzten Jahren erheblich gewandelt.
+[00:03:06.000 --> 00:03:17.000]  Nicht zuletzt deswegen, dass das Internet immer mehr auch für Geschäftsvorgänge genutzt wird und damit natürlich auch sehr viel stärker als früher Ziel von Angriffen geworden ist.
+[00:03:18.000 --> 00:03:22.000]  [Musik]
+[00:03:22.000 --> 00:03:33.000]  Dass sich ein einfacher Passwort austauscht, also nicht mehr anbietet, braucht man offensichtlich komplexere Methoden der Authentisierung und auch komplexere Methoden, um die anderen Sicherheitsziele zu erreichen.
+[00:03:33.000 --> 00:03:40.000]  Nachrichteninhalte können geheim gehalten werden, wenn man ein ordentliches Verschlüsselungsverfahren einsetzt.
+[00:03:40.000 --> 00:03:44.000]  Ein Verschlüsselungsverfahren kann aber auch dabei helfen, die Integrität zu überprüfen.
+[00:03:44.000 --> 00:03:50.000]  Da ein Eindringling eine korrekt verschlüsselte Nachricht nicht ohne Weiteres wird produzieren können.
+[00:03:50.000 --> 00:03:57.000]  Verschlüsselungsverfahren sind auch Basis für Authentisierungsverfahren, zum Beispiel in Formen von digitalen Unterschriften.
+[00:03:57.000 --> 00:04:03.000]  Eine einfache Form der Nichtabstreitbarkeit kann man auch durch gute Authentisierungsverfahren sicherstellen.
+[00:04:03.000 --> 00:04:12.000]  Bei komplexeren Szenarien wird unter Umständen auch mit der Einbeziehung eines vertrauenswürdigen Dritten gearbeitet, eine As-Art Notars.
+[00:04:12.000 --> 00:04:22.000]  Diesen letzten Punkt werden wir in dieser Veranstaltung nicht weiter aufgreifen, aber das Thema Verschlüsselung scheint ein sehr zentrales Bereich der Informationssicherheit in Rechnernetzen zu sein.
+[00:04:22.000 --> 00:04:25.000]  Das werden wir jetzt also etwas genauer durchleuchten.
+[00:04:25.000 --> 00:04:36.000]  Die Basis für unsere Sicherungsverfahren ist also Verschlüsselungstechnik, also Kryptografie.
+[00:04:36.000 --> 00:04:40.000]  Das Grundprinzip ist in dem Bildchen veranschaulich.
+[00:04:40.000 --> 00:04:49.000]  A. Der Sender unserer Nachricht hat einen Klartext, den er über ein Verschlüsselungsverfahren E in einen sogenannten Cyphertext wandelt.
+[00:04:49.000 --> 00:04:55.000]  Dieser Cyphertext wird nun übertragen, kann von C. dem Eindringling also durchaus mitgelesen werden.
+[00:04:55.000 --> 00:05:05.000]  Allerdings sollte dieser das zugewöhrige Entschlüsselungsverfahren D nicht kennen, um die Nachricht eben nicht wieder in den Originalzustand rückwandeln zu können.
+[00:05:05.000 --> 00:05:16.000]  B. Hingegen unser Kommunikationspartner muss natürlich das Entschlüsselungsverfahren D kennen, wendet es auf den erhaltenen Cyphertext an und erhält so wieder den Klartext, den Plaintext.
+[00:05:16.000 --> 00:05:21.000]  Für C. ist also der Cyphertext wertlos, die Geheimhaltung ist erzielt worden.
+[00:05:21.000 --> 00:05:33.000]  C. kann übrigens durchaus Kenntnis von dem Verschlüsselungsverfahren E haben, so lange er sichergestellt ist, dass daraus nicht das Entschlüsselungsverfahren D gewonnen werden kann.
+[00:05:33.000 --> 00:05:40.000]  Die beiden Buchstaben, die jetzt hier verwendet worden sind, E und D, stehen übrigens für Encryption und Decryption.
+[00:05:40.000 --> 00:05:57.000]  Nun gibt es allerdings gar nicht genug verschiedene Fair- und Entschlüsselungsverfahren, als dass man für jeden Kommunikationsvorgang oder jede Kommunikationsbeziehung genau genommen ein eigenes solches Verfahren auswählen könnte.
+[00:05:57.000 --> 00:06:14.000]  Deshalb wird in realen Szenarien eigentlich immer so gearbeitet, dass zwar das grundsätzliche Verfahren zur Färschlüsselung und Entschlüsselung bekannt ist, diese Verfahren aber durch einen hinlänglich langen Schlüssel parametrisiert werden, der dann entsprechend geheim gehalten werden kann.
+[00:06:14.000 --> 00:06:27.000]  Die Art und Weise, wie diese Verfahren funktionieren, wie man mit den Schlüsseln umgeht, gibt es in zwei grundlegend verschiedenen Varianten, nämlich der sogenannten symmetrischen Verschlüsselung und der asymmetrischen Verschlüsselung.
+[00:06:32.000 --> 00:06:44.000]  Schauen wir uns nun erstmal die symmetrischen Verschlüsselungsverfahren an. In diesem Fall verwenden A und B, unsere beiden Kommunikationspartner, denselben Schlüssel.
+[00:06:44.000 --> 00:06:50.000]  Englisch Kie, also einen Schlüssel von A und B, oder jetzt hier abgekürzt K von AB.
+[00:06:50.000 --> 00:07:04.000]  A verwendet diesen Schlüssel, um aus dem Plaintext den Ciphertext in Form des Verschlüsselungsverfahrens zu machen. B verwendet denselben Schlüssel, um aus dem Ciphertext auf der Basis des Entschlüsselungsverfahrens wieder den Plaintext zu gewinnen.
+[00:07:04.000 --> 00:07:12.000]  C darf diesen Schlüssel nicht kennen, sonst könnte er ja wie B die Entschlüsselungsfunktion auf den Ciphertext anwenden.
+[00:07:12.000 --> 00:07:23.000]  Ein großes Problem der symmetrischen Verschlüsselungsverfahren besteht also darin zwischen A und B, einen gemeinsamen Schlüssel zu bestimmen, ohne dass C etwas davon mitbekommt.
+[00:07:23.000 --> 00:07:31.000]  Wir haben ein sogenanntes Schlüsselverteilungsproblem. Den Schlüssel einfach über das Kommunikationsmedium zu schicken ist keine gute Idee, da kann ja C wieder mithören.
+[00:07:31.000 --> 00:07:45.000]  Man könnte auf die Idee kommen einen zusätzlichen Kommunikationskanal zu nutzen, also zum Beispiel eine Telefonleitung oder einen Kurier in der Annahme, dass C auf dieses dann eben keinen Zugriff hat, ist aber natürlich auch ein bisschen unsicher.
+[00:07:45.000 --> 00:07:55.000]  Oder man verwendet ein spezielles Protokoll, was A und B in die Lage versetzt, einen gemeinsamen Schlüssel auszuhandeln, ohne dass C darauf Zugriff erhält.
+[00:07:55.000 --> 00:07:59.000]  Das bekannteste Protokoll heißt The Fee Helmen.
+[00:08:00.000 --> 00:08:04.000]  Die Fee Helmen
+[00:08:04.000 --> 00:08:12.000]  The Fee Helmen ist ein sogenanntes asymmetrisches Verfahren zur Verteilung von Sitzungsschlüsseln in einer asymmetrischen Verschlüsselungstechnik.
+[00:08:12.000 --> 00:08:20.000]  Es ist asymmetrisch, weil A und B von unterschiedlichen Geheimnissen ausgehen, um diesen gemeinsamen Schlüssel zu ermitteln.
+[00:08:20.000 --> 00:08:26.000]  Bevor wir uns anschauen, wie dieses Verfahren funktioniert, zunächst noch eine sehr wichtige Einschränkung.
+[00:08:26.000 --> 00:08:30.000]  The Fee Helmen enthält keinen Authentisierungsmechanismus.
+[00:08:30.000 --> 00:08:34.000]  Man hat also am Schluss einen gemeinsamen Schlüssel mit jemand anders.
+[00:08:34.000 --> 00:08:38.000]  Ist das zu diesem Zeitpunkt aber noch nicht klar, mit wem?
+[00:08:38.000 --> 00:08:48.000]  Wenn sich also ein Angreifer wirklich in die Leitung reinhängt, ein sogenannter "Main and the Middle"-Angriff, könnte es auch sein, dass man diesen gemeinsamen Schlüssel jetzt mit dem Angreifer ausgehandelt hat.
+[00:08:48.000 --> 00:08:54.000]  So dass der die Nachrichten lesen kann und auch gefälschte Nachrichten einspeisen kann.
+[00:08:54.000 --> 00:09:01.000]  The Fee Helmen muss also immer in Kombination mit einem davon unabhängigen Authentisierungsmechanismus eingesetzt werden.
+[00:09:01.000 --> 00:09:06.000]  Was ist das für ein Verfahren?
+[00:09:06.000 --> 00:09:08.000]  Nun zu dem Verfahren selbst.
+[00:09:08.000 --> 00:09:13.000]  Basis sind zwei beiden Kommunikationspartner bekannte Zahlen G und N.
+[00:09:13.000 --> 00:09:17.000]  G ist normalerweise sehr klein, vielleicht zwei oder drei.
+[00:09:17.000 --> 00:09:20.000]  N ist eine relativ große natürliche Zahl.
+[00:09:20.000 --> 00:09:24.000]  A und B denken sich nun jeweils eine geheime Zahl aus.
+[00:09:24.000 --> 00:09:29.000]  Die Zahl von A nennen wir "Klein X", die Zahl von B nennen wir "Klein Y".
+[00:09:29.000 --> 00:09:41.000]  Dann bilden sie unabhängig voneinander Groß X bzw. Groß Y, indem sie G hoch Klein X modulo N bzw. G hoch Klein Y modulo N berechnen.
+[00:09:41.000 --> 00:09:50.000]  Das Ergebnis dieser Berechnung schicken sie nun an den jeweils anderen, der die so empfangende Zahl nimmt und damit weiterrechnet.
+[00:09:50.000 --> 00:09:56.000]  A berechnet Groß Y hoch Klein X, also seinem eigenen Geheimnis modulo N.
+[00:09:56.000 --> 00:10:03.000]  Und B macht das Analog mit Groß X, also Groß X hoch Klein Y seinem Geheimnis modulo N.
+[00:10:03.000 --> 00:10:10.000]  Interessanterweise bekommen nun beide dieselbe Zahl raus, nämlich Klein K, das wird unser zukünftiger Schlüssel sein.
+[00:10:11.000 --> 00:10:15.000]  Wie kommt es nun, dass beide die gleiche Zahl erhalten?
+[00:10:15.000 --> 00:10:23.000]  Das kann man sich klar machen, indem man sich bewusst macht, was da eigentlich berechnet worden ist.
+[00:10:23.000 --> 00:10:28.000]  A hat G hoch Klein Y modulo N hoch Klein X modulo N gerechnet.
+[00:10:28.000 --> 00:10:34.000]  B hingegen G hoch Klein X modulo N hoch Klein Y modulo N.
+[00:10:34.000 --> 00:10:43.000]  Lässt man das modulo N jetzt mal bei Seite, hat der eine also G hoch X hoch Y gerechnet und der andere G hoch Y hoch X.
+[00:10:43.000 --> 00:10:49.000]  Der eine also G hoch X mal Y, der andere G hoch Y mal X.
+[00:10:49.000 --> 00:10:55.000]  Die Multiplikation ist aber komutativ und das bedeutet, dass beide letztlich das Gleiche berechnet haben.
+[00:10:55.000 --> 00:10:58.000]  Das wird auch durch das modulo N nicht geändert.
+[00:10:58.000 --> 00:11:09.000]  Das modulo N sorgt aber dafür, dass die tatsächlich ausgetauschten Zahlen Groß X und Groß Y besser verschleiern, wie denn eigentlich Klein X und Klein Y aussahnen.
+[00:11:09.000 --> 00:11:17.000]  Das darf natürlich unser Eindringling auf der Leitung nicht aus den übertragenen Zahlen Groß X und Groß Y wieder herleiten können.
+[00:11:23.000 --> 00:11:27.000]  Das folgende Beispiel soll zeigen, dass das tatsächlich so funktioniert.
+[00:11:27.000 --> 00:11:30.000]  Wir nehmen dazu natürlich viel zu kleine Zahlen.
+[00:11:30.000 --> 00:11:35.000]  Mit diesen Zahlen könnte ein Eindringling einfach alle Varianten durchprobieren.
+[00:11:35.000 --> 00:11:39.000]  Werden die Zahlen allerdings hinreichend groß gewählt, also vielleicht wirklich sich stellen,
+[00:11:39.000 --> 00:11:43.000]  lang ist das nicht mehr mit vertretbarem Aufwand möglich.
+[00:11:43.000 --> 00:11:46.000]  Unser G ist 3, unser N ist 7.
+[00:11:46.000 --> 00:11:51.000]  Diese beiden Zahlen sind allen Beteiligten bekannt, potenziell auch dem Eindringling.
+[00:11:51.000 --> 00:11:58.000]  A denkt sich als geheime Zahl Klein X die 5 aus und B die 7 als Klein Y.
+[00:11:58.000 --> 00:12:07.000]  A berechnet jetzt also Geo X modulo N, also 3 hoch 5 modulo 7, was 243 modulo 7 ist, was einer 5 entspricht.
+[00:12:07.000 --> 00:12:10.000]  Das ist die Zahl Groß X, die er zu B schickt.
+[00:12:10.000 --> 00:12:19.000]  B berechnet Geo Y modulo N, also 3 hoch 7 modulo 7, also 2187 modulo 7, was er 3 entspricht.
+[00:12:19.000 --> 00:12:22.000]  Das ist das Groß Y, das er zu A schickt.
+[00:12:22.000 --> 00:12:32.000]  A berechnet jetzt also Groß Y, Hoch Klein X modulo N, also 3 hoch 5 modulo 7, also er Neu 243 modulo 7, also wieder die 5,
+[00:12:32.000 --> 00:12:44.000]  während B Groß X hoch Y modulo N, also 5 hoch 7 modulo 7, rechnet, was 78125 modulo 7 ist und auch da kommt 5 aus.
+[00:12:44.000 --> 00:12:49.000]  Beide haben also den gleichen Sitzungsschlüssel K gleich 5 ermittelt.
+[00:12:49.000 --> 00:13:00.000]  Nachdem wir nun also wissen, wie A und B sich einen gemeinsamen Sitzungsschlüssel besorgen können,
+[00:13:00.000 --> 00:13:09.000]  haben wir zwar immer noch keinen Authentiserungsverfahren, können uns nun aber erst einmal verschiedenen Verfahren zur sementrischen Verschlüsselung zuwenden.
+[00:13:09.000 --> 00:13:13.000]  Dieser bestehen häufig aus einer Kombination von zwei Grundbausteinen.
+[00:13:13.000 --> 00:13:18.000]  Erstens den sogenannten Substitution-Schiffren oder auch Ersetzungsschiffren.
+[00:13:18.000 --> 00:13:25.000]  Im einfachsten Fall wird jedes Zeichen der Nachricht durch ein anderes Zeichen ersetzt nach irgendeinem Regelwerk.
+[00:13:25.000 --> 00:13:31.000]  Eine sehr frühe Variante wird Julius Caesar zugeschrieben und deshalb auch Caesar-Chefre genannt.
+[00:13:31.000 --> 00:13:39.000]  In diesem Fall wird jeder Buchstabe des lateinischen Alphabetes durch jenen ersetzt, der drei Position dahinter ist, im Alphabet.
+[00:13:39.000 --> 00:13:44.000]  XYZ werden entsprechend dann als ABC kodiert.
+[00:13:44.000 --> 00:13:51.000]  Aus einem H wird entsprechend ein K aus einem E, ein H aus einem L, ein O und aus einem O, ein R,
+[00:13:51.000 --> 00:13:57.000]  sodass das Wort "Hello" in der Caesar-Schiffre zu einem KHAOOR wird.
+[00:13:57.000 --> 00:14:04.000]  Einfache Ersetzungsschiffren sind viel zu anfällig, können von einem Angreifer viel zu leicht geknackt werden.
+[00:14:05.000 --> 00:14:09.000]  Was kann man sich an diesem Beispiel deutlich machen?
+[00:14:09.000 --> 00:14:13.000]  Das ist ein Rätsel, was es vor vielen Jahren mal im FAZ-Magazin gab.
+[00:14:13.000 --> 00:14:20.000]  Ein unbekanter Text ist einfach durch eine Ersetzungsschiffre scheinbar unlesbar gemacht worden.
+[00:14:20.000 --> 00:14:24.000]  Jeder Buchstabe ist durch ein anderes Zeichen ersetzt worden.
+[00:14:24.000 --> 00:14:29.000]  Da in diesem Fall die Wortgrenzen und die Satzzeichen sogar erhalten geblieben sind,
+[00:14:29.000 --> 00:14:36.000]  braucht man normalerweise nur wenige Minuten, um diese Schiffre zu knacken.
+[00:14:36.000 --> 00:14:43.000]  Wie geht man dabei vor?
+[00:14:43.000 --> 00:14:47.000]  Wenn man weiß, um welche Sprache es sich handelt, in unserem Beispiel war das Deutsch,
+[00:14:47.000 --> 00:14:54.000]  kann man sich erstmal die typische Häufigkeit von Buchstaben in der deutschen Sprache vergegenwärtigen.
+[00:14:54.000 --> 00:15:01.000]  E ist mit Abstand der häufigste Buchstabe, gefolgt von N, I, S, R, A, D, T, H und U.
+[00:15:01.000 --> 00:15:05.000]  Und dann kann man halt die Zeichen einfach mal durchzählen in der Schiffe
+[00:15:05.000 --> 00:15:08.000]  und stellt fest, dass es ein Zeichen gibt, das 25 Mal vorgaben.
+[00:15:08.000 --> 00:15:11.000]  Das ist also mit großer Wahrscheinlichkeit das E.
+[00:15:11.000 --> 00:15:14.000]  Damit alleine kommt man natürlich noch nicht so weit.
+[00:15:14.000 --> 00:15:17.000]  Zum Beispiel in diesem konkreten Text kommen sehr viele Ls vor.
+[00:15:17.000 --> 00:15:21.000]  Das rote Zeichen ist 13 Mal im Text vorhanden.
+[00:15:21.000 --> 00:15:25.000]  Und das ist tatsächlich das L, obwohl das L ja oben in der Liste gar nicht auftauchte.
+[00:15:25.000 --> 00:15:29.000]  Ein weiterer sehr vielversprechender Ansatz ist, wenn man die Wortgrenzen kennt,
+[00:15:29.000 --> 00:15:34.000]  sich typische kurze Wörter im Deutschen vor Augen zu führen.
+[00:15:34.000 --> 00:15:38.000]  Es gibt nur eine beschränkte Anzahl von Wörtern, die zwei Buchstabig sind.
+[00:15:38.000 --> 00:15:45.000]  Es gibt einige drei Buchstabige Wörter, die es in Varianten gibt, wie zum Beispiel der, den, dem, des.
+[00:15:45.000 --> 00:15:48.000]  Aber andererseits auch das W, W und W.
+[00:15:48.000 --> 00:15:51.000]  Es gibt das das mit einem S und das das mit Doppel S.
+[00:15:51.000 --> 00:15:57.000]  Wenn man den Schiffretext nach Wörtern mit wenigen Buchstaben durchsucht, wird man allgemein schnell finde ich.
+[00:15:57.000 --> 00:16:05.000]  Typisch sind auch bestimmte Endungen und Buchstabenkombinationen wie SCH oder eben eine Endung wie EID oder ION.
+[00:16:05.000 --> 00:16:16.000]  Neben den Ersetzungsschiffren gibt es auch noch sogenannte Transpositionsschiffren oder Umstellungsschiffren.
+[00:16:16.000 --> 00:16:23.000]  In diesem Fall werden die Originalzeichen beibehalten, aber umsortiert auf der Basis eines Schlüssel.
+[00:16:23.000 --> 00:16:27.000]  Aus "Hello" könnte jetzt zum Beispiel L-H-O-E-L werden.
+[00:16:27.000 --> 00:16:38.000]  Um zu zeigen, dass auch dieser Umstellungsschiffren in dieser einfachen Form viel zu leicht zu knacken sind,
+[00:16:38.000 --> 00:16:40.000]  hier eine kleine Aufgabe.
+[00:16:40.000 --> 00:16:46.000]  Gegeben sind die beiden angegebenen umgestellten Wörter und die Frage ist natürlich, was bedeuten sie?
+[00:16:46.000 --> 00:16:48.000]  Wie sah also das Original aus?
+[00:16:48.000 --> 00:17:01.000]  Was diese Beispiele deutlich gemacht haben sollten, ist, dass eine einfache Substitutionsschiffer oder Transpositionsschiffer viel zu leicht zu knacken ist.
+[00:17:01.000 --> 00:17:05.000]  Aber im schlimmsten Fall einfach alle Varianten durchprobieren kann.
+[00:17:05.000 --> 00:17:12.000]  Und bei den Ersetzungsschiffren auch die Häufigheitsverteilung von Buchstaben und Wörtern mit berücksichtigen kann.
+[00:17:12.000 --> 00:17:20.000]  Hat der Angreifer eine grobe Idee, worum es bei dem abgefangenen Text geht, kann er möglicherweise auch Teile des Textes erraten.
+[00:17:20.000 --> 00:17:25.000]  Wenn es zum Beispiel ein Brief ist, wird er vielleicht mit einer Anrede beginnen und mit einer Grußformel enden.
+[00:17:25.000 --> 00:17:31.000]  Findet der Angreifer also solche Bausteine, hat er schon einen wesentlichen Schritt zur Entschlüsselung getan.
+[00:17:32.000 --> 00:17:41.000]  Einfaches Umstellen und Ersetzungen sind offensichtlich also zu leicht zu knacken.
+[00:17:41.000 --> 00:17:52.000]  Dennoch verwenden typische symmetrische Verschlüsselungsverfahren diese Grundbausteine, indem sie sie auf eine bestimmte Art und Weise kombinieren.
+[00:17:52.000 --> 00:17:57.000]  Der Klassiker unter diesen Verfahren ist der sogenannte Data Encryption Standard in Desk.
+[00:17:57.000 --> 00:17:59.000]  Er stammt von 1976.
+[00:17:59.000 --> 00:18:11.000]  Ein Desktop ist in der Lage auf der Basis eine 56-bit langen Schlüssel, 64-bit Klartext in 64-bit Cyphertext zu wandeln, um geblieben.
+[00:18:11.000 --> 00:18:15.000]  Die grundsätzliche interne Funktionsweise ist bekannt.
+[00:18:15.000 --> 00:18:21.000]  Die tatsächliche Umwandlung wird also nur auf der Basis eine 56-bit Schlüssel parametrisiert.
+[00:18:21.000 --> 00:18:24.000]  Sie eigentlich schon von Anbeginn an als zu kurz kalt.
+[00:18:24.000 --> 00:18:31.000]  Es gab eigentlich von Anbeginn an, dass Gerücht, dass möglicherweise hinreichend großen Aufwand dann doch geknackt werden kann.
+[00:18:31.000 --> 00:18:39.000]  Natürlich nicht von normalen Hackern, sondern möglicherweise von geheimniensten großer Länder wie zum Beispiel insbesondere den USA.
+[00:18:39.000 --> 00:18:43.000]  Dennoch war Desk über etliche Jahre hinweg in Nutzung.
+[00:18:48.000 --> 00:18:53.000]  Hier noch eine grobe Vorstellung davon, wie der DeskChip intern arbeitet.
+[00:18:53.000 --> 00:18:58.000]  In einem ersten Schritt werden die 64-bit Klartext umgestellt.
+[00:18:58.000 --> 00:19:05.000]  Dann folgen 16 Interationen, die im Prinzip so aufgebaut sind, wie links im Text beschrieben.
+[00:19:05.000 --> 00:19:09.000]  Die linke Hälfte ist immer die rechte Hälfe des vorigen Schritts, also auch eine Art von Umstellung.
+[00:19:09.000 --> 00:19:15.000]  Und bei der rechten Hälfte handelt es sich um eine bestimmte Kombination von Umstellung und Ersetzung.
+[00:19:15.000 --> 00:19:23.000]  In die letztlich der Schlüssel als Parameter eingeht, in einer feinerten Form, aber auch die rechte Hälfte des vorigen Schritts.
+[00:19:23.000 --> 00:19:28.000]  Mit dem Ergebnis wird die linke Hälfte des vorigen Schritts per exklusiv Oder verbunden.
+[00:19:28.000 --> 00:19:35.000]  Dann erfolgt nochmal ein 32-bit Swap und die Umkehrung der initialen Umstellung.
+[00:19:35.000 --> 00:19:41.000]  Wie in dem Bildchen visualisiert, geht der Schlüssel also nur in die 16-Iterationsschritte ein.
+[00:19:41.000 --> 00:19:46.000]  Das gute an Des war von an und beginnt an, dass er relativ einfach auszuführen ist,
+[00:19:46.000 --> 00:19:51.000]  sodass auch zeitabhängige Anwendungen leicht damit realisierbar waren.
+[00:19:51.000 --> 00:19:54.000]  Wie zum Beispiel ein verschlüsselter Audio der Videostrom.
+[00:19:54.000 --> 00:20:04.000]  Mittlerweile gilt der 56-bit Schlüssel als deutlich zu kurz.
+[00:20:04.000 --> 00:20:11.000]  Und deshalb gibt es seit Oktober 2000 eine Nachfolger, AES, den Advanced Encryption Standard.
+[00:20:11.000 --> 00:20:19.000]  Auch dieser basiert auf einer bestimmten Kombination von Umstellung und Ersetzung, die allerdings anders aufgebaut sind als jene von Des.
+[00:20:19.000 --> 00:20:26.000]  In AES werden 128-bit Blöcke verschlüsselt, wobei der Algorithmus parametrisiert ist,
+[00:20:26.000 --> 00:20:31.000]  mit Wahlweise einem 128, 192 oder 256-bit Schlüssel.
+[00:20:31.000 --> 00:20:34.000]  Und damit natürlich deutlich sicherer ist.
+[00:20:34.000 --> 00:20:43.000]  Beide Verfahren kann man übrigens in mehreren verschiedenen Arbeitsmodi betreiben.
+[00:20:43.000 --> 00:20:50.000]  Die einfachste Form ist der sogenannte Blockmodus, von dessen Anwendung allerdings abgeraten wird, da er nicht besonders sicher ist.
+[00:20:50.000 --> 00:20:59.000]  In diesem Fall wird der Klartext in 64-bit bei Des bzw. 128-bit bei AES Blöcke unterteilt
+[00:20:59.000 --> 00:21:05.000]  und dann wird jeder dieser Blöcke isoliert von allen anderen über Des bzw. AES verschlüsselt.
+[00:21:05.000 --> 00:21:10.000]  Nachteil dieses Verfahrens ist, dass wiederholte Muster relativ leicht erkennbar sind,
+[00:21:10.000 --> 00:21:13.000]  weil die Blöcke eben unabhängig voneinander verschlüsselt werden.
+[00:21:13.000 --> 00:21:27.000]  Als deutlich sicherer gilt der sogenannte Strommodus, dessen Funktionsweise in dem Bildchen anhand eines Deschips angedeutet ist.
+[00:21:27.000 --> 00:21:37.000]  In diesem Fall laufen die Eingabebytes in einen Schieberregiste, bevor sie mit dem Deschip verschlüsselt werden, wie immer achtbyteweise.
+[00:21:37.000 --> 00:21:44.000]  Das Ausgabebyte O1 wird zuvor jedoch in den Eingabestromen zurückgekoppelt in Form einer Exorverknüpfung,
+[00:21:44.000 --> 00:21:49.000]  was letztlich dazu führt, dass O1 auf der gesamten Geschichte dieser Verschlüsselung basiert
+[00:21:49.000 --> 00:21:54.000]  und diese natürlich auch immer wieder in die Folgebytes hinein verknüpft wird.
+[00:21:54.000 --> 00:22:00.000]  Die Verschlüsselung startet mit einem sogenannten Initialisierungsvektor innerhalb des Schieberregisters
+[00:22:00.000 --> 00:22:06.000]  und wenn man den passend wählt, ist auf diese Weise keine Erkennung von Muster mehr möglich.
+[00:22:06.000 --> 00:22:11.000]  Natürlich muss der Empfänger neben dem Schlüssel nun auch den Initialisierungsvektor kennen,
+[00:22:11.000 --> 00:22:16.000]  um auf der Basis des empfangenen Weitstroms die Verschlüsselung wieder rückgängig machen zu können.
+[00:22:21.000 --> 00:22:24.000]  Und hier noch die Verdäntnisfragen zu Teil 2.
+[00:22:24.000 --> 00:22:26.000]  Das war's.

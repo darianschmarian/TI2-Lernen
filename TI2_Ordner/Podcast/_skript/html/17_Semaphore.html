@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 17: Semaphore (Stapel 18, Übungsschwachstelle UEB09!)</h1><h3>Kernidee</h3>
+<p>Von <strong>Dijkstra (1965)</strong>, Verfeinerung des blockierenden Wartens. Name aus der Bahntechnik (Signal vor einem Gleisabschnitt). Statt einer booleschen Schlossvariable ein <strong>Zähler ≥ 0</strong>: er gibt an, <strong>wie viele noch eintreten dürfen</strong>.</p>
+<ul>
+<li><strong>P (passeren, down, wait, acquire)</strong>: Ist der Zähler &gt; 0 → <strong>dekrementieren</strong> und weiter. Ist er 0 → <strong>blockieren</strong> (in die Warteschlange).</li>
+<li><strong>V (vrijgeven, up, signal/post, release)</strong>: <strong>inkrementieren</strong> bzw. einen Wartenden aufwecken.</li>
+<li>P ≈ lock, V ≈ unlock, aber mit Zähler.</li>
+</ul>
+<h3>Was man mit dem Initialwert ausdrückt (das ist der Kern, den man erklären muss)</h3>
+<table>
+<thead>
+<tr>
+<th>Initialwert</th>
+<th>Bedeutung</th>
+<th>Beispiel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>kritischer Abschnitt (binärer Semaphor, wie Mutex)</td>
+<td><code>P(s); krit. Abschnitt; V(s)</code></td>
+</tr>
+<tr>
+<td><strong>0</strong></td>
+<td>einseitige Synchronisation: Abschnitt ist <strong>anfangs geschlossen</strong></td>
+<td>Erzeuger <code>V(s)</code> nach dem Erzeugen, Verbraucher <code>P(s)</code> vor dem Verbrauchen</td>
+</tr>
+<tr>
+<td><strong>N &gt; 1</strong></td>
+<td>Verwaltung von <strong>N gleichartigen Betriebsmitteln</strong></td>
+<td>N Pufferplätze, 4 Stühle bei den Philosophen</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>V verpufft nie</strong>, weil es den Zähler erhöht. Deshalb kann ein Semaphor im Gegensatz zur Ereignisvariable <strong>mitzählen</strong>: Zähler = Anzahl erzeugter, noch nicht verbrauchter Elemente (Füllstand).</li>
+<li>Ein Semaphor kann aber <strong>keine Obergrenze</strong> ausdrücken → bei begrenztem Puffer ein <strong>zweiter Semaphor</strong> für die freien Plätze (stoppt den Erzeuger).</li>
+<li>Erzeuger/Verbraucher vollständig: siehe Abschnitt 14 (<code>platz = N</code>, <code>produkt = 0</code>, <code>mutex = 1</code>). In C++20: <code>std::counting_semaphore platz(10), produkt(0)</code> mit <code>acquire()</code>/<code>release()</code>; pthreads: <code>sem_init</code>, <code>sem_wait</code>, <code>sem_post</code>.</li>
+<li>Philosophen: <code>stick[i]</code> je mit 1, <code>chair</code> mit 4. Ablauf: P(chair); P(stick[i]); P(stick[(i+1)%5]); essen; V(stick[i]); V(stick[(i+1)%5]); V(chair).</li>
+</ul>
+<h3>Fair vs. unfair</h3>
+<ul>
+<li>Dijkstras Semaphore sind <strong>fair</strong>: FIFO-Warteschlange, wer zuerst kommt, darf zuerst.</li>
+<li>Problem: <strong>Konvois</strong>. Zwei Threads mit einer Schleife, in der ein kurzer kritischer Abschnitt liegt: Durch die strikte Reihenfolge schafft jeder nur <strong>einen</strong> Durchlauf pro Zeitscheibe und blockiert dann wieder, statt viele Durchläufe am Stück zu machen → stark ausgebremst.</li>
+<li><strong>Unix nimmt deshalb unfaire Semaphore</strong> auf Basis von sleep/wakeup: V erhöht immer den Zähler und weckt <strong>alle</strong> Wartenden; im P muss man in einer <strong>while-Schleife erneut prüfen</strong>. Nachteil: <strong>Thundering Herd</strong> („donnernde Herde“: alle werden geweckt, nur einer kommt rein).</li>
+</ul>
+<h3>Probleme von Semaphoren</h3>
+<ul>
+<li>Wie Locks: P/V kann man <strong>vergessen</strong> oder <strong>falsch platzieren</strong> (z. B. P vor einem if, aber V nur in einem Zweig), sie sind nicht an Blockstruktur gebunden. Geschachtelte Abschnitte → Deadlock-Gefahr.</li>
+<li>Manchmal <strong>zu mächtig</strong>: P kombiniert „prüfen ob verfügbar“ + „blockieren“ + „reservieren“. Beim Buffer-Cache-Beispiel kann sich während des Wartens die Lage ändern (der gewünschte Block ist inzwischen woanders), das kann P nicht ausdrücken → umständliche Zusatzabfragen.</li>
+<li>Deshalb später <strong>Monitore</strong> (Stapel 19): Sprachkonstrukt, das den gegenseitigen Ausschluss automatisch macht.</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Löse Erzeuger/Verbraucher mit begrenztem Puffer mit Semaphoren und erkläre jeden Semaphor.“</strong></p>
+<blockquote>
+<p>Ich brauche drei: <code>mutex</code> mit 1 schützt den eigentlichen Pufferzugriff samt Zähler, das ist der kritische Abschnitt. <code>platz</code> mit N zählt die freien Plätze: Der Erzeuger macht vorher <code>P(platz)</code> und blockiert, wenn der Puffer voll ist. <code>produkt</code> mit 0 zählt die vorhandenen Elemente: Der Verbraucher macht vorher <code>P(produkt)</code> und blockiert, wenn der Puffer leer ist. Nach dem Einfügen ruft der Erzeuger <code>V(produkt)</code>, nach dem Entnehmen der Verbraucher <code>V(platz)</code>. Wichtig ist die Reihenfolge: erst auf Platz bzw. Produkt warten und <strong>dann</strong> den Mutex nehmen. Wer den Mutex hält und dann wartet, blockiert den anderen, der ihn befreien müsste → Deadlock.</p>
+</blockquote>
+<h3>Implementierung von Semaphoren (Stapel 18.2)</h3>
+<pre><code>class Sema { int count; Queue q; ... }
+P(): if (count == 0) q.enqueue(self);   // blockieren
+     else count--;
+V(): if (!q.empty()) q.dequeue();      // ersten Wartenden wecken, count bleibt 0
+     else count++;
+</code></pre>
+<p><strong>Unterschiede zum blockierenden Lock:</strong></p>
+<ol>
+<li>Der Semaphor hat einen <strong>Integer-Zähler</strong> statt einer booleschen Schlossvariable. Für den Zähler gibt es kein Test-and-Set. Prüfen und Herunterzählen sind getrennte Schritte, deshalb sind <strong>P und V selbst kritische Abschnitte</strong>.</li>
+<li>Der klassische Dijkstra-Semaphor ist <strong>fair</strong> (FIFO-Warteschlange). Das Block-Lock aus der Vorlesung baut auf <code>sleep</code>/<code>wakeup</code> und ist unfair.</li>
+<li>Daraus folgt: Beim fairen Semaphor reicht im P ein <strong><code>if</code></strong>. Wer im V geweckt wird, <em>darf</em> sicher hinein, und der Zähler bleibt 0, damit niemand überholt. Beim Block-Lock weckt <code>wakeup</code> <strong>alle</strong>, also muss jeder neu prüfen, daher die <strong><code>while</code>-Schleife</strong>.</li>
+</ol>
+<p><strong>Lost Wakeup auch hier:</strong> P stellt <code>count == 0</code> fest, wird vor dem Einschlafen unterbrochen, ein anderer macht V, und der erste schläft danach ewig. Die Absicherung hängt vom Ort ab:</p>
+<ul>
+<li><strong>Einprozessor-Unix-Kern ohne Interrupt-Handler:</strong> nichts nötig, wegen der Nicht-Preemption.</li>
+<li><strong>Mit Interrupt-Handlern:</strong> zusätzlich Interrupts ausschalten.</li>
+<li><strong>Mehrprozessor-Kern:</strong> P und V mit einem <strong>Spinlock</strong> umschließen und mit <strong><code>sleepl</code></strong> blockieren, das den Spinlock vor der Prozessorabgabe freigibt. Ggf. zusätzlich Interrupts ausschalten.</li>
+<li><strong>User-Mode (Bibliothek):</strong> wie im Mehrprozessor-Fall, also Spinlock und eine sleepl-Variante.</li>
+</ul>
+<p>Die fertige Implementierung bekommt dafür ein Feld <code>spin</code>, ein <code>enqueue</code>, das sich an sleepl anlehnt, und den Rahmen <code>disable/enable interrupts</code> plus <code>spin_lock/spin_unlock</code>.</p>
+<hr /></html>

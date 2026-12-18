@@ -1,0 +1,391 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 24: Antwort-Skript für die Prüfung</h1><div class="fig"><b>Skizze: Das Modul auf einen Blick</b><svg width="680" height="200" viewBox="0 0 680 200"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#333"/></marker></defs><rect x="10" y="20" width="210" height="40" rx="8" fill="#ebf8ff" stroke="#2b6cb0"/><text x="115.0" y="45.0" text-anchor="middle">1. Betriebssysteme (Unix)</text><rect x="235" y="20" width="210" height="40" rx="8" fill="#f0fff4" stroke="#2b6cb0"/><text x="340.0" y="45.0" text-anchor="middle">2. Nebenläufigkeit</text><rect x="460" y="20" width="210" height="40" rx="8" fill="#fffaf0" stroke="#2b6cb0"/><text x="565.0" y="45.0" text-anchor="middle">3. Netze &amp; Sicherheit</text><text x="20" y="85" font-size="12">Prozess, Zustände ★</text><text x="20" y="105" font-size="12">fork / exec / wait</text><text x="20" y="125" font-size="12">Paging + Adressrechnung ★</text><text x="20" y="145" font-size="12">Page Fault, Verdrängung</text><text x="20" y="165" font-size="12">Dateisystem, SSD vs. Platte ★</text><text x="245" y="85" font-size="12">kritischer Abschnitt ★</text><text x="245" y="105" font-size="12">Mutex / Locks ★</text><text x="245" y="125" font-size="12">Semaphore, Erzeuger/Verbr. ★</text><text x="245" y="145" font-size="12">Monitore, Threads, CSP</text><text x="245" y="165" font-size="12">Petrinetz ★</text><text x="470" y="85" font-size="12">Schichtenmodell, IP, TCP</text><text x="470" y="105" font-size="12">DNS, Web, HTTP</text><text x="470" y="125" font-size="12">URL-Aufbau ★</text><text x="470" y="145" font-size="12">Verschlüsselung, Signatur</text><text x="470" y="165" font-size="12">sichere E-Mail ★</text><text x="340" y="195" text-anchor="middle" font-size="11" fill="#b7791f">★ = laut Prüfungsberichten wichtig</text></svg></div><h2>0. Rettungssätze und Gesprächstaktik</h2>
+<ul>
+<li><strong>Struktur ankündigen:</strong> "Da gibt es zwei Seiten: erstens …, zweitens …" Wirkt souverän und gibt dir Zeit.</li>
+<li><strong>Zeit gewinnen:</strong> "Darf ich das kurz skizzieren?" Dann zeichnen und dabei erklären. Prüfer mögen das.</li>
+<li><strong>Nicht wissen:</strong> "Das weiß ich nicht genau, aber ich würde es so herleiten: …" Herleiten zählt mehr als Raten.</li>
+<li><strong>Brücke schlagen:</strong> Am Ende einer Antwort ein Stichwort fallen lassen, das du gut kannst ("… und genau da braucht man dann einen Mutex"). Oft greift der Prüfer es auf.</li>
+<li><strong>Fachbegriffe exakt:</strong> Page ≠ Page Frame, Mutex ≠ Semaphor, Trap ≠ Interrupt. Genau hier wurden Punkte abgezogen.</li>
+</ul>
+<hr />
+<h2>1. Was ist ein Prozess?</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Prozess ist ein Programm in Ausführung. Dazu gehört ein eigener virtueller Adressraum mit Code, Daten, Heap und Stack, und der Ausführungszustand, also Register und Befehlszähler, PID und die offenen Dateien."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li>Programm = passive Datei auf der Platte. Prozess = aktive Instanz davon. Ein Programm kann mehrfach als Prozess laufen (zwei Shells).</li>
+<li>Prozesse sind voneinander <strong>isoliert</strong>: Jeder hat seinen eigenen Adressraum, einer kann den Speicher des anderen nicht kaputtmachen.</li>
+<li>Der Kern verwaltet pro Prozess Zustandsinfos: <strong>Proc-Struktur</strong> (immer im RAM: PID, Zustand, Priorität, Wartekanal) und <strong>User-Struktur</strong> (auslagerbar: Deskriptortabelle, gesicherte Register, Signal-Handler).</li>
+<li>Ein BS hat zwei Hauptaufgaben: Betriebsmittel verwalten und eine abstrakte Maschine bereitstellen. Der Prozess ist genau diese Abstraktion: Jeder glaubt, er hätte die CPU und den Speicher für sich allein.</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> Warum teilt man in Proc und User? Die Proc-Infos braucht der Kern auch, wenn der Prozess gar nicht läuft (z. B. zum Wecken oder Signal zustellen). Deshalb müssen sie immer im Speicher sein. Die User-Infos braucht man nur, wenn der Prozess selbst läuft, die können also mit ausgelagert werden.</p>
+<p>🧠 <strong>Merkhilfe:</strong> Programm = <strong>Kochrezept</strong>, Prozess = <strong>das Kochen</strong> (mit Küche = Adressraum, und "wo bin ich gerade im Rezept" = Befehlszähler).</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Unterschied zum Thread?</em> Threads sind Ausführungsstränge <strong>innerhalb</strong> eines Prozesses. Sie teilen Adressraum und offene Dateien, haben aber jeder eigenen Stack, Register und Befehlszähler. Thread-Wechsel ist billiger, aber gemeinsame Daten brauchen Synchronisation.</li>
+<li><em>Wie entsteht ein Prozess?</em> Siehe Frage 3 (fork/exec).</li>
+</ul>
+<hr />
+<h2>2. Welche Zustände kann ein Prozess haben?</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Prozess ist im Wesentlichen entweder <strong>laufend</strong>, <strong>bereit</strong> oder <strong>blockiert</strong>. Bereit heißt, er könnte rechnen, wartet aber auf die CPU. Blockiert heißt, er wartet auf ein Ereignis, z. B. auf Ein-/Ausgabe."</p>
+<p><strong>Skizze (zeichnen können!):</strong></p>
+<pre><code>                 Scheduler wählt aus
+   ┌────────┐  ─────────────────────►  ┌─────────┐
+   │ bereit │                          │ laufend │ ──► beendet (Zombie)
+   └────────┘  ◄─────────────────────  └─────────┘
+       ▲         Zeitscheibe abgelaufen      │
+       │                                     │ wartet auf E/A (sleep)
+       │        Ereignis tritt ein (wakeup)  ▼
+       └──────────────────────────────  ┌───────────┐
+                                        │ blockiert │
+                                        └───────────┘
+</code></pre>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Unix-Namen:</strong> SIDL (wird gerade erzeugt), SRUN (bereit oder laufend, steht in der Run-Queue), SSLEEP (schläft auf ein Ereignis), SSTOP (angehalten, z. B. Strg+Z oder Debugger), SZOMB (beendet, Exit-Status noch nicht abgeholt).</li>
+<li><strong>Blockiert → bereit, niemals direkt → laufend.</strong> Wenn das Ereignis eintritt, wird der Prozess nur wieder in die Run-Queue gestellt. Wer läuft, entscheidet weiterhin der Scheduler.</li>
+<li><strong>Wer entscheidet bereit → laufend? Der Scheduler</strong>, nach Priorität. Laufend → bereit passiert durch den <strong>Timer-Interrupt</strong>, wenn die Zeitscheibe abgelaufen ist (oder ein höher priorisierter Prozess bereit wird).</li>
+<li>Run-Queue und Sleep-Queue sind keine einzelne Liste: Run-Queue nach <strong>Priorität</strong> aufgeteilt (schnell den besten finden), Sleep-Queue als <strong>Hashtabelle über den Wartekanal</strong> (beim wakeup schnell alle finden, die auf genau dieses Ereignis warten).</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> Warum gibt es "blockiert" überhaupt? Damit ein Prozess, der auf die Platte wartet (Millisekunden = Millionen Befehle), die CPU nicht verschwendet. Er legt sich schlafen, ein anderer darf rechnen. Das ist der Grund, warum Mehrprogrammbetrieb sich lohnt.</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Arztpraxis.</strong> Wartezimmer = bereit. Im Behandlungszimmer = laufend. Zum Röntgen geschickt und warten auf das Ergebnis = blockiert. Wenn das Röntgenbild da ist, geht man <strong>zurück ins Wartezimmer</strong>, nicht direkt zum Arzt. Die Sprechstundenhilfe (Scheduler) ruft auf.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Wann wird umgeschaltet?</em> Zeitscheibe abgelaufen, Prozess blockiert (E/A, sleep), Prozess endet, höher priorisierter Prozess wird bereit, Systemaufruf wie yield.</li>
+<li><em>Wie behandelt der Scheduler rechen- vs. E/A-intensive Prozesse?</em> E/A-intensive bekommen höhere Priorität: Sie rechnen nur kurz und blockieren dann wieder, so bleiben Geräte ausgelastet und interaktive Programme reagieren schnell. Rechenintensive verlieren mit verbrauchter CPU-Zeit Priorität.</li>
+<li><em>Prioritäten mit Round Robin simulieren?</em> Wichtige Prozesse öfter in die Warteschlange stellen oder ihnen längere Zeitscheiben geben.</li>
+</ul>
+<hr />
+<h2>3. Wie entsteht ein Prozess in Unix? (fork/exec/wait)</h2>
+<p>🎤 <strong>Sagen:</strong> "Mit <code>fork()</code> kopiert sich der Prozess selbst, danach gibt es Vater und Kind. Das Kind ruft dann <code>exec()</code> auf und ersetzt sein Programm durch ein neues. Der Vater wartet mit <code>wait()</code> auf das Ende des Kindes."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><code>fork()</code> gibt <strong>im Kind 0</strong> und <strong>im Vater die PID des Kindes</strong> zurück, so wissen beide, wer sie sind. Kopiert wird per <strong>Copy-on-Write</strong>: Seiten werden erst bei einem Schreibzugriff wirklich kopiert.</li>
+<li><code>exec()</code> kehrt <strong>bei Erfolg nie zurück</strong>, denn der aufrufende Code existiert danach nicht mehr. Kommt es zurück, ist ein Fehler passiert. (Das war dein Punkt in UEB04.)</li>
+<li><strong>Warum zwei Aufrufe statt einem?</strong> Zwischen fork und exec kann das Kind seine Umgebung einrichten, z. B. Dateideskriptoren umbiegen. So funktionieren <code>ls &gt; datei</code> und Pipes in der Shell.</li>
+<li><strong>Zombie (SZOMB):</strong> Das Kind ist beendet, aber sein Exit-Status liegt noch in der Proc-Struktur, bis der Vater <code>wait()</code> aufruft. Stirbt der Vater vorher, wird das Kind zur <strong>Waise</strong> und von <strong>init</strong> adoptiert, das wait() aufruft. Der Vater erfährt vom Ende über das Signal <strong>SIGCHLD</strong>.</li>
+</ul>
+<p>🧠 <strong>Merkhilfe:</strong> fork = <strong>Klonen</strong>, exec = <strong>Gehirn austauschen</strong>, wait = <strong>auf das Kind warten</strong>, Zombie = <strong>Totenschein, der noch nicht abgeholt wurde</strong>.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Kann das Kind weiterlaufen, wenn der Vater stirbt?</em> Ja, init wird neuer Vater.</li>
+<li><em>Warum ist pthread_create anders als fork?</em> Ein Thread bekommt keinen neuen Adressraum, sondern startet eine Funktion im selben Adressraum. Nichts wird kopiert.</li>
+</ul>
+<hr />
+<h2>4. Was ist Paging? (Page vs. Page Frame)</h2>
+<p>🎤 <strong>Sagen:</strong> "Beim Paging wird der virtuelle Adressraum in gleich große <strong>Pages</strong> geteilt und der physische Hauptspeicher in gleich große <strong>Page Frames</strong>. Die Seitentabelle bildet jede Page auf einen Page Frame ab, und so kann ein Prozess verstreut im Speicher liegen und nur teilweise geladen sein."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Page</strong> = virtuell (Sicht des Prozesses). <strong>Page Frame</strong> = physisch (echter RAM). Begriffe nie vertauschen! (UEB06-Abzug.)</li>
+<li><strong>Adressumsetzung:</strong> Virtuelle Adresse = Page-Nummer | Offset. Die MMU schaut zuerst im <strong>TLB</strong> (Assoziativspeicher, Cache für Tabelleneinträge), sonst in der Seitentabelle. Physische Adresse = Frame-Nummer | <strong>derselbe Offset</strong>.</li>
+<li>Bei 4 KiB Seiten sind die unteren 12 Bit der Offset. Page-Nummer = Adresse <strong>geteilt durch die Seitengröße</strong> (nicht durch irgendwas anderes, das war dein UEB06-Fehler).</li>
+<li><strong>Vorteile:</strong> keine externe Fragmentierung (jeder freie Frame passt), Prozess muss nicht komplett im RAM sein, Schutz pro Seite, gemeinsame Seiten möglich (libc-Code, Copy-on-Write).</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> Warum nicht einfach den ganzen Adressraum am Stück in den RAM? Dann müsste man ein zusammenhängendes freies Stück finden (externe Fragmentierung), der Prozess müsste ganz reinpassen, und Heap/Stack könnten schlecht wachsen. Außerdem wird wegen der <strong>Lokalität</strong> sowieso nur ein kleiner Teil gleichzeitig gebraucht.</p>
+<p><strong>Rechenbeispiel (einmal selbst durchrechnen):</strong> 4 KiB Seiten, virtuelle Adresse 0x3A7F. 4 KiB = 0x1000, also Page 3, Offset 0xA7F. Seitentabelle: Page 3 → Frame 7. Physisch: 0x7A7F.</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Buch und Regal.</strong> Pages = Kapitel im Buch (logische Reihenfolge). Page Frames = Regalfächer (physischer Ort). Das Inhaltsverzeichnis (Seitentabelle) sagt, welches Kapitel in welchem Fach liegt. Die Seitenzahl im Kapitel (Offset) bleibt gleich.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Paging vs. Segmentierung?</em> Segmentierung teilt in logische, unterschiedlich große Teile (Text, Daten, Stack) mit Basis+Länge: passt zur Programmstruktur, aber externe Fragmentierung. Kombination: jedes Segment wird gepaged.</li>
+<li><em>Wofür Assoziativspeicher?</em> TLB: Er durchsucht alle Einträge gleichzeitig, so ist die Umsetzung ohne zusätzlichen Speicherzugriff möglich.</li>
+<li><em>Wie teilen sich Prozesse Code?</em> Ihre Seitentabellen zeigen auf denselben Page Frame.</li>
+</ul>
+<hr />
+<h2>5. Was passiert bei einem Page Fault?</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Page Fault entsteht, wenn ein Prozess auf eine Page zugreift, die gerade nicht im Hauptspeicher liegt, also das Present-Bit 0 ist. Die MMU löst einen Trap aus, der Kern lädt die Seite von der Platte in einen freien Page Frame, trägt sie in die Seitentabelle ein und der Befehl wird wiederholt."</p>
+<p>➕ <strong>Vertiefen (Ablauf in 6 Schritten):</strong></p>
+<ol>
+<li>MMU findet Present = 0 → <strong>Trap</strong> in den Kern (synchron, vom Befehl selbst ausgelöst).</li>
+<li>Kern prüft: Ist der Zugriff überhaupt erlaubt? Nein → <strong>SIGSEGV</strong> (Segmentation Fault).</li>
+<li>Freien Page Frame suchen. Keiner frei → eine Seite <strong>verdrängen</strong> (Verdrängungsalgorithmus, z. B. Clock). Ist ihr <strong>M-Bit</strong> (modified/dirty) gesetzt, wird sie erst auf die Platte zurückgeschrieben.</li>
+<li>Seite von der Platte laden. Währenddessen <strong>schläft</strong> der Prozess (blockiert), ein anderer darf rechnen.</li>
+<li>Seitentabelle aktualisieren: Frame-Nummer eintragen, Present = 1.</li>
+<li>Prozess wird wieder bereit, der unterbrochene Befehl wird <strong>wiederholt</strong> und klappt jetzt.</li>
+</ol>
+<p>💡 <strong>Verstehen:</strong> Der Page Fault ist kein Fehler im Sinne von "Programm kaputt", sondern ein ganz normaler Mechanismus. Er macht <strong>Demand Paging</strong> möglich: Seiten werden erst geladen, wenn sie gebraucht werden. Das ist auch die Brücke zu den Prozesszuständen: Während des Ladens ist der Prozess blockiert.</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Bibliothek.</strong> Du willst ein Buch, es steht nicht im Lesesaal (Present = 0). Bibliothekar (Kern) holt es aus dem Magazin (Platte). Ist kein Platz im Regal, stellt er ein anderes zurück (verdrängen), mit Notizen drin (M-Bit) muss es erst abgeschrieben werden. Du wartest so lange (blockiert) und liest dann weiter.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Wer setzt R- und M-Bit?</em> Die <strong>Hardware</strong> (MMU) bei jedem Zugriff bzw. Schreibzugriff. Das BS löscht R periodisch.</li>
+<li><em>Was ist Thrashing?</em> Zu viele Prozesse für zu wenig RAM: Ständig Page Faults, die CPU wartet nur noch auf die Platte. Gegenmittel: <strong>Swapping</strong>, also ganze Prozesse auslagern, damit der Rest genug Frames hat.</li>
+</ul>
+<hr />
+<h2>6. Welche Seite wird verdrängt? (Clock-Hand)</h2>
+<p>🎤 <strong>Sagen:</strong> "Optimal wäre, die Seite zu verdrängen, die am längsten nicht mehr gebraucht wird, aber dafür müsste man die Zukunft kennen. In der Praxis nähert man <strong>LRU</strong> an, z. B. mit dem <strong>Clock-Algorithmus</strong>: Ein Zeiger läuft im Kreis über die Page Frames, bei R = 1 setzt er R auf 0 und geht weiter, bei R = 0 wird der Frame freigegeben."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>FIFO:</strong> älteste Seite raus, einfach, wirft aber auch oft gebrauchte Seiten raus. <strong>LFU:</strong> seltenste raus, früher beliebte Seiten bleiben ewig. <strong>LRU:</strong> am längsten unbenutzte raus, gut, aber exakt zu teuer. <strong>NRU:</strong> Klassen nach R/M-Bit → Annäherung an LRU.</li>
+<li><strong>Clock-Detail, das du falsch hattest (UEB06):</strong> Bei R = 0 wird der Frame nur in die <strong>Freiliste</strong> gehängt, die <strong>Daten bleiben erhalten</strong>. Greift der Prozess vorher wieder zu, wird die Seite ohne Plattenzugriff zurückgeholt (<strong>Reclaim</strong>).</li>
+<li><strong>Umlaufzeit:</strong> zu groß → bis zum nächsten Besuch haben alle R = 1, keine Unterscheidung mehr (≈ FIFO). Zu klein → Seiten verlieren R, bevor sie wieder benutzt werden, zu viel wird verdrängt.</li>
+<li><strong>Zweiter Zeiger:</strong> Der vordere löscht R, der hintere folgt im festen Abstand und gibt frei, wo R noch 0 ist. Der <strong>Abstand</strong> bestimmt die Zeit, die eine Seite hat, sich als benutzt zu melden, unabhängig von der Speichergröße.</li>
+</ul>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Zweite Chance.</strong> Der Zeiger ist ein Hausmeister mit Kreide: "Benutzt? Ich wische dein Kreuz weg. Beim nächsten Mal ohne Kreuz fliegst du raus. Aber du darfst noch aus dem Flur zurückgeholt werden (Reclaim)."</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Warum ist der perfekte Algorithmus unmöglich?</em> Er bräuchte zukünftiges Zugriffsverhalten. Dient nur als Vergleichsmaßstab.</li>
+<li><em>Läuft der Zeiger nur bei Page Faults?</em> Nein, der Page-Daemon läuft auch vorher, um immer eine Reserve freier Frames zu haben.</li>
+</ul>
+<hr />
+<h2>7. Was ist der Unterschied zwischen SSD und Festplatte?</h2>
+<p>🎤 <strong>Sagen:</strong> "Eine Festplatte hat rotierende Scheiben und einen beweglichen Arm. Die Zugriffszeit wird von der <strong>Positionierzeit und der Rotationsverzögerung</strong> dominiert, deshalb ist sequentieller Zugriff viel schneller als wahlfreier. Eine SSD ist Flash-Speicher ohne Mechanik, wahlfreier Zugriff ist fast so schnell wie sequentieller, aber man kann <strong>nur blockweise löschen</strong> und jede Zelle verträgt nur begrenzt viele Schreibzyklen."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Platte:</strong> Spuren, Sektoren, Zylinder. Optimierungen: <strong>Fahrstuhlalgorithmus</strong> (Arm fährt in eine Richtung und bedient alles auf dem Weg, dann zurück, kein Verhungern wie bei "kürzeste Suchzeit zuerst"), <strong>Fast File System</strong> (Zylindergruppen: Inode, Daten und Verzeichnis nah beieinander).</li>
+<li><strong>SSD:</strong> Schreiben nur in leere Pages, Löschen nur in großen Erase-Blöcken. Deshalb schreibt der Controller Änderungen woanders hin und räumt später auf. <strong>Flash Translation Layer</strong> bildet logische auf physische Blöcke ab.</li>
+<li><strong>Wear Leveling:</strong> Schreibzugriffe gleichmäßig auf alle Zellen verteilen, damit nicht einzelne früh kaputtgehen. <strong>TRIM:</strong> BS sagt der SSD, welche Blöcke frei sind.</li>
+<li><strong>Folge fürs BS:</strong> Platten-Optimierungen (Fahrstuhl, FFS-Anordnung) bringen bei SSDs nichts mehr.</li>
+</ul>
+<p>🧠 <strong>Merkhilfe:</strong> Platte = <strong>Plattenspieler</strong> (Nadel muss hinfahren, Platte muss sich drehen). SSD = <strong>Notizblock mit Bleistift ohne Radiergummi</strong>: Neu schreiben geht nur auf leeres Papier, radieren nur ganze Seiten auf einmal, und das Papier nutzt sich ab.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Wie setzt sich die Zugriffszeit der Platte zusammen?</em> Positionieren + Rotationsverzögerung + Übertragung.</li>
+<li><em>Was ist Programmed I/O vs. DMA?</em> PIO: CPU kopiert jedes Wort selbst. DMA: Controller kopiert direkt in den Speicher und meldet per Interrupt, wenn er fertig ist, CPU ist frei.</li>
+</ul>
+<hr />
+<h2>8. Was ist ein kritischer Abschnitt? (typisches Nebenläufigkeitsproblem)</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein kritischer Abschnitt ist ein Codestück, das auf gemeinsame Daten zugreift und in dem sich höchstens ein Prozess oder Thread gleichzeitig befinden darf. Typisches Beispiel ist <code>count++</code> auf einer globalen Variable: Das sind drei Maschinenbefehle, Laden, Addieren, Speichern, und wenn dazwischen umgeschaltet wird, geht eine Erhöhung verloren."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Ablauf zeigen:</strong> Beide laden count = 5, beide rechnen 6, beide speichern 6. Erwartet 7. Das ist eine <strong>Race Condition</strong>, das Ergebnis hängt von der zufälligen Verschränkung ab (<strong>Nichtdeterminismus</strong>).</li>
+<li><strong>Kritisch ist Prüfen + Ändern zusammen</strong>, also vom Lesen bis zum letzten Schreiben bzw. bis zur letzten Nutzung des gelesenen Werts. (Dein UEB08-Fehler: Lock gesetzt und sofort wieder geöffnet, die Prüfung <code>zaehler &lt; max</code> lag außerhalb.)</li>
+<li><strong>Mehrseitige Synchronisation</strong> = gegenseitiger Ausschluss, "entweder A oder B" (kritischer Abschnitt, Kontostand). <strong>Einseitige</strong> = Reihenfolge, "erst A, dann B" (erst erzeugen, dann verbrauchen).</li>
+<li><strong>Nebenläufig</strong> = keine feste Reihenfolge (Oberbegriff). <strong>Quasi-parallel</strong> = ein Prozessor wechselt ab. <strong>Parallel</strong> = wirklich gleichzeitig auf mehreren Prozessoren.</li>
+</ul>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Zwei Leute, ein Bankkonto, zwei Geldautomaten.</strong> Beide sehen 100 €, beide heben 80 € ab, Konto hat −60 €. Prüfen ("genug Geld?") und Abbuchen gehören zusammen.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Wie schützt man den kritischen Abschnitt?</em> Generell: Interrupts aus (nur im Kern, nur ein Prozessor, sperrt zu viel). Selektiv: <strong>Lock/Mutex</strong> pro kritischem Abschnitt. → weiter mit Frage 9.</li>
+<li><em>Nicht-Präemption im Einprozessor-Unix?</em> Im Kern wird ein Prozess nicht unterbrochen, außer er legt sich freiwillig schlafen. Kerndaten sind dadurch automatisch geschützt, kritisch bleiben nur Interrupt-Handler (Schutz mit spl, Interrupts sperren) und Stellen um sleep.</li>
+</ul>
+<hr />
+<h2>9. Was macht ein Mutex eigentlich? ⚠ (daran ist ein Kommilitone durchgefallen)</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Mutex ist eine Sperrvariable mit <code>lock()</code> und <code>unlock()</code>. Bei <code>lock()</code> wird <strong>in einem einzigen unteilbaren Schritt geprüft, ob er frei ist, und er wird belegt</strong>. Ist er schon belegt, muss der Thread warten, bis der Besitzer <code>unlock()</code> aufruft. Dadurch ist immer höchstens ein Thread zwischen lock und unlock."</p>
+<p>➕ <strong>Vertiefen (die vier Sätze, die den Unterschied machen):</strong></p>
+<ol>
+<li><strong>Warum unteilbar?</strong> Mit einer normalen bool-Variable (<code>while(belegt); belegt = true;</code>) könnten beide prüfen, beide sehen "frei", beide gehen rein. Prüfen und Setzen müssen also ein Schritt sein.</li>
+<li><strong>Wer sorgt dafür?</strong> Die <strong>Hardware</strong>: ein atomarer Befehl wie <code>test_and_set</code> oder <code>exchange</code> (x86: <code>xchg</code>). Liest den alten Wert und schreibt "belegt" in einem Speicherzugriff.</li>
+<li><strong>Wie wird gewartet?</strong> Entweder <strong>aktiv</strong> (Spinlock: Schleife fragt ständig ab, verschwendet CPU, nur bei sehr kurzen Abschnitten auf Mehrprozessoren sinnvoll) oder <strong>blockierend</strong> (Thread schläft in einer Warteschlange, <code>unlock()</code> weckt einen auf).</li>
+<li><strong>Was schützt er?</strong> <strong>Nichts automatisch!</strong> Der Mutex weiß nicht, welche Variable er schützt. Es funktioniert nur, weil sich <strong>alle Threads daran halten</strong>, vor jedem Zugriff auf die gemeinsamen Daten lock() aufzurufen.</li>
+</ol>
+<p><strong>Code für die Tafel:</strong></p>
+<pre><code>lock():   while (test_and_set(&amp;belegt)) ;   // alter Wert true → war belegt → weiter warten
+unlock(): belegt = false;
+</code></pre>
+<p>💡 <strong>Verstehen:</strong> Der eigentliche Trick ist, dass das Problem "zwei prüfen gleichzeitig" nicht in Software lösbar ist, solange Prüfen und Setzen getrennte Befehle sind (die Versuche aus Stapel 16 zeigen genau das: einfache Variable → kein Ausschluss, Absicht anmelden → Verklemmung, Absicht zurücknehmen → After-you-after-you, feste Priorität → Verhungern). Die Hardware liefert den einen atomaren Befehl, und darauf baut alles andere auf: Mutex, Semaphor, Monitor.</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Toilettenschlüssel an der Tankstelle.</strong> Es gibt genau einen Schlüssel. Wer ihn nimmt, hat ihn sofort (Prüfen und Nehmen ist ein Griff). Wer keinen findet, wartet. Wer fertig ist, hängt ihn zurück. Die Tür ist nur sicher, weil alle den Schlüssel benutzen. Durchs Fenster klettern (Zugriff ohne lock) verhindert er nicht.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Mutex vs. Semaphor?</em> Mutex: nur frei/belegt, und <strong>nur der Besitzer</strong> gibt frei. Semaphor: <strong>Zähler</strong>, jeder darf V() aufrufen, merkt sich Signale.</li>
+<li><em>Kriterien für gute Lock-Algorithmen?</em> Gegenseitiger Ausschluss, keine Verklemmung, kein After-you-after-you, kein Verhungern, wer nicht rein will, blockiert niemanden.</li>
+<li><em>Warum auf Ebene unteilbarer Operationen bewerten?</em> Weil zwischen jedem Maschinenbefehl umgeschaltet werden kann. Eine Hochsprachenzeile ist nicht atomar.</li>
+</ul>
+<hr />
+<h2>10. Skizzieren Sie Erzeuger/Verbraucher mit Locks ✏️ (kam so dran)</h2>
+<p>🎤 <strong>Sagen:</strong> "Erzeuger und Verbraucher teilen sich einen Puffer. Es gibt zwei Probleme: Der Zugriff auf Puffer und Zähler ist ein <strong>kritischer Abschnitt</strong>, den schütze ich mit einem Mutex. Und der Verbraucher darf nicht aus einem leeren Puffer lesen, der Erzeuger nicht in einen vollen schreiben, das ist <strong>einseitige Synchronisation</strong>, dafür warte ich mit einer Bedingungsvariable."</p>
+<p><strong>Skizze (auswendig, auf Papier üben):</strong></p>
+<pre><code>Puffer buf[N]; int count = 0;  Mutex m;  Condition nichtLeer, nichtVoll;
+
+erzeuger():                          verbraucher():
+  while (true) {                       while (true) {
+    x = produziere();                    m.lock();
+    m.lock();                            while (count == 0)
+    while (count == N)                       nichtLeer.wait(m);
+        nichtVoll.wait(m);               x = entnehme(); count--;
+    lege_ab(x); count++;                 nichtVoll.signal();
+    nichtLeer.signal();                  m.unlock();
+    m.unlock();                          verbrauche(x);
+  }                                    }
+</code></pre>
+<p>➕ <strong>Vertiefen (beim Zeichnen erklären):</strong></p>
+<ul>
+<li><strong>Kritischer Abschnitt:</strong> <code>count++</code>/<code>count--</code> und der Pufferzugriff. Ohne Lock: count++ = LOAD/ADD/STORE → falscher Zählerstand.</li>
+<li><strong>Produzieren und Verbrauchen außerhalb</strong> des Locks: Der kritische Abschnitt soll so kurz wie möglich sein.</li>
+<li><strong><code>wait(m)</code> gibt den Mutex beim Einschlafen atomar frei</strong> und holt ihn beim Aufwachen wieder. Sonst würde der Wartende den Mutex festhalten und der andere könnte nie etwas ändern (Verklemmung).</li>
+<li><strong><code>while</code> statt <code>if</code>:</strong> Nach dem Aufwachen die Bedingung nochmal prüfen, ein anderer könnte schneller gewesen sein.</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> Warum reicht der Mutex allein nicht? Der Mutex sagt nur "einer zur Zeit", aber nicht "erst wenn etwas da ist". Ohne Warten müsste der Verbraucher in einer Schleife lock → nachschauen → unlock machen (aktives Warten). Das Problem von Lost Wakeup: Prüft der Verbraucher "leer", und bevor er schläft kommt das Signal, schläft er für immer. Deshalb müssen Prüfen und Einschlafen unteilbar sein (im Kern: <code>sleepl</code>, der Lock wird beim Einschlafen atomar freigegeben).</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Bäcker und Kunde mit einer Theke.</strong> Theke = Puffer. Nur einer greift gleichzeitig hinter die Theke (Mutex). Ist die Theke leer, setzt sich der Kunde hin und wartet, bis der Bäcker klingelt (nichtLeer.signal). Ist sie voll, wartet der Bäcker.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Was passiert ohne Mutex?</em> Verlorene Zähleränderungen, zwei schreiben in denselben Platz.</li>
+<li><em>Was passiert, wenn signal kommt und keiner wartet?</em> Es <strong>verpufft</strong>, deshalb braucht man die Zustandsvariable count, die man unter dem Lock prüft.</li>
+<li><em>Geht es auch mit Semaphoren?</em> Ja, siehe Frage 11, eleganter.</li>
+</ul>
+<hr />
+<h2>11. Was ist ein Semaphor?</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Semaphor ist ein <strong>Zähler mit Warteschlange</strong> und zwei Operationen. <code>P()</code> erniedrigt den Zähler und blockiert, wenn er schon 0 ist. <code>V()</code> erhöht ihn und weckt ggf. einen Wartenden. Der Startwert legt fest, wofür man es benutzt: 1 für einen kritischen Abschnitt, 0 für eine Reihenfolge, n für n gleiche Betriebsmittel."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Mehr als ein Lock:</strong> (1) Zähler: n gleichzeitig möglich, und ein V() wird <strong>gemerkt</strong>, es verpufft nicht wie signal(). (2) Klassisch fair durch FIFO-Warteschlange. (3) Jeder darf V() aufrufen, nicht nur der Besitzer.</li>
+<li><strong>Mehrseitig</strong> (kritischer Abschnitt): <code>mutex(1)</code>, jeder macht <code>P(); … V();</code>. <strong>Einseitig</strong> (erst A, dann B): <code>s(0)</code>, B macht <code>P()</code> und wartet, A macht <code>V()</code>, wenn es fertig ist.</li>
+<li>
+<p><strong>Erzeuger/Verbraucher mit Semaphoren (auswendig):</strong>
+  <code>Sema voll(0);  Sema leer(N);  Sema mutex(1);
+  erzeuger:     leer.P();  mutex.P();  lege_ab();   mutex.V();  voll.V();
+  verbraucher:  voll.P();  mutex.P();  entnehme();  mutex.V();  leer.V();</code>
+  <strong>Reihenfolge wichtig:</strong> erst <code>leer.P()</code>, dann <code>mutex.P()</code>. Umgekehrt wartet der Erzeuger mit gehaltenem Mutex auf einen freien Platz, und der Verbraucher kommt nie an den Puffer → <strong>Verklemmung</strong>.</p>
+</li>
+<li>
+<p><strong>Probleme:</strong> Zu einfache Implementierung (Zähler prüfen und Einschlafen nicht unteilbar) → Lost Wakeup. P/V können vergessen oder vertauscht werden, der Compiler merkt nichts. <strong>Konvois</strong> (strenge Fairness: wer gerade freigegeben hat, muss sich hinten anstellen → Gänsemarsch, viele Kontextwechsel). <strong>Donnernde Herde</strong> (alle werden geweckt, nur einer bekommt es, Rest schläft wieder ein).</p>
+</li>
+</ul>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Parkhaus mit Anzeigetafel "Freie Plätze: 3".</strong> Reinfahren = P() (Zahl runter, bei 0 vor der Schranke warten). Rausfahren = V() (Zahl hoch, Schranke für den Nächsten auf). Ein Parkhaus mit 1 Platz = Mutex. Ein Parkhaus mit 0 Plätzen, in das erst jemand einen Platz "spendet" = Reihenfolge.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Philosophen mit Semaphoren?</em> <code>stick[5]</code> je mit 1. Nehmen alle gleichzeitig das linke → Verklemmung. Lösung: <code>chair(4)</code>, höchstens 4 dürfen gleichzeitig an den Tisch, dann kann immer mindestens einer beide Stäbchen bekommen (oder einer greift in umgekehrter Reihenfolge).</li>
+<li><em>Monitor?</em> Modul, in dem höchstens ein Prozess gleichzeitig aktiv ist (impliziter Mutex), Warten über Bedingungsvariablen. Sicherer, weil der Compiler lock/unlock einfügt.</li>
+<li><em>Verklemmung, Bedingungen?</em> Exklusive Betriebsmittel, Halten und Warten, keine Wegnahme, zyklisches Warten. Eine brechen = verhindern (z. B. feste Anforderungsreihenfolge). Vermeiden zur Laufzeit: <strong>Bankiersalgorithmus</strong> (nur vergeben, wenn danach noch ein sicherer Zustand existiert).</li>
+</ul>
+<hr />
+<h2>12. Modellieren Sie einen kritischen Abschnitt mit einem Petrinetz ✏️ (kam dran)</h2>
+<p>🎤 <strong>Sagen:</strong> "Ein Petrinetz besteht aus <strong>Stellen</strong> (Kreise, Zustände), <strong>Transitionen</strong> (Balken, Ereignisse), Kanten dazwischen und <strong>Marken</strong>. Für den kritischen Abschnitt zeichne ich zwei Prozesszyklen und in der Mitte eine gemeinsame Stelle <strong>'frei' mit genau einer Marke</strong>, die beide zum Eintreten brauchen. Weil es nur eine Marke gibt, kann immer nur einer im kritischen Abschnitt sein."</p>
+<p><strong>Skizze (auswendig, auf Papier üben):</strong></p>
+<pre><code>   Prozess 1                                   Prozess 2
+
+  ( unkrit1 ● )                               ( unkrit2 ● )
+        │                                           │
+        ▼                                           ▼
+    ══ lock1 ══ ◄───────  ( frei ● )  ───────► ══ lock2 ══
+        │                  ▲     ▲                  │
+        ▼                  │     │                  ▼
+   ( krit1 )               │     │             ( krit2 )
+        │                  │     │                  │
+        ▼                  │     │                  ▼
+   ══ unlock1 ══ ──────────┘     └────────── ══ unlock2 ══
+        │                                           │
+        └──► zurück zu unkrit1      zurück zu unkrit2 ◄─┘
+</code></pre>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Schaltregel:</strong> Eine Transition ist aktiviert, wenn <strong>jede Eingangsstelle mindestens eine Marke</strong> hat. Beim Schalten nimmt sie aus jeder Eingangsstelle eine und legt in jede Ausgangsstelle eine. Welche aktivierte schaltet, ist <strong>nichtdeterministisch</strong>.</li>
+<li><strong>Warum funktioniert es?</strong> Schaltet lock1, ist "frei" leer, lock2 ist nicht mehr aktiviert, bis unlock1 die Marke zurücklegt. <strong>Invariante:</strong> Marken in krit1 + krit2 + frei = 1.</li>
+<li><strong>Verbindung zum Semaphor:</strong> Die Stelle "frei" <strong>ist</strong> das Semaphor mutex(1). Kante Stelle→Transition = P(), Transition→Stelle = V().</li>
+<li><strong>Erzeuger/Verbraucher im Petrinetz:</strong> Stelle "belegt" (0 Marken) zwischen erzeugen und verbrauchen, Stelle "frei" mit N Marken für den beschränkten Puffer. Genau voll(0)/leer(N).</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> <strong>Lebendig</strong> heißt, jede Transition kann von jeder erreichbaren Markierung aus irgendwann wieder schalten. <strong>Todesgefährdet</strong> heißt, es gibt eine erreichbare Markierung, in der nichts mehr schalten kann (Verklemmung). Das Netz oben ist lebendig, weil die Marke immer zurückkommt.</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Staffelstab.</strong> Die Marke in "frei" ist der eine Staffelstab. Nur wer ihn hat, darf laufen (krit). Wer fertig ist, gibt ihn ab.</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Weitere Muster?</em> Sequenz (t1 → Stelle → t2), Nebenläufigkeit (eine Transition mit zwei Ausgangsstellen), beschränkte Nebenläufigkeit (gemeinsame Stelle mit n Marken), Alternative (eine Stelle, zwei Ausgangstransitionen, Konflikt).</li>
+<li><em>Was kann man damit beschreiben?</em> Nebenläufige Systeme und ihre Synchronisation, und man kann Eigenschaften wie Verklemmungsfreiheit nachweisen.</li>
+</ul>
+<hr />
+<h2>13. Wie verschickt man eine sichere E-Mail?</h2>
+<p>🎤 <strong>Sagen:</strong> "Man nutzt ein <strong>hybrides Verfahren</strong>: Die Mail wird mit einem zufälligen symmetrischen Sitzungsschlüssel verschlüsselt, und dieser Schlüssel wird mit dem <strong>öffentlichen Schlüssel des Empfängers</strong> verschlüsselt. Für die Echtheit <strong>signiert</strong> der Absender einen Hash der Mail mit seinem <strong>privaten Schlüssel</strong>. In der Praxis macht das S/MIME mit Zertifikaten."</p>
+<p>➕ <strong>Vertiefen:</strong></p>
+<ul>
+<li><strong>Sicherheitsziele:</strong> <strong>Vertraulichkeit</strong> (nur der Empfänger kann lesen), <strong>Integrität</strong> (nicht verändert), <strong>Authentizität</strong> (wirklich vom Absender), dazu Verbindlichkeit (Absender kann es nicht abstreiten).</li>
+<li><strong>Symmetrisch</strong> (z. B. AES): ein gemeinsamer Schlüssel, schnell, aber wie tauscht man ihn sicher aus? <strong>Asymmetrisch</strong> (z. B. RSA): Schlüsselpaar, öffentlicher zum Verschlüsseln, privater zum Entschlüsseln. Kein geheimer Austausch nötig, aber langsam. <strong>Hybrid</strong> = das Beste aus beiden: asymmetrisch nur für den kurzen Schlüssel, symmetrisch für die lange Nachricht.</li>
+<li><strong>Digitale Signatur:</strong> Hash der Mail bilden, mit dem <strong>eigenen privaten</strong> Schlüssel signieren. Empfänger prüft mit dem <strong>öffentlichen Schlüssel des Absenders</strong> und vergleicht mit seinem eigenen Hash. Stimmt es, ist die Mail unverändert und vom Besitzer des privaten Schlüssels.</li>
+<li><strong>Zertifikat:</strong> Woher weiß ich, dass ein öffentlicher Schlüssel wirklich zu Alice gehört? Eine <strong>Zertifizierungsstelle (CA)</strong> bestätigt es mit ihrer Signatur. Inhalt mindestens: Name des Inhabers, sein öffentlicher Schlüssel, Gültigkeitszeitraum, Aussteller, Signatur der CA. Funktioniert nur, wenn ich der CA vertraue (ihr Wurzelzertifikat ist im System).</li>
+</ul>
+<p>💡 <strong>Verstehen:</strong> Die Richtung der Schlüssel verwechselt man leicht. Faustregel: <strong>Verschlüsseln für jemanden → dessen öffentlicher Schlüssel</strong> (jeder darf in seinen Briefkasten werfen, nur er hat den Schlüssel zum Öffnen). <strong>Signieren → eigener privater Schlüssel</strong> (nur ich kann so unterschreiben, jeder kann es prüfen).</p>
+<p>🧠 <strong>Merkhilfe:</strong> <strong>Briefkasten und Siegel.</strong> Öffentlicher Schlüssel = Briefkastenschlitz (jeder kann einwerfen). Privater Schlüssel = Briefkastenschlüssel (nur der Besitzer öffnet) und gleichzeitig Siegelring (nur der Besitzer siegelt, jeder erkennt das Siegel). Zertifikat = Personalausweis für den Schlüssel, ausgestellt vom Amt (CA).</p>
+<p>❓ <strong>Nachfragen:</strong></p>
+<ul>
+<li><em>Was ist Diffie-Hellman?</em> Verfahren, mit dem zwei Parteien über einen unsicheren Kanal einen gemeinsamen geheimen Schlüssel ausrechnen, ohne ihn je zu übertragen (Grundlage: diskreter Logarithmus ist schwer). Schützt nicht gegen Man-in-the-Middle ohne Authentisierung.</li>
+<li><em>Warum reichen Passwörter nicht?</em> Raten, Wörterbuchangriffe, Phishing, Mitlesen, Wiederverwendung. <strong>Zwei-Faktor:</strong> zwei verschiedene Kategorien (Wissen, Besitz, Merkmal), ein Angreifer muss beide erbeuten.</li>
+<li><em>Zugriffskontrollmatrix?</em> Zeilen Subjekte (Nutzer), Spalten Objekte (Dateien), Einträge Rechte. Unix speichert pro Datei eine stark verkürzte Spalte: Rechte für Besitzer, Gruppe, Rest.</li>
+</ul>
+<hr />
+<h2>14. Kurzantworten, falls er woanders hinspringt</h2>
+<table>
+<thead>
+<tr>
+<th>Frage</th>
+<th>🎤 Sprechantwort</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hauptaufgaben eines BS?</td>
+<td>Betriebsmittel (CPU, Speicher, Geräte) verwalten und gerecht verteilen, und eine bequeme abstrakte Maschine bereitstellen (Prozesse, Dateien statt Hardware-Details).</td>
+</tr>
+<tr>
+<td>Kernel- vs. User-Mode?</td>
+<td>Im Kernel-Mode sind alle Befehle und Speicherbereiche erlaubt, im User-Mode nicht. Schutz: Ein fehlerhaftes Programm kann nicht das System oder andere Prozesse beschädigen.</td>
+</tr>
+<tr>
+<td>Ablauf Systemaufruf?</td>
+<td>Bibliotheksfunktion legt Nummer und Parameter ab → Trap-Befehl → Umschalten in Kernel-Mode → Kern springt über die Systemaufruftabelle in die Funktion → Ergebnis zurück, zurück in User-Mode.</td>
+</tr>
+<tr>
+<td>Trap vs. Interrupt?</td>
+<td>Trap ist <strong>synchron</strong>, vom laufenden Befehl ausgelöst (Systemaufruf, Division durch 0, Page Fault). Interrupt ist <strong>asynchron</strong>, von Hardware (Timer, Platte, Tastatur), unabhängig vom aktuellen Befehl. Interrupts priorisiert, weil manche Geräte schneller bedient werden müssen (Daten gehen sonst verloren).</td>
+</tr>
+<tr>
+<td>Signal?</td>
+<td>Software-Benachrichtigung an einen Prozess (Strg+C = SIGINT, kill, SIGSEGV, SIGCHLD). Reaktion: Standardaktion (meist beenden), ignorieren oder eigenen Handler ausführen.</td>
+</tr>
+<tr>
+<td>Shell?</td>
+<td>Kommando-Interpreter: liest Befehle, startet Programme per fork/exec, macht Umlenkung und Pipes. <code>bla &amp;</code> läuft im Hintergrund, Shell wartet nicht.</td>
+</tr>
+<tr>
+<td>Pipe?</td>
+<td>Unidirektionaler Kanal zwischen zwei Prozessen, Ausgabe des einen = Eingabe des anderen (<code>ls | wc</code>), mit Puffer im Kern, Leser blockiert bei leer, Schreiber bei voll.</td>
+</tr>
+<tr>
+<td>Adressraum-Segmente?</td>
+<td>Text (Code, nur lesbar, teilbar), Daten (initialisiert + BSS), Heap (wächst nach oben, malloc), Stack (wächst nach unten, lokale Variablen, Rücksprungadressen).</td>
+</tr>
+<tr>
+<td>Speicherhierarchie?</td>
+<td>Register → Cache → RAM → SSD/Platte: oben schnell, teuer, klein. Lohnt sich wegen <strong>Lokalität</strong>: zeitlich (gleiche Adresse bald wieder) und räumlich (Nachbaradressen).</td>
+</tr>
+<tr>
+<td>Interne vs. externe Fragmentierung?</td>
+<td>Intern: verschwendeter Platz <strong>innerhalb</strong> eines vergebenen Blocks (letzte Seite halb leer). Extern: genug Platz insgesamt, aber in zu kleinen <strong>Lücken zwischen</strong> Blöcken.</td>
+</tr>
+<tr>
+<td>Inode?</td>
+<td>Verwaltungsblock einer Datei: Typ, Rechte, Besitzer, Größe, Zeiten, Linkzähler, Blockadressen. <strong>Kein Name!</strong> Der Name steht im Verzeichnis (Name → Inode-Nr.).</td>
+</tr>
+<tr>
+<td>Hard Link vs. Symlink?</td>
+<td>Hard Link: zweiter Verzeichniseintrag auf <strong>dieselbe Inode</strong>, nur im selben Dateisystem. Symlink: eigene Datei, die den <strong>Pfad</strong> enthält, kann ins Leere zeigen. Wegen Hard Links ist das Dateisystem kein echter Baum.</td>
+</tr>
+<tr>
+<td>chmod 640?</td>
+<td>Besitzer rw-, Gruppe r--, andere nichts. (4 = r, 2 = w, 1 = x.) 511 = r-x, --x, --x.</td>
+</tr>
+<tr>
+<td>Thread vs. Prozess?</td>
+<td>Threads teilen Adressraum und Dateien, eigener Stack und Register. Billiger, aber gemeinsame Daten → Synchronisation nötig. Beispiel: Webserver, ein Thread pro Anfrage.</td>
+</tr>
+<tr>
+<td>Lost Wakeup / sleepl?</td>
+<td>Prüfen der Bedingung und Einschlafen nicht unteilbar → wakeup kommt dazwischen, Prozess schläft ewig. Spinlock drum geht nicht (mit Lock einschlafen = Verklemmung). Lösung: sleepl gibt den Lock <strong>atomar beim Einschlafen</strong> frei.</td>
+</tr>
+<tr>
+<td>Leser/Schreiber mit einem Lock?</td>
+<td>Geht nicht, weil ein Lock nur einen reinlässt, Leser aber gleichzeitig dürfen. Lösung: Leserzähler (mit eigenem Lock), erster Leser holt das Schreib-Lock, letzter gibt es frei. Nachteil: Schreiber können verhungern.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>15. Spickzettel zum letzten Durchgehen (nur die Sprechantworten)</h2>
+<ol>
+<li><strong>Prozess:</strong> Programm in Ausführung, eigener Adressraum + Zustand (Register, PID, offene Dateien).</li>
+<li><strong>Zustände:</strong> laufend, bereit, blockiert. Blockiert → bereit, nie direkt laufend. Scheduler wählt, Timer-Interrupt nimmt weg.</li>
+<li><strong>fork/exec/wait:</strong> klonen (0 im Kind), Programm ersetzen (kehrt nie zurück), warten. Zombie = Status nicht abgeholt.</li>
+<li><strong>Paging:</strong> Page (virtuell) → Page Frame (physisch) über Seitentabelle, Offset bleibt, TLB als Cache.</li>
+<li><strong>Page Fault:</strong> Present = 0 → Trap → prüfen → Frame suchen/verdrängen (M-Bit → zurückschreiben) → laden (Prozess schläft) → eintragen → Befehl wiederholen.</li>
+<li><strong>Clock:</strong> R = 1 → 0 und weiter, R = 0 → Frame frei, Daten bleiben (Reclaim). Zweiter Zeiger = fester Abstand.</li>
+<li><strong>Platte vs. SSD:</strong> Mechanik (Positionieren + Rotation) vs. Flash (nur blockweise löschen, Verschleiß, Wear Leveling).</li>
+<li><strong>Kritischer Abschnitt:</strong> count++ = LOAD/ADD/STORE, Prüfen + Ändern gehören zusammen.</li>
+<li><strong>Mutex:</strong> prüfen und belegen in <strong>einem unteilbaren Schritt</strong> (test_and_set), sonst warten. Schützt nur, weil alle sich dran halten.</li>
+<li><strong>E/V mit Locks:</strong> Mutex für den Puffer (mehrseitig), wait/signal für leer/voll (einseitig), wait gibt Mutex frei, while statt if.</li>
+<li><strong>Semaphor:</strong> Zähler + Warteschlange, P runter/warten, V hoch/wecken. 1 / 0 / n. E/V: leer(N), voll(0), mutex(1), leer.P vor mutex.P.</li>
+<li><strong>Petrinetz:</strong> gemeinsame Stelle "frei" mit <strong>einer</strong> Marke zwischen zwei Zyklen.</li>
+<li><strong>Sichere Mail:</strong> hybrid (Sitzungsschlüssel symmetrisch, dieser mit Public Key des Empfängers), Signatur mit eigenem Private Key über Hash, Zertifikat von CA, S/MIME.</li>
+</ol></html>

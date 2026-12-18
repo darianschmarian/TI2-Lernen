@@ -1,0 +1,210 @@
+﻿[00:00:00.000 --> 00:00:07.400]  In diesem Folienstapel wollen wir uns anschauen, wie ein Programm in Quellcode zum Programm
+[00:00:07.400 --> 00:00:08.900]  in Ausführung wird.
+[00:00:08.900 --> 00:00:15.760]  Diese Betrachtungen sind erneut in mehrere Teile unterteilt.
+[00:00:15.760 --> 00:00:23.920]  Zunächst wollen wir das Konzept des Prozessadresses ROMs betrachten.
+[00:00:23.920 --> 00:00:30.920]  Dazu betrachten wir zunächst ein Beispielprogramm.
+[00:00:30.920 --> 00:00:36.440]  Das angegebene C++-Programm besteht aus einer Main-Funktion, in der zwei weitere Funktionen
+[00:00:36.440 --> 00:00:38.920]  aufgerufen werden, nämlich Count und Print.
+[00:00:38.920 --> 00:00:41.920]  Dabei liest Count eine Folge von Zeichen ein.
+[00:00:41.920 --> 00:00:46.160]  Bei jedem Zeichen wird überprüft, ob es eine Ziffer ist und falls dem so ist, wird
+[00:00:46.160 --> 00:00:50.080]  ein entsprechender Eintrag in einem Array inDigitum1 erhöht.
+[00:00:50.080 --> 00:00:56.120]  Letztlich wird damit ermittelt, wie oft welche Ziffer in dieser Eingabe enthalten war.
+[00:00:56.120 --> 00:01:02.280]  In der Funktion Print wird nun der Inhalt des Arrays_Ended_Git ausgegeben, mit einem
+[00:01:02.280 --> 00:01:06.240]  Leerzeichen zwischen den Einträgen und einem New Line am Ende.
+[00:01:06.240 --> 00:01:09.880]  Aber eigentlich ist das alles völlig egal, weil es gar nicht um dieses Programm geht.
+[00:01:09.880 --> 00:01:14.960]  Es hat lediglich die interessante Eigenschaften, dass es auf eine Folie passt und alles enthält,
+[00:01:14.960 --> 00:01:17.040]  was wir für die weiteren Betrachtungen benötigen.
+[00:01:18.040 --> 00:01:24.800]  Letztlich soll dieses Programm zur Ausführung gebracht werden.
+[00:01:24.800 --> 00:01:29.560]  Allerdings nehmen wir uns jetzt erstmal noch ein einfacheres Beispiel, um daran wesentliche
+[00:01:29.560 --> 00:01:31.360]  Schritte erläutern zu können.
+[00:01:31.360 --> 00:01:37.360]  Und zwar handelt es sich diesmal um eine einzige Funktion namens 2 to N, die ein Integerwert
+[00:01:37.360 --> 00:01:41.280]  i als Barometer bekommt und daraufhin 2 hoch i berechnet.
+[00:01:41.280 --> 00:01:47.000]  Dazu wird eine lokale Variable R initial auf 1 gesetzt und dann wird in einer Weilschleife
+[00:01:47.000 --> 00:01:54.320]  so lange i größer als 0 ist, in jedem Schleifendurchlauf i um 1 verringert und R um 1 Bit nach
+[00:01:54.320 --> 00:01:57.080]  links geschiftet, also mit 2 multipliziert.
+[00:01:57.080 --> 00:02:01.240]  Dies haben wir hinter Herr i mal gemacht, also 2 hoch i berechnet.
+[00:02:01.240 --> 00:02:03.400]  Der Rückerbewert steht in der Variable R.
+[00:02:03.400 --> 00:02:12.200]  In einem ersten Schritt muss dieser Quellcode offensichtlich von einem passenden Compiler
+[00:02:12.200 --> 00:02:13.960]  in Maschinencode übersetzt werden.
+[00:02:13.960 --> 00:02:18.040]  Als Zwischenprodukt entsteht dabei häufig ein Esempler Programm, was noch halbwegs
+[00:02:18.040 --> 00:02:24.080]  lesbar ist im Gegensatz zum eigentlichen Maschinencode und was hier jetzt mal abgebildet sein soll
+[00:02:24.080 --> 00:02:26.200]  in Form eines einfachen Esemlers.
+[00:02:26.200 --> 00:02:31.320]  Den zweiten Übersetzungsschritt übernimmt dann genau genommen ein Esempler.
+[00:02:31.320 --> 00:02:39.920]  Um anzudeuten, dass es sich dabei tatsächlich um das gleiche Programm handelt, habe ich
+[00:02:39.920 --> 00:02:43.720]  die zusammengehörigen Code-Stellen einfach mal mit Pfeilen miteinander verbunden.
+[00:02:43.720 --> 00:02:51.720]  Die beiden Variablen i und r seien in zwei Registern G2 und O0 abgelegt worden.
+[00:02:51.720 --> 00:02:56.640]  O0 muss zunächst auf 0 überprüft werden, um zu entscheiden, ob überhaupt in die Weilschleife
+[00:02:56.640 --> 00:02:58.000]  reingegangen werden soll.
+[00:02:58.000 --> 00:03:01.080]  Andernfalls springt man sofort zum Label.lll3.
+[00:03:01.080 --> 00:03:04.000]  Die eigentliche Schleife beginnt bei Punktlll4.
+[00:03:04.000 --> 00:03:11.160]  Dabei wird O0 um 1 reduziert, G2 um 1 Bit nach links geschoben und O0 erneut auf 0 abgefragt.
+[00:03:11.160 --> 00:03:15.680]  Dies wiederholt sich solange, bis O0 dann tatsächlich auf 0 runtergezählt ist.
+[00:03:15.680 --> 00:03:21.800]  Dann wird das Ergebnis noch in das Register O0 übertragen, dass hier als Rückgabe Wertregister
+[00:03:21.800 --> 00:03:24.840]  fungiert und man kehrt wieder an die Aufrufstelle zurück.
+[00:03:24.840 --> 00:03:33.240]  Damit ich dieses Programm nun tatsächlich ausgeführt werden kann, muss es in den Hauptspeicher
+[00:03:33.240 --> 00:03:34.240]  geladen werden.
+[00:03:34.240 --> 00:03:38.200]  Hier nehmen wir vereinfacht an, es handelt sich um eine 32-Bit Maschine.
+[00:03:38.200 --> 00:03:42.760]  Was bedeutet, dass jedes dieser Maschinenworte, die hier in Assembler Notation angegeben
+[00:03:42.760 --> 00:03:47.160]  sind, 32 Bit, also 4 Bytes im Speicher einnehmen.
+[00:03:47.160 --> 00:03:52.280]  Jedes Speicherwort steht in einer bestimmten Adresse, den Bytes gezählt wird.
+[00:03:52.280 --> 00:03:58.200]  Die Sprungmarken, ll3 und ll4, müssen nun durch die entsprechenden Adressen ersetzt werden,
+[00:03:58.200 --> 00:04:00.120]  an die dann gesprungen werden sollen.
+[00:04:00.120 --> 00:04:06.360]  Also ll3 entspricht bei dieser Speicherabbildung der Adresse 28, ll4 der Adresse 12.
+[00:04:06.360 --> 00:04:14.760]  Nach diesen Vorüberlegungen kommen wir nun wieder zu unserem Ursprungsprogramm zurück.
+[00:04:14.760 --> 00:04:23.440]  Auch in diesem gibt es eine ganze Reihe von Sprüngen und außerdem auch einen Zugriff
+[00:04:23.440 --> 00:04:28.360]  auf das Array End-Digit, was in diesem Bildchen farblich markiert ist.
+[00:04:28.360 --> 00:04:33.000]  Es beginnt mit dem Ansprung auf Main, wo immer man dahergekommen ist, das weiß man jetzt
+[00:04:33.000 --> 00:04:34.640]  im Moment hier gerade nicht.
+[00:04:34.640 --> 00:04:39.200]  Dann wird Count angesprungen, dann gibt es mehrere Sprünge innerhalb der Wileschleife
+[00:04:39.200 --> 00:04:42.440]  innerhalb von Count und Zugriff auf End-Digit.
+[00:04:42.440 --> 00:04:48.240]  Am Ende von Count landet man wieder in Main, dann wird Print angesprungen, darin gibt es
+[00:04:48.240 --> 00:04:53.880]  wieder eine Wileschleife mit diversen Sprüngen und außerdem wird in Count einen Cn.get
+[00:04:53.880 --> 00:04:59.960]  angesprungen und in Print ein Cout kleiner kleiner angesprungen, wobei in diesem Programm
+[00:04:59.960 --> 00:05:02.240]  nicht ersichtlich ist, was das eigentlich ist.
+[00:05:02.240 --> 00:05:11.400]  Auch hier muss natürlich der Quellcode erst mal vom Compiler in Maschinencode übersetzt
+[00:05:11.400 --> 00:05:15.760]  werden und der Maschinencode muss dann zur Ausführung in den Speicher geladen werden
+[00:05:15.760 --> 00:05:17.560]  und dann dort abgearbeitet werden.
+[00:05:17.560 --> 00:05:21.360]  Das heißt, es wird einen Speicherbereich geben, wo sich der übersetzte Cout von Count
+[00:05:21.360 --> 00:05:25.880]  befindet, einen anderen, wo der übersetzte Cout von Print ist und wieder einen anderen,
+[00:05:25.880 --> 00:05:27.600]  wo der Cout von Main landet.
+[00:05:27.600 --> 00:05:33.840]  Diese Speicherbereiche gemeinsam werden auch das Textsegment oder Cout-Segment von diesem
+[00:05:33.840 --> 00:05:34.840]  Prozess genannt.
+[00:05:34.840 --> 00:05:40.560]  Solange dieses Cout-Segment beim Ausführen nicht verändert wird, wird es typischerweise
+[00:05:40.560 --> 00:05:42.880]  als Read-Only verwaltet.
+[00:05:42.880 --> 00:05:48.480]  In einem anderen Speicherbereich werden die zehn Einträge des End-Digit-Arrays abgelegt
+[00:05:48.480 --> 00:05:49.480]  werden müssen.
+[00:05:49.480 --> 00:05:52.400]  Dies nennt man das Datensegment des Prozesses.
+[00:05:52.400 --> 00:05:56.960]  Da die Einträge während der Laufzeit des Prozesses verändert werden müssen, ist das
+[00:05:56.960 --> 00:06:01.920]  also ein Bereich, der auch überschrieben werden kann, das Read-Write bezeichnet wird.
+[00:06:01.920 --> 00:06:07.240]  Wie in dem 2-Hoch-E-Beispiel müssen auch hier in den Sprungbefehlen die Zieladressen
+[00:06:07.240 --> 00:06:12.040]  vermerkt worden sein, um den Cout dann tatsächlich ausführen zu können.
+[00:06:12.040 --> 00:06:18.720]  Während der Ausführung wird in einem Register-Programm-Counter abgekürzt PC vermerkt, wie weit
+[00:06:18.720 --> 00:06:20.600]  die Ausführung vorangeschritten ist.
+[00:06:20.600 --> 00:06:25.160]  Die Menge der von einem Programm während der Ausführung belegten Adressen wird auch
+[00:06:25.160 --> 00:06:27.520]  als Adressraum dieses Prozesses bezeichnet.
+[00:06:27.520 --> 00:06:37.640]  Diese Adressraum beginnt bei einer Anfangsadresse hier in unserem Beispiel Null und wird in
+[00:06:37.640 --> 00:06:43.640]  den Bildchen, je nachdem um was es gerade geht, entweder von oben nach unten oder von unten
+[00:06:43.640 --> 00:06:45.480]  nach oben dargestellt.
+[00:06:45.480 --> 00:06:48.280]  Beide Darstellungsformen sind als synonym zu verstehen.
+[00:06:48.280 --> 00:06:57.440]  Bisher haben wir nur das Textsegment und das Datensegment unseres Prozessadressraums
+[00:06:57.440 --> 00:06:58.440]  kennengelernt.
+[00:06:58.440 --> 00:07:03.440]  Während der Laufzeit des Programms wird aber häufig noch zusätzlicher Platz für temporäre
+[00:07:03.440 --> 00:07:05.160]  Informationen benötigt.
+[00:07:05.160 --> 00:07:11.800]  So benötigt man bei jedem Prozeduraufruf sowohl Speicherplatz für das Retten des aktuellen
+[00:07:11.800 --> 00:07:17.280]  Ausführungszustandes, insbesondere der Rücksprungadresse, wie gegebenenfalls auch für die Parameter
+[00:07:17.280 --> 00:07:20.520]  Prozedur oder für lokale Variablen der Prozedur.
+[00:07:20.520 --> 00:07:26.080]  Diese Informationen kann man in einem weiteren Bereich des Adressraums das Prozess unterbringen,
+[00:07:26.080 --> 00:07:27.760]  der Stack genannt wird.
+[00:07:27.760 --> 00:07:31.960]  Alternativ werden diese Informationen zum Teil auch in Registern abgelegt.
+[00:07:31.960 --> 00:07:37.760]  Bei jedem Prozeduraufruf fixt dieser Stack-Bereich, nach Ende der Prozedur schrumpft er wieder.
+[00:07:37.760 --> 00:07:43.680]  Ein spezielles Register-Stackpointer verweist auf das Ende des aktuell belegten Bereichs.
+[00:07:43.680 --> 00:07:49.000]  Der Stack wird normalerweise im oberen Bereich des Adressraums angegeben und wächst gewissermaßen
+[00:07:49.000 --> 00:07:50.000]  nach unten.
+[00:07:50.000 --> 00:07:54.360]  In unserem Beispielprogramm wird er also nach Aufruf der Funktion "Main".
+[00:07:54.360 --> 00:07:57.760]  Zunächst der Stack-Bereich für "Main" angelegt sein.
+[00:07:57.760 --> 00:08:02.880]  Die auf dem Stack abgelegten Informationen einer Prozedur nennt man auch ein Stackframe
+[00:08:02.880 --> 00:08:04.880]  oder Activation Record.
+[00:08:04.880 --> 00:08:13.520]  Nach Aufruf von "Count" kommt jetzt also der Activation Record für "Count" hinzu.
+[00:08:13.520 --> 00:08:17.240]  Also zum Beispiel die Rücksprungadresse oder auch die lokale Variable "C".
+[00:08:17.240 --> 00:08:19.240]  Sofern sie nicht in einem Register liegt.
+[00:08:19.240 --> 00:08:27.120]  Nach Beendigung von "Count" ist dieser Bereich wieder verschwunden.
+[00:08:27.120 --> 00:08:37.200]  Nach Aufruf vom Print steht da nun hingegen der Activation Record von Print gegebenenfalls
+[00:08:37.200 --> 00:08:39.520]  inklusive der lokalen Variable "E".
+[00:08:39.520 --> 00:08:48.440]  Betrachtet man nun den gesamten Adressraum des Prozesses, so sind Text und Datensegment
+[00:08:48.440 --> 00:08:54.400]  in der Regel eher im unteren Bereich abgelegt, während der Stack oben beginnt und nach unten
+[00:08:54.400 --> 00:08:55.400]  wächst.
+[00:08:55.400 --> 00:09:04.800]  Der Programme während der Laufzeit häufig weitere Datenobjekte erzeugen, in C++ zum Beispiel
+[00:09:04.800 --> 00:09:09.360]  mit dem New Operator, kann das Datensegment so leicht erweitert werden.
+[00:09:09.360 --> 00:09:13.920]  Die zu einem Zeitpunkt nicht benutzten Adressen können also von unten zur Vergrößerung
+[00:09:13.920 --> 00:09:17.920]  des Datensegments und von oben zur Vergrößerung des Decks verwendet werden.
+[00:09:17.920 --> 00:09:22.080]  Bei der Verwaltung von solchen Prozessadressräumen muss also nur darauf geachtet werden, dass
+[00:09:22.080 --> 00:09:25.840]  diese beiden Segmenten nicht ineinander verschmelzen, weil sie zu stark gewachsen sind.
+[00:09:25.840 --> 00:09:36.480]  Bei einer 32-Bit Maschine können wir zwei hoch 32-Bytes adressieren, also etwas mehr
+[00:09:36.480 --> 00:09:38.080]  als vier Milliarden.
+[00:09:38.080 --> 00:09:42.960]  Allerdings stehen nicht alle diese Adressen wirklich für den Prozessadressraum zur Verfügung.
+[00:09:42.960 --> 00:09:48.480]  So wollen wir unter anderem die Adresse 0 wahrscheinlich nicht wirklich verwenden, um
+[00:09:48.480 --> 00:09:50.920]  0-Pointer leichter vermeiden zu können.
+[00:09:50.920 --> 00:09:55.440]  Möglicherweise gibt es auch noch spezielle reservierte Adressen im oberen Bereich.
+[00:09:55.440 --> 00:10:01.240]  Dies ist in diesem Bildchen durch die schwarzen Beigen angedeutet, wird in späteren Visualisierungen
+[00:10:01.240 --> 00:10:06.720]  aber oft dann auch ignoriert, um die Bildchen einfacher zu halten und auch mit einfacheren
+[00:10:06.720 --> 00:10:08.440]  Zahlen werden arbeiten zu können.
+[00:10:08.440 --> 00:10:18.360]  Alle Adressen, die derzeit nicht Bestandteil eines dieser Segmenten sind, sind offensichtlich
+[00:10:18.360 --> 00:10:23.320]  derzeit ungenutzt und damit ungültig, was vom Betriebssystem überprüft werden kann.
+[00:10:23.320 --> 00:10:29.160]  Dem bisher haben wir uns ja nur einen einzelnen Prozessadressraum angeschaut, den man auch
+[00:10:29.160 --> 00:10:34.120]  virtuellen Adressraum nennt, denn die Abbildung auf den realen Hauptspeicher muss erst noch
+[00:10:34.120 --> 00:10:35.120]  vollzogen werden.
+[00:10:35.120 --> 00:10:38.000]  Da kommt dann unser Betriebssystem wieder ins Spiel.
+[00:10:38.000 --> 00:10:48.280]  Das Betriebssystem verwaltet also den realen Hauptspeicher und hat die Aufgabe, die virtuellen
+[00:10:48.280 --> 00:10:53.520]  Adressräume der im Moment in Ausführung befindlichen Prozesse irgendwie auf diesen Hauptspeicher
+[00:10:53.520 --> 00:10:54.520]  abzubilden.
+[00:10:54.520 --> 00:10:59.800]  Nehmen wir erstmal vereinfachtend an, dass die Prozessadressräume und der realen Hauptspeicher
+[00:10:59.800 --> 00:11:00.800]  gleich groß sind.
+[00:11:00.800 --> 00:11:06.320]  Also zum Beispiel jeweils zwei hoch 32 verschiedene Adressen unterschieden werden können, was
+[00:11:06.320 --> 00:11:08.080]  realer überhaupt nicht der Fall sein muss.
+[00:11:08.080 --> 00:11:16.760]  In diesem einfachen Fall könnte also diese Abbildung einfach in einer 1 zu 1 Abbildung
+[00:11:16.760 --> 00:11:17.760]  bestehen.
+[00:11:17.760 --> 00:11:22.720]  Ich nutze also sozusagen in meinem Prozessadressraum einfach direkt die Adressen, die hinterher
+[00:11:22.720 --> 00:11:24.400]  auch im Hauptspeicher verwendet werden.
+[00:11:24.400 --> 00:11:29.240]  Dies erscheint erst mal naheliegend, denn unsere CPU können bei der Abarbeitung dieses
+[00:11:29.240 --> 00:11:31.800]  Programms einfach direkt auf diesen Adressen arbeiten.
+[00:11:31.800 --> 00:11:35.200]  Eine 1 zu 1 Abbildung hat allerdings auch heftige Nachteile.
+[00:11:35.200 --> 00:11:39.680]  Es könnte zum Beispiel einen zweiten sich auch gerade in Ausführung befindlichen Prozess
+[00:11:39.680 --> 00:11:40.680]  geben.
+[00:11:40.680 --> 00:11:45.200]  Vielleicht gibt es mehrere CPUs, sodass sogar beide gleichzeitig in Ausführung sein können
+[00:11:45.200 --> 00:11:48.200]  oder sie wechseln sich auf einer einzigen CPU irgendwie ab.
+[00:11:48.200 --> 00:11:53.320]  In erster Fall könnten die beiden Prozessadressräume ganz offensichtlich nicht dieselben Adressen
+[00:11:53.320 --> 00:11:54.320]  verwenden.
+[00:11:54.320 --> 00:11:58.560]  Im zweiten Fall müsste bei jedem Prozesswechsel der Adressraum wieder ausgetauscht werden
+[00:11:58.560 --> 00:12:03.200]  im Hauptspeicher, obwohl große Bereiche des Hauptspeichers wahrscheinlich gerade ungenutzt
+[00:12:03.200 --> 00:12:04.200]  werden.
+[00:12:04.200 --> 00:12:12.400]  Deshalb wird typischerweise eine alternative Abbildung von Prozessadressräumen auf den
+[00:12:12.400 --> 00:12:17.200]  Hauptspeicher vorgenommen, heutzutage meistens eine Variante von sogenannten Paging.
+[00:12:17.200 --> 00:12:22.480]  In diesem Fall werden die Prozessadressräume in Seiten gleicher Größe unterteilt und
+[00:12:22.480 --> 00:12:25.560]  die Hauptspeicher in Kacheln eben dieser selben Größe.
+[00:12:25.560 --> 00:12:31.480]  Und nun kann man in dieser Abbildung die Prozessadressräume von mehreren Prozessen oder zumindest
+[00:12:31.480 --> 00:12:36.120]  relevante Teile davon gleichzeitig in den Hauptspeicher laden, wie in diesem Bildchen
+[00:12:36.120 --> 00:12:38.480]  farblich angedeutet ist.
+[00:12:38.480 --> 00:12:42.400]  Allerdings handelt es sich bei den in den Prozessadressräumen verwendeten Adressen
+[00:12:42.400 --> 00:12:48.160]  bei Sprungbefehlen und ähnlichem in der nicht mehr um die originalen Hauptspeicheradressen.
+[00:12:48.160 --> 00:12:53.000]  Das heißt, bei der Prozessausführung muss eine Adressabbildung vorgenommen werden.
+[00:12:54.000 --> 00:13:00.000]  Zusammenfassend bei den Adressen, die in einem Prozessadressraum verwendet werden, handelt es sich
+[00:13:00.000 --> 00:13:05.520]  in der Regel nicht um die realen Hauptspeicheradressen, sondern um sogenannte virtuelle Adressen,
+[00:13:05.520 --> 00:13:10.080]  die bei der Ausführung des Prozesses dann auf die realen Hauptspeicheradressen abgebildet
+[00:13:10.080 --> 00:13:11.080]  werden.
+[00:13:11.080 --> 00:13:14.000]  Dies geschieht häufig durch eine sogenannte Memory Management Unit.
+[00:13:14.000 --> 00:13:20.000]  Kommen wir nun wieder zu unserem Video.
+[00:13:20.000 --> 00:13:24.360]  Kommen wir nun wieder zu unserem Beispielprogramm zurück.
+[00:13:24.360 --> 00:13:29.120]  Durch Bestimmung des virtuellen Adressraums unseres Programms konnten nun alle internen
+[00:13:29.120 --> 00:13:33.960]  Sprünge- und Datenzugriffen aufgelöst werden, also mit entsprechenden virtuellen Adressen
+[00:13:33.960 --> 00:13:34.960]  versehen werden.
+[00:13:34.960 --> 00:13:39.920]  Es verbleiben nun noch alle Sprünge, die hier in dieser Folie mit einem Fragezeichen
+[00:13:39.920 --> 00:13:46.880]  versehen worden sind, nämlich der Einsprung zu Main sowie die Sprünge zu 10.get und cout
+[00:13:46.880 --> 00:13:47.520]  kleiner kleiner.
+[00:13:48.520 --> 00:13:55.520]  Bevor wir diese Frage klären, zunächst noch eine kleine Aufgabe.
+[00:13:55.520 --> 00:14:01.120]  Geheben ist ein einfaches Programm mit einer Main-Funktion und einer Löschenfunktion,
+[00:14:01.120 --> 00:14:06.080]  die aus Main heraus aufgerufen wird und gesucht sind hier die Datenzugriffe und Sprünge, die
+[00:14:06.080 --> 00:14:09.520]  beim Komplieren dieses Programms noch nicht auflösbar sind.
+[00:14:09.520 --> 00:14:13.120]  Was fehlt also, bevor man dieses Programm wirklich abarbeiten kann?
+[00:14:13.120 --> 00:14:16.520]  Die Musterlösung für die Aufgabe gibt es da neu im Tutorial.
+[00:14:17.520 --> 00:14:24.520]  Kommen wir nun zu unseren noch nicht aufgelösten Sprüngen zurück.
+[00:14:24.520 --> 00:14:29.520]  Bei cn.get und cout kleiner kleiner handelt es sich um sogenannte Bibliotheksfunktion.
+[00:14:29.520 --> 00:14:34.520]  Main hingegen wird aus einer Art Laufzeitsystem angesprungen.
+[00:14:34.520 --> 00:14:40.520]  Ein Klassiker dafür ist die Datei cate 0.0, auf die wir später nochmal wieder zurückkommen
+[00:14:40.520 --> 00:14:40.520]  werden.
+[00:14:44.520 --> 00:14:51.520]  Bei Bibliotheken oder English Libraries handelt es sich um eine Ansammlung von allgemein verfügbaren Modulen,
+[00:14:51.520 --> 00:14:57.520]  die Prozeduren oder Datenobjekte bereitstellen, die aus dem Programm heraus genutzt werden
+[00:14:57.520 --> 00:15:01.520]  können, so dass das Rad nicht immer wieder neu erfunden werden muss.
+[00:15:01.520 --> 00:15:05.520]  Klassiker in diesem Zusammenhang sind Eingabe und Ausgabefunktionen wie z.B.
+[00:15:05.520 --> 00:15:07.520]  cn.get und cout kleiner kleiner.
+[00:15:07.520 --> 00:15:11.520]  Diese sind Bestandteile der sogenannten C++ Bibliothek.
+[00:15:11.520 --> 00:15:15.520]  Im Übrigen sind auch die Systemaufrufe, von denen wir bisher vor allen Dingen Read und
+[00:15:15.520 --> 00:15:18.520]  Write schon kennengelernt haben, erst einmal Bibliotheksroutinen.
+[00:15:18.520 --> 00:15:22.520]  Erst innerhalb der Bibliothek werden sie dann auf die echten Systemaufrufe abgebildet,
+[00:15:22.520 --> 00:15:25.520]  also dann wirklich das Betriebssystem erst aktiviert.
+[00:15:25.520 --> 00:15:35.520]  Damit Bibliotheksroutinen bei der Ausführung eines Programms angesprungen werden können,
+[00:15:35.520 --> 00:15:40.520]  müssen sie offensichtlich im selben Adressform angesiedelt sein, wie das eigentliche Anwendungsprogramm.
+[00:15:40.520 --> 00:15:45.520]  Eine Möglichkeit, das zu tun, wäre eine gemeinsame Übersetzung von sowohl dem Anwendungsprogramm
+[00:15:45.520 --> 00:15:47.520]  und der zugehörigen Bibliothek.
+[00:15:47.520 --> 00:15:51.520]  Wie man es auch anders machen kann, werden wir uns im nächsten Teil anschauen.
+[00:15:51.520 --> 00:15:58.520]  Abschließend die Verständnisfragen zum Teil 1.
+[00:15:58.520 --> 00:16:00.520]  [Geräusch]

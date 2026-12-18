@@ -1,0 +1,107 @@
+T I 2 Podcast, Folge 14: Nebenläufigkeit: Grundbegriffe, kritischer Abschnitt, Erzeuger oder Verbraucher (Stapel 14).
+
+
+Warum entsteht das Problem?.
+
+Ein Prozess allein läuft deterministisch: gleiche Eingabe , also gleicher Ablauf, gleiches Ergebnis.
+Mehrere Prozesse teilen sich die CPU, der Scheduler schaltet zu nicht vorhersehbaren Zeitpunkten um , also verzahnte Ausführung, der Gesamtablauf ist nichtdeterministisch. Das heißt Nebenläufigkeit (concurrency). Mit einer CPU nur Quasi-Parallelität.
+Solange sich Prozesse nicht beeinflussen, ist jeder Einzelablauf trotzdem deterministisch. Problematisch wird es bei gemeinsamen Betriebsmitteln.
+Lesen ist unkritisch, solange das Gelesene reproduzierbar ist (Plattenblock, Speicherzelle). Kritisch: gemeinsame Dateiposition (gleicher File-Table-Eintrag nach fork), Tastatur (ein gelesenes Zeichen ist „verbraucht“). Schreiben auf Gemeinsames , also fast immer nichtdeterministisch.
+
+Das Standardbeispiel: count++ (genau so kam es in der Prüfung!).
+
+count++ ist keine unteilbare Operation, sondern drei Maschinenbefehle:
+1. load count , also Register.
+2. Register plus 1.
+3. store Register , also count.
+Wird ein Prozess zwischen 1 und 3 unterbrochen und ein anderer macht count--, arbeiten beide mit dem alten Wert. Beispiel aus der Vorlesung: count gleich 7, einer erhöht, einer verringert , also am Ende steht 8 oder 6 statt 7. Das nennt man Lost Update: Das Ergebnis enthält nur die Änderung des Langsameren, weil er die des Schnelleren überschreibt.
+
+Begriffe.
+
+Race Condition: Ergebnis hängt von der zufälligen Ausführungsreihenfolge ab.
+Kritischer Abschnitt: Codestück, das auf gemeinsame Daten zugreift und nicht verzahnt mit einem anderen kritischen Abschnitt auf denselben Daten ablaufen darf.
+Gegenseitiger Ausschluss (mutual exclusion) gleich mehrseitige Synchronisation: höchstens einer zur Zeit im kritischen Abschnitt, Reihenfolge egal.
+Einseitige Synchronisation: eine Reihenfolge wird erzwungen („erst erzeugen, dann verbrauchen“): der Verbraucher wartet auf den Erzeuger, nicht umgekehrt.
+Verklemmung (Deadlock): Prozesse warten zyklisch aufeinander, keiner kommt weiter.
+Verhungern (Starvation): ein Prozess kommt nie dran, obwohl das System insgesamt läuft.
+After-you-after-you: beide lassen sich ständig gegenseitig den Vortritt, keiner kommt rein (kein klassischer Deadlock, weil es sich jederzeit auflösen könnte).
+
+Was das Betriebssystem schon schützt.
+
+Eigene Adressräume, Zugriffsrechte auf Dateien (nur gegenüber anderen Nutzern), kein direkter Gerätezugriff, Kern-Datenstrukturen nicht zugreifbar, Spooling für den Drucker, Pipes oder Sockets sind vom Betriebssystem geschützt. Im Einprozessor-Unix-Kern gibt es keine Preemption (ein Systemaufruf läuft bis zum Ende oder bis zum sleep); Nebenläufigkeit im Kern entsteht aber durch Interrupt-Handler. Bei Shared Memory und gemeinsamen Dateien muss der Programmierer selbst synchronisieren.
+
+Erzeuger oder Verbraucher (Producer oder Consumer).
+
+Erzeuger legt Elemente in einen Puffer (Warteschlange), Verbraucher entnimmt sie.
+Einseitige Synchronisation 1: Verbraucher muss warten, wenn der Puffer leer ist.
+Einseitige Synchronisation 2 (bei begrenztem Puffer): Erzeuger muss warten, wenn der Puffer voll ist.
+Das sind zwei einseitige Synchronisationen, keine mehrseitige. Aber die Umsetzung braucht zusätzlich eine mehrseitige: der Füllstandszähler count++ Slash count-- und das Ein-/Aushängen in die Liste sind kritische Abschnitte.
+Die Probleme der naiven Lösung (aus der Vorlesung, gut zum Erklären):
+1. count++/count-- nicht atomar , also Zähler stimmt nicht , also Elemente in „leerer“ Schlange oder Platz in „voller“.
+2. Einhängen oder Aushängen in der verketteten Liste nicht atomar , also bei mehreren Erzeugern hängen sich zwei an dasselbe Element, bei mehreren Verbrauchern entnehmen zwei dasselbe.
+3. Prüfen und Handeln getrennt: Platz für noch 1 Element (count gleich max−1), Erzeuger 1 prüft „Platz da“, hängt an, wird vor count++ unterbrochen; Erzeuger 2 prüft auch „Platz da“ , also am Ende count gleich max+1.
+4. Lost Wakeup: Erzeuger sieht „voll“, will schlafen, wird vorher unterbrochen; Verbraucher entnimmt und ruft wakeup auf, aber noch schläft niemand , also verpufft. Erzeuger schläft danach für immer (bei Puffergröße 1 schläft am Ende auch der Verbraucher , also Deadlock).
+5. Alles in einen Lock packen ist falsch: Wartet der Erzeuger bei vollem Puffer innerhalb des Locks, kann der Verbraucher den Lock nie bekommen und nie Platz schaffen , also Deadlock.
+, also „Selbst wenn man ein Nebenläufigkeitsproblem erkannt hat, kann ein falscher Einsatz von Schutzmechanismen zu noch größeren Problemen führen.“.
+Richtige Lösung mit Semaphoren (siehe Abschnitt 17): platz gleich N, produkt gleich 0, mutex gleich 1.
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+Wichtig: Das Warten (P(platz) / P(produkt)) steht außerhalb des Mutex. Sonst Deadlock wie in Punkt 5.
+
+Die anderen klassischen Probleme (Stapel 14.2/14.4, kurz).
+
+Leser oder Schreiber: viele Leser gleichzeitig erlaubt, Schreiber exklusiv, während des Schreibens keine Leser (Lösung in Abschnitt 16).
+Speisende Philosophen: 5 Philosophen, 5 Stäbchen, jeder braucht beide Nachbarstäbchen. Jedes Stäbchen gleich eigener kritischer Abschnitt , also geschachtelte kritische Abschnitte. Nehmen alle gleichzeitig das linke , also Deadlock. Lösung zum Beispiel nur 4 Stühle (Semaphor mit 4), dann bekommt immer mindestens einer beide Stäbchen. Ganzen Tisch als einen kritischen Abschnitt , also kein Deadlock, aber unnötig wenig Nebenläufigkeit.
+
+Kritischer Abschnitt und Race Condition genauer (Stapel 14.2).
+
+Ein ungeschützter kritischer Abschnitt erzeugt eine Wettlaufbedingung (Race Condition): Das Ergebnis hängt von der zufälligen Verzahnung ab und kann unsinnig sein.
+Nicht jede Nichtdeterminiertheit ist ein Fehler. Schreiben drei Prozesse nacheinander 1, 2, 3 in eine Variable, gewinnt der letzte. Das ist nichtdeterministisch, aber so programmiert.
+Die Abhilfe ist Unteilbarkeit (Atomarität) gegenüber den anderen Prozessen, also gegenseitiger Ausschluss (mutual exclusion). Das ist eine mehrseitige Synchronisation, weil alle Beteiligten gegenseitig voneinander abhängen. Bild: ein Gang, so schmal, dass nur einer hindurchpasst.
+Zuerst muss man erkennen, was geschützt werden muss: Änderungen gemeinsamer Daten durch mehrere Prozesse und exklusiv nutzbare Geräte.
+Lock-Verfahren: Eintrittsprotokoll lock (Tür zu) und Austrittsprotokoll unlock (Tür auf).
+
+Leser oder Schreiber-Problem (14.2).
+
+Ein Datenbestand wird von vielen gelesen und von einigen geschrieben. Beliebig viele Leser gleichzeitig sind o. k., aber Schreiben schließt alle anderen aus, Leser wie Schreiber.
+Vorlesungsbeispiel: Ein Cursor mit einem Point (x, y). move(p) setzt x und y, position liest x und y.
+Zwei Schreiber verzahnt: A setzt x1, wird unterbrochen, B setzt x2 und y2, dann setzt A y1. Ergebnis (x2, y1), das niemand wollte.
+Leser und Schreiber verzahnt: Der Leser liest x1, der Schreiber setzt P2, der Leser liest y2. Er glaubt (x1, y2), also weder alt noch neu.
+Lösung mit einem Lock in move und in position: Das ist korrekt. Der Leser bekommt eventuell den alten Wert, das ist aber zulässig. Allerdings schließen sich jetzt auch Leser gegenseitig aus, das Leser oder Schreiber-Problem ist also nicht gelöst. Die echte Lösung folgt später mit einem Leserzähler (siehe Locks beziehungsweise Semaphore).
+
+Speisende Philosophen und Deadlocks (Stapel 14.4).
+
+Fünf Philosophen, fünf Teller, fünf Stäbchen, und jeder braucht das linke und das rechte. Jedes Stäbchen ist ein kritischer Abschnitt, und wer beide nacheinander nimmt, erzeugt geschachtelte kritische Abschnitte. Greifen alle gleichzeitig zuerst links, hält jeder ein Stäbchen und wartet auf das des Nachbarn: Verklemmung (Deadlock). Allgemein hat A schon X und wartet auf Y, B hat Y und wartet auf X.
+Die vier Bedingungen (alle müssen zusammenkommen):
+1. Exklusive Belegung von Betriebsmitteln.
+2. Halten und Warten: Jeder Beteiligte hat schon etwas und wartet auf mehr.
+3. Keine Wegnahme: keine freiwillige Abgabe, kein Zwangsentzug.
+4. Zyklisches Warten: ein Zyklus von „fordert an / belegt durch“, also unterschiedliche Schachtelung.
+Die ersten drei ergeben geschachtelte kritische Abschnitte, erst die vierte macht daraus einen Deadlock.
+Behandlung:
+Ignorieren (häufig in der Praxis, nicht bei sicherheitskritischen Systemen wie einer Bremssteuerung). Der Nutzer merkt das Hängen und bricht ab.
+Erkennen und Beheben: Ein Dienstprogramm prüft den Betriebsmittelgraphen periodisch auf Zyklen und beendet einen Prozess zwangsweise. Das ist aufwendig. Bei den Philosophen wäre das ein Diener.
+Verhindern, indem man eine Bedingung ausschließt:
+1. Exklusivität lässt sich meist nicht aufheben. Ausnahme ist Spooling: Nur der Druckerdaemon greift auf den Drucker zu, alle anderen legen Aufträge in ein Verzeichnis. Bei den Philosophen würde der Diener füttern.
+2. Halten und Warten: alles auf einmal anfordern, also beide Stäbchen gleichzeitig nehmen. Allgemein ist das Verschwendung, und man weiß oft vorher nicht, was man braucht.
+3. Keine Wegnahme: freiwillige Abgabe, also das Stäbchen wieder hinlegen. Dann muss gegebenenfalls der alte Zustand wiederhergestellt werden (siehe STM).
+4. Zyklus: Betriebsmittel nach einer festen Reihenfolge oder Nummerierung anfordern. Bei den Philosophen: ein Linkshänder nimmt zuerst rechts.
+Vermeiden: Bankiersalgorithmus. Die Maximalanforderungen sind vorher bekannt, und eine Belegung wird nur gewährt, wenn der Zustand sicher bleibt, also eine Reihenfolge existiert, in der alle fertig werden.
+Beispiel: 10 Einheiten. A hat 2 von maximal 5, B hat 1 von maximal 3, C hat 5 von maximal 9, also sind 2 frei.
+Der Zustand ist sicher: B braucht maximal 2 und wird fertig, dann sind 3 frei. A braucht 3 und wird fertig, dann sind 5 frei. C braucht 4.
+Eine Anforderung von B wird gewährt. Eine von C wird abgelehnt, weil danach nur 1 frei wäre und jeder noch mehr verlangen könnte, also ein unsicherer Zustand.
+Oft nicht realisierbar, weil der Bedarf unbekannt ist.
+Übliche Philosophen-Lösung: nur vier Stühle, also höchstens vier gleichzeitig am Tisch. Dann bricht der Zyklus. Umgesetzt wird das später mit einem Semaphor mit Initialwert 4.
+
+Ausblick: Mehrprozessor und verteilte Systeme.
+
+Auf Mehrprozessorsystemen gibt es echte Parallelität, also mehr Konfliktpotenzial und komplexere Synchronisation.
+Verteilte Systeme haben getrennte Betriebsmittel und kommunizieren per Nachrichtenaustausch. Das kostet Zeit, kann verloren gehen und braucht ein Format (Protokoll). Die Partner können in unterschiedlichen Zuständen sein. Gemeinsame Betriebsmittel gibt es trotzdem, zum Beispiel eine Datei auf einem Dateiserver, die zwei Clients ändern.
+Begriffe:
+Nebenläufigkeit gleich Parallelität (mehrere CPUs) plus Quasi-Parallelität (eine CPU).
+Ursachen der Beeinflussung sind Konkurrenz (Betriebsmittel) und Kooperation (gewollte IPC).
+Synchronisation ist mehrseitig (gegenseitiger Ausschluss) oder einseitig (A wartet auf B, zum Beispiel der Verbraucher auf Daten).
+Prüferfragen:
+„Welche Bedingungen führen zum Deadlock, und wie verhindert man ihn bei den Philosophen?“ Nenne die vier Bedingungen, dann je eine Gegenmaßnahme: ein Linkshänder, beide Stäbchen gleichzeitig, das Stäbchen zurücklegen, vier Stühle.
+„Was ist ein sicherer Zustand?“ Es gibt eine Abarbeitungsreihenfolge, in der alle Prozesse mit ihrem Maximalbedarf fertig werden.
+
+Ende der Folge.

@@ -1,0 +1,98 @@
+T I 2 Podcast, Folge 10: Seitenverdrängung: FIFO, LFU, LRU, NRU, Clock (Stapel 9).
+
+
+Problem.
+
+Page Fault, aber kein freier Page Frame , also welche Seite fliegt raus?
+Optimal wäre: die Seite, die am längsten in der Zukunft nicht gebraucht wird. Geht nicht, „Betriebssysteme sind keine Hellseher“.
+Zufall: einfach, aber zu pessimistisch.
+Also: aus der jüngeren Vergangenheit auf die Zukunft schließen (Lokalitätsprinzip). Ziel: das Working Set der lauffähigen Prozesse im Speicher halten.
+Warum Working Set? Zu wenige Frames , also hohe Page-Fault-Rate (Seiten des Working Sets fehlen). Zu viele , also Page-Fault-Rate sinkt kaum noch, Platz verschwendet. Optimum liegt im Knick der Kurve (Page Faults über belegte Frames).
+Harte Randbedingung: Das Sammeln von Information darf nicht bei jedem Speicherzugriff weitere Speicherzugriffe kosten, sonst wird alles um ein Vielfaches langsamer.
+Wann verdrängen? A) erst beim Page Fault (spätestmöglich) oder B) vorausschauend, sobald eine Freispeicherreserve unterschritten wird , also Page Faults sind dann schneller behandelbar (Unix macht B).
+
+Die drei Grundansätze (jeweils mit „Umkehrschluss“).
+
+Verfahren: FIFO; Idee: am längsten im Speicher , also wohl überholt; Umsetzung: einfach (Liste nach Ladezeit); Qualität: schlecht: oft gebrauchte Seiten (Daten, Stack, Dienstprogramme) fliegen raus.
+Verfahren: LFU (least frequently used); Idee: am seltensten benutzt , also unwichtig; Umsetzung: Zähler bei jedem Zugriff , also zu teuer, bräuchte Hardware plus Alterung; Qualität: schlecht: alte Vielnutzer bleiben, frisch geladene Seiten fliegen sofort.
+Verfahren: LRU (least recently used); Idee: am längsten nicht benutzt , also unwichtig; Umsetzung: Zeitpunkt jedes Zugriffs merken , also zu teuer; Qualität: gut, erfasst Lokalität (Ausnahme: sehr lange Schleifen).
+, also Ziel: LRU annähern, aber billig.
+Beispiel aus der Vorlesung (3 Frames, Zugriffe 1,2,2,2,2,1,3, dann 4): FIFO verdrängt 1 (am längsten drin), LFU verdrängt 3 (nur 1 Zugriff), LRU verdrängt 2 (letzter Zugriff am längsten her). Beim nächsten Zugriff auf 1 zeigt sich, dass FIFO falsch lag.
+
+NRU (not recently used).
+
+Bei Zugriff wird im PTE ein Reference-Bit (R) gesetzt (nur ein Bit, keine Rechnung).
+Alterung: R-Bits werden periodisch zurückgesetzt.
+Verdrängt wird eine Seite mit R gleich 0 (seit dem letzten Zurücksetzen nicht benutzt).
+
+Clock-Algorithmus (Unix, Uhrzeiger).
+
+Page Frames im Kreis wie ein Ziffernblatt, ein Zeiger läuft zyklisch.
+Frame mit R gleich 1 , also R auf 0 setzen, weiter. Frame mit R gleich 0 , also als frei markieren (letzter Zugriff ist über einen ganzen Umlauf her).
+Läuft unabhängig von Page Faults im Hintergrund (Page Daemon) und baut eine Freispeicherreserve auf.
+Zeigergeschwindigkeit passt sich der Länge der Freiliste an: über lotsfree , also Zeiger steht; zwischen minfree und lotsfree , also zwischen slowscan und fastscan (zum Beispiel 100–200 Frames oder s); unter minfree , also Paging reicht nicht mehr , also Swapping (ganze Prozesse auslagern).
+Zu langsam , also Reserve läuft leer; zu schnell , also riesige, unnötige Reserve, viele falsch verdrängte Seiten.
+Two-Handed Clock: zwei Zeiger mit festem Abstand und gleicher Geschwindigkeit. Vorderer setzt R zurück, hinterer gibt frei, falls R immer noch 0. Vorteil: Das „kürzlich benutzt“-Fenster ist kürzer als ein ganzer Umlauf (bei vielen GiB Speicher würde ein Umlauf sonst ewig dauern).
+
+Reclaim (im Übungsfeedback angemerkt!).
+
+Ein freigegebener Frame wird nicht sofort gelöscht, sondern kommt in eine Freiliste (FIFO-Reihenfolge). Die Daten bleiben drin, bis der Frame neu belegt wird. Greift der Prozess vorher wieder auf die Seite zu, holt man den Frame einfach aus der Freiliste zurück , also Reclaim, kein Plattenzugriff nötig.
+
+Trick: Reference-Bit über das Valid-Bit simulieren.
+
+Unix-PTEs haben kein R-Bit, nur Valid-, Dirty- und Schutzbits (dazu die Core Map: ein Eintrag pro Frame, belegt oder frei oder gesperrt, wo die Daten auf der Platte liegen).
+Page Daemon setzt bei einem gültigen Eintrag einfach Valid gleich 0, lässt aber die Frame-Nummer stehen.
+Nächster Zugriff , also MMU löst Page Fault aus , also Handler sieht: Frame-Nummer steht noch da , also setzt Valid wieder auf 1, fertig (kein Plattenzugriff). Damit ist „wurde benutzt“ vermerkt.
+Alle weiteren Zugriffe bis zur nächsten Runde kosten nichts extra. Weil Zugriffe sich auf das Working Set konzentrieren, ist das effizient.
+Fand der Daemon Valid gleich 0 vor (also seit der letzten Runde nicht benutzt) , also Frame in die Freiliste, Frame-Nummer im PTE gelöscht. Späterer Zugriff , also Handler sucht in der Freiliste , also Reclaim oder, wenn schon überschrieben, echtes Nachladen.
+
+Prüferfrage.
+
+„Wie funktioniert der Clock-Algorithmus, und warum nimmt man nicht einfach LRU?“.
+LRU würde gut funktionieren, weil es die Lokalität erfasst, aber man müsste bei jedem Speicherzugriff den Zeitpunkt speichern, das sind zusätzliche Speicherzugriffe und viel zu teuer. Clock nähert LRU mit nur einem Bit pro Seite an: Ein Zeiger läuft im Kreis über die Frames. Ist das Referenzbit gesetzt, wird es gelöscht (die Seite bekommt eine zweite Chance); ist es schon 0, wurde die Seite einen ganzen Umlauf lang nicht benutzt und der Frame wird freigegeben. Freigegebene Frames behalten ihren Inhalt in einer Freiliste, sodass ein erneuter Zugriff per Reclaim ohne Plattenzugriff möglich ist.
+
+Thrashing und Swapping (Stapel 9.3).
+
+Thrashing (Seitenflattern): Die Working Sets aller aktiven Prozesse passen nicht mehr in den Speicher. Seiten werden verdrängt und kurz darauf wieder gebraucht, es entstehen ständig Page Faults. Die Platte kommt nicht hinterher, und der Durchsatz bricht ein. Den Clock-Zeiger noch schneller laufen zu lassen hilft unterhalb von minfree nicht mehr.
+Swapping: Man reduziert die Zahl der aktiven Prozesse, lagert ganze Prozesse aus und gibt deren Kacheln frei. Strategie:
+1. Zuerst inaktive Prozesse, die trotzdem Speicher belegen.
+2. Sonst große Prozesse, damit die Mehrheit weiterläuft.
+3. Wegen der Antwortzeiten muss nach einer Weile getauscht werden.
+Dafür gibt es zwei neue Zustände: asleep swapped (schlafend ausgelagert) und ready to run swapped. Ein schlafend ausgelagerter Prozess wechselt beim Wakeup nach ready to run swapped.
+
+Weitere Paging-Fragen.
+
+Seitengröße:
+Kleine Seiten bringen wenig Information pro Nachladen, also viele Plattenzugriffe, und dazu große Page-Tabellen.
+Große Seiten erzeugen interne Fragmentierung, und Seiten liegen eventuell nur teilweise im Working Set.
+Klassisch sind 4 KiB, heute auch 16 KiB.
+Wann nachladen?
+On demand, also beim Page Fault (spätester Zeitpunkt).
+Prefetching: Wenn man wegen eines Page Faults ohnehin im Kern ist, lädt man gleich ein, zwei Folgeseiten mit. Das lohnt sich bei sequenzieller Abarbeitung.
+Prepaging: Beim Zurückholen eines geswappten Prozesses lädt man sein altes Working Set mit. Unix macht das nicht, weil die Reaktivierung dadurch langsamer wird und unsicher ist, ob die Seiten noch gebraucht werden.
+Nicht verdrängbare Seiten: zum Beispiel gerade zu füllende E oder A-Puffer im Kern oder der Plattentreiber-Code.
+
+TLB (Translation Lookaside Buffer).
+
+Läge die Page-Tabelle nur im Hauptspeicher, bräuchte jeder Zugriff einen zusätzlichen Speicherzugriff.
+Die ganze Tabelle in einen schnellen Cache zu legen geht aber auch nicht: Bei 32 Bit und 4 KiB hat sie 2 hoch 20, also über eine Million Einträge. Das wäre zu teuer und müsste bei jedem Prozesswechsel ausgetauscht werden.
+Lokalität hilft: Man cacht nur die PTEs des aktuellen Working Sets.
+Treffer: schnelle Umsetzung.
+Fehlschlag: Der PTE wird aus der Tabelle im Speicher nachgeladen und verdrängt einen alten Eintrag, wieder nach einer NRU-Variante.
+Weil nicht mehr die ganze Tabelle im Cache steht, kann man nicht über die Seitennummer indizieren. Der TLB ist deshalb ein Assoziativspeicher: Jeder Eintrag enthält Seitennummer und PTE, und alle Einträge werden parallel mit der gesuchten Seitennummer verglichen.
+
+Mehrstufiges Paging / Regionen.
+
+Problem: Beim reinen Paging zerhacken feste Seiten die logischen Segmente. Eine Seite kann halb Text und halb Daten sein.
+Lösung: Die Adresse wird dreiteilig, zum Beispiel 10 Bit Region | 10 Bit Seite | 12 Bit Offset. Regionen entsprechen den Segmenten (Text, Daten, Stack), also bleibt die logische Gliederung erhalten. Innerhalb jeder Region gibt es feste Seiten mit einer eigenen Page-Tabelle. So ist die feste Zuteilungsgröße erhalten.
+Die Umsetzung läuft über die Regionstabelle. Deren Eintrag zeigt auf die Page-Tabelle der Region, deren Eintrag auf die Kachel, und dazu kommt der Offset.
+
+Paging und fork: Copy-on-Write und vfork.
+
+Copy-on-Write: fork kopiert nicht die Seiten, sondern nur die Page-Tabelle. Vater und Kind teilen sich zunächst dieselben Kacheln. Erst beim ersten Schreibzugriff auf eine Seite löst ein Page Fault aus, und der Trap-Handler legt eine Kopie an.
+vfork: Oft macht das Kind sofort exec, dann lohnt nicht einmal das Kopieren der Page-Tabelle. Bei vfork leiht sich das Kind den Adressraum des Vaters, und der Vater schläft, bis das Kind exec oder exit macht. Weil der Vater schläft, gibt es keine Nebenläufigkeitsprobleme. Der Vater findet danach eventuell einen vom Kind veränderten Adressraum vor.
+Prüferfragen:
+„Was ist Thrashing, und was tut Unix dagegen?“ Thrashing heißt: Die Working Sets passen nicht mehr in den Speicher, und das System ist nur noch mit Nachladen beschäftigt. Unix reagiert mit Swapping, also weniger aktiven Prozessen.
+„Wozu dient der TLB?“ Er ist ein assoziativer Cache für die Page-Table-Einträge des Working Sets. Er spart den zusätzlichen Speicherzugriff pro Adressumsetzung.
+
+Ende der Folge.

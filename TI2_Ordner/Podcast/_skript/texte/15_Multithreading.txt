@@ -1,0 +1,47 @@
+T I 2 Podcast, Folge 15: Multithreading (Stapel 15).
+
+
+Wozu Threads?.
+
+Beispiel: ein Editor mit drei Teilaufgaben: Nutzereingaben (höchste Priorität), Seitenformatierung (mittlere) und Garbage Collection (niedrigste). Alle arbeiten auf gemeinsamen Daten.
+Ein sequenzieller Prozess: keine Nebenläufigkeit. Der Programmierer müsste vorher planen, wann was drankommt, aber das Nutzerverhalten ist unbekannt.
+Mehrere Prozesse: gut abgeschottet und vom Scheduling priorisierbar, aber getrennte Adressräume. Man braucht Shared Memory oder IPC.
+Multithreading: mehrere Kontrollfäden in einer Prozesshülle.
+Jeder Thread hat eigenen PC, eigene Register und eigenen Stack, also eigene lokale Variablen.
+Alle teilen sich Adressraum, offene Dateien und Betriebsmittel.
+Ein Hauptfaden spaltet Threads ab und sammelt sie wieder ein.
+Die Abarbeitung ist nichtdeterministisch, man will aber meist E oder A-Determinismus (gleiche Eingabe, gleiche Ausgabe). Deshalb braucht man Synchronisation innerhalb des Prozesses. Damit ist Multithreading die ideale Spielwiese für den Rest der Vorlesung und die Übungen. Auf Mehrprozessoren bringt es echte Parallelität und damit Geschwindigkeit.
+
+User-Threads versus Kernel-Threads.
+
+User-Threads: Der Kern weiß nichts davon und plant weiterhin ganze Prozesse ein. Scheduling und Umschaltung muss eine Bibliothek im User-Mode erledigen. Das ist selten sinnvoll: zusätzlicher Aufwand in der Anwendung, keine echte Parallelität, und blockiert ein Thread, blockiert der ganze Prozess.
+Kernel-Threads / LWP (lightweight processes): Die Threads sind Grundlage des Kern-Schedulings, und der Prozess wird zur passiven Hülle, die den Adressraum bereitstellt. Threads lassen sich auf mehrere CPUs verteilen. User-Threads werden auf LWPs abgebildet, naheliegend 1:1. Das ist das Modell der Übungen. Der Kern kann so auch eigene Aufgaben als Threads laufen lassen (vgl. Kernel-Threads statt Softwareinterrupts).
+
+Notationen.
+
+Frühe Sprachen hatten cobegin ... || ... coend (concurrent), zum Beispiel erst h gleich x, dann parallel v gleich h || w gleich h.
+Java: eine Klasse mit Runnable.run, ein new Thread(obj).start führt run nebenläufig aus.
+C++ hatte lange nichts Eigenes, seit C++11 gibt es std::thread t(run, args); t.join;, intern über Pthreads.
+Unix: POSIX-Threads (Pthreads), seit Mitte der 90er, standardisiert.
+
+Pthreads.
+
+pthread create(&t, attr(=0), prozedur, parameter) erzeugt einen Thread, der die Prozedur im selben Adressraum ausführt.
+pthread join(t, &rueckgabe | 0) sammelt ihn ein und wartet, falls er noch läuft. Ein fertiger, nicht eingesammelter Thread ist eine Art Zombie.
+pthread exit beendet vorzeitig.
+Vergleich mit fork oder exit oder wait: fork erzeugt eine Kopie des Adressraums, ein Thread läuft im Adressraum des Prozesses. Kindprozesse können den Vater überleben. Threads sterben mit dem Prozess: Was am Prozessende nicht eingesammelt ist, wird vernichtet.
+Beispielprogramm aus der Vorlesung: Zwei Threads („Hello World“ und „Hallo Welt“) teilen sich den globalen Zähler z. Es sollen insgesamt genau 10 Zeilen ausgegeben werden, die Reihenfolge ist egal.
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+Zwei Fehler:
+1. Lost Update bei z++: Beide lesen denselben Wert, also wird zu wenig gezählt und es entstehen zu viele Zeilen.
+2. Check-then-act: Bei z == 9 prüfen beide „< 10“ und zählen beide hoch. Es entstehen 11 Zeilen.
+Lösung: pthread mutex t zMutex; mit pthread mutex lock vor dem if und unlock im then-Teil. Typischer Fehler: das unlock im else-Zweig vergessen. Hier ist das harmlos, weil der Thread ohnehin endet, im Allgemeinen ist es ein Hänger. Merke: Ein lock vor einer Verzweigung braucht ein unlock in jedem Zweig.
+In den Folien steckt das in einer C++-Hülle: Klasse Mutex mit lock und unlock.
+Übungsaufgabe: Zwei Threads lesen aus derselben offenen Datei und addieren Ergebnisse auf einem Einprozessor. Gibt es Probleme? Ja: gemeinsame Dateiposition, gemeinsame Variablen. Man muss begründen können, wo.
+
+Prüferfragen.
+
+„Was ist der Unterschied zwischen Prozess und Thread?“ Ein Prozess ist die Hülle mit eigenem Adressraum und eigenen Betriebsmitteln. Ein Thread ist ein Ausführungsstrang darin mit eigenem PC, Registern und Stack. Threads eines Prozesses teilen sich Adressraum und Dateien. Das macht Kommunikation billig, aber Synchronisation nötig.
+„Warum sind Kernel-Threads meist besser als User-Threads?“ Der Kern kann sie auf mehrere CPUs verteilen und einzeln blockieren lassen. Bei reinen User-Threads blockiert ein Systemaufruf den ganzen Prozess, und es gibt keine echte Parallelität.
+
+Ende der Folge.

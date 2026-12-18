@@ -1,0 +1,111 @@
+In diesem Teil kümmern wir uns um ein weiteres Kommunikations-Szenario, das sogenannte Erzeuger-Verbraucher-Problem.
+Unser drittes Anwendungsbeispiel heißt Erzeuger-Verbraucher-Problem oder English Producer Consumer Problem.
+Wie schon die ersten beiden Beispiele, ist es eine sehr typische Form von Interprozesskommunikation.
+Wir haben einen Erzeuger-Prozess und einen Verbraucher-Prozess.
+Der Erzeuger-Prozess erzeugt irgendwelche Informationen, wie immer das jetzt gehen mag.
+Vielleicht liest er sie ein oder berechnet sie, ist jetzt alles egal.
+Und dann gibt er sie an den Verbraucher-Prozess weiter.
+Dieser nimmt diese Informationen entgegen und verarbeitet sie auf irgendeine Weise.
+Beide Prozesse können in einer Schleife laufen und diese Vorgänge immer wieder tun.
+Für dieses Weitergeben ist ganz offensichtlich irgendeine Art von Kommunikationsobjekt erforderlich.
+Da potentiell mehrere erzeugte Informationen für eine Weiterverarbeitung anstehen können,
+wird dies typischerweise in irgendeiner Form von Warteschlange modelliert werden.
+Wobei es sich bei der Umsetzung um einen gemeinsamen Speicherbereich halten kann,
+vielleicht auch eine gemeinsame Datei oder ein ausgewissenes Kommunikationsobjekt wie eine Pipe.
+Das Kommunikationsszenario erfordert eine gewisse Abfolge der Ereignisse.
+Erst muss der Prozess 1, also unser Erzeuger, die Informationen bereitstellen.
+Erst dann kann unser Prozess 2, der Verbraucher, sie entgegennehmen und weiterverarbeiten.
+Hier ergibt sich also eine natürliche Sequenzialisierung der Vorgänger.
+Eine Lösung des Problems erfordert eine sogenannte einseitige Sankronisation.
+Denn hier muss der Verbraucher auf den Erzeuger warten, aber nicht umgekehrt.
+Bietet die gemeinsame Warteschlange allerdings nur einen beschränkten Pufferplatz,
+kann eine zweite einseitige Sankronisation zwischen Verbraucher und Erzeuger erforderlich sein,
+nämlich dann, wenn diese Warteschlange gerade voll ist.
+Dann muss der Erzeuger darauf warten, dass der Verbraucher erstmal wieder Platz geschaffen hat.
+Trotzdem handelt es sich bei diesem Szenario nicht um eine mehrseitige Sankronisation,
+sondern um zwei einseitige Sankronisationsvorgänger.
+Allerdings kann die Realisierung eines solchen Szenarios
+sehr wohl auch eine mehrseitige Sankronisation erfordern.
+So könnten wir diese Kommunikation über einen gemeinsamen Speicherbereich realisieren
+und eine globale Variable darin zur Verwaltung eines Willstandszehlers nutzen.
+Und wie wir schon wissen, würde das hoch und runterzählen dieser Variable wieder ein kritischer Abschnitt sein.
+Überhaupt haben wir mit unserem Pipe-Beispiel letztlich versucht,
+einer Zeugeverbraucher-Szenario umzusetzen.
+Wir haben dafür noch keine speziellen Sankronisationsmechanismen für die einseitige Sankronisation umgesetzt,
+weil wir zu denen erst in einem späteren Folienstapel kommen werden.
+Sondern in diesem Beispiel haben wir praktisch das Szenario ausimplementiert.
+Die einseitige Sankronisation steckt trotzdem drin, nämlich in der Abfrage im Rahmen der Weilschleife.
+A, der die Warteschlange füllt, also quasi ein Erzeuger ist, fragt darauf ab,
+ob sie möglicherweise gerade voll ist und würde dann warten.
+B, der die Warteschlange lehrt, also ein Verbraucher ist,
+fragt ab, ob sie möglicherweise gerade leer ist und würde dann warten.
+An dieser Stelle stellt sich vielleicht die Frage,
+wie gut diese quasi händische Implementierung unseres Erzeugerverbraucherproblems eigentlich gelungen ist.
+Das Problem der Nicht-Unteilbarkeit von Count++ und Count-Minus-Minus haben wir nun schon mehrfach angesprochen.
+Hier haben wir es also mit einem kritischen Abschnitt zu tun und der Countzähler führt nicht immer korrekt Buch.
+Folgen unserer Implementierung könnte sein, dass Elemente in einer scheinbar leeren Warteschlange sind
+oder auch Platz in einer scheinbar vollen Warteschlange.
+Diese Algorithmus hat allerdings auch noch eine Reihe weiterer potentieller Probleme.
+Dass tatsächliche Anhängen von Elementen und Entfernen von Elementen ist hier nicht ausprogrammiert worden,
+aber man kann sich gut vorstellen, dass auch das nicht unteilbar ist.
+Hierbei könnte es sich also erneut um kritische Abschnitte handeln.
+Besonders offensichtlich wird das Problem, wenn man sich vorstellt,
+dass es vielleicht mehrere Erzeugerprozesse und mehrere Verbraucherprozesse geben könnte, die auf derselben Warteschlange arbeiten.
+Wenn zum Beispiel zwei Erzeuger nebenläufig versuchen, ein weiteres Element anzuhängen in einer verketterte Liste,
+könnte das doch einiges durcheinander in den Verkettungen bedeuten,
+weil sie sich zum Beispiel an das selbe Vorgängerobjekt angehängt haben.
+Analog könnte beim Entfernen möglicherweise die Situation entstehen, dass zwei Prozesse das selbe Element entfernen.
+Es also doppelt genutzt wird.
+Die auf den beiden vorigen Folien beschriebenen Nebenläufigkeitsprobleme
+können relativ leicht dadurch behoben werden,
+dass man die betreffenden Programmabschnitte mit einem Lock an Lock umschließt,
+da dadurch ja gesichert ist, dass sowohl die Verkettungen als auch das Hochunterzählen der Countvariable Atomar erfolgt.
+Allerdings stellt sich die Frage, ob damit nun alle Probleme beseitigt sind.
+Wie wir auf den nächsten Folien sehen werden, ist dies nicht der Fall.
+Bei mehreren Erzeugern oder mehreren Verbrauchen kann aber auch noch ein anderes Problem entstehen.
+Dazu stellen wir uns folgende Situation vor.
+Die Warteschlange hat noch Platz für ein weiteres Element.
+Count ist also gerade Max Count minus 1.
+Nun kommt ein Erzeuger daher, stellt fest, dass noch Platz ist, hängt ein weiteres Element an.
+Bevor er den Füllstandszehler erhöht, wird er unterbrochen und ein zweiter Erzeuger kommt daher.
+Stellt fest, dass noch Platz ist, hängt ein weiteres Element an
+und dann erhöhen sie beide den Zähler und er steht am Schluss auf Max Count plus 1.
+Etwas Ähnliches kann auch beim Verbraucher passieren.
+Es ist gerade ein Element in der Warteschlange.
+Ein Verbraucher kommt daher, entfernt es und bevor er den Zähler runterzählt, kommt ein zweiter Verbraucher.
+Glaubt, es ist noch ein Element in der Liste, aber in Wirklichkeit ist es schon entfernt worden.
+Und hier noch ein weiteres Potentiales Problem.
+In unserem Pseudocode ist bisher nicht genauer ausgeführt worden, wie eigentlich dieses Warten von Statten geht,
+wenn die Warteschlange voll bzw. leer ist.
+Eine Möglichkeit dafür ist sogenanntes blockierendes Warten.
+In diesem Fall würde sich der entsprechende Prozess in einem Sleep-Schlafen legen und die CPU natürlich dabei abgeben,
+auf dem Ereignis, dass bei dem Erzeuger die Warteschlange nicht länger voll ist,
+bzw. bei dem Verbraucher die Warteschlange nicht länger leer ist.
+Hier kann nun ein sogenanntes Lost Wakeup entstehen.
+Schauen wir uns das für den Erzeuger mal an.
+Er hat gerade festgestellt, dass die Warteschlange voll ist, möchte sich schlafen legen,
+aber bevor er das tut, ist seine Zeitscheibe zu Ende und der Verbraucher kommt an die Reihe.
+Nimmt ein Element aus der Warteschlange raus, ruft Wakeup auf, auf dem Ereignis nicht voll
+und weckt alle Prozesse auf, die gerade auf diesem Ereignis schlafen.
+Nur im Moment schläft noch kein Prozess darauf, das Wakeup verpufft.
+Kommt nun unser Erzeuger wieder an die Reihe, weiß er von all dem natürlich nichts,
+hat genau da weiter, wo er unterbrochen worden ist und legt sich in Ruhe schlafen.
+Er würde von einem späteren Verbraucher dann natürlich wieder aufgeweckt werden.
+Wenn dieser aber nicht kommt, würde er für immer schlafen.
+Schlimmer noch, wenn die maximale Länge der Warteschlange 1 ist, ist sie mittlerweile leer geworden
+und ein möglicher späterer Verbraucher würde sich ebenfalls schlafen legen.
+Hier könnte also etwas entstehen, was sogar zu einer sogenannten Verklemmung einem Deadlock führt.
+Eine naive Vermeidung der vielleicht unerwünschten Nebenläufigkeiten in diesem Algorithmus
+könnte ja darin bestehen, diesen gesamten Kot als kritischen Abschnitt zu sehen und mit einem Lock zu umschließen.
+Allerdings funktioniert auch dies nicht, weil hier erneut eine Verklemmung entstehen kann bei einer vollen oder leeren Warteschlange.
+Nehmen wir also an, die Warteschlange ist voll, der Erzeuger landet beim Warten, egal ob es jetzt blockierend ist oder nicht,
+er findet sich aber immer noch in dem geschlossenen Schutzraum, so dass ein Verbraucher zwingend in dem Lock hängen bleibt
+und damit auch kein Element aus der Warteschlange entnehmen kann, um den Erzeuger aus seinem Wartezustand zu erlösen.
+Dieses einfache Beispiel zeigt, dass selbst wenn man potenzielle Nebenläufigkeitsprobleme in seinem Kot entdeckt hat,
+dass falsche Einsätze von Schutzmechanismen zu möglicherweise noch größeren Problemen führen kann.
+Das Erkennen und Beheben von Nebenläufigkeitsproblemen ist also alles andere als trivial.
+In dieser Stelle bietet sich mal wieder eine kleine Aufgabe an.
+Anna und Hugo haben ein gemeinsames Konto und können mit den folgenden Methoden Ein- und Auszahlungsvoringe anstoßen.
+Die Veränderung des Konto-Werts wird mit Lock und Unlock umschlossen, hier ist also der gegenseitige Ausschluss garantiert.
+Kann es dennoch zu Nebenläufigkeitsproblemen kommen?
+Und hier noch die Verständnisfragen zu diesem Teil.

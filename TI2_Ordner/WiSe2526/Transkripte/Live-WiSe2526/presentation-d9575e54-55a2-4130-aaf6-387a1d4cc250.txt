@@ -1,0 +1,814 @@
+﻿[00:00:00.000 --> 00:00:05.280]  Heute möchte ich das letzte große Thema am Sprechen Informationssicherheit.
+[00:00:05.280 --> 00:00:12.480]  Bevor ich da im Detail einsteige, habe ich allerdings noch einen kleinen Nachtrag vom letzten Mal,
+[00:00:12.480 --> 00:00:20.440]  wo ich euch ja noch eine kurze Schilderung der Funktionsweise des HyperTrack Text Transfer Protocols,
+[00:00:20.440 --> 00:00:32.440]  Http-Schulde. Also das Web, wie wir es kennen, ist ja schon 25, 35 Jahre alt, ein bisschen mehr.
+[00:00:32.440 --> 00:00:44.160]  Und basiert seitdem auf dreitragenden Säulen, die so zentral gut funktionieren, dass wir ja ganz viele Anwendungen,
+[00:00:44.160 --> 00:00:52.200]  die früher eigentlich sozusagen per Desktop-Application angeboten worden sind, heute rein webbasiert
+[00:00:52.200 --> 00:01:01.040]  angeboten werden und wir den Webbrowser als dezentrale Anlaufinstanz für verteilte Anwendungen auf unserem System haben.
+[00:01:01.040 --> 00:01:10.560]  Für die Repräsentation der Daten, die wir haben, bietet sich als Container das Format HTML an,
+[00:01:10.560 --> 00:01:15.560]  mit dem wir andere Medien-Datentypen einbinden können. Ihr wisst das.
+[00:01:15.560 --> 00:01:23.520]  Webseiten heute bestehen nicht nur aus Text, sondern eben auch aus Grafiken, Abbildungen in unterschiedlichen Formaten,
+[00:01:23.520 --> 00:01:33.920]  Audio-Videoschnipseln und teilweise eben auch aus dynamischem Verhalten, das wir mit Hilfe meistens der Programmiersprache ja was kript,
+[00:01:33.920 --> 00:01:41.680]  dann in den Browser laden können. Es gibt da auch schon andere Möglichkeiten, also ein Webbrowser heute bildet eine Prinzip,
+[00:01:41.680 --> 00:01:49.040]  eine ganze Virtualisierungsumgebung ab. Könnt ihr euch ähnlich wie so ein Virtualbox-Container vorstellen,
+[00:01:49.040 --> 00:01:57.160]  nur dass man etwas wohl definiertere Schnittstellen hat und normalerweise nicht gleich ein ganzes Betriebssystem dort installieren würde,
+[00:01:57.160 --> 00:02:07.760]  sondern wir haben eben wohl definierte Schnittstellen zum System, aber können praktisch beliebigen Programmkot innerhalb eines Webbrowsers ausführen.
+[00:02:07.760 --> 00:02:19.840]  Die Adressierung geht über sogenannte URIs oder in dem Fall, wo wir wirklich den Ort der Ressource als Adresse im Web
+[00:02:19.840 --> 00:02:27.680]  bzw. als Transportadresse im Internet kennzeichnen können, wird das auch oft Uniform Resource Locator, also URL genannt.
+[00:02:27.680 --> 00:02:37.600]  Das kennt ihr, beginnt mit einem Schema-Bezeichner, HTTP oder HTTPS, dann kommt eine Adresse und anschließend eben der Name der Ressource
+[00:02:37.600 --> 00:02:46.640]  auf dem jeweiligen System und schließlich haben wir das Übertragungsprotokoll mit dem Webbrowser und Web-Server miteinander kommunizieren.
+[00:02:46.640 --> 00:02:50.800]  So und damit möchte ich heute diesen Block abschließen.
+[00:02:50.800 --> 00:03:01.880]  Grundsätzlich funktioniert die Kommunikation, so wie wir das anhand anderer Beispiele insbesondere für die Prozedur "Fernaufrufe RPCs", also Remote Procedure Calls,
+[00:03:01.880 --> 00:03:11.440]  schon gesehen haben, so dass ein Kunde in dieser sogenannten "Client Server Architektur", dem Dienstleister, also dem Server eine Anfrage schickt
+[00:03:11.440 --> 00:03:22.960]  und HTTP verlässt sich dabei auf das Protokoll TCP auf der Transportschicht, dass uns ja einen zuverlässigen, also fehlergesicherten,
+[00:03:22.960 --> 00:03:34.640]  Beitstrom, der in der richtigen Reihenfolge wie in der Sender ausgesendet hat, beim Empfänger ankommt, dann bietet und sobald diese TCP-Verbindung zwischen Webbrowser und Web-Server besteht
+[00:03:34.640 --> 00:03:48.760]  oder eben allgemeiner gesprochen zwischen Client und Server, können wir innerhalb dieser TCP-Sitzung dann HTTP sprechen und ein Beispiel dafür ist der Bezug einer Ressource von dem adressierten Web-Server
+[00:03:48.760 --> 00:03:58.840]  und diese Ressource heißt in diesem Fall "blab.html" und wenn der Server das gefunden hat, dann liefert er eine Antwort in der er eben sagt, ja, habe ich gefunden,
+[00:03:58.840 --> 00:04:14.600]  hier ist der Inhalt dann zurück in einem entsprechenden Format und HTTP kennt unterschiedliche Verben, die wir hier einsetzen können, neben dem Get für das Bekommen eines aktuellen,
+[00:04:14.600 --> 00:04:28.400]  des aktuellen Zustands einer Ressource auf dem Server, können wir auch eine Datei hochladen, put, da würden die hochzuladenden Daten dann eben einfach in dem Inhalt dieser HTTP-Nachricht hinter dieser put Anweisung einfach angeführt,
+[00:04:28.400 --> 00:04:50.560]  mit ein bisschen Metadaten, die beschreiben zum Beispiel in welchem Format und welches Format es sich handelt und normalerweise auch die Anzahl der Bytes, die dort jetzt hochgeladen werden, damit der Server weiß, wann die Daten zu Ende sind und wenn man sozusagen wie beim Remote Procedure Call einfach nur eine Aktion auslösen möchte,
+[00:04:50.560 --> 00:05:05.440]  dann können wir auch post schicken, das wird typischerweise in Form von Formularen verwendet, also immer wenn wir irgendwie einen Submit-Button sehen oder einen Button der abschicken heißt, dann wird da typischerweise ein Post Request ausgelöst.
+[00:05:05.440 --> 00:05:35.160]  So klassischerweise war es so, dass eben in dieser Ursprungsfassung von HTTP eigentlich jedes Objekt, das angefordert worden ist, eine TCP-Verbindung vorausgesetzt hat, das heißt also man hatte diesen Ablauf hier oben, Sitzungsaufbau, eine Anfrage schicken, Antwort zurückbekommen und anschließend hat entweder der Client oder nach kurzer Zeit der Server die TCP-Session beendet, dann hat er also seinen Finn-Flag gesetzt und dann wusste er,
+[00:05:35.160 --> 00:05:47.160]  der Client eben, das war es jetzt und mehr Daten kriege ich auch nicht und musste dann für die eingebetteten Objekte und neue Anfragen, die er schicken wollte, immer wenn ein Link geklickt worden ist, eine neue Session aufbauen.
+[00:05:47.160 --> 00:05:53.680]  Und das hat natürlich den Overhead des Session-Aufbaus und damit auch die entsprechende zeitliche Verzögerung.
+[00:05:53.680 --> 00:06:11.680]  Und in dem Moment, wo Webseiten komplexer wurden, viele Objekte eingebunden worden sind, bedeutete, dass die sogenannten Ladezeiten, bis also wirklich der Browser dann den kompletten Inhalt dieser Seite anzeigt, doch recht lang geworden sind.
+[00:06:11.680 --> 00:06:24.680]  Webbrowser-Hersteller ging deswegen relativ schnell dazu über, sobald sie wussten, hier ist noch eine Ressource eingebunden, sofort eine neue TCP-Session aufzumachen.
+[00:06:24.680 --> 00:06:38.680]  Das heißt also, wenn wir eine Webseite mit drei eingebetteten Bildern hatten, dann hat der Browser mal eben vier TCP-Sessions mit dem entsprechenden Web-Server aufgemacht, um dann erst diese entsprechenden Seiten anzufordern.
+[00:06:38.680 --> 00:06:55.680]  Das konnte man im Prinzip dann machen, um die möglichst dauernd bis dann alle Ressourcen, die angezeigt werden sollen, als Teil dieser Webseite dann auch verfügbar waren.
+[00:06:55.680 --> 00:07:04.680]  Allerdings ist das eben immer noch relativ ineffizient, hat relativ hohe zeitliche Verzögerungen,
+[00:07:04.680 --> 00:07:27.680]  sodass heute modernere Protokolle da noch mehr Optimierungen vorsehen, zusammen eben auch mit Reformulierungen von HTTP, um zum Beispiel die Anzahl der übertragenen Bytes kleiner zu machen, indem man einfach das Format ein bisschen komprimiert, also binäre Kommandos oder binäre Beschreibungen anstatt kontextuellen Beschreibungen vorsieht.
+[00:07:27.680 --> 00:07:39.680]  Ihr kennt wahrscheinlich, wenn ihr euch schon ein bisschen mit HTTP beschäftigt habt, die vier Hauptprimitiven, die wir haben. Es gibt viele, viele mehr, aber diese vier werdet ihr praktisch in jedem Web-Server finden.
+[00:07:39.680 --> 00:07:53.680]  GetPost, habe ich gerade schon erwähnt, die Lied wäre dann zum Entfernen von Ressourcen, wenn man sagt, ich möchte jetzt übrigens was, was ich vorher vielleicht mit Putnidatei angelegt habe, jetzt wieder loswerden.
+[00:07:53.680 --> 00:08:22.680]  So, das kann man verwenden und die Antwort-Codes, die dann jeweils kommen und auf jede Anfrage kommt genau eine Antwort im klassischen HTTP, haben dreistellige dezimale Codes mit bestimmter Bedeutung, weil wir es ja als ASCII Text hinschreiben, es ist wirklich menschenlesbar und einen bekannten Code 404 kennt ihr auch, der sagt, ich habe eine Ressource nicht gefunden, die da angefragt worden ist.
+[00:08:22.680 --> 00:08:51.680]  Und damit man, oder die Idee war, dass das eben sich Web-Server und Web-Browser unabhängig voneinander entwickeln können und damit, wenn ein Server einen neuen Antwortcode implementiert, der vielleicht erst später spezifiziert worden ist und den der jeweilige Web-Browser noch nicht kennt, hat man die erste Ziffer als Code-Klasse definiert, wo gesagt wird, wenn die erste Ziffer zum Beispiel eine Einrichtung hat,
+[00:08:51.680 --> 00:09:20.680]  wenn die Ziffer zum Beispiel eine Eins oder eine Zweie ist, dann hat das eine bestimmte Bedeutung und so weiter. Bis hin zu fünf, vier hatte ich eben schon erwähnt, das sind die Anfrage-Codes, wenn der Server sagt, dass irgendwas in dieser Anfrage so verkehrt ist, dass er die, auch wenn die widergestellt wird, diese Anfrage, sie immer noch mit einem Fehler beantworten wird und der typische Fehler ist eben, eine Adresse wird genannt in der Anfragezeile,
+[00:09:20.680 --> 00:09:31.680]  also der Pfadanteil im UI, den der Server nicht kennt. Es kann natürlich sein, dass irgendwann tatsächlich mal eine Ressource dieses Namens hinzugefügt wird.
+[00:09:31.680 --> 00:09:41.680]  Das weiß der Server selber natürlich nicht, deswegen heißt es 404 oder überhaupt die 400er-Codes eben immer diese Anfrage so bitte nicht widerstellen, weil sie wird fehlschlagen.
+[00:09:41.680 --> 00:10:09.680]  Hingegen haben wir die Fehlerklasse der 500er-Codes, wo der Server mitteilen kann, dass offensichtlich auf der Serverseite ein Problem vorliegt, zum Beispiel, weil er gerade seine Datenbank nicht erreichen kann oder die Konfiguration an irgendeiner Stelle nicht die richtigen Permissions erteilt, so dass die selbe Anfrage unter Umständen später erfolgreich sein könnte, wenn dieser hoffentlich temporäre Fehler behoben worden ist.
+[00:10:09.680 --> 00:10:31.680]  So, die 200er-Codes sagen einfach, alles hat funktioniert und normalerweise, wenn das ein Get-Request war, dann eben auch die Antwort, das heißt der Inhalt der angefordert worden ist, wird dann im Rumpf dieser Nachricht mitgesendet auf ein Put oder ein Post würde das 200 einfach nur sagen, okay, habe ich gemacht.
+[00:10:31.680 --> 00:10:57.680]  Also beim Put wäre es dann eben, wenn das eine neu hinzugefügte Ressource ist, also praktisch eine Datei, die noch nicht existierte jetzt neu in der hierarchischen Strukturierung, die der Server vorsieht, hinzugefügt worden ist, dann würde er eben sagen, created oder wenn es sie schon gab und jetzt nur aktualisiert worden ist mit neuem Inhalt, dann würde er eben sagen, changed, das sind zwei unterschiedliche 200er-Codes.
+[00:10:57.680 --> 00:11:17.680]  So, und dann gibt es noch die 300er-Codes, die sagen, dass die Anfrage zwar verstanden worden ist, aber der Server sie so nicht beantworten kann und das Typischste, was wir hier haben, ist ein redirect, wo der Server sagt, ich kenne diese Ressource im Prinzip, aber die findest du jetzt an folgender Stelle.
+[00:11:17.680 --> 00:11:41.680]  Und das wird ganz oft benutzt für den Fall, dass Server HTTP auf Port 80 anbietet, aber natürlich eigentlich seine Anfragen alle gesichert über HTTPS beantworten möchte und dann verweist er einfach auf den Port 443 und sagt, mach die Anfrage mit HTTP, es bitte nochmal und dann werde ich die beantworten.
+[00:11:41.680 --> 00:12:10.680]  So, und dieses redirect hat auch bei diesen Single Sign-on Anwendungen eine große Bedeutung, wenn ihr euch bei irgendeinem Webdienst anmelden könnt und dann steht dann da so ein Button "Sign in via GitHub" oder via Facebook oder so, da wird sehr viel mit redirects gearbeitet, um praktisch zwischen dem Authentifizierungs-Server, der dann Facebook oder GitHub oder eben auch Google ist, hin und her, also da einmal hinzuverweisen und dann wieder zurückzuverweist.
+[00:12:10.680 --> 00:12:18.680]  Auf die eigentliche Seite, die ihr besuchen wolltet, das wird eben auch mit redirects gemacht.
+[00:12:18.680 --> 00:12:23.680]  So, die hunderta Codes haben in HTTP eigentlich keine besondere Bedeutung.
+[00:12:23.680 --> 00:12:32.680]  Die heißen im Prinzip, ich habe die Anfrage bekommen, aber die Antwort, eine von diesen anderen Codes hier steht noch gar nicht fest.
+[00:12:32.680 --> 00:12:48.680]  Das benutzen wir in anderen von HTTP abgeleiteten Protokollen etwas häufiger, also zum Beispiel bei Voice over IP, würden die hunderta Codes benutzt, um zu zeigen, auf der anderen Seite klingelt jetzt das Telefon.
+[00:12:48.680 --> 00:13:07.680]  So, ich hatte schon gesagt, jede Anfrage trägt normalerweise auch ein paar Meter Daten, einmal über die Instanz, die diese Anfrage gerade verschickt bzw. beantworten wird es genauso benutzt, da könnte der Server eben auch was über sich mitteilen, zum Beispiel, welche Softwareversion da gerade läuft.
+[00:13:07.680 --> 00:13:36.680]  Und eben, was die wesentliche Aufgabe dieser zusätzlichen Felder ist, sogenannte Headerfelder oder Headerzeilen, die einfach aus Schlüsselwertparen bestehen, wo dann gesagt wird, zum einen, was ist denn, was sind denn jetzt so was wie Länge, was ist denn der Datentyp und vielleicht eben auch noch so was wie Zeichenrepräsentationen, also etwa, wenn wir ein HTML-Dokument haben, dann könnte die Schrift, die da drin steht, ja zum Beispiel,
+[00:13:36.680 --> 00:13:53.680]  die Umlaute in Latin 1, also ISO 88 59 1 codieren oder zum Beispiel in UTF 8. Das sind zwei unterschiedliche Arten, wie man hinschreiben kann, dass eine bestimmte Folge von Bits jetzt als Umlaut vom Webbrowser dargestellt werden soll.
+[00:13:53.680 --> 00:14:04.680]  Und diese Information braucht der Browser natürlich, damit er da das Richtige anzeigt, sondern natürlich, wie gesagt, die eigentlichen Inhaltsdaten.
+[00:14:04.680 --> 00:14:10.680]  Er werdet im Zusammenhang mit HTTP häufiger mal auf die Abkürzung "Rest" stoßen.
+[00:14:10.680 --> 00:14:17.680]  Das geht auf die Dissertation von Roy Fielding zurück, dieser Begriff und steht für "Representational State Transfer".
+[00:14:17.680 --> 00:14:34.680]  Das ist praktisch eine Art der Beschreibung, wie man die Webarchitektur und die Eigenschaften des Protokolls HTTP benutzen kann, um Semantik von Anwendungsprotokollen, die eben auf HTTP-Basieren zu beschreiben.
+[00:14:34.680 --> 00:14:51.680]  Also nicht etwa, wie das bei RPCs, bei Prozedurfernaufrufen typischerweise gemacht wird, das eigentliche Kommunikationsprotokoll in dem übertragenen Inhalt der Nachrichten zu verstecken,
+[00:14:51.680 --> 00:15:02.680]  sondern da eben wirklich die Semantik zu benutzen, wenn Daten angefordert werden, dann nimmt man eben einen Get-Request und der würde auf der Serverseite keine Seiteneffekte auslösen.
+[00:15:02.680 --> 00:15:11.680]  Ingegen PUT hat wohl definierte Seiteneffekte, nämlich, sodass genau diese adressierte Ressource verändert wird und so weiter.
+[00:15:11.680 --> 00:15:19.680]  Der Vorteil, wenn man das so macht, ist, dass man Eigenschaften von HTTP, wie zum Beispiel diese Aushandlung der Inhaltsformate, transparent macht.
+[00:15:19.680 --> 00:15:23.680]  Die wird praktisch von der Web-Server-Implementierung gemacht.
+[00:15:23.680 --> 00:15:42.680]  Und wir können auch Daten, die hin und her geschickt werden, insbesondere alles, was über Get bezogen wird, lokal cashen, entweder im Web-Browser, im Betriebssystem des Browsers oder vielleicht auf einem Proxy, also einem System, das einfach transparent zwischengeschaltet ist,
+[00:15:42.680 --> 00:15:49.680]  das eben sagt, ich habe auf einen bestimmten Get-Request für einen bestimmten UI eine Antwort bekommen.
+[00:15:49.680 --> 00:15:58.680]  Da steht im Header in einem Headerfeld normalerweise auch noch, wie lange die gecached werden können soll, genauso wie bei DNS, so was ähnliches wie die Time to Live dort.
+[00:15:58.680 --> 00:16:14.680]  Und so lange könnte der nachfolgende Get-Request, der vielleicht den gleichen UI nochmal anfragt, einfach die gecached Version viel schneller ausliefern, als wenn man SD-Session zu dem Origin-Server, also eigentlich ein Datenquelle machen würde.
+[00:16:14.680 --> 00:16:21.680]  So, das ist eben eines der modernen Arten, HTTP zu benutzen.
+[00:16:21.680 --> 00:16:33.680]  Und wenn ihr selber Anwendungen designt, dann schaut einmal in die Grundsätze der restbasierten Architekturen, um entsprechend genau diese Gestaltungsrichtlinien dann auch wahrzunehmen.
+[00:16:33.680 --> 00:16:41.680]  So, man kann Rest-Ansätze für Dinge benutzen, die wir bisher angeschaut haben.
+[00:16:41.680 --> 00:17:01.680]  Ein Beispiel jetzt ganz einfach, wir haben mal das verteilte Dateisystem NFS, also Network-Fice-System, angeschaut, wo wir einen Teilbaum in einem lokalen Dateisystem vorgeben zu haben, der in Wirklichkeit aber übers Netz bezogen wird.
+[00:17:01.680 --> 00:17:24.680]  Und wenn ich jetzt mit meinem Editor, jetzt das zum Beispiel E-Max genannt, versuche auf einen Teil dort zuzugreifen, dann würde das lokale Betriebssystem eben über Socket-Kommunikation, in diesem Fall möglicherweise TCP, versuchen, die Informationen aus dem Exportierenden, von dem Exportierenden NFS-Server zu bekommen.
+[00:17:24.680 --> 00:17:51.680]  Da hat also irgendwo eine Konfigurationsdatei, die sagt, es gibt ein Export-Bla, und wenn das angefragt wird, dann wird das übers Netz zurückübertragen und das Betriebssystem auf der linken Seite, also auf der Kleien Seite kann dann diese Daten hier, diese verzeichnete Struktur bei sich unter dem Mountpoint-Fasel, der zum Beispiel auf diese Art, wie hier unten beschrieben ist, eingebunden werden kann,
+[00:17:51.680 --> 00:17:56.680]  dann ja den lokalen Nutzern zur Verfügung stellen.
+[00:17:56.680 --> 00:18:13.680]  Und da würden wir, in diesem Fall wird in die Datei reingeschrieben, also einen Write, eine Write-Primitive über RPC aufrufen, die sagt, wir haben einen bestimmten Fallhändel, einen bestimmten Startpunkt, also die aktuelle Position, an die geschrieben werden soll.
+[00:18:13.680 --> 00:18:25.680]  Also das, was in der File-Tabelle im Betriebssystem der Positionszeiger hergibt, da würden wir jetzt hinschreiben, und dann die entsprechenden Daten liefern und normalerweise irgendwie auch noch eine Länge haben.
+[00:18:25.680 --> 00:18:50.680]  Und wenn man das jetzt per Rest auf Rest abbilden würde, das ist jetzt für NFS nicht definiert, aber könnte man sicherlich mit wenig Aufwand hinbekommen, dann würde man sagen Put und hätte dann eben UI, der zum einen den Server identifiziert und zum anderen dann natürlich diesen Teil, der hier gemeint ist, den insbesondere die Datei, in die geschrieben werden soll,
+[00:18:50.680 --> 00:19:03.680]  und kann dann die UI so konstruieren, dass aus denen hervorgeht, zum Beispiel an welcher Stelle geschrieben werden soll und in dem Rumpf dieser Put-Nachricht sind dann die eigentlichen zu schreibenen Daten.
+[00:19:03.680 --> 00:19:14.680]  So, das wäre jetzt ein ganz einfaches Beispiel dafür, wie man dieses Representationist-Date-Transfer einsetzen könnte für neue Anwendungen.
+[00:19:14.680 --> 00:19:21.680]  So, und schließlich, das ist auch der Übergang zur Informationssicherheit.
+[00:19:21.680 --> 00:19:43.680]  Wisst ihr, dass wir heute im Web und im Prinzip generell im Internet nicht mehr brauchbar und sinnvoll kommunizieren können, außer vielleicht in sehr eingeschränkten lokalen Netzen, ohne entsprechende Sicherheitsvorkehrungen zu treffen, damit die Daten, die wir hin und her schicken, zum einen nicht unautorisiert werden,
+[00:19:43.680 --> 00:19:52.680]  von Leuten, die das nicht dürfen, gelesen werden und zum anderen keine Manipulationen vorliegen, die wir nicht erkennen könnten.
+[00:19:52.680 --> 00:20:09.680]  Und deswegen verwendet normalerweise das Web, und ich hatte letzte Woche schon darauf hingewiesen, dass Browser-Hersteller zusammen mit den Herstellern von Server-Software darauf dann eben auch hingearbeitet haben, dass das passiert.
+[00:20:09.680 --> 00:20:14.680]  Verwenden wir HTTP eigentlich immer nur über einen sicheren Kanal.
+[00:20:14.680 --> 00:20:17.680]  Das Schema, das das angibt, ist eben HTTPS.
+[00:20:17.680 --> 00:20:26.680]  Und der sichere Kanal, der heute praktisch ausschließlich dafür verwendet wird, heißt Transport Layer Security, TLS.
+[00:20:26.680 --> 00:20:31.680]  Und das ist einfach eine Anwendung, die innerhalb einer TCP-Session läuft.
+[00:20:31.680 --> 00:20:44.680]  Das heißt, als erstes wird eine TCP-Verbindung aufgebaut, dann folgt eine weitere Aushandlung statt, nämlich kryptografische Sitzungsschlüsse über TLS.
+[00:20:44.680 --> 00:20:55.680]  Und sobald das passiert ist, wissen beide Seiten, wenn sie richtig funktionieren, dass es einen sicheren Kanal gibt, über den jetzt HTTP gesprochen werden kann.
+[00:20:55.680 --> 00:21:09.680]  Und wenn ich eben schon gesagt habe, TCP, der Sitzungsaufbau, bringt eine gewisse Verzögerung, weil wir ja mindestens einen Roundtrip zusätzlich haben, bevor überhaupt ein Get oder ein Put Request oder ähnliches geschickt werden kann,
+[00:21:09.680 --> 00:21:12.680]  haben wir das natürlich jetzt bei TLS noch mal oben drauf.
+[00:21:12.680 --> 00:21:17.680]  Das heißt, die Sitzung muss existieren, dann kommt die TLS Aushandlung und dann erst machen wir HTTP.
+[00:21:17.680 --> 00:21:26.680]  Und das ist auch der Grund, warum ihr heute in modernen Web-Servern und modernen Web-Browsern ein weiteres Protokoll findet.
+[00:21:26.680 --> 00:21:27.680]  Das heißt, Quick.
+[00:21:27.680 --> 00:21:39.680]  Und das kombiniert im Prinzip TLS, allerdings wird da dann UDP benutzt, also ein verbindungsloses Protokoll, um einfach ein bisschen Sitzungsaufbauzeit zu sparen.
+[00:21:39.680 --> 00:22:00.680]  Weil man gesagt hat, wir haben ja auf jeden Fall die logische Sitzung, die wir durch unsere TLS Aushandlung bekommen und setzen da dann eben HTTP drauf und das unter Umständen dann eben sogar noch in der binären Fassung, wo im Prinzip das Gleiche drinsteht, wie ich gerade ASCII basiert gezeigt habe, dann aber in einer etwas effizienteren Kodierung.
+[00:22:00.680 --> 00:22:06.680]  Das ist also die Art, wie heute typischerweise HTTP im Web benutzt wird.
+[00:22:06.680 --> 00:22:14.680]  Kleine Anmerkungen ganz oft benutzen Leute aus historischen Gründen.
+[00:22:14.680 --> 00:22:16.680]  An dieser Stelle das Wort SSL.
+[00:22:16.680 --> 00:22:21.680]  Zum Glück meinen die Allermeisten das nicht, sondern meinen TLS.
+[00:22:21.680 --> 00:22:29.680]  SSL hat nämlich bekannte Sicherheitslücken, die einfach die Eigenschaft, dass wir sicher über das Web kommunizieren, nicht erfüllen.
+[00:22:29.680 --> 00:22:35.680]  Und insofern ist es gut, dass wir in Wirklichkeit dort normalerweise TLS haben.
+[00:22:35.680 --> 00:22:53.680]  Und da müsste man auch noch auf die Versionsnummern gucken, denn da gibt es auch veraltete Versionen dieses Protokolls, wo es eben inzwischen auch erfolgreiche Angriffe drauf gibt, was eben bedeutet, dass das Sicherheitsniveau dort nicht besonders hoch ist.
+[00:22:53.680 --> 00:22:55.680]  Dazu aber gleich mehr.
+[00:22:55.680 --> 00:23:00.680]  So, die Fragen zu dem Nachtrag habe ich ja noch einmal eben aufgeführt.
+[00:23:00.680 --> 00:23:05.680]  Und nochmal das Überblickbild, was wir uns eben angeschaut haben.
+[00:23:05.680 --> 00:23:15.680]  So, was ich zur Informationssicherheit heute sagen möchte, ist eine Gemeinschaftsarbeit.
+[00:23:15.680 --> 00:23:21.680]  Die Folien, die ich zeige, kommen zu einem ganz großen Teil von der Stephanie Gerdes.
+[00:23:21.680 --> 00:23:30.680]  Aber basieren eben auf Folien setzen wir zum Teil von Ute, aber auch aus der Veranstaltung Informationssicherheit von Karsten Wommann und Karsten Sohr kommen.
+[00:23:30.680 --> 00:23:37.680]  Und insofern sieht ihr da jetzt so eine kleine unterschiedliche Formate und Arten, das hinzuschreiben.
+[00:23:37.680 --> 00:23:49.680]  Wenn ich immer von Informationssicherheit spreche, dann ist euch implizit klar, irgendwie geht es darum, dass wir ein gewisses Sicherheitsniveau erwarten
+[00:23:49.680 --> 00:23:51.680]  und dafür arbeiten müssen.
+[00:23:51.680 --> 00:24:00.680]  Also ganz typischerweise haben wir eine bestimmte Erwartung an Sicherheit in der Informationstechnik, die irgendwie darauf dafür sorgen sollen,
+[00:24:00.680 --> 00:24:04.680]  dass wir uns auf unsere IT-Systeme verlassen können.
+[00:24:04.680 --> 00:24:07.680]  Dass sie also das tun, was wir glauben, was sie tun.
+[00:24:07.680 --> 00:24:12.680]  Und insbesondere eben auch, wenn wir mit Systemen oder Menschen-Hintersystemen interagieren,
+[00:24:12.680 --> 00:24:20.680]  das ist die Sint für die wir sie halten und nicht irgendwelche Angreifer dazwischenfunken können.
+[00:24:20.680 --> 00:24:27.680]  Und es gibt im Prinzip in der Sicherheitstechnik zwei Dinge, die eigentlich gleichermaßen unter Angriffen laufen.
+[00:24:27.680 --> 00:24:35.680]  Das eine sind Probleme, die gar nicht gewollt sind, wo wir einfach fehlerhafte Programme haben.
+[00:24:35.680 --> 00:24:40.680]  Bugs ist das hier genannt, wo jemand eben einfach ein Programmierfehler gemacht hat.
+[00:24:40.680 --> 00:24:45.680]  Ein Programmierfehler kann auch zu einem Absturz führen, dann ist das System auf der anderen Seite einfach nicht mehr da.
+[00:24:45.680 --> 00:24:51.680]  Das heißt also, die Zufallässigkeit ist gestört, weil wir einfach unser Gegenüber nicht mehr haben.
+[00:24:51.680 --> 00:24:56.680]  Sonstige Fehlfunktionen, also falsche Buchungen könnten vielleicht ausgeführt werden.
+[00:24:56.680 --> 00:25:01.680]  Und wir haben natürlich immer das Problem, dass bestimmte Naturkatastrophen auch einfach dazu führen können,
+[00:25:01.680 --> 00:25:06.680]  dass Rechenzentren unter Wasser stehen und deswegen abgeschaltet werden müssen
+[00:25:06.680 --> 00:25:12.680]  oder einfach Leitungen gekappt werden oder net zu überlastet werden
+[00:25:12.680 --> 00:25:15.680]  und deswegen Kommunikation nicht mehr funktioniert.
+[00:25:15.680 --> 00:25:19.680]  Und dann gibt es eben die sogenannten Angriffe aus Versehen.
+[00:25:19.680 --> 00:25:27.680]  Jemand stolpert einfach über ein Kabel oder eine Urban Legend ist dann immer das im Rechenzentrum
+[00:25:27.680 --> 00:25:33.680]  jemand sich mal nachts hingesetzt hat, um zu untersuchen, warum das System eigentlich immer um 3.05 Uhr ausfällt.
+[00:25:33.680 --> 00:25:39.680]  Um dann festzustellen, da kommt die Putzkolonne und braucht einen Stecker für den Staubsauger.
+[00:25:39.680 --> 00:25:44.680]  Ob das wahr ist oder nicht weiß ich nicht, aber theoretisch kann sowas natürlich passieren.
+[00:25:44.680 --> 00:25:51.680]  Und das sind dann Angriffe auf die Zufallässigkeit des Systems, die aber natürlich so erstmal nicht gewollt sind,
+[00:25:51.680 --> 00:25:53.680]  sondern einfach ein Versehen.
+[00:25:53.680 --> 00:25:57.680]  Aber wir haben natürlich und da seht ihr in der Presse auch eine Menge absichtiger Angriffe,
+[00:25:57.680 --> 00:26:05.680]  wo versucht wird gezielt Daten aus Systemen auszuspähen oder sogar zu verändern.
+[00:26:05.680 --> 00:26:11.680]  Im Englischen gibt es für die Aspekte der Sicherheit zwei Begriffe, die unterschieden werden können.
+[00:26:11.680 --> 00:26:16.680]  Safety und Security, das haben wir im Deutschen leider nicht, sondern da müssen wir mal ein bisschen umschreiben.
+[00:26:16.680 --> 00:26:25.680]  Also Safety ist im Prinzip, dass das System von sich aus keine zumindest fundamentalen Fehlfunktionen hat.
+[00:26:25.680 --> 00:26:32.680]  Man sagt gerne, dass die Sicherheit von Leib und Leben dadurch nicht beeinträchtigt wird oder bedroht wird.
+[00:26:32.680 --> 00:26:36.680]  Und dann haben wir eben Security als die Sicherheit vor Angriffen.
+[00:26:36.680 --> 00:26:42.680]  Und das ist das, was wir typischerweise, wenn wir über Informationssicherheit sprechen, primär anschauen.
+[00:26:42.680 --> 00:26:48.680]  Das andere ist dann mehr das Gebiet, wo dann über Beweise und Simulationen und Ähnliches versucht wird,
+[00:26:48.680 --> 00:26:51.680]  Sicherheitsaussagen über Systeme zu treffen.
+[00:26:51.680 --> 00:26:58.680]  Wenn wir über Sicherheit reden, dann muss man auch weiter differenzieren.
+[00:26:58.680 --> 00:27:03.680]  Also jemand sagt, mein System ist sicher, dann wisst ihr genau, dass dieser Mensch keine Ahnung von Sicherheit hat.
+[00:27:03.680 --> 00:27:06.680]  Denn dann würde er das so nicht sagen.
+[00:27:06.680 --> 00:27:12.680]  Also letztendlich geht es immer darum, dass bestimmte Sicherheitsziele erfüllt werden sollen.
+[00:27:12.680 --> 00:27:17.680]  Und die Frage ist immer, zu welchem Grad man sie erfüllen kann, was schwer messbar ist,
+[00:27:17.680 --> 00:27:20.680]  aber zumindest kann man bestimmte Aussagen treffen.
+[00:27:20.680 --> 00:27:28.680]  Also zum Beispiel haben wir ein sehr zentrales Sicherheitsziel der Vertraulichkeit oder im englischen Konfidentiality,
+[00:27:28.680 --> 00:27:31.680]  wo es darum geht, dass Daten nicht ausgespät werden.
+[00:27:31.680 --> 00:27:39.680]  Also nur autorisierte Personen dürfen lesen können, was wir für Daten auf dem System speichern oder gerade übers Netz schicken.
+[00:27:39.680 --> 00:27:44.680]  Was ich eben gesagt habe, dass wir erkennen möchten, ob jemand daran herum gepusht hat,
+[00:27:44.680 --> 00:27:50.680]  ist die Integrität der Daten, also auch hier, nur autorisierte Veränderungen.
+[00:27:50.680 --> 00:27:56.680]  Und wie ihr dann bald sehen werdet, Autorisierung bedeutet immer, dass ich irgendwie rausfinden können muss.
+[00:27:56.680 --> 00:28:04.680]  Wer ist eigentlich die andere Seite, meine Kommunikationspartnerin, die jetzt Daten geschickt hat oder potentiell verändert hat?
+[00:28:04.680 --> 00:28:06.680]  Wie finde ich das eigentlich raus?
+[00:28:06.680 --> 00:28:16.680]  Und dann eben der Punkt der Verfügbarkeit. Ein System kann ich sehr sicher machen, indem ich es einfach von allem abschotte, inklusive dem Netz.
+[00:28:16.680 --> 00:28:21.680]  Dann habe ich allerdings es nicht mehr verfügbar gemacht für den Rest der Welt.
+[00:28:21.680 --> 00:28:29.680]  Also ich möchte natürlich, dass meine Systeme auch zugreifbar sind und nicht zum Beispiel durch DINILE OF SERVICE-Angriffe überlastet werden
+[00:28:29.680 --> 00:28:33.680]  und deswegen nicht mehr reagieren, sodass ich sie nicht benutzen kann.
+[00:28:33.680 --> 00:28:45.680]  Also das sind drei zentrale Sicherheitsziele und man kann jetzt anfangen, praktisch Angriffe zu klassifizieren, die ein oder mehrere dieser Sicherheitsziele betreffen.
+[00:28:45.680 --> 00:28:50.680]  Also zum Beispiel Leitungen anzapfen oder vielleicht ein Drucker.
+[00:28:50.680 --> 00:28:57.680]  Die Firmen werden so ändern, dass sie dann auch gleich noch eine Kopie von den Daten irgendwo übers Netz schickt, die da gedruckt werden.
+[00:28:57.680 --> 00:29:10.680]  Dinge, die man an die Tastatur ansteckt, die gleich die Tastendrücke dann mit aufnehmen, um einen eingegebenen Pincode oder Passwort dann abzuspeichern.
+[00:29:10.680 --> 00:29:20.680]  Oder man lauert einfach in einer dunklen Gasse irgendein Geheimnisträger auf und verprügelt den so lange, bis da ein Geheimnis verrät, das man wissen will.
+[00:29:20.680 --> 00:29:24.680]  Das sind also typische Angriffe auf die Vertraulichkeit.
+[00:29:24.680 --> 00:29:36.680]  Entsprechend kann man eben das ändern oder neu erzeugen, falscher Daten klassifizieren, bis hin nicht nur die Nutzdaten zu verändern,
+[00:29:36.680 --> 00:29:38.680]  sondern auch die Programme, die irgendwas tun.
+[00:29:38.680 --> 00:29:44.680]  Das ist natürlich dann auch ziemlich bösartig, wenn ich mich dann nicht mal mehr auf die laufende Software verlassen kann.
+[00:29:44.680 --> 00:29:55.680]  Oder eben einfach, wenn mir jemand Geld überwiesen hat, ich habe ihn dazu gebracht, mir einen kleinen Betrag per Online-Überweisung zu schicken.
+[00:29:55.680 --> 00:30:00.680]  Wenn es mir dann gelingt, diese Überweisung noch eine Million mal einzufügen, dann bin ich reich.
+[00:30:00.680 --> 00:30:04.680]  Das ist eben das sogenannte Wiedereinspielen, die sogenannten Replay-Angriffe.
+[00:30:04.680 --> 00:30:10.680]  Sondern eben habe ich schon erwähnt, alles was die Verfügbarkeit betrifft.
+[00:30:10.680 --> 00:30:17.680]  Also ich kann Systeme klauen, dann sind sie nicht mehr da mit einem Hammer draufhauen, so Sabotage.
+[00:30:17.680 --> 00:30:23.680]  Dann sind sie auch nicht mehr verfügbar oder eben, wenn es mir gelingt, auf einem Serversystem einzubrechen,
+[00:30:23.680 --> 00:30:27.680]  einfach das laufende Programm dort oder dessen Datenbank zu löschen.
+[00:30:27.680 --> 00:30:36.680]  Oder eben in anderer Form, hat ich gerade schon gesagt, über das Netz ein System so zu blockieren, dass es eben nicht mehr dazu kommt,
+[00:30:36.680 --> 00:30:38.680]  sinnvolle Anfragen zu beantworten.
+[00:30:38.680 --> 00:30:42.680]  Das sind also alles typische Angriffe, die unterschieden werden.
+[00:30:42.680 --> 00:30:50.680]  Und man kann jetzt eben auch angreifertypen noch weiter unterscheiden.
+[00:30:50.680 --> 00:30:58.680]  Zum Beispiel, je nachdem wie viele Ressourcen sie haben, ist das jetzt irgendwie ein gelangweiltes 15-jähriges Kind,
+[00:30:58.680 --> 00:31:03.680]  das das Nachtsform Rechner sitzt und mal sich so ein bisschen ausprobiert.
+[00:31:03.680 --> 00:31:10.680]  Oder ist es organisierte Kriminalität oder ein Geheimdienst, die eben große Rechenzentren haben,
+[00:31:10.680 --> 00:31:16.680]  um mit viel Aufwand Passwörter zu knacken oder eben Systeme zu überlasten.
+[00:31:16.680 --> 00:31:24.680]  Um damit umzugehen, versuchen wir natürlich Maßnahmen zu ergreifen.
+[00:31:24.680 --> 00:31:29.680]  Zum einen hatten wir ja schon relativ viel über Robustheit von Software gesprochen,
+[00:31:29.680 --> 00:31:35.680]  um eben Fehler möglichst einzugrenzen, zu minimieren, Angriffe zu vermeiden,
+[00:31:35.680 --> 00:31:40.680]  indem wir Informationssicherheitsprotokolle verwenden.
+[00:31:40.680 --> 00:31:45.680]  TLS war eben ein Beispiel, was uns hilft gegen bestimmte Angriffe,
+[00:31:45.680 --> 00:31:50.680]  nämlich insbesondere auf Vertraulichkeit und Integrität vorzugehen.
+[00:31:50.680 --> 00:31:55.680]  Dann eben natürlich, was immer dazu gehört, dass gerade ein Unternehmen,
+[00:31:55.680 --> 00:31:58.680]  die ja heutzutage immer mehr davon abhängen,
+[00:31:58.680 --> 00:32:03.680]  dass ihr wirtschaftlicher Erfolg mit der Fähigkeit Systeme am Netz zu benutzen,
+[00:32:03.680 --> 00:32:08.680]  dann auch zusammenhängt, dann eben auch eine Strategie hat, wie man damit umgeht,
+[00:32:08.680 --> 00:32:13.680]  wenn ein Angriff passiert, also mindestens Backups zu haben,
+[00:32:13.680 --> 00:32:17.680]  Daten immer zu sichern, damit man sie eben auch schnell verfügbar hat,
+[00:32:17.680 --> 00:32:22.680]  wenn es einen Angriff gab und man seine Systeme runterfahren kann
+[00:32:22.680 --> 00:32:27.680]  und vor allen Dingen erst mal auch nicht weiß, sind denn jetzt eigentlich Daten verändert worden,
+[00:32:27.680 --> 00:32:30.680]  zerstört worden, sind sie überhaupt noch zugreifbar.
+[00:32:30.680 --> 00:32:34.680]  Und das heißt eben, dass wir Angriffe erst einmal entdecken müssen,
+[00:32:34.680 --> 00:32:39.680]  die Recovery-Strategie haben und dann natürlich auch ein bisschen vorrennend Sieg-Maßnahmen
+[00:32:39.680 --> 00:32:43.680]  in der Hinterhand haben, um auch rauszufinden,
+[00:32:43.680 --> 00:32:47.680]  wer hat denn diesen Angriff begangen, warum gab es hier eine Bedrohung
+[00:32:47.680 --> 00:32:53.680]  und die unter Umständen dann eben auch den Strafverfolgungsbehörden übergeben zu können.
+[00:32:53.680 --> 00:32:59.680]  So, und natürlich, ich hatte gesagt, wirtschaftlich relevant immer Schadensbegrenzung zu betreiben
+[00:32:59.680 --> 00:33:01.680]  und das gilt natürlich für uns alle,
+[00:33:01.680 --> 00:33:04.680]  wir möchten natürlich alle nicht das wichtige Passwörter
+[00:33:04.680 --> 00:33:09.680]  oder die halbfertig geschriebenen Abschlussarbeit oder ähnliches weg sind,
+[00:33:09.680 --> 00:33:12.680]  weil jemand geschafft hat, unsere Festplatte zu verschlüsseln
+[00:33:12.680 --> 00:33:17.680]  und angeblich gegen eine Zahlung von bestimmten Summe von Bitcoins
+[00:33:17.680 --> 00:33:21.680]  dann eben sie wieder freigeben würde, was normalerweise nicht funktioniert.
+[00:33:21.680 --> 00:33:27.680]  Also das Einzige, was man da wirklich machen kann, ist Festplatte, Plattenmachen, Backup einspielen
+[00:33:27.680 --> 00:33:33.680]  und vor allen Dingen eben, das den ganzen Vorgang der Polizei zu melden.
+[00:33:33.680 --> 00:33:42.680]  Deswegen eben ganz wichtig auch auf euren Systemen immer die aktuellen Sicherheits-Updates einspielen,
+[00:33:42.680 --> 00:33:49.680]  weil normalerweise Sicherheitslücken sehr, sehr, sehr schnell über das Netz dann eben auch ausgenutzt werden.
+[00:33:49.680 --> 00:33:56.680]  Firmen und auch Organisationen wie die Universität haben typischerweise
+[00:33:56.680 --> 00:34:00.680]  um systematisch diese Fragen zu adressieren, eine Sicherheitspolitik,
+[00:34:00.680 --> 00:34:06.680]  in der sie eben insbesondere definieren, was normalerweise so ein System tun soll, wenn es funktioniert
+[00:34:06.680 --> 00:34:12.680]  und was es eben auch bedeutet, was die Sicherheitsziele sind, die eingehalten werden sollen,
+[00:34:12.680 --> 00:34:19.680]  welche Schulungen vielleicht auch vorgenommen werden sollen, damit eben alle Leute wissen, was zu tun ist
+[00:34:19.680 --> 00:34:24.680]  und daraus dann eben Strategien für den Fall, wir sind, wir hatten einen Sicherheitsvorfall,
+[00:34:24.680 --> 00:34:31.680]  was ist jetzt eigentlich als nächstes zu tun, weil dann ja wirklich auch zeitkritisch vorgegangen werden muss.
+[00:34:31.680 --> 00:34:38.680]  So, und ein wesentlicher Punkt und das haben wir hier ja auch mit unseren Transponderchips,
+[00:34:38.680 --> 00:34:44.680]  sind Zugriffskontrolle und eben die Autorisierung etwas zu tun.
+[00:34:44.680 --> 00:34:51.680]  Wir können ja nur dann Personen oder Systeme autorisieren, wenn wir herausfinden können,
+[00:34:51.680 --> 00:34:56.680]  wer ist das eigentlich, also ist die wesentliche Frage bei der Zugriffskontrolle,
+[00:34:56.680 --> 00:35:03.680]  wer, so welches Subjekt darf eigentlich, auf welche Ressourcen, also Objekte wie zugreifen,
+[00:35:03.680 --> 00:35:06.680]  das wäre sozusagen das Prädikat, was darf man tun.
+[00:35:06.680 --> 00:35:12.680]  Ein Beispiel dafür haben wir schon gesehen, als es um Dateisysteme und die Zugriffstrechte auf Dateien ging,
+[00:35:12.680 --> 00:35:19.680]  da konnte man ja zu einer Datei-Bit setzen, die eben sagen konnten, zum Beispiel,
+[00:35:19.680 --> 00:35:23.680]  Eigentümerin der Datei darf sie lesen und schreiben.
+[00:35:23.680 --> 00:35:30.680]  Dann gab es immer noch eine Gruppe, also eine andere Sicherheitsdomäne, wo auch mehr Menschen
+[00:35:30.680 --> 00:35:35.680]  oder eben auch Prozesse drin sein konnten, der man eben diese Rechte,
+[00:35:35.680 --> 00:35:39.680]  manchmal auch noch ein Ausführungsrecht, wenn es um Programmquote geht, geben konnte
+[00:35:39.680 --> 00:35:42.680]  und dann schließlich eben dem Rest der Welt.
+[00:35:42.680 --> 00:35:48.680]  Also da wurden drei Sicherheitsdomänen unterschieden, den man eben unterschiedlichen Zugriff gewähren kann.
+[00:35:48.680 --> 00:35:56.680]  So, und ganz oft werden in der Literatur Autorisierung mit dieser Form der Zugriffskontrolle, der Access Control,
+[00:35:56.680 --> 00:36:01.680]  gleichgesetzt, normalerweise, und das gilt auch letztendlich für die Dateisysteme,
+[00:36:01.680 --> 00:36:07.680]  kann man noch feiner granular unterscheiden, auch zwischen den Gruppen, zwischen den Sicherheitsdomänen
+[00:36:07.680 --> 00:36:13.680]  und dann eben den zu vergebenden Rechten, deswegen muss man bei Zugriffskontrolle oder Autorisierung
+[00:36:13.680 --> 00:36:19.680]  mal ganz genau hinschauen, was es damit eigentlich in diesem jeweiligen Kontext gemeint.
+[00:36:19.680 --> 00:36:26.680]  So, die Grundbegriffe habe ich im Prinzip gerade genannt, hier nochmal ein paar Beispiele dafür,
+[00:36:26.680 --> 00:36:31.680]  das kann ich glaube ich jetzt abkürzen, und diese Zugriffsmatrix, wie gesagt,
+[00:36:31.680 --> 00:36:36.680]  die hatten wir bei den Dateisystemen schon, die kann man sich ebenso vorstellen,
+[00:36:36.680 --> 00:36:42.680]  man hat mehrere Objekte, hier drei Dateien und vielleicht ein Prozess, der da unterschieden wird.
+[00:36:42.680 --> 00:36:49.680]  Dann die Subjekte, die irgendwas dürfen, hier sind jetzt wirklich einzelne Zusammennahmen unterschieden,
+[00:36:49.680 --> 00:36:55.680]  könnten eben auch ganze Gruppen sein, wenn ich ein Konzept dafür habe, Gruppenzugehörigkeit zu beschreiben,
+[00:36:55.680 --> 00:37:04.680]  und in den einzelnen Zellen sind dann eben entsprechend hier diese Prädikate, also die erlaubten Aktionen jeweils aufgeführt.
+[00:37:06.680 --> 00:37:13.680]  So, das würde man über Zugriffskontrollisten in einem System, ACLs realisieren,
+[00:37:13.680 --> 00:37:21.680]  einfach ähnlich wie bei den Dateisystemen, das kann ich jetzt hier weitgehend abkürzen,
+[00:37:21.680 --> 00:37:30.680]  mit den Vor- und Nachteilen, und hier ist eben nochmal das Beispiel, wie dann eben so eine Zugriffskontrollliste
+[00:37:30.680 --> 00:37:37.680]  oder diese Zugriffsmatrix hier dann eben im Dateilisting eines Verzeichnisses in diesem Fall dann abgebildet worden ist,
+[00:37:37.680 --> 00:37:39.680]  hier die RW und X-Bits.
+[00:37:39.680 --> 00:37:44.680]  So, und ich hatte das Wort Authentisierung schon in den Mund genommen.
+[00:37:44.680 --> 00:37:55.680]  Letztendlich geht es darum, dass wenn ich das, was ich eben in den Zugriffskontrolllisten als Entitäten gezeigt habe,
+[00:37:55.680 --> 00:38:00.680]  also normalerweise eben Personen, denen ich irgendwelchen Zugriff gewähren oder auch verbieten will,
+[00:38:00.680 --> 00:38:06.680]  es kann natürlich auch negative Einträge geben, dann muss ich irgendwie herausfinden,
+[00:38:06.680 --> 00:38:12.680]  ist jemand, der gerade vorgibt, diese Person zu sein, das auch wirklich,
+[00:38:12.680 --> 00:38:18.680]  das was man im echten Leben normalerweise macht, indem man sich einen Personalausweis zeigen lässt
+[00:38:18.680 --> 00:38:25.680]  und dann die Attribute, die dort stehen, inklusive eines Bildes, dann damit vergleicht,
+[00:38:25.680 --> 00:38:31.680]  was man über diesen Menschen, der da gerade vor einem steht, weiß, also insbesondere dann eben auch anschaut,
+[00:38:31.680 --> 00:38:39.680]  ist das Gesicht dasselbe, glaube ich, dass dieser Ausweis zu dieser Person gehört,
+[00:38:39.680 --> 00:38:44.680]  und dann gibt es noch weitere Dinge, ich muss noch prüfen, ob ich eigentlich glaube, dass dieser Ausweis echt ist,
+[00:38:44.680 --> 00:38:50.680]  das heißt, er hat dann noch Merkmale, die mir verraten, dass irgendein unabhängiger Dritter,
+[00:38:50.680 --> 00:38:58.680]  in diesem Fall dann eben die ausstellende Behörde zusammen mit der Bundesdruckerei jetzt mir versichern,
+[00:38:58.680 --> 00:39:04.680]  wenn ich denen und den Merkmalen, die da aufgebracht sind, vertraue, dass die wohl diese Prüfung,
+[00:39:04.680 --> 00:39:08.680]  dass ihr ihr seid, dann auch entsprechend gemacht habt, haben.
+[00:39:08.680 --> 00:39:13.680]  Und das machen wir, das müssen wir praktisch jetzt auf die Rechnerwelt abbilden,
+[00:39:13.680 --> 00:39:20.680]  und haben da eben auch noch das Problem, dass nicht nur Menschen mit Personalausweisen dazu berücksichtigen sind
+[00:39:20.680 --> 00:39:27.680]  oder irgendeinem digitalen Equivalent dazu, sondern wir ja manchmal eben auch einfach Geräte oder Prozesse,
+[00:39:27.680 --> 00:39:30.680]  die auf irgendwelchen Geräten laufen, authentisieren wollen.
+[00:39:30.680 --> 00:39:35.680]  Das heißt also, wir haben auch noch unterschiedliche Arten von Identitäten,
+[00:39:35.680 --> 00:39:44.680]  und das kommt natürlich noch stärker dazu, je mehr wir Geräte miteinander vernetzen und miniaturisieren.
+[00:39:44.680 --> 00:39:53.680]  So, das heißt also, bei der Informationssicherheit würde man dann eben Menschen, Geräte und Dienste irgendwie versuchen zu identifizieren,
+[00:39:53.680 --> 00:39:56.680]  um sie anschließend zu authentisieren.
+[00:39:56.680 --> 00:40:02.680]  Und für Menschen kennt ihr aus eigener Erfahrung relativ viele Verfahren,
+[00:40:02.680 --> 00:40:09.680]  also ein ganz einfaches Verfahren der Authentisierung ist, wenn ihr euch ein Passwort einrichtet,
+[00:40:09.680 --> 00:40:17.680]  zusammen zum Beispiel mit dem, dass ihr den User-Account damals noch vom ZFN heute, D-108, bekommen habt,
+[00:40:17.680 --> 00:40:22.680]  dann musstet ihr euch auch ein Passwort ausdenken, das ihr niemandem verraten sollt.
+[00:40:22.680 --> 00:40:28.680]  Und der Grundgedanke ist natürlich, wenn ihr dieses Passwort niemandem verratet
+[00:40:28.680 --> 00:40:34.680]  und diejenigen seid, die das Passwort wiedergeben könnt, dann seid ihr wohl ihr.
+[00:40:34.680 --> 00:40:42.680]  Das machen wir auch zum Beispiel bei Kreditkarten oder Geldkarten dann über PINs, also den nummerärischen Code.
+[00:40:42.680 --> 00:40:48.680]  Typischerweise, und da seht ihr auch ein Beispiel, meistens weiß noch eine andere Stelle dieses Passwort,
+[00:40:48.680 --> 00:41:00.680]  in diesem Fall die Uni-Infrastruktur bei eurem Uni-Account oder eben beim PIN-Code für die Girokarte, zumindest auch die Bank,
+[00:41:00.680 --> 00:41:07.680]  um eben dieses Wissen überprüfen zu können, sondern gibt es auch modernere kryptografische Schlüsse,
+[00:41:07.680 --> 00:41:16.680]  die ein paar nette Eigenschaften haben, die dazu führen, dass man eben zum Beispiel nicht Passwörter und PIN-Codes im Klartext gespeichert haben muss,
+[00:41:16.680 --> 00:41:21.680]  um sie überprüfen zu können. Da werden dann bestimmte mathematische Funktionen darauf angewendet,
+[00:41:21.680 --> 00:41:30.680]  die schwer oder aus dem Ergebnis dieser Funktion ist dann schwer, das ursprüngliche Passwort oder ursprüngliche PIN-Code zurückzurechnen.
+[00:41:30.680 --> 00:41:38.680]  Und das bedeutet ist, dass es, wenn es dann geklaut wird, ein kleines bisschen sicherer ist, als wenn es im Klartext da stehen würde.
+[00:41:38.680 --> 00:41:48.680]  Dann haben wir Besitz, also der Prozessor der kryptografische Berechnung kann in eurem Telefon, ist eben auf einer SIM-Karte,
+[00:41:48.680 --> 00:41:58.680]  die auch noch zusätzlich eine eingebaute Identität hat und dadurch authentisiert ihr euch gegenüber dem Mobilfunknetzbetreiber.
+[00:41:58.680 --> 00:42:08.680]  Wir haben aber eben auch Hardware-Token, die in der ein oder anderen Form dann eben zum Beispiel über USB mit dem Rechner verbunden werden können
+[00:42:08.680 --> 00:42:17.680]  oder den kleines Display haben, um bestimmte kryptografisch erzeugte Codes anzeigen zu können, die für eine bestimmte Zeit lang gültig sind.
+[00:42:17.680 --> 00:42:25.680]  Und man hat dadurch, dass die Identität dort mit eingebaut worden ist und in die Berechnung einbezogen worden ist,
+[00:42:25.680 --> 00:42:32.680]  darüber nachgewiesen, dass man im Besitz dieser Hardware ist, also es ist eben nicht so leicht, zum Beispiel eine SIM-Karte zu kopieren,
+[00:42:32.680 --> 00:42:35.680]  aufgrund dieser Eigenschaften.
+[00:42:35.680 --> 00:42:43.680]  Und das ist eben eine zweite Art, wie man seine Identität authentisieren kann.
+[00:42:43.680 --> 00:42:51.680]  Dann gibt es natürlich biometrische Merkmale, Fingerabdruck, ihres Scannen, irgendwelche Eigenschaften, die das Gesicht typischerweise hat.
+[00:42:51.680 --> 00:43:03.680]  Und diese drei Dinge sind ganz klassisch das, was wir zur Verfügung haben, um zu authentisieren, also um einen Identitätsnachweis zu bringen.
+[00:43:03.680 --> 00:43:11.680]  Und heutzutage werdet ihr das ganz oft finden, dass das zwei unterschiedliche dieser Faktoren gerne zusammengefasst werden,
+[00:43:11.680 --> 00:43:13.680]  oder meinetwegen auch sogar mehr.
+[00:43:13.680 --> 00:43:27.680]  Also beim Smartphone ist es, dass wir die SIM-Karte haben und den zugehörigen PIN-Code wissen müssen, damit überhaupt die Kryptofunkzonen auf der SIM-Karte dann eben auch entsperrt und verwendbar werden.
+[00:43:27.680 --> 00:43:34.680]  Oder man hat dann eben eine Zugangskarte, muss aber typischerweise dann vielleicht doch noch durch irgendeinen Fingerabdruckscannen oder so.
+[00:43:34.680 --> 00:43:41.680]  Und was wir eben auch oft haben, sind, dass die obersten beiden Wissen und Besitz miteinander kombiniert sind.
+[00:43:41.680 --> 00:43:48.680]  Also ihr habt irgendeine Art Hardware-Token, das ihr zusätzlich zum Passwort dann noch verwendet.
+[00:43:48.680 --> 00:43:56.680]  Die sogenannte Zweifaktor-Otentisierung, die wir für viele Dienste hier im Oninetz auch durchaus einsetzen können.
+[00:43:56.680 --> 00:44:05.680]  Im Moment ist das noch optional, befindet sich aber in der Testphase, um das dann eben irgendwann auch mal verbindlich vorzuschreiben.
+[00:44:05.680 --> 00:44:20.680]  Der Hintergrund dessen ist, dass Passwörter ja unterschiedlich gut sein können und es natürlich auch Software gibt, die ziemlich gut darin ist, Passwörter zu cracken.
+[00:44:20.680 --> 00:44:34.680]  Das wird normalerweise so gemacht, ich hatte gesagt, niemand, der ein hinreichendes Sicherheitsbewusstsein hat, würde Passwörter im Klartext auf einem, vor allen Dingen einem System,
+[00:44:34.680 --> 00:44:42.680]  das am Netz ist, speichern. Betriebssysteme, Windows oder MacOS oder Linux machen das oder andere Unix-Systeme machen das typischerweise so,
+[00:44:42.680 --> 00:44:52.680]  dass es eine Datei oder Registry oder ähnliches gibt, in denen eben zu den Usernamen mit ein bisschen Metadaten zu diesen User-Accounts dann eben
+[00:44:52.680 --> 00:45:08.680]  ein sogenannte kryptografischer Hash über Username und Passwort abgespeichert wird, also eine mathematische Einwegfunktion, die dafür sorgt, dass das Berechnen dieses Hash-Wert relativ einfach ist,
+[00:45:08.680 --> 00:45:17.680]  aber das daraus wieder die beiden Ausgangsinformationen zurückzurechnen, sehr schwierig ist und sehr hohen Aufwand bedeutet.
+[00:45:17.680 --> 00:45:28.680]  Da glauben wir, bei modernen Verfahren dieser Hash-Funktion kann das zumindest ein durchschnittlicher Angreifer mit normalen Ressourcen,
+[00:45:28.680 --> 00:45:35.680]  also bis hin zu eben organisierter Kriminalität, das nicht schaffen, aber das Dumme ist, die andere Richtung ist einfach,
+[00:45:35.680 --> 00:45:43.680]  wenn man jetzt eben einfach anfängt auszuprobieren, ein Passwort nach dem anderen, dann würde man aus diesen, würde man eben sagen,
+[00:45:43.680 --> 00:45:54.680]  ich nehme das Passwort 123456, werde diese Hash-Funktion anwenden und gucke, finde ich das Ergebnis in einem dieser Einträge meiner Passwortliste,
+[00:45:54.680 --> 00:46:02.680]  dann muss ich immer noch den Usernamen dahin zunehmen, aber das ist jetzt dann linearer Aufwand, das ist einigermaßen übersichtlich,
+[00:46:02.680 --> 00:46:13.680]  und wenn ich eben einen Hash-Wert erzeugt habe, der sich in der Liste dann befindet, bei meinen gespeicherten Passwörtern, dann habe ich das geknackt.
+[00:46:13.680 --> 00:46:22.680]  Und deswegen ist es natürlich ratsam, seine Passwörter so zu wählen, dass sie möglichst zufällig sind,
+[00:46:22.680 --> 00:46:32.680]  weil natürlich diese Passwortknackprogramme als nächstes einfach Wörterbücher nehmen und alle Einträge in den Wörterbruch durchprobieren,
+[00:46:32.680 --> 00:46:39.680]  weil natürlich Menschen so gestrickt sind, dass sie am ehesten sich was nehmen, das Passwort nehmen, was man merken kann.
+[00:46:39.680 --> 00:46:45.680]  Und dann kommt natürlich oft dazu, dass es irgendwie der Vorname der Großmutter und ihr Geburtsdatum sind,
+[00:46:45.680 --> 00:46:52.680]  also macht der Passwortkräcker, wenn er nach dem normalen Wörterbutdurchlauf nichts gefunden hat, fängt er an zu modifizieren
+[00:46:52.680 --> 00:46:59.680]  und hängt noch irgendwelche Ziffern dahinter, oder man kann auch selber Regeln angeben bei vielen dieser Programme,
+[00:46:59.680 --> 00:47:06.680]  wo man sagt, jetzt versuch mal Dinge, die nach einem, nach deutschen Konventionen, hingeschriebenen Geburtsdatum aussehen,
+[00:47:06.680 --> 00:47:09.680]  oder Hochzeitsdatum oder ähnlichen.
+[00:47:09.680 --> 00:47:17.680]  Und dann würde das durchprobiert und natürlich auch die typischen Tricks wie Großkleinschreibungen und Leadspeak und Ähnliches,
+[00:47:17.680 --> 00:47:21.680]  die werden automatisch gleich mit in den Regelsätzen vorgesehen.
+[00:47:21.680 --> 00:47:31.680]  Und deswegen haben wir zum einen die Anforderungen, wenn schon Passwort, dann möglichst zufällige Zeichen und natürlich möglichst lang,
+[00:47:31.680 --> 00:47:36.680]  weil je länger sie sind, desto länger dauert natürlich das systematische Durchprobieren
+[00:47:36.680 --> 00:47:42.680]  und wenn Sonderzeichen dabei sind, tauchen die in den Regeln typischerweise erst spät auf.
+[00:47:42.680 --> 00:47:49.680]  Aber die Kombination mit Besitz führt eben dazu, dass allein das Knacken des Passworts nicht reicht,
+[00:47:49.680 --> 00:47:56.680]  um Zugriff auf das jeweilige System zu erhalten, weil ja dieses Hardware-Token mit seiner ID
+[00:47:56.680 --> 00:48:02.680]  und dem normaligen Durchführung von Herschfunktionen den Aufwand erheblich erhöhen würde.
+[00:48:02.680 --> 00:48:10.680]  Und deswegen ist das das, was man heute unter mindestens zwei Faktor oder eben auch mehr Faktor-Otentisierung
+[00:48:10.680 --> 00:48:13.680]  typischerweise auch machen möchte.
+[00:48:13.680 --> 00:48:19.680]  So, wir können natürlich noch ein bisschen leichter an Passwort herankommen.
+[00:48:19.680 --> 00:48:23.680]  Ich habe jetzt gerade den harten Weg beschrieben über ein Programm, das das Knacken kann.
+[00:48:23.680 --> 00:48:28.680]  Man kann natürlich auch einfach Leuten mal über die Schulter gucken, wenn sie ihr Passwort eingeben
+[00:48:28.680 --> 00:48:38.680]  oder gucken, dass man über dem Geldautomaten eine Webcam installiert, um zu versuchen da den Pincode anzuschauen.
+[00:48:38.680 --> 00:48:44.680]  Dann eben deswegen müssen wir auch lokale Kommunikation immer verschlüsseln,
+[00:48:44.680 --> 00:48:53.680]  weil ansonsten natürlich gerade im Funknetz andere Stationen natürlich die unverschlüsselte Kommunikation mitlauschen können.
+[00:48:53.680 --> 00:49:00.680]  Man kann, wenn man Zugriff auf einen Büroraum hat, natürlich auch einfach mal das Tastaturkabel austauschen
+[00:49:00.680 --> 00:49:06.680]  und da die Logging-Hardware mit einbauen oder wenn das irgendwo unter dem Schreibtisch verschwindet,
+[00:49:06.680 --> 00:49:09.680]  kann man den Key-Logger da auch einfach anstecken.
+[00:49:09.680 --> 00:49:14.680]  Da muss man nicht mal das Kabel irgendwie aufschneiden dazu.
+[00:49:14.680 --> 00:49:20.680]  Und eben der Klassiker, irgendwo wird das Passwort auf dem Post-It geschrieben
+[00:49:20.680 --> 00:49:24.680]  und unter die Tastatur oder an den Monitor geklebt.
+[00:49:24.680 --> 00:49:30.680]  Das bietet natürlich dann eben auch für, wenn jemand Zugriff auf das Büro hat
+[00:49:30.680 --> 00:49:40.680]  oder überhaupt auf die Workstation dort, dann werden Angriffe auf einmal sehr einfach.
+[00:49:40.680 --> 00:49:44.680]  Und was man natürlich heute sehr oft hat, ist das sogenannte Social Engineering,
+[00:49:44.680 --> 00:49:51.680]  dass man eben versucht, über bestimmte Schwächen, die wir alle Menschen haben,
+[00:49:51.680 --> 00:49:54.680]  versucht an mehr Informationen zu kommen.
+[00:49:54.680 --> 00:49:59.680]  Also das Plumpe ist natürlich, wir brauchen dringend das Administrator-Passwort.
+[00:49:59.680 --> 00:50:06.680]  Da fällt hoffentlich heute keiner mehr drauf rein, aber ganz typisch gibt es natürlich irgendwie die E-Mail.
+[00:50:06.680 --> 00:50:14.680]  Ihr kennt sogenannte Fishing-E-Mails, wo unter irgendeinem Vorwand versucht wird, euch dazu zu bringen,
+[00:50:14.680 --> 00:50:17.680]  auf eine bestimmte Website zu gehen.
+[00:50:17.680 --> 00:50:21.680]  Und wenn die gut gemacht ist, dann sieht das vielleicht so aus,
+[00:50:21.680 --> 00:50:26.680]  als würde man da jetzt seinen News-Anhamen und sein Passwort eingeben können,
+[00:50:26.680 --> 00:50:31.680]  um irgendwie, was weiß ich, administrativer Aufgaben zu machen oder was ähnliches.
+[00:50:31.680 --> 00:50:37.680]  Und das kann sogar gesicherte Kommunikation sein, da kann sogar die Server-Seite auf der anderen Seite
+[00:50:37.680 --> 00:50:44.680]  sich mit ihrer richtigen Identität, die eurem Browser sagt, ja ja, da ist alles okay ausgeben,
+[00:50:44.680 --> 00:50:50.680]  aber dummerweise ist es vielleicht nicht die Identität, mit die ihr gerade glaubt, reden zu wollen,
+[00:50:50.680 --> 00:50:56.680]  also meinetwegen eurer Bank oder dem Rechenzentrum oder so, sondern einem ganz anderen System.
+[00:50:56.680 --> 00:51:01.680]  Das ist also eine schwierige Sache, wo man eben sehr auf der Hut sein muss
+[00:51:01.680 --> 00:51:10.680]  und wo eben auch die Kombination von vielen solcher Anrufen natürlich Leuten relativ viel Informationen bringen kann.
+[00:51:10.680 --> 00:51:18.680]  So für den Aspektbesitz habe ich jetzt mal in älteren Rechenzentrum,
+[00:51:18.680 --> 00:51:25.680]  kriegt er vielleicht so etwas, wie hier rechts unten zu sehen, das ist ein genanntes Secure ID-Token-SA.
+[00:51:25.680 --> 00:51:31.680]  Ist der Name eines Verschlüsselungsalgorithmus oder eines kryptografischen Algorithmus,
+[00:51:31.680 --> 00:51:38.680]  der Vorreiter war und dann eben auch eine Firma unter diesem Namen mal gegründet worden ist.
+[00:51:38.680 --> 00:51:45.680]  Modernere haben dann eben das, was hier links zu sehen ist, von der Firma Ubico,
+[00:51:45.680 --> 00:51:51.680]  ein so genanter Ubiki, wo man dann eben die Identität hat
+[00:51:51.680 --> 00:51:58.680]  und das Wichtige ist, dass eben alle 60 Sekunden dort ein neuer Code erzeugt wird,
+[00:51:58.680 --> 00:52:05.680]  der die hardwaremäßig eingebrannte Idee, also jedes ist sozusagen eindeutig, gibt es nur einmal
+[00:52:05.680 --> 00:52:14.680]  und ist praktisch mit normalen Mitteln nicht kopierbar, mit einem bisschen Zufallstaten
+[00:52:14.680 --> 00:52:22.680]  und der Zeit dann eben versehen worden. Und da wird eine kryptografische Funktion in diesem Fall,
+[00:52:22.680 --> 00:52:28.680]  die Verschlüsselungsfunktion IES drauf angewendet und dann kommt dabei nach einer bestimmten Berechnung
+[00:52:28.680 --> 00:52:32.680]  meistens ein Zahlencode raus und den muss man dann eingeben.
+[00:52:32.680 --> 00:52:37.680]  Das gibt es auch in Software, könnt ihr euch praktisch auf eurem Mobiltelefon installieren
+[00:52:37.680 --> 00:52:46.680]  und dann also die sogenannten TOTP, also TimedOTP Anwendungen und solche Zahlen generieren lassen.
+[00:52:46.680 --> 00:52:51.680]  Und wenn ihr dann diese ID für euer Token bei dem jeweiligen Dienst angemeldet habt,
+[00:52:51.680 --> 00:52:56.680]  könnt ihr dann anfangen, zwei Faktor-Authentisierung auf diese Art zu benutzen.
+[00:52:56.680 --> 00:53:02.680]  So, das ist eine Idee, das andere kennt ihr im Prinzip auch. Biometrie hat den Vorteil,
+[00:53:02.680 --> 00:53:08.680]  man kann die Dinger nicht vergessen, sondern hat normalerweise seine Augen oder Hände bei sich
+[00:53:08.680 --> 00:53:15.680]  und kann dann eben, das kann dann benutzt werden. Allerdings mit unterschiedlicher Qualität,
+[00:53:15.680 --> 00:53:22.680]  also wie ihr sicherlich in der Presse schon gesehen habt, ist die Gesichtserkennung bei einem Mobiltelefon
+[00:53:22.680 --> 00:53:26.680]  nicht so gut wie bei den Scanners am Flughafen und ähnliches.
+[00:53:26.680 --> 00:53:32.680]  Da hängt es dann eben auch immer davon ab, für welchen Zweck will man wie viel Sicherheit erzeugen.
+[00:53:32.680 --> 00:53:36.680]  Und das ist einer der wesentlichen Punkte, warum ich vorhin sagte, dass die Aussage,
+[00:53:36.680 --> 00:53:42.680]  mein System ist sicher ziemlich unsinnig ist, weil natürlich Sicherheit eben auch immer
+[00:53:42.680 --> 00:53:50.680]  ein bestimmtes Niveau ausgerichtet an dem Zweck, also an dem Schutzbedarf, den man abdecken möchte ist.
+[00:53:50.680 --> 00:53:58.680]  Und da ist es eben so, dass normalerweise wir bei, zum Beispiel bei Smartphones die Abwägung haben,
+[00:53:58.680 --> 00:54:04.680]  es soll relativ schnell gehen, nicht zu viele Daten lokal auf diesem System gespeichert werden,
+[00:54:04.680 --> 00:54:10.680]  aber in praktisch jeder Situation, unabhängig davon, ob ich jetzt Brille auf habe oder nicht,
+[00:54:10.680 --> 00:54:14.680]  oder die Haare gerade anders sind, funktionieren.
+[00:54:14.680 --> 00:54:21.680]  Das ist natürlich ein Trade-off, der da abzuwägen ist und das macht natürlich die einzelnen Merkmale,
+[00:54:21.680 --> 00:54:27.680]  die da gespeichert werden, eben ein bisschen unsicherer.
+[00:54:27.680 --> 00:54:31.680]  So, entsprechend Fragen, eine Fragenkatalog sieht hier ein bisschen anders aus,
+[00:54:31.680 --> 00:54:36.680]  weil ich das direkt in Steffi's Foyensatz reingeklebt habe.
+[00:54:36.680 --> 00:54:43.680]  Wenn wir über Systeme im Netz sprechen, also Web-Server war vorhin das Hauptbeispiel,
+[00:54:43.680 --> 00:54:50.680]  dann werden wir uns immer ein bestimmtes Bedrohungsmodell zurechtlegen.
+[00:54:50.680 --> 00:54:57.680]  Und das typische Bedrohungsmodell für Kommunikation im Netz ist das sogenannte Internet Threadmodel,
+[00:54:57.680 --> 00:55:04.680]  das auf die beiden Forscher Doleff Jao zurückgeht, zumindest glaube ich, dass es zwei sind, von 1983 aus einem Paper,
+[00:55:04.680 --> 00:55:12.680]  die eine ganz wesentliche Grundannahme treffen, nämlich wenn es um die Kommunikation zwischen zwei Systeme,
+[00:55:12.680 --> 00:55:19.680]  inzwischen zwei Systemen geht, nehmen wir erstmal an, dass die Systeme selber nicht kompromittiert sind.
+[00:55:19.680 --> 00:55:27.680]  Da hat kein Angriff drauf stattgefunden, sondern wenn die eben kryptografische Funktionen ausführen,
+[00:55:27.680 --> 00:55:32.680]  um zum Beispiel ihre Identität dem anderen System irgendwie nachzuweisen,
+[00:55:32.680 --> 00:55:36.680]  dann wird auf dem System selber nicht manipuliert.
+[00:55:36.680 --> 00:55:43.680]  Das ist natürlich, dass diese Annahme nicht stimmt, sondern wir müssen eben dafür sorgen,
+[00:55:43.680 --> 00:55:49.680]  dass wir immer wachsam sind bei unseren Endsystemen, sind die kompromittiert worden,
+[00:55:49.680 --> 00:55:53.680]  denn dann funktionieren natürlich Dinge, die wir über das Netz machen, nicht mehr.
+[00:55:53.680 --> 00:56:00.680]  Das ist auch der Grund, warum man jetzt natürlich in einem Webdienst seine Kreditkartendaten irgendwo auf einem Server
+[00:56:00.680 --> 00:56:04.680]  speichern lassen kann, wenn das System dort nicht kompromittiert ist, das ist alles fein,
+[00:56:04.680 --> 00:56:08.680]  das kann natürlich kompromittiert werden und dann hat jemand eure Kreditkartendaten.
+[00:56:08.680 --> 00:56:14.680]  Also das ist eben immer das Problem und auch ich hatte eben das verschlüsselte Speichern,
+[00:56:14.680 --> 00:56:20.680]  also mit diesen Heschfunktionen angesprochen bei Passwörtern, auch da kann man davon ausgehen,
+[00:56:20.680 --> 00:56:25.680]  wenn irgendwo anders ein Passwort, auch wenn es verschlüsselt gespeichert ist, vorgesehen wird,
+[00:56:25.680 --> 00:56:33.680]  irgendwann wird dieses System mal Opfer eines Angriffs und dann werden diese Daten bei Angreifern landen,
+[00:56:33.680 --> 00:56:40.680]  also Sicherheitsupdates einspielen, weil auf jeden Fall können wir davon ausgehen,
+[00:56:40.680 --> 00:56:45.680]  dass Systeme kompromittiert werden können.
+[00:56:45.680 --> 00:56:54.680]  Es gibt in der Sicherheitstechnik zumindest Maßnahmen, mit denen die Auswirkungen,
+[00:56:54.680 --> 00:56:59.680]  also letztendlich das Risiko, das wir tragen müssen, ein bisschen verringert werden,
+[00:56:59.680 --> 00:57:04.680]  also es gibt zum Beispiel Mechanismen oder das wird bei modernen Protokollen dafür gesorgt,
+[00:57:04.680 --> 00:57:12.680]  dass wenn verschlüsselter Datenverkehr mitgeschnitten wird, dass der dann eben keine,
+[00:57:12.680 --> 00:57:18.680]  wenn das Passwort oder der sogenannte Sitzungsschlüssel, der dafür generiert worden ist,
+[00:57:18.680 --> 00:57:23.680]  für diese Verbindung, für diesen Datenaustausch irgendwann mal geknackt wird,
+[00:57:23.680 --> 00:57:28.680]  dass der keine Beziehung hat zu späterer oder früherer Kommunikation,
+[00:57:28.680 --> 00:57:33.680]  dass also zumindest andere Teile der Kommunikation, die vielleicht mal stattgefunden haben,
+[00:57:33.680 --> 00:57:38.680]  dann nicht auch gleichzeitig mitkompromittiert werden, weil jemand den Sitzungsschlüssel für alle diese Sitzungen kennt,
+[00:57:38.680 --> 00:57:41.680]  das ist die sogenannte Forward Secrecy.
+[00:57:41.680 --> 00:57:44.680]  Hier steht noch Perfect Forward Secrecy, dass sie nicht perfekt ist,
+[00:57:44.680 --> 00:57:49.680]  das hat man inzwischen erkannt und deswegen dieses Wort gestrichen.
+[00:57:49.680 --> 00:57:56.680]  Was wir also in diesem Duller-Fiau-Modell haben, ist die Annahme,
+[00:57:56.680 --> 00:58:04.680]  dass bei der Kommunikation, wenn wir zwischen Rechnergrenzen über das Netz kommunizieren,
+[00:58:04.680 --> 00:58:09.680]  Angreifer eigentlich alles können, die können also alles mitlesen, was wir schicken,
+[00:58:09.680 --> 00:58:17.680]  sie können Daten einspielen, sie können potentiell Daten verändern und neue Daten injizieren,
+[00:58:17.680 --> 00:58:22.680]  also Dinge, die sich nicht aus dem ergeben, was wir vorher geschickt haben, sondern völlig neu sind.
+[00:58:22.680 --> 00:58:28.680]  Und moderne Kommunikationsprotokolle müssen mit diesen Angriffen umgehen können,
+[00:58:28.680 --> 00:58:37.680]  was eben dazu führt, dass wir eben versuchen, gegen das Abhören bestimmte Gegenmaßnahmen zu treffen
+[00:58:37.680 --> 00:58:42.680]  und da liefert die Mathematik uns netterweise mit ihrem Teilgebiet der Kryptografie
+[00:58:42.680 --> 00:58:47.680]  Verschlüsselungsmechanismen, die sehr gut funktionieren, die wir eben auch heute benutzen,
+[00:58:47.680 --> 00:58:53.680]  um eine Kommunikation Ende zu Ende zwischen zwei Prozessen abhörsicher zu machen.
+[00:58:53.680 --> 00:58:58.680]  Das heißt also, sie können natürlich die Daten können abgehört werden, was wir da verschicken,
+[00:58:58.680 --> 00:59:05.680]  aber ein Angreifer kann mit normalerweise ihm zur Verfügung stehen in Mitteln,
+[00:59:05.680 --> 00:59:09.680]  dass was da verschlüsselt geschickt worden ist, nicht wieder entschlüsselt.
+[00:59:09.680 --> 00:59:14.680]  Und das hängt natürlich sehr viel von der Güte unseres Verschlüsselungsverfahrens ab.
+[00:59:14.680 --> 00:59:19.680]  Das verändern, das können wir nicht verhindern, kann natürlich ein Angreifer immer tun,
+[00:59:19.680 --> 00:59:27.680]  aber wir können mit Hilfe digitaler Signaturen diese Änderungen zumindest erkennbar machen.
+[00:59:27.680 --> 00:59:33.680]  Das heißt, wir können dafür sorgen, dass die Gegenseite unserer Kommunikation weiß,
+[00:59:33.680 --> 00:59:36.680]  ob wir die Daten so erzeugt haben, die da angekommen sind,
+[00:59:36.680 --> 00:59:43.680]  oder ob sie auf dem Weg dahin verfälscht worden sind oder ganz neue Daten dort eingefügt worden sind.
+[00:59:43.680 --> 00:59:46.680]  Und die würde die Gegenstelle dann einfach wegwerfen und sagen,
+[00:59:46.680 --> 00:59:49.680]  das war wohl nicht in Ordnung.
+[00:59:49.680 --> 00:59:55.680]  So, und dann haben wir natürlich das Problem, dass jeder erstmal eine bestimmte Identität behaupten kann,
+[00:59:55.680 --> 01:00:01.680]  mir also ein Zettel vorlegen, wo irgendwie ein Foto von ihm drauf ist oder ihr und sagen,
+[01:00:01.680 --> 01:00:05.680]  das sind übrigens meine Attribute, also Name, Geburtsdatum und so weiter.
+[01:00:05.680 --> 01:00:14.680]  Und wir haben aber kryptografische Verfahren, um genau diese Merkmale, die auch so ein Personalausweis beispielsweise hat,
+[01:00:14.680 --> 01:00:22.680]  die das Fälschen dieser Angaben sehr schwer machen sollen, dann eben auch in der digitalen Welt abzubehoben.
+[01:00:22.680 --> 01:00:31.680]  So, und wenn es um die Verschlüsselung geht, haben wir eigentlich die Auswahl zwischen zwei grundsätzlichen Arten,
+[01:00:31.680 --> 01:00:35.680]  wie wir Verschlüsselung betreiben, das eine ist die symmetrische Verschlüsselung.
+[01:00:35.680 --> 01:00:43.680]  Die funktioniert so, dass die Sende-Seite und die Empfangsseite einen Schlüssel haben.
+[01:00:43.680 --> 01:00:49.680]  Das heißt, zwei Leute, in diesem Fall sind das Alice und Bob, verabreden einfach ein gemeinsames Geheimnis.
+[01:00:49.680 --> 01:00:53.680]  Alice hat irgendeine Nachricht, die sie an Bob schicken möchte,
+[01:00:53.680 --> 01:00:57.680]  schickt die durch die Verschlüsselungsfunktion E für Encrypt.
+[01:00:57.680 --> 01:01:00.680]  Und da kommt dann irgendein Buchstaben-Salat,
+[01:01:00.680 --> 01:01:09.680]  raus der nach diesem Dolofiaum-Modell oder im Internet-Bedrohungsmodell über einen inerrent unsicheren Kanal verschickt wird.
+[01:01:09.680 --> 01:01:19.680]  Die kann irgendein schlecht meiner Angreifer ablauschen und kriegt mit, was da verschickt wird.
+[01:01:19.680 --> 01:01:25.680]  Und die Entschlüsselung würde dann eben über diese E hoch minus 1,
+[01:01:25.680 --> 01:01:28.680]  soll hier die Umkehrfunktion sein.
+[01:01:28.680 --> 01:01:34.680]  Entschlüsselungsfunktion würde dann eben Bob dann die Originalnachricht wieder rausbekommen.
+[01:01:34.680 --> 01:01:43.680]  Das ist ein sehr gutes Verfahren, das basiert im Prinzip auf zwei in der Geschichte lange Zeit schon bekannten Verfahren.
+[01:01:43.680 --> 01:01:50.680]  Das eine ist, dass wir einfach unsere Buchstaben innerhalb des Textes durcheinanderwürfeln nach einem bestimmten Schema,
+[01:01:50.680 --> 01:01:55.680]  die sogenannte Permutation oder eben Transpositionsschifre.
+[01:01:55.680 --> 01:02:01.680]  Das könnte dann so aussehen, ich habe keine Ahnung, ich habe mir den Schlüssel nicht nachgeschaut.
+[01:02:01.680 --> 01:02:08.680]  Die Gartenzaunverschlüsselung, die macht das dann im Prinzip nach bestimmten Muster
+[01:02:08.680 --> 01:02:12.680]  und irgendwann kommt ein Zeilenumbruch und wir beginnen wieder, wieder verneuern.
+[01:02:12.680 --> 01:02:17.680]  Dann könnt ihr mal in erruhigen Minute versuchen, herauszufinden, was da steht.
+[01:02:17.680 --> 01:02:24.680]  Das zweite, was wir machen, ist, wir tauschen einfach Buchstaben gegeneinander aus, die sogenannte Substitutionsschifre.
+[01:02:24.680 --> 01:02:30.680]  In der CSA-Schifre wurde das mal so gemacht, dass ein Buchstabe, also das Alphabet,
+[01:02:30.680 --> 01:02:34.680]  praktisch um drei Stellen gegeneinander verschoben worden ist.
+[01:02:34.680 --> 01:02:39.680]  Wir hätten also einen Plaintext, ABCD bis am Ende X, Y und Z.
+[01:02:39.680 --> 01:02:44.680]  Die zugehörige Schifre beginnt drei Buchstaben später.
+[01:02:44.680 --> 01:02:50.680]  Die letzten drei hängen wir dann, oder die ersten drei hängen wir hinten an, wo wir drei zu wenig hatten.
+[01:02:50.680 --> 01:02:56.680]  Und dann könnte man jetzt eben, wenn man eine Nachricht hat, meinetwegen "Hallo",
+[01:02:56.680 --> 01:03:00.680]  würde man nachschauen, was ist das Haar und Sendage, stattdessen ein Kaar und so weiter.
+[01:03:00.680 --> 01:03:06.680]  Und man hat eigentlich vor allen Dingen diese beiden Verfahren zur Auswahl.
+[01:03:06.680 --> 01:03:14.680]  Und die heutigen symmetrischen Verschlüsselungsverfahren, die kombinieren einfach diese Prinzipien so,
+[01:03:14.680 --> 01:03:20.680]  dass das Zurückrechnen sehr schwierig wird bei einem bestimmten brauchbaren Schlüssel.
+[01:03:20.680 --> 01:03:28.680]  Also der Standard AES Advanced Encryption Standard ist heute das symmetrische Verschlüsselungsverfahren der Wahl.
+[01:03:28.680 --> 01:03:33.680]  Wir benutzen oft 128-Bit-Schlüssel.
+[01:03:33.680 --> 01:03:40.680]  Die Idee ist, also das sind 16 Byte, dass wir damit einen 16-Bit-Block verschlüsseln können.
+[01:03:40.680 --> 01:03:46.680]  Und dann gibt es bestimmte Arten, wie man auch längere Texte damit noch sinnvoll verschlüsseln kann,
+[01:03:46.680 --> 01:03:49.680]  ohne dass man denselben Schlüssel auf den nächsten Block wieder anwenden muss.
+[01:03:49.680 --> 01:03:55.680]  Denn dann kann auf einmal über die Muster jemand versuchen, diesen Schlüssel zu knacken.
+[01:03:55.680 --> 01:04:01.680]  So, und da ist eben das Wichtige, dass der Schlüssel genauso lang ist wie dieser 16-Bit-Block
+[01:04:01.680 --> 01:04:05.680]  und dadurch dann eine hohe Sicherheit erzeugt wird.
+[01:04:05.680 --> 01:04:11.680]  Und wenn man noch höhere Sicherheit braucht, dann kann man diesen Schlüssel verdoppeln
+[01:04:11.680 --> 01:04:15.680]  oder sogar verdreifachen, damit 256 oder 384 Bit.
+[01:04:15.680 --> 01:04:20.680]  Und können dadurch eben das Verfahren ändert sich dann auch ein kleines bisschen,
+[01:04:20.680 --> 01:04:25.680]  da wird dann die Anzahl der Durchmischung, die hier gemacht wird, steigt damit auch ein bisschen.
+[01:04:25.680 --> 01:04:32.680]  Würde man dann eben ein noch etwas höheres Sicherheitsniveau mit symmetrischen Verfahren erzeugen.
+[01:04:32.680 --> 01:04:35.680]  So, wir haben allerdings dieses kleine Problem.
+[01:04:35.680 --> 01:04:42.680]  Wenn Systeme im Netz oder Menschen im Netz, die sich vorher nicht kannten, miteinander kommunizieren wollen,
+[01:04:42.680 --> 01:04:48.680]  dann müssen sie ja auch sicher dieses gemeinsame Geheimnis austauschen.
+[01:04:48.680 --> 01:04:53.680]  Eure Bank schickt euch deswegen den PIN-Code mit der Post und dann guckt ihr sehr genau drauf,
+[01:04:53.680 --> 01:04:59.680]  ist dieser Brief geöffnet worden, das ist dann meist ja noch irgendwie dafür gesorgt,
+[01:04:59.680 --> 01:05:01.680]  dass das nicht so leicht durchleuchtet werden kann.
+[01:05:01.680 --> 01:05:12.680]  Und wenn ihr dann glaubt, okay, das war jetzt ein gemeinsamer Kanal, über den es jetzt übertragen worden ist,
+[01:05:12.680 --> 01:05:14.680]  dann fangt ihr an diesen PIN-Code zu nutzen.
+[01:05:14.680 --> 01:05:20.680]  Aber eure Bank schickt euch tatsächlich manchmal Geheimnisse,
+[01:05:20.680 --> 01:05:23.680]  aber schickt ihr es normalerweise nicht mit.
+[01:05:23.680 --> 01:05:32.680]  Aber da haben wir eben die Situation, dass das dort normalerweise im Netz dieser Mechanismus so nicht funktioniert,
+[01:05:32.680 --> 01:05:40.680]  da müssen wir vorher typischerweise andere Dinge tun, um erstmal dieses gemeinsame Geheimnis dann erzeugen zu können.
+[01:05:40.680 --> 01:05:49.680]  Und da gibt es zum Glück Verfahren, in diesem Fall ist das dann der Art der sogenannten asymmetrischen Kryptografie,
+[01:05:49.680 --> 01:05:57.680]  die es erlaubt, dass beide Seiten unabhängig voneinander dieses gemeinsame Geheimnis berechnen
+[01:05:57.680 --> 01:06:02.680]  und aber dazu nur so viel Informationen übers Netz übertragen müssen,
+[01:06:02.680 --> 01:06:09.680]  dass jemand, der das mit lauscht, nicht dasselbe Geheimnis berechnen kann.
+[01:06:09.680 --> 01:06:13.680]  Da wird einfach ein bisschen ein paar Eigenschaften der zugrunde liegenden Mathematik,
+[01:06:13.680 --> 01:06:18.680]  in diesem Fall typischerweise das Potenzierens von Primzahlen verwendet,
+[01:06:18.680 --> 01:06:21.680]  wo die Rückrichtung dann eben sehr schwierig ist.
+[01:06:21.680 --> 01:06:28.680]  Wobei wir aber eben das Problem haben bei dem konkreten Verfahren,
+[01:06:28.680 --> 01:06:33.680]  dass sich derjenige in der Mitte dann immer noch jeweils die Gegenstelle ausgeben kann.
+[01:06:33.680 --> 01:06:39.680]  Das ist aber sozusagen an anderer Stelle gelöst, also das kriegen wir hin.
+[01:06:39.680 --> 01:06:42.680]  Also wir haben eigentlich immer, wenn es darum geht,
+[01:06:42.680 --> 01:06:48.680]  dass Partner miteinander kommunizieren wollen, das sogenannte Schlüsselverteilungsproblem,
+[01:06:48.680 --> 01:06:52.680]  das haben wir sowohl bei der symmetrischen als auch bei der asymmetrischen Kryptografie.
+[01:06:52.680 --> 01:06:58.680]  Bei der symmetrischen Kryptografie ist es insofern ein bisschen anstrengender,
+[01:06:58.680 --> 01:07:05.680]  weil wir, wenn wir in größeren Menschengruppen oder Systemgruppen kommunizieren wollen,
+[01:07:05.680 --> 01:07:08.680]  das Problem haben, dass wir eigentlich ein gemeinsames Geheimnis,
+[01:07:08.680 --> 01:07:13.680]  ein paar Weise mit jeder Entität in dieser Gruppe bräuchten.
+[01:07:13.680 --> 01:07:16.680]  Also zum Beispiel bei zwei Teilnehmern ist es einfacher.
+[01:07:16.680 --> 01:07:20.680]  Ein gemeinsames Geheimnis zwischen beiden.
+[01:07:20.680 --> 01:07:25.680]  Bei drei brauchen wir ja schon zwei Geheimnisse, sorry, drei sogar,
+[01:07:25.680 --> 01:07:28.680]  damit sie ein paar Weise miteinander reden können.
+[01:07:28.680 --> 01:07:29.680]  Und das kann man jetzt fortsetzen.
+[01:07:29.680 --> 01:07:34.680]  Bei tausend Teilnehmern sind es immerhin schon eine knapp halbe Million.
+[01:07:34.680 --> 01:07:39.680]  Das Problem ist, dass man die eben dann auch auf seinem System speichern müsste.
+[01:07:39.680 --> 01:07:45.680]  Also tausend Kunden sind für ein Einzelhandelsunternehmen jetzt nicht viele.
+[01:07:45.680 --> 01:07:49.680]  Das heißt, da müssten sie dann schon eben entsprechend viele Schlüssel speichern.
+[01:07:49.680 --> 01:07:55.680]  Und bei 10.000 potenziellen Kunden wären es dann eben schon 50 Millionen Schlüssel.
+[01:07:55.680 --> 01:07:59.680]  Der allgemeine Formel ist eben, dass wir es in etwa quadratisch haben.
+[01:07:59.680 --> 01:08:04.680]  Also n mal in Minus 1/2 wäre die Anzahl der Schlüssel, die wir hier haben,
+[01:08:04.680 --> 01:08:06.680]  die wir hier unterscheiden müssen.
+[01:08:06.680 --> 01:08:08.680]  Und das ist natürlich ein großes Problem.
+[01:08:08.680 --> 01:08:21.680]  Und Abhilfe haben wir glücklicherweise auf Basis eines Papers von Wittfeld Diffy und Martin Helmen aus 1976.
+[01:08:21.680 --> 01:08:24.680]  Also tatsächlich gab es beim britischen Geheimdienst jemanden,
+[01:08:24.680 --> 01:08:31.680]  der offenbar in 1973 schon was ähnliches mal erfunden hat.
+[01:08:31.680 --> 01:08:35.680]  Aber weil er bei einem Geheimdienst gearbeitet hat, durfte er es nicht verraten.
+[01:08:35.680 --> 01:08:43.680]  Das heißt, also heute haben Diffy und Helmen die, die, die Lorbeeren dafür,
+[01:08:43.680 --> 01:08:49.680]  diese Art der asymetrischen Kryptografie erfunden zu haben, wo sie sich gefragt haben.
+[01:08:49.680 --> 01:08:52.680]  Wir machen das mal anders.
+[01:08:52.680 --> 01:08:57.680]  Wir sagen, Sender und Empfänger benutzen unterschiedliche Schlüssel,
+[01:08:57.680 --> 01:09:00.680]  die natürlich bestimmte mathematische Eigenschaften haben müssen.
+[01:09:00.680 --> 01:09:08.680]  Und da ist es eben so, dass ein Kommunikationspartner zwei Schlüssel,
+[01:09:08.680 --> 01:09:10.680]  also zwei zusammengehörige Schlüssel erzeugt,
+[01:09:10.680 --> 01:09:16.680]  einen, der normalerweise zum Verschlüsseln benutzt wird
+[01:09:16.680 --> 01:09:21.680]  und einen, der zum Endschlüsseln und Signieren benutzt wird.
+[01:09:21.680 --> 01:09:27.680]  Diesen Schlüssel, der zum Verschlüsseln benutzt wird, den kann man öffentlich machen.
+[01:09:27.680 --> 01:09:35.680]  Das heißt also, in diesem Fall würde Alice, wenn sie für Bob eine verschlüsselte Nachricht,
+[01:09:35.680 --> 01:09:37.680]  oder eine Nachricht für Bob verschlüsseln will,
+[01:09:37.680 --> 01:09:45.680]  würde sie Bobs öffentlichen Schlüssel nehmen, in ihre Verschlüsselungsmaschine geben,
+[01:09:45.680 --> 01:09:49.680]  die verschlüsselte Nachricht über das Netz schicken, auch da,
+[01:09:49.680 --> 01:09:55.680]  die kann natürlich von allen möglichen Stationen auf dem Weg abgelauscht werden.
+[01:09:55.680 --> 01:10:00.680]  Aber das Endschlüsseln geht bei dieser Mathematik nur,
+[01:10:00.680 --> 01:10:07.680]  wenn man den zugehörigen geheimen Schlüssel hat, also das zweite Stück aus diesem Schlüsselpaar,
+[01:10:07.680 --> 01:10:12.680]  den privaten Schlüssel, und den darf Bob damit dieses System sicher ist,
+[01:10:12.680 --> 01:10:14.680]  einfach an niemanden verraten.
+[01:10:14.680 --> 01:10:19.680]  Und damit könnte er die mit seinem eigenen öffentlichen Schlüssel verschlüsselte Nachricht
+[01:10:19.680 --> 01:10:23.680]  entschlüsseln und damit entsprechend lesen.
+[01:10:23.680 --> 01:10:33.680]  Und mit einer entsprechenden kleinen Hilfsfunktion kann man sogar dafür sorgen,
+[01:10:33.680 --> 01:10:38.680]  dass Alice ihre Nachricht mit ihrem eigenen privaten Schlüssel,
+[01:10:38.680 --> 01:10:41.680]  das heißt, sie muss dann eben auch ein Schlüsselpaar erzeugen,
+[01:10:41.680 --> 01:10:46.680]  und mit ihrem eigenen privaten Schlüssel, würde sie hier mit rein geben,
+[01:10:46.680 --> 01:10:49.680]  könnte sie diese Nachricht auch noch signieren,
+[01:10:49.680 --> 01:10:55.680]  könnte sie praktisch Daten da reinschreiben, die wenn Bob das entschlüsseln kann,
+[01:10:55.680 --> 01:10:59.680]  ihm dann eben mitteilen, "aja, das ist wirklich von Alice erzeugt worden
+[01:10:59.680 --> 01:11:01.680]  und nicht auf dem Weg verändert worden",
+[01:11:01.680 --> 01:11:06.680]  kann sie also mit ihrem privaten Schlüssel signieren,
+[01:11:06.680 --> 01:11:13.680]  entsprechend auch an Bob schicken, und der benutzt dann Alice öffentlichen Schlüssel,
+[01:11:13.680 --> 01:11:18.680]  um rauszufinden, dass diese Signatur auch authentisch ist,
+[01:11:18.680 --> 01:11:23.680]  um also praktisch die kryptografischen Merkmale zu überprüfen und zu sehen,
+[01:11:23.680 --> 01:11:27.680]  das hat wirklich Alice geschrieben, weil niemand anders ihren kryptografischen Schlüssel,
+[01:11:27.680 --> 01:11:29.680]  also ihren geheimen Schlüssel hat.
+[01:11:29.680 --> 01:11:34.680]  So, das ist die Grundidee bei der asymmetrischen Kryptografie.
+[01:11:34.680 --> 01:11:40.680]  RSA, nach den Forschern Rivest, Schamier und Edelman,
+[01:11:40.680 --> 01:11:43.680]  haben sehr schnell ein Algorithmus dazu entwickelt,
+[01:11:43.680 --> 01:11:45.680]  der genau diese Mathematik benutzt.
+[01:11:45.680 --> 01:11:48.680]  Dieses Schlüssel berechnen, was ich vorher erzählt habe,
+[01:11:48.680 --> 01:11:51.680]  wo wir einen symmetrischen Schlüssel ausrechnen können,
+[01:11:51.680 --> 01:11:56.680]  das haben auf dieser Basis dann eben die beiden Diffy und Helmen erfunden,
+[01:11:56.680 --> 01:12:01.680]  finden wir bis heute in, wenn eine TLS Session aufgemacht wird,
+[01:12:01.680 --> 01:12:06.680]  das erste, was passiert, ist, dass auf Basis dieser asymmetrischen Kryptografie
+[01:12:06.680 --> 01:12:11.680]  mit dem Diffy-Helmen-Algorithmus in einer anderen Variante,
+[01:12:11.680 --> 01:12:14.680]  als sie es damals gemacht haben, aber grundsätzlich nach dem gleichen Prinzip,
+[01:12:14.680 --> 01:12:18.680]  dann ein symmetrischer Sitzungsschlüssel erzeugt wird,
+[01:12:18.680 --> 01:12:23.680]  der dann anschließend für die verschlüsselte Kommunikation verwendet wird.
+[01:12:23.680 --> 01:12:26.680]  Sonn-Dieser, das was ich da genannt habe.
+[01:12:26.680 --> 01:12:29.680]  Ich hatte eben gesagt, das Verfahren basierte ursprünglich,
+[01:12:29.680 --> 01:12:35.680]  oder gibt es eben heute, und RSA macht das auch so, auf Primfaktoren.
+[01:12:35.680 --> 01:12:39.680]  Ohne den Problem, dass man Produkte von Primfaktoren,
+[01:12:39.680 --> 01:12:42.680]  wenn die Primzahlen nun groß genug sind,
+[01:12:42.680 --> 01:12:46.680]  nur sehr schwer in ihre Ausgangsprimfaktoren zerlegen kann,
+[01:12:46.680 --> 01:12:52.680]  gibt es noch einen anderen Bereich der Mathematik, die sogenannten elliptischen Kurven,
+[01:12:52.680 --> 01:12:55.680]  wo man ähnliche Effekte erzielt
+[01:12:55.680 --> 01:13:00.680]  und die einzelnen Ausgangspunkte einer fertigen Kurve sehr schwer,
+[01:13:00.680 --> 01:13:04.680]  oder eines Punktes auf der Kurve sehr schwer zu rekonstruieren sind,
+[01:13:04.680 --> 01:13:09.680]  und kann damit eben auch diesen Diffy-Helmen-Algorithmus verwenden.
+[01:13:09.680 --> 01:13:16.680]  Also da haben wir dann eine Entsprechung in moderner Mathematik.
+[01:13:16.680 --> 01:13:21.680]  Die Basis ist eben immer, dass wir eine sogenannte Einwegfunktion haben,
+[01:13:21.680 --> 01:13:27.680]  also eine Funktion, die in die eine Richtung, nämlich Berechnung ausgangswert,
+[01:13:27.680 --> 01:13:34.680]  Funktionsbild, sehr einfach, mit vergleichsweise einfachen Berechnungen durchzuführen ist.
+[01:13:34.680 --> 01:13:37.680]  Also ein bisschen arbeiten muss man da natürlich schon,
+[01:13:37.680 --> 01:13:40.680]  weil zum Beispiel große Primzahlen multipliziert werden,
+[01:13:40.680 --> 01:13:47.680]  aber wichtiger ist, dass es keine effiziente Möglichkeit geben darf,
+[01:13:47.680 --> 01:13:54.680]  um von dem Funktionsergebnis wieder auf das Urbild, also auf den Ausgangswert zurückzukommen.
+[01:13:54.680 --> 01:13:58.680]  Und das ist bei der Kryptografie die ganz wesentliche Eigenschaft.
+[01:13:58.680 --> 01:14:01.680]  Ob es das gibt, wissen wir nicht.
+[01:14:01.680 --> 01:14:05.680]  Aber wir wenden es täglich an, denn wir wissen zumindest,
+[01:14:05.680 --> 01:14:10.680]  dass diese Einwegfunktionen existieren,
+[01:14:10.680 --> 01:14:17.680]  wenn Berechnungen in polinomieller Zeit nicht gleich in nicht polinomieller Zeit bestehen,
+[01:14:17.680 --> 01:14:20.680]  also das P=NP-Problem beziehungsweise.
+[01:14:20.680 --> 01:14:24.680]  Wir wissen, wenn das wirklich unterschiedliche Klassen sind, was wir im Moment annehmen,
+[01:14:24.680 --> 01:14:29.680]  dann funktionieren auch unsere Einwegfunktionen.
+[01:14:29.680 --> 01:14:36.680]  Und wenn ihr in den letzten Jahren die Entwicklung um Quantencomputing verfolgt habt,
+[01:14:36.680 --> 01:14:41.680]  dann wisst ihr, dass genau diese Aussage so ein bisschen im Fokus steht
+[01:14:41.680 --> 01:14:48.680]  und auch der der Kryptografengemeinde natürlich etwas Kopfschmerzen bereitet,
+[01:14:48.680 --> 01:14:54.680]  weil nämlich es einen Algorithmus gibt, auch schon seit weit mehr als 30 Jahren,
+[01:14:54.680 --> 01:15:00.680]  der zeigt, wie man mit letztendlich, mit Quantencomputern,
+[01:15:00.680 --> 01:15:06.680]  das Rückrechnen bestimmter Einwegfunktionen erheblich vereinfachen kann.
+[01:15:06.680 --> 01:15:10.680]  Und genau diese Grundforderung ist damit nicht mehr erfüllt.
+[01:15:10.680 --> 01:15:17.680]  Und deswegen gibt es eben jetzt sehr große oder sehr, sehr, sehr viele Neuerungen
+[01:15:17.680 --> 01:15:22.680]  im Bereich des sogenannten Postquantum-Computers oder der Postquantum-Kryptografie,
+[01:15:22.680 --> 01:15:27.680]  wo wir also kryptografische Verfahren, asymmetrische Verfahren einsetzen,
+[01:15:27.680 --> 01:15:34.680]  die eben diesen Algorithmus, Chance-Algorithmus, beziehungsweise es gibt noch ein, zwei andere,
+[01:15:34.680 --> 01:15:39.680]  eben die dadurch nicht vereinfacht werden, die funktionieren also ein bisschen anders
+[01:15:39.680 --> 01:15:45.680]  als das, was wir mit elliptischen Kurven und mit RSA so kennen.
+[01:15:45.680 --> 01:15:50.680]  Aber wir glauben, dass die eben noch ein bisschen länger halten.
+[01:15:50.680 --> 01:15:59.680]  Und wenn ihr mal aufmerksam schaut, was zum Beispiel an Schlüsselaushandlungen
+[01:15:59.680 --> 01:16:06.680]  beim Aufbau einer SSH-Sitzung passiert und ihr kürzlich mal eurer SSH-Implementierung
+[01:16:06.680 --> 01:16:10.680]  aktualisiert habt, dann werdet ihr eben sehen, dass dort eines dieser neuen Verfahren
+[01:16:10.680 --> 01:16:15.680]  aus dieser Postquantum-Krypto-Gemeinde verwendet wird.
+[01:16:15.680 --> 01:16:21.680]  Eben vor dem Hintergrund, dass asymmetrische Kryptografie anfällig ist gegen Quantencomputer,
+[01:16:21.680 --> 01:16:24.680]  wie sie vielleicht irgendwann mal gebaut werden können.
+[01:16:24.680 --> 01:16:29.680]  Also die heutigen Labor-Systeme können diesen Algorithmus zum Glück noch nicht
+[01:16:29.680 --> 01:16:32.680]  mit signifikanten Schlüssellängen ausführen.
+[01:16:32.680 --> 01:16:36.680]  Bei symmetrischer Kryptografie ist das nicht so schlimm.
+[01:16:36.680 --> 01:16:44.680]  IS-256 und höhere Werte, also höhere Schlüssellängen, funktionieren noch länger.
+[01:16:44.680 --> 01:16:53.680]  Da gibt es noch keine bekannten Quantencomputer-Aggorithmen, die jetzt erheblich vereinfachen würden.
+[01:16:53.680 --> 01:16:56.680]  So, und das bringt uns zu der Frage, wie finde ich so was eigentlich raus,
+[01:16:56.680 --> 01:16:58.680]  wie sicher ist mein Kryptosystem?
+[01:16:58.680 --> 01:17:05.680]  Und die Idee ist eben, wenn ich einfach durchaus probieren rausfinden kann,
+[01:17:05.680 --> 01:17:10.680]  wenn ich diese Daten reinstecke, kommt nach dem Anwenden der Verschlüsselungsfunktion
+[01:17:10.680 --> 01:17:16.680]  folgendes raus, dann weiß ich eben irgendwann beziehungsweise, wähle ich den Schlüssel
+[01:17:16.680 --> 01:17:18.680]  und dann kommt das entsprechende Bild bei raus.
+[01:17:18.680 --> 01:17:22.680]  Dann werde ich irgendwann durchaus probieren, ja diesen Schlüssel finden
+[01:17:22.680 --> 01:17:30.680]  und das Problem ist zum Beispiel bei IS-128 müsste ich theoretisch 2 hoch 128 Versuche dafür machen.
+[01:17:30.680 --> 01:17:37.680]  Das heißt also, man geht oder setzt sozusagen diese Überlegung,
+[01:17:37.680 --> 01:17:41.680]  wie viele Schritte braucht man, um es ganz bestimmt getroffen zu haben,
+[01:17:41.680 --> 01:17:51.680]  als Metrik für das Sicherheitsniveau an sagt, also eben wir haben hier 128-Bit-Sicherheit.
+[01:17:51.680 --> 01:17:56.680]  Dummerweise kann man nicht bei allen Verfahren dieses so anwenden.
+[01:17:56.680 --> 01:18:03.680]  Also zum Beispiel haben wir RSA, wo es Abkürzungen gibt.
+[01:18:03.680 --> 01:18:10.680]  Da gibt es Algorithmen, die sagen, wie man leichter diese Primfaktor-Zerlegung machen kann
+[01:18:10.680 --> 01:18:16.680]  und bräuchte dann, um dieses Sicherheitsniveau von 128-Bit-IS zu erreichen,
+[01:18:16.680 --> 01:18:20.680]  einen 3072-Bit-Langen-RSA-Schlüssel.
+[01:18:20.680 --> 01:18:26.680]  Deswegen werdet ihr auch sehen, dass das moderne Systeme, die RSA verwenden,
+[01:18:26.680 --> 01:18:33.680]  jetzt immer mehr abgelöst werden von vormals 2048 auf jetzt mindestens 3072,
+[01:18:33.680 --> 01:18:42.680]  eher 4096, wie wir als nächst logische Stuf erhaben, Verdoppelung der Schlüssellänge.
+[01:18:42.680 --> 01:18:49.680]  Diese elliptische Kurven-Kryptografie ist dadurch sehr interessant,
+[01:18:49.680 --> 01:18:54.680]  weil sie nämlich gegenüber RSA auch mit deutlich kürzeren Schlüsseln auskommt.
+[01:18:54.680 --> 01:19:01.680]  Da könnten wir mit 256 oder vielleicht besser 384-Bits-Einsicherheitsniveau erreichen,
+[01:19:01.680 --> 01:19:05.680]  was für die nächsten zehn Jahre ausreichend ist,
+[01:19:05.680 --> 01:19:10.680]  dass man davon ausgehen kann, das wird jetzt nicht so ohne Weiteres gebrochen.
+[01:19:10.680 --> 01:19:13.680]  Wenn man will, kann man eben höhere Werte wählen.
+[01:19:13.680 --> 01:19:23.680]  Also SSH, wenn ihr da neuen Schlüssel erzeugt, sind diese 521-Bit-Bit-Dortern eigentlich normalerweise die Default-Größe.
+[01:19:23.680 --> 01:19:28.680]  So hier in der Mitte stehen noch Hedgefunktionen.
+[01:19:28.680 --> 01:19:33.680]  Da gibt es auch eine Menge unterschiedlicher Entwicklungen.
+[01:19:33.680 --> 01:19:38.680]  Hedgefunktionen dienen eigentlich dazu, wenn ich eine große Menge an Daten habe,
+[01:19:38.680 --> 01:19:45.680]  da eine Einwegfunktionen drauf auszuführen, die mir nachher ein ergebnisfester Länge,
+[01:19:45.680 --> 01:19:48.680]  und meistens einer relativ kurzen Länge, liefert,
+[01:19:48.680 --> 01:19:53.680]  die ich dann praktisch als Nachweis dafür nehmen kann, dass die Eingangsdaten waren.
+[01:19:53.680 --> 01:19:56.680]  Das benutzt man bei dieser kryptografischen Signatur
+[01:19:56.680 --> 01:20:02.680]  und zwar nicht in dieser Form, aber in ähnlicher Form beim Abspeichern von Passwörtern zum Beispiel auch.
+[01:20:02.680 --> 01:20:08.680]  Und auch da ist es eben so, schade 256 ist heute das Minimum, das man verwenden würde.
+[01:20:08.680 --> 01:20:18.680]  Ihr seht manchmal noch Char One irgendwo, das ist überhaupt nicht mehr aktuell und brauchbar.
+[01:20:18.680 --> 01:20:24.680]  Und andere Werte sind da eben auch gerade im Kommen.
+[01:20:24.680 --> 01:20:31.680]  So, und ich hatte gerade schon angedeutet, dass beim Aufbau einer TLS-Session
+[01:20:31.680 --> 01:20:37.680]  zuerst asymmetrische Kryptografie verwendet wird, um den Erstkontakt herzustellen
+[01:20:37.680 --> 01:20:46.680]  und dann per Diffy-Helmen ein symmetrisches Sitzungsschlüssel auf beiden Seiten auszuhandeln,
+[01:20:46.680 --> 01:20:49.680]  um anschließend darüber die Verschlüsselung zu machen.
+[01:20:49.680 --> 01:20:55.680]  Wir benutzen also ein hybrides Verfahren, indem wir unsere asymmetrische,
+[01:20:55.680 --> 01:21:00.680]  gern auch Public-Key-Kryptografie genannt Verfahren zu benutzen,
+[01:21:00.680 --> 01:21:03.680]  um einmal die Authentisierung der beiden Seiten zu machen,
+[01:21:03.680 --> 01:21:07.680]  über so etwas ähnliches wie dieses digitale Signaturverfahren
+[01:21:07.680 --> 01:21:15.680]  und dann eben auf diesem gesicherten Kanal diese Diffy-Helmen-Schlüssel-Berechnung machen zu können.
+[01:21:15.680 --> 01:21:22.680]  Und das machen die wesentlichen Kommunikationsmechanismen, die heute eine Rolle spielen.
+[01:21:22.680 --> 01:21:27.680]  Also TLS, auch unter dem Namen SSL beziehungsweise konnte man das da auch verwenden.
+[01:21:27.680 --> 01:21:31.680]  SSH macht das so, wenn wir E-Mails verschlüsseln wollen,
+[01:21:31.680 --> 01:21:35.680]  dann haben wir Auswahl im Wesentlichen zwischen PGP, also Pretty Good Privacy,
+[01:21:35.680 --> 01:21:41.680]  und den S-Mime, also ein Secure E-Mail Extensions
+[01:21:41.680 --> 01:21:45.680]  und da würde das dann eben auch entsprechend so verwendet.
+[01:21:45.680 --> 01:21:52.680]  So, und dann haben wir noch ein großes Problem, das am Ende behandelt werden muss.
+[01:21:52.680 --> 01:21:56.680]  Dieser öffentliche Schlüssel, von dem ich gesagt habe,
+[01:21:56.680 --> 01:21:58.680]  ist die Gegenstelle, den jeweils kennen muss.
+[01:21:58.680 --> 01:22:00.680]  Das ist ja jetzt das Wichtige.
+[01:22:00.680 --> 01:22:04.680]  Wenn ich etwas verschlüsseln will, Alice will etwas verschlüsseln,
+[01:22:04.680 --> 01:22:06.680]  muss sie Bob's öffentlichen Schlüssel kennen.
+[01:22:06.680 --> 01:22:11.680]  Und wenn Bob das was Alice signiert hat mit ihrem privaten Schlüssel, dann prüfen will,
+[01:22:11.680 --> 01:22:15.680]  muss er eben Alice öffentlichen Schlüssel kennen.
+[01:22:15.680 --> 01:22:21.680]  Und das Dumme ist, wir können nicht so ohne weiteres den öffentlichen Schlüssel jetzt per Brief schicken
+[01:22:21.680 --> 01:22:24.680]  und dann müsste das den abtippen.
+[01:22:24.680 --> 01:22:29.680]  Also ich weiß nicht, wie Online-Banken das heute typischerweise machen.
+[01:22:29.680 --> 01:22:33.680]  Früher war das tatsächlich so, dass die anderen den öffentlichen Schlüssel,
+[01:22:33.680 --> 01:22:37.680]  der für die Bank ist, dann wirklich zugeschickt haben,
+[01:22:37.680 --> 01:22:41.680]  dass man ihn zumindest dann Zeichen für Zeichen überprüfen kann.
+[01:22:41.680 --> 01:22:48.680]  Aber auch das Zuschicken hat das Problem, dass man so genannte Impersonation Attacks,
+[01:22:48.680 --> 01:22:55.680]  dass das zwischen Klemmen eines Angreifers haben kann, der sich in die eine Richtung,
+[01:22:55.680 --> 01:23:00.680]  also Richtung Bob, gibt er sich als Alice aus, Richtung Alice gibt er sich als Bob aus.
+[01:23:00.680 --> 01:23:04.680]  Das ist ein fundamentales Problem, das diese Diffy-Helmen-Berechnung hat.
+[01:23:04.680 --> 01:23:09.680]  Und könnte natürlich da dann jeweils seine Zertifikate mit den entsprechenden Namen versehen
+[01:23:09.680 --> 01:23:14.680]  und in die andere Richtung als öffentlichen Schlüssel geben.
+[01:23:14.680 --> 01:23:16.680]  Das geht also nicht.
+[01:23:16.680 --> 01:23:20.680]  Deswegen brauchen wir, und da habe ich das Wort schon in den Mund genommen,
+[01:23:20.680 --> 01:23:27.680]  ein Zertifikat, dass diesen öffentlichen Schlüssel mit der Identität der Besitzerin,
+[01:23:27.680 --> 01:23:31.680]  in diesem Fall Alice oder auf der anderen Seite dann Bob, verknüpft.
+[01:23:31.680 --> 01:23:38.680]  Und das ist jetzt das, was typischerweise die Rolle des Personalausweises übernimmt.
+[01:23:38.680 --> 01:23:43.680]  Ich habe gesagt vorhin, wir können ja die Identität unseres Gegenübers
+[01:23:43.680 --> 01:23:50.680]  in Hand bestimmter Merkmale im Personalausweis prüfen, meistens ja Passbild.
+[01:23:50.680 --> 01:23:55.680]  Und dann stehen auf dem Personalausweis ein paar Attribute drin,
+[01:23:55.680 --> 01:23:59.680]  an denen wir interessiert sind, also zum Beispiel Name und Geburtsdatum.
+[01:23:59.680 --> 01:24:04.680]  Und irgendjemanden vertrauen wir jetzt, nämlich der ausstellenden Behörde,
+[01:24:04.680 --> 01:24:08.680]  dass sie das überprüft hat, typischerweise anhand einer Geburtsurkunde.
+[01:24:08.680 --> 01:24:13.680]  Und dann eben dafür gesorgt hat, dass das Passbild auch wirklich von den Menschen ist,
+[01:24:13.680 --> 01:24:15.680]  der gerade vor ihnen sitzt und so weiter.
+[01:24:15.680 --> 01:24:25.680]  Und diese Rolle nimmt im Netz die Zertifizierungstelle oder Certification Authority, CA ein.
+[01:24:25.680 --> 01:24:28.680]  So, und hier habe ich ein Beispiel für ein Zertifikat, das ist jetzt ein bisschen klein,
+[01:24:28.680 --> 01:24:33.680]  da könnt ihr im PDF dann nachher das mal ein bisschen größer scrollen.
+[01:24:33.680 --> 01:24:40.680]  Da seht ihr wesentliche Informationen, das ist jetzt von der Website der Uni, www.uni-bremn.de.
+[01:24:40.680 --> 01:24:45.680]  Und deswegen steht auch der Haustname da drin, www.uni-bremn.de.
+[01:24:45.680 --> 01:24:50.680]  Und unten seht ihr Informationen darüber, was ist der öffentliche Schlüssel,
+[01:24:50.680 --> 01:24:52.680]  der zu diesem Haustname gehört.
+[01:24:52.680 --> 01:24:58.680]  Und das heißt, wenn ich mit einem Server, mein Webbrowser, mit dem Server eine Verbindung aufbaut,
+[01:24:58.680 --> 01:25:05.680]  dann kriegt er dieses Zertifikat und kann sehen, anhand des Sitzungsaufbaus,
+[01:25:05.680 --> 01:25:11.680]  dieser öffentliche Schlüssel wurde verwendet, um die TLS-Session aufzubauen.
+[01:25:11.680 --> 01:25:17.680]  Und der vertraue ich, da gucke ich nochmal, ganz wichtig ist dieses Zertifikat auch noch aktuell.
+[01:25:17.680 --> 01:25:19.680]  Ja, das ist es zum Glück.
+[01:25:19.680 --> 01:25:23.680]  Und naja, es gibt hier noch so ein paar Zusatzeinträge, zum Beispiel,
+[01:25:23.680 --> 01:25:32.680]  dass das Zertifikat genauso gut für Uni-bremnen und nicht nur für www.uni-bremn.de funktioniert.
+[01:25:32.680 --> 01:25:40.680]  So, und eine wichtige Information in diesem Zertifikat, die ist jetzt hier nicht explizit mit drauf,
+[01:25:40.680 --> 01:25:43.680]  ist, dass sie jemand unterschrieben hat.
+[01:25:43.680 --> 01:25:45.680]  Die ausstellende Behörde nämlich.
+[01:25:45.680 --> 01:25:50.680]  Also da, wo ich gucke, hat der Personalausweis alle Sicherheitsmerkmale,
+[01:25:50.680 --> 01:25:53.680]  dass ich glaube, dass ihn die Bundesdruckerei gedruckt hat
+[01:25:53.680 --> 01:26:01.680]  und damit dann eben auch die Stadtgemeinde Bremen oder so als Aussteller quasi mir zugesichert worden ist,
+[01:26:01.680 --> 01:26:03.680]  habe ich das hier auch.
+[01:26:03.680 --> 01:26:09.680]  Und unterschrieben ist dieses Zertifikat von dem Issue, der hier genannt ist.
+[01:26:09.680 --> 01:26:13.680]  Das ist die Organisation Harika.
+[01:26:13.680 --> 01:26:16.680]  Und jetzt ist die Frage, warum sollte ich der vertrauen?
+[01:26:16.680 --> 01:26:18.680]  Kenne ich die?
+[01:26:18.680 --> 01:26:20.680]  Nee.
+[01:26:20.680 --> 01:26:24.680]  Das heißt also das nächste, was ich mache, ich gucke mir das Zertifikat des Ausstellers an,
+[01:26:24.680 --> 01:26:33.680]  wo ja der öffentliche Schlüssel drin steht, den ich benutzen kann, um die Signatur des Uni-bremn-Zertifikats zu überprüfen,
+[01:26:33.680 --> 01:26:36.680]  weil die das mit ihrem geheimen Schlüssel signiert haben.
+[01:26:36.680 --> 01:26:42.680]  Und finde im Prinzip die gleichen Informationen, irgendeine Organisation, die ich nicht kenne.
+[01:26:42.680 --> 01:26:47.680]  Und die hat wiederum ein Issuer, der das Zertifikat ausgestellt hat
+[01:26:47.680 --> 01:26:53.680]  und so geht die Kette immer weiter, wie wir das oft in der Informatik haben, eine Indirektion folgt der Nächsten.
+[01:26:53.680 --> 01:26:58.680]  Und die wesentliche Frage ist jetzt eigentlich, ja, wo endet diese Kette?
+[01:26:58.680 --> 01:27:03.680]  Wann habe ich die Situation, dass ich an eine Stufe ankomme, der ich vertrauen kann?
+[01:27:03.680 --> 01:27:12.680]  Und da ist das Wesentliche, dass mit unserem System, dem Webbrowser oder dem Betriebssystem,
+[01:27:12.680 --> 01:27:21.680]  typischerweise eine Liste von Wurzelzertifikaten mitkommt, also Zertifikaten, von denen der Software-Lieferant glaubt,
+[01:27:21.680 --> 01:27:24.680]  dass sie vertrauenswürdig sind.
+[01:27:24.680 --> 01:27:30.680]  Und wenn die jetzt Zertifikate unterschreiben, dann würde mein Browser transitiv in dieser Kette
+[01:27:30.680 --> 01:27:35.680]  allem glauben, was eben bei einem bekannten Wurzelzertifikate endet.
+[01:27:35.680 --> 01:27:38.680]  Das sind typischerweise so 150 Stück.
+[01:27:38.680 --> 01:27:45.680]  Und normalerweise müssten wir uns jetzt natürlich regelmäßig angucken, vertraue ich denen auch.
+[01:27:45.680 --> 01:27:53.680]  Gelegentlich kommt das mal vor, dass man dann in der Fachpresse liest, folgende Zertifizierungs-Authority,
+[01:27:53.680 --> 01:28:02.680]  folgende CA hat irgendwie Zertifikate ausgestellt, wo sie die Identitätsprüfung derer, für die sie die Zertifikate ausgestellt hat,
+[01:28:02.680 --> 01:28:07.680]  nicht sorgfältig genug gemacht hat oder dass irgendwie ein Schlüssel geliegt oder so.
+[01:28:07.680 --> 01:28:14.680]  Und dann müsste man eigentlich dieses Wurzelzertifikat rauswerfen, weil man nicht möchte,
+[01:28:14.680 --> 01:28:19.680]  dass damit dann gefälschte Zertifikate als echt anerkannt werden.
+[01:28:19.680 --> 01:28:26.680]  Das ist eine Situation, mit der wir eben leben müssen, die aber hinreichend gut funktioniert,
+[01:28:26.680 --> 01:28:33.680]  aber eben das zeigt, dass es auch nur ein gewisses Sicherheitsniveau gibt.
+[01:28:33.680 --> 01:28:38.680]  Wir kriegen nie perfekte Sicherheit, sondern immer nur unter bestimmten Randbedingungen
+[01:28:38.680 --> 01:28:42.680]  und gehen immer ein bestimmtes Risiko ein.
+[01:28:42.680 --> 01:28:47.680]  Diese Zertifikate sind für Domain-Namen, Host-Namen im Internet.
+[01:28:47.680 --> 01:28:52.680]  Wir haben auch Nutzerzertifikate, um zum Beispiel verschlüsselt, E-Mails zu schreiben
+[01:28:52.680 --> 01:28:54.680]  oder signierte E-Mails schreiben zu können.
+[01:28:54.680 --> 01:29:00.680]  Gibt es noch sogenannte Nutzerzertifikate, könnt ihr euch über die Online-Tools
+[01:29:00.680 --> 01:29:06.680]  unter den Seiten der Uni Bremen, wo ihr eure Accountverwaltung machen könnt,
+[01:29:06.680 --> 01:29:08.680]  dann eben auch anfordern.
+[01:29:08.680 --> 01:29:12.680]  Und wenn ihr da dann genauer reinschaut, seht ihr der wesentliche Unterschied,
+[01:29:12.680 --> 01:29:16.680]  ist, dass da jetzt nicht ein Hostname drinsteht, sondern wirklich ein Mensch.
+[01:29:16.680 --> 01:29:20.680]  In diesem Fall ist das Meinzertifikat, das gerade noch gültig ist.
+[01:29:20.680 --> 01:29:25.680]  Das ist jetzt nicht von Harika unterschrieben, weil von einem Jahr war das noch ein anderer Aussteller.
+[01:29:25.680 --> 01:29:32.680]  Und dann sozusagen die E-Mail-Adressen, die damit erreicht werden können,
+[01:29:32.680 --> 01:29:38.680]  beziehungsweise wo eben die Identität zu diesem Nutzer dann bereitgestellt worden ist.
+[01:29:38.680 --> 01:29:42.680]  Und das basiert natürlich auf der wesentlichen Annahme.
+[01:29:42.680 --> 01:29:48.680]  Alle Zertifikatsinformationen basieren darauf, dass die unterschreibende Stelle,
+[01:29:48.680 --> 01:29:52.680]  die Attribute, die hier drin stehen, auch geprüft haben muss.
+[01:29:52.680 --> 01:30:01.680]  Also dieses Zertifikat hat eben erforderlich gemacht, das damals noch ZFN, also das Dezernat 8,
+[01:30:01.680 --> 01:30:04.680]  einmal wirklich auf den Personalausweis guckt.
+[01:30:04.680 --> 01:30:08.680]  Das haben die glücklicherweise schon gemacht, als sie euch den Uni-Account ausgestellt haben.
+[01:30:08.680 --> 01:30:13.680]  Und deswegen würden sie auf den Uni-Account eben auch Nutzerzertifikate ausstellen,
+[01:30:13.680 --> 01:30:16.680]  ohne dass man nochmal mit seinem Personalausweis dahin laufen muss.
+[01:30:16.680 --> 01:30:24.680]  Aber eine gute Zertifizierungsstelle prüft diese Informationen eben wirklich ab.
+[01:30:24.680 --> 01:30:29.680]  So, das war der Teil über Informationssicherheit.
+[01:30:29.680 --> 01:30:33.680]  Hier nochmal eben ein paar dieser weiteren Fragen.

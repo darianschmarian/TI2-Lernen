@@ -1,0 +1,778 @@
+﻿[00:00:00.000 --> 00:00:09.000]  Beim letzten Mal habe ich euch einen Überblick gegeben über die Stellen an den Nebenläufigkeit
+[00:00:09.000 --> 00:00:16.800]  in verteilten Systemen auftreten kann und welche Aufgaben, das Betriebssystem, aber auch
+[00:00:16.800 --> 00:00:24.840]  Entwicklerinnen von Anwendungssoftware dann unter Umständen erledigen müssen, um keine
+[00:00:24.840 --> 00:00:32.280]  unerwünschten Effekte durch die, die nicht Determinismus zu bekommen. Diese eine Stelle,
+[00:00:32.280 --> 00:00:35.280]  wo sehr viel Nebenläufigkeit auftritt, möchte ich heute ein bisschen vertiefen,
+[00:00:35.280 --> 00:00:40.200]  nämlich das Multithreading, um dann anschließend ein bisschen was dazu zu sagen,
+[00:00:40.200 --> 00:00:47.280]  wie man diese Lockingmechanismen, die den gegenseitigen Ausschluss gewährleisten sollen,
+[00:00:47.280 --> 00:00:55.600]  dann auch sinnvoll implementieren kann. Also Nebenläufigkeit hieß ja, es gibt Abläufe in
+[00:00:55.600 --> 00:01:01.920]  einem System, die nicht deterministisch sind, das heißt also auch, wenn man alle Eingaben kennt,
+[00:01:01.920 --> 00:01:09.120]  dann kann man nicht notwendigerweise die Ausführungsreinfolge der verschiedenen Abläufe
+[00:01:09.120 --> 00:01:15.040]  in Relation zueinander beschreiben und unter Umständen auch nicht unbedingt das Ergebnis,
+[00:01:15.040 --> 00:01:19.720]  was dabei rauskommt. Das kann deterministisch sein, muss es aber nicht, das hängt dann eben
+[00:01:19.720 --> 00:01:27.480]  immer so ein bisschen davon ab, ob die Synchronisierung funktioniert oder nicht. Nebenläufigkeit ist
+[00:01:27.480 --> 00:01:36.560]  dabei ein Oberbegriff für das, was in Märkherren oder auch mehr Prozessorsystemen als echte
+[00:01:36.560 --> 00:01:41.880]  Parallelität auftritt, aber auch die quasi Parallelität, die auch auf diesen Systemen
+[00:01:41.880 --> 00:01:47.800]  spätestens dann ins Spiel kommt, wenn Time-Sharing-Scheduling verwendet wird, wo ja verschiedene
+[00:01:47.800 --> 00:01:53.120]  Abläufe verschränkt zueinander sein können und wo man nicht immer im Vorfeld sagen kann,
+[00:01:53.120 --> 00:01:58.800]  in welcher Reihenfolge eigentlich die Atomaren auf der Maschinebene betrachteten Instruktionen
+[00:01:58.800 --> 00:02:05.640]  ausgeführt werden. Sondern die Abläufe stehen unter Umständen in Konkurrenz zueinander,
+[00:02:05.640 --> 00:02:10.480]  was nämlich die Nutzung der Betriebsmittel angeht, also spätestens die Konkurrenz zur
+[00:02:10.480 --> 00:02:16.800]  CPU-Zeit, die sie ja alle zur Ausführung brauchen, aber eben auch beschränkte Ressourcen,
+[00:02:16.800 --> 00:02:23.120]  wie vielleicht Speicherplatz oder eben auch Plattenplatz auf dem Massenspeicher. Sondern
+[00:02:23.120 --> 00:02:27.760]  können sie natürlich sich synchronisieren und dort haben wir eine Form von Kooperation.
+[00:02:27.760 --> 00:02:40.920]  Selbst in Einklernsystemen haben wir an den Stellen solche Konkurrenz, die ja dadurch
+[00:02:40.920 --> 00:02:47.000]  passiert, dass die Ausführungsreihenfolge sowohl in Anwendungen als auch teilweise eben
+[00:02:47.000 --> 00:02:54.760]  im Betriebssystem kehren, durch Interrupt-Händler, also durch die Behandlung von Interrupts
+[00:02:54.760 --> 00:03:03.280]  beeinflusst werden kann. Okay, so heute geht es dann eben zum einen um Multifedding und
+[00:03:03.280 --> 00:03:08.960]  zum anderen eben um diese Kooperation von Prozessen und dann eben um Mechanismen, die
+[00:03:08.960 --> 00:03:13.920]  die mehrseitige Synchronisation, also zum Beispiel zum Gewährleisten des gegenseitigen
+[00:03:13.920 --> 00:03:21.000]  Ausschluss von zwei oder mehr Prozessen zueinander dann realisieren, oder die einseitige Synchronisation,
+[00:03:21.000 --> 00:03:27.960]  die zum Beispiel bei diesem Erzeuger-Verbraucher-Szenario vorkam, wo ein Erzeuger, wo sich hinerzeugen
+[00:03:27.960 --> 00:03:32.760]  kann, aber ein anderer Ablauf, nämlich der Verbraucher, davon abhängt, dass er immer
+[00:03:32.760 --> 00:03:40.040]  dann erfährt, dass vielleicht ein neues Produkt erzeugt worden ist. So, das heißt also, das
+[00:03:40.040 --> 00:03:45.400]  sind Prozesse, die irgendwie sequenziell ablaufen und vielleicht voneinander abhängen oder
+[00:03:45.400 --> 00:03:51.960]  eben auch nicht. Und in Anwendungen kommt es immer wieder mal vor, dass man da Dinge
+[00:03:51.960 --> 00:03:58.280]  nebendläufig zueinander laufen lassen möchte, also auch dort nicht sequenzielle Teile hat,
+[00:03:58.280 --> 00:04:03.040]  in dem zum Beispiel mehrere Teilaufgaben miteinander verzahnt werden, die normalerweise
+[00:04:03.040 --> 00:04:07.680]  unabhängig voneinander sind und an der einen oder anderen Stelle vielleicht dann geteilte
+[00:04:07.680 --> 00:04:12.200]  Daten benutzt werden. Da wo das nicht der Fall ist, muss man sich eigentlich nicht weiter
+[00:04:12.200 --> 00:04:19.200]  drum kümmern. Dann macht das Betriebssystem eben durch die Ressourcenverwaltung den Rest,
+[00:04:19.200 --> 00:04:24.520]  aber da wo Daten miteinander geteilt werden, da kann das interessant sein. Und ein Beispiel
+[00:04:24.520 --> 00:04:31.080]  wäre vielleicht jetzt ein Editor, der ungefähr drei Teilaufgaben vielleicht voneinander
+[00:04:31.080 --> 00:04:39.800]  trennt. Das eine ist der Teil der Anwendung, also der Ausführungsstrang, der eigentlich
+[00:04:39.800 --> 00:04:45.920]  nur dafür zuständig ist, Eingaben von der Nutzungsschnittstelle, also zum Beispiel der
+[00:04:45.920 --> 00:04:52.600]  Tastatur entgegenzunehmen. Im einfachsten Fall würde man da ja Read aufrufen und der
+[00:04:52.600 --> 00:04:58.000]  Read-Systemaufruf blockiert normalerweise. Da hatte ich euch gesagt mit IO-Kontroll,
+[00:04:58.000 --> 00:05:05.200]  kann man das tatsächlich ändern, aber dann hat man eine relativ komplexe Schleife, die praktisch
+[00:05:05.200 --> 00:05:12.520]  auf die verschiedenen Teile des Programms achten muss, also immer dann prüfen muss.
+[00:05:12.520 --> 00:05:18.040]  Es ist gerade eine neue Eingabe da, damit irgendwas machen, rechtzeitig wiederum prüfen, ob weitere
+[00:05:18.040 --> 00:05:23.720]  Eingaben da sind. Das ist einigermaßen komplex. Net ist es natürlich, wenn man diese Aufgabe
+[00:05:23.720 --> 00:05:29.520]  herauslösen kann, dass Read tatsächlich blockierend aufruft und dieser Thread, also dieser
+[00:05:29.520 --> 00:05:35.640]  Ausführungsfaden nur dann Dinge tut, wenn wirklich Eingaben vorliegen und die Aufgabe könnte
+[00:05:35.640 --> 00:05:41.360]  sich eigentlich schon damit erschöpfen, indem die Daten einfach in einen Pufferbereich geschrieben
+[00:05:41.360 --> 00:05:48.160]  werden. So dass klar ist, da sind jetzt neue Daten angekommen, die zum einen vielleicht immer mal
+[00:05:48.160 --> 00:05:54.240]  im Hintergrund mit einem Autosafe auf dem Massenspeicher gespeichert werden sollen, damit sie
+[00:05:54.240 --> 00:06:01.040]  nicht weg sind, wenn das Programm versehentlich geschlossen wird. Und als zweites eben ist
+[00:06:01.040 --> 00:06:09.160]  irgendwo eine weitere Aufgabe gibt, einen Ausführungsstrang, der für die formatierte
+[00:06:09.160 --> 00:06:13.920]  Darstellung auf dem Ausgabegerät sorgt, also das Rendering übernimmt und die bestimmten
+[00:06:13.920 --> 00:06:19.600]  Textattribute, Fetchschrift, Schriftgröße und ähnliches dann eben entsprechend, die da eingestellt
+[00:06:19.600 --> 00:06:25.920]  worden sind, anwendet. Also das wäre eine gute Teilung. Dann hat man vielleicht noch einen
+[00:06:25.920 --> 00:06:31.760]  Hintergrundprozess, der vielleicht eben irgendwie für ein bisschen Speichermenagement sorgt,
+[00:06:31.760 --> 00:06:37.720]  eben vielleicht auch für diese Autosaves und so weiter. Und diese drei Aufgaben würden dann
+[00:06:37.720 --> 00:06:44.920]  eben auf den gemeinsamen Pufferbereich mit den eigentlichen Textdaten und Konfigurationseinstellungen
+[00:06:44.920 --> 00:06:56.880]  dann zugreifen. So, wenn man das als ein einzelner Prozess macht, wie gesagt, dann muss man da eben
+[00:06:56.880 --> 00:07:02.160]  wirklich die sequenzielle Abarbeitung haben und dann so eine große Main-Loop haben, die immer wieder
+[00:07:02.160 --> 00:07:06.840]  prüft, auf welchen Kanälen gerade irgendwelche Ereignisse anliegen. Wenn man das in mehreren
+[00:07:06.840 --> 00:07:12.160]  Prozessen machen würde, dann kann man das sehr leicht machen. Dann hat man aber eben das Problem,
+[00:07:12.160 --> 00:07:19.240]  dass man diesen Pufferspeicher im shared memory haben muss und ansonsten diese Prozesse eigentlich
+[00:07:19.240 --> 00:07:24.160]  nichts miteinander zu tun haben, weil sie ja unterschiedliche Adressräume haben. Da wirkt
+[00:07:24.160 --> 00:07:30.880]  diese Abschottung dann besser als eigentlich nötig, insbesondere weil dann eben sehr viel
+[00:07:30.880 --> 00:07:38.480]  Kommunikation über irgendwelche Nachrichten zwischen diesen Prozessen gemacht werden müsste,
+[00:07:38.480 --> 00:07:44.040]  um vielleicht anzudeuten, hier sind jetzt neue Daten geschrieben worden und ähnliches,
+[00:07:44.040 --> 00:07:51.640]  kann man alles machen. Aber etwas leicht gewichtiger und in dem Programmaufbau vielleicht auch etwas
+[00:07:51.640 --> 00:08:01.600]  übersichtlicher ist, wenn diese einzelnen Aufgaben als sogenannte Threads, also Ausführungsfäden in
+[00:08:01.600 --> 00:08:07.680]  einem einzelnen Prozess untergebracht werden, also sich in dessen Prozesshülle befinden und damit
+[00:08:07.680 --> 00:08:13.560]  diese Threads sich alle den Adressraum des Prozesses teilen. Das ist der wesentliche Unterschied
+[00:08:13.560 --> 00:08:19.760]  zu der Lösung mit mehreren Prozessen, wo jeder Prozess seinen eigenen Adressraum hätte. Damit
+[00:08:19.760 --> 00:08:24.880]  ist dann praktisch der Prozess nur noch die Hülle, die vom Betriebssystem verwaltet wird und die
+[00:08:24.880 --> 00:08:33.240]  Threads haben eigentlich den jeweiligen Zustand. Also im Rahmen des FetchExecuteCycle hat dann
+[00:08:33.240 --> 00:08:38.840]  eben jeder Thread seinen eigenen Programm Counter genommen, haben sie eben ihre eigene
+[00:08:38.840 --> 00:08:45.840]  Registerbelegung. Das heißt, ein Thread kann nicht in einem anderen Thread den Inhalt der Prozessorregister
+[00:08:45.840 --> 00:08:50.720]  überschreiben. Das ist ganz wichtig, wenn man deterministische Ergebnisse haben möchte, denn
+[00:08:50.720 --> 00:08:55.480]  ansonsten kann man wiederum nicht voraussagen, was dort passiert und wir werden Beispiele dafür
+[00:08:55.480 --> 00:09:02.600]  sehen, wo das tatsächlich schief geht. Und insofern also das, was wir vormals als Teil des Prozesskontext
+[00:09:02.600 --> 00:09:08.080]  gesehen haben, die Registerbelegung ist also in Wirklichkeit Teil des Thread-Kontext. Und sobald
+[00:09:08.080 --> 00:09:14.240]  man mehr als einen Thread hat, gibt es eben auch dann entsprechend in der User-Area für den jeweiligen
+[00:09:14.240 --> 00:09:21.560]  Prozess mehrere Bereiche mit, wo Kontext für die Threads gespeichert wird und eben auch jeweils
+[00:09:21.560 --> 00:09:27.120]  der Stack. Denn für die lokalen Variablen gilt das Gleiche und natürlich für die Stackframes,
+[00:09:27.120 --> 00:09:34.400]  die durch Funktionsaufrufe angelegt werden, dass jeder Thread da natürlich seinen eigenen
+[00:09:34.400 --> 00:09:39.600]  Zustand erwartet. Und darüber hinaus, das kann ich schon vorwegnehmen, die Threads werden vom
+[00:09:39.600 --> 00:09:45.680]  Betriebssystem separat gescheduled. Das heißt also jeder Thread hat sozusagen sein eigenes Konto
+[00:09:45.680 --> 00:09:53.520]  beziehungsweise Teilkonto, weil das schon das gesamte Prozesskonto letztendlich oder über das
+[00:09:53.520 --> 00:09:58.800]  gesamte Prozesskonto gesteuert wird, weil natürlich sonst ein Prozess, der ganz viele Threads
+[00:09:58.800 --> 00:10:04.960]  erzeugt auf einmal ein Vorteil beim Scheduling hätte. Deswegen wird die Berechnung da so abgewandelt,
+[00:10:04.960 --> 00:10:11.280]  dass praktisch jeder Thread, wenn er den CPU-Zeit kommt, auf das Gesamtkonto mit aufgeschlagen
+[00:10:11.280 --> 00:10:16.800]  wird. Aber sie haben ihren eigenen Zustand, jeder Thread kann für sich eben Running, Ready to Run,
+[00:10:16.800 --> 00:10:23.800]  Block sein. Das ist ja auch die Voraussetzung, um zum Beispiel diesen blockierende Systemaufruf
+[00:10:23.800 --> 00:10:30.880]  Read sinnvoll in einem Thread nutzen zu können. Und die anderen Threads, zum Beispiel zur Formatierung
+[00:10:30.880 --> 00:10:38.560]  der Eingaben, die könnten dann im Hintergrund weiterlaufen. Jedes Programm, das gestartet wird
+[00:10:38.560 --> 00:10:45.720]  in Unix und auch in Windows, beginnt erstmal mit einem Kontrollfaden. Und diesem Kontrollfaden,
+[00:10:45.720 --> 00:10:52.600]  das ist also praktisch das, was beim Ansprung der Funktion Main dann auch als Programmcode
+[00:10:52.600 --> 00:10:58.920]  ausgeführt wird, kann jetzt entscheiden, neue Threads zu erzeugen und damit eben neue Kontrollfäden.
+[00:10:58.920 --> 00:11:06.520]  Und die werden dann gescheduled. Das heißt also nicht deterministisch, nicht unter Kontrolle
+[00:11:06.520 --> 00:11:12.320]  dieses Prozesses dann vom Betriebssystem immer mal Rechenzeit bekommen, wenn es denn gerade
+[00:11:12.320 --> 00:11:19.360]  Opportun erscheint. So und zum Ende des Programms können diese Kontrollfäden wieder eingesammelt
+[00:11:19.360 --> 00:11:25.880]  werden, also wieder vereint werden. Dass nur noch ein Kontrollfaden am Ende besteht, beziehungsweise,
+[00:11:25.880 --> 00:11:33.920]  wenn dieser Main Thread das nicht tut, das Hauptprogramm gewissermaßen, dann würde mit
+[00:11:33.920 --> 00:11:40.400]  Ende des Prozesses, würden auch alle Threads innerhalb dieses Prozesses beendet werden. Das ist
+[00:11:40.400 --> 00:11:47.200]  ein großer Unterschied eben zu dem Fall, wo wir Teilaufgaben von unterschiedlichen Prozessen
+[00:11:47.200 --> 00:11:51.320]  erledigen lassen würden, wenn dann ein Prozess beendet wird, existieren die weiteren Prozesse
+[00:11:51.320 --> 00:11:58.760]  ja immer noch. Aber wenn das Hauptprogramm, der der Hauptkontrollfaden eines laufenden
+[00:11:58.760 --> 00:12:04.400]  Multithreading-Programms beendet wird, dann werden auch alle weiteren Threads in diesem Programm
+[00:12:04.400 --> 00:12:12.040]  beendet. So und hier steht auf der Folie noch "gewinnt" zunehmend an praktischer Bedeutung. Also
+[00:12:12.040 --> 00:12:17.360]  heute ist Multi, jedenfalls für komplexere Anwendungen, ist Multithreading einfach Standard,
+[00:12:17.360 --> 00:12:22.760]  weil die Probleme wohlverstanden sind und es sehr gute effiziente Lösungen gibt, um damit
+[00:12:22.760 --> 00:12:28.360]  umzugehen. Das einzige ist, das habt ihr beim letzten Termin gesehen, man muss diese Probleme eben in
+[00:12:28.360 --> 00:12:39.040]  seinem Programm auch finden. So, im Prinzip könnte man die Threads auch auf der Anwendungsebene
+[00:12:39.040 --> 00:12:44.680]  innerhalb eines Prozesses selber programmieren und selber schedulen. Das wäre dann ohne Mithilfe
+[00:12:44.680 --> 00:12:50.680]  des Betriebssystems. Das passiert in vielen Skriptsprachen. Also Python zum Beispiel,
+[00:12:50.680 --> 00:12:56.040]  da weiß ich nicht wie es inzwischen ist, aber fing auf jeden Fall an, in dem es sort
+[00:12:56.040 --> 00:13:04.920]  Threading, Multithreading gab, aber diese dann eben rein in dem Prozess selber lebten. Wenn man
+[00:13:04.920 --> 00:13:10.080]  jetzt echte Nebenläufigkeit haben möchte, insbesondere auch möchte, dass das Betriebssystem
+[00:13:10.080 --> 00:13:16.840]  Threads vielleicht gleichzeitig auf unterschiedlichen Prozessor-Kern laufen lässt, dass man also
+[00:13:16.840 --> 00:13:21.480]  dann tatsächlich parallel zueinander ausgeführte Threads innerhalb desselben Prozesses hat,
+[00:13:21.480 --> 00:13:27.400]  dann muss das Betriebssystem helfen und dann würde eben das Scheduling wirklich durch das
+[00:13:27.400 --> 00:13:32.800]  Betriebssystem durchgeführt werden. Das heißt also in dem Fall hätten wir die Situation,
+[00:13:32.800 --> 00:13:39.560]  die hier dargestellt ist, dass praktisch Betriebssystem intern sogenannte Lightweight-Prozesse
+[00:13:39.560 --> 00:13:46.760]  existieren, wo das Betriebssystem dann eben wirklich die, der Scheduling macht und wo es dann
+[00:13:46.760 --> 00:13:52.440]  eben gewisse Zustandsinformationen gibt, die insbesondere eben darüber Auskunft geben, ob
+[00:13:52.440 --> 00:13:59.720]  dieser Lightweight-Prozess, also dieser, man nennt das dann auch oft, Kernel Thread, Running
+[00:13:59.720 --> 00:14:05.720]  ist Ready to Run oder eben Blockt oder in einem ganz anderen Zustand. So und die sind, wie hier
+[00:14:05.720 --> 00:14:13.400]  angedeutet ist, in dieser gestrichelten Ellipse, die praktisch die Prozesshülle darstellen soll,
+[00:14:13.400 --> 00:14:20.600]  sind eben in diesem Prozesskontext gescheduled. Das heißt also das Konto für den gesamten
+[00:14:20.600 --> 00:14:26.360]  Prozess wird belastet, wenn ein Prozess oder ein Thread, sorry, Rechenzeit bekommt, sodass
+[00:14:26.360 --> 00:14:31.440]  praktisch der Prozess A der drei Threads hat jetzt keinen Vorteil dadurch hat, dass er drei
+[00:14:31.440 --> 00:14:37.320]  Threads hat, was die Menge der Rechenzeit angeht, die er bekommt. Natürlich ist es auch hier so,
+[00:14:37.320 --> 00:14:43.200]  wenn ein Thread nur wenig tut und dann in den Zustand Blockt übergeht, dann wird natürlich auch
+[00:14:43.200 --> 00:14:49.800]  da quasi das Warten wiederum belohnt. Aber je mehr Threads Dinge tun können, was ja der
+[00:14:49.800 --> 00:14:55.160]  Hintergrund der nebenläufigen Anwendungsprogrammierung ist, dass man möglichst viel Nebenläufigkeit
+[00:14:55.160 --> 00:15:00.800]  auch haben möchte, damit die Ressourcen gut ausgenutzt sind und dass der gesamte Programmablauf
+[00:15:00.800 --> 00:15:05.400]  so zügig wie möglich durchgeführt wird, solange eben Threads wirklich was Sinnvolles zu tun haben,
+[00:15:05.400 --> 00:15:12.720]  möchte man dann natürlich auch praktisch die CPU so viel wie möglich nutzen, wo es Sinn ergibt.
+[00:15:12.720 --> 00:15:21.560]  So und im modernen Betriebssystem funktionieren die Kernel Threads so gut, dass eben bestimmte
+[00:15:21.560 --> 00:15:26.880]  Aufgaben innerhalb des Betriebssystems auch wiederum über diese Kernel Threads, also sehr
+[00:15:26.880 --> 00:15:38.320]  leichtgewichtige Prozesse, dann realisiert werden. Beim Schreiben eines Programms ist nun die Frage,
+[00:15:38.320 --> 00:15:44.400]  wie schreibt man jetzt eigentlich hin, dass Dinge nebenläufig zueinander ablaufen sollen? Und da
+[00:15:44.400 --> 00:15:50.960]  hat es in der Literatur über die letzten Jahrzehnte eine Menge unterschiedlicher Beschreibungssprachen
+[00:15:50.960 --> 00:15:58.520]  gegeben, die also teilweise auch von diesem imperativen Programmierstil abwichen, den wir typischerweise
+[00:15:58.520 --> 00:16:04.200]  dann haben, wenn wir eine Funktion in Java oder C++ hinschreiben. Das kann dann zum Beispiel so
+[00:16:04.200 --> 00:16:11.040]  aussehen, dass man sagt nach dieser Zuweisung, wo der Wert der Variable in X an eine neue Variable
+[00:16:11.040 --> 00:16:18.480]  h zugewiesen wird, würde ein nebenläufiger Abschnitt beginnen mit Concurrency, also Conquer
+[00:16:18.480 --> 00:16:25.760]  Concurrency, gekennzeichnet wo gesagt wird, die nächsten beiden Zuweisungen h wird jeweils an
+[00:16:25.760 --> 00:16:33.160]  v und an v zugewiesen, die erfolgen parallel zueinander. Das ist doppelte Pipesymbol,
+[00:16:33.160 --> 00:16:38.040]  seht ihr in solchen Spezifikationen, sprachen sehr oft um Parallelität kentlich zu machen.
+[00:16:38.040 --> 00:16:43.040]  Und dann irgendwann endet dieser Bereich und dann geht es vielleicht sequenzial weiter,
+[00:16:43.040 --> 00:16:47.600]  das heißt also da hätte es jetzt wirklich einen bekannt gegeben, dass in irgendeiner
+[00:16:47.600 --> 00:16:53.920]  Weise hier Parallelität möglich ist und was auch immer für eine Sprache das ist,
+[00:16:53.920 --> 00:17:01.040]  ich weiß es ehrlich gesagt nicht beziehungsweise welches System das in der Anfangsphase der
+[00:17:01.040 --> 00:17:05.600]  nebenläufigen Programmierung so gemacht hat. Das hat ja jetzt freie Entscheidung darüber,
+[00:17:05.600 --> 00:17:11.120]  ob es hier neue Threads erzeugt oder aus einem sogenannten Thread Pool, der eigentlich nur
+[00:17:11.120 --> 00:17:16.920]  darauf wartet, immer mal eine Aufgabe zu bekommen, um etwas zu erledigen, dann diese Aufgaben dort
+[00:17:16.920 --> 00:17:22.040]  hin verteilt. Weitere Beispiele dafür werden auch in den nächsten Terminen noch kommen,
+[00:17:22.040 --> 00:17:28.280]  weil je nach Problemen, das man lösen möchte, je nach Anwendungsdomäne es durchaus sinnvoll
+[00:17:28.280 --> 00:17:35.320]  sein kann, unterschiedliche Beschreibungsmechanismen zu verwenden, um gut nachvollziehbar darzulegen,
+[00:17:35.320 --> 00:17:41.840]  was eigentlich gerade hier passieren soll in dem System. In Java, das wisst ihr aus praktischer
+[00:17:41.840 --> 00:17:51.600]  Informatik, werden Threads praktisch als Teil der Programmiersprache angesehen oder letztendlich
+[00:17:51.600 --> 00:17:56.160]  gibt es im Hintergrund immer einen sogenannten Executor, der so ein bisschen steuert, wann
+[00:17:56.160 --> 00:18:01.480]  Threads wie ausgeführt werden und letztendlich muss oder kann ein Thread erzeugt werden,
+[00:18:01.480 --> 00:18:08.000]  indem man das Interface Runnable implementiert und das wichtigste darin unter einigen anderen
+[00:18:08.000 --> 00:18:12.960]  ist die Methode Runn, die dann von diesem Executor, der praktisch die Aufgabe des
+[00:18:12.960 --> 00:18:18.240]  Schedulers übernimmt, dann aufgerufen zu werden und die Benutzung ist dann eben so,
+[00:18:18.240 --> 00:18:25.480]  dass man ein Threads Objekt erzeugt, dass eine Referenz auf dieses Objekt, was dort die
+[00:18:25.480 --> 00:18:31.920]  Runn Methode zur Verfügung gestellt bekommt und mit der Methode Start kann dann auch gestartet
+[00:18:31.920 --> 00:18:36.800]  werden und würde in diesem Beispiel einfach bei Programmende, wenn die Main Funktion wieder
+[00:18:36.800 --> 00:18:46.840]  verlassen wird, dann eingesammelt werden. In C++ gibt es auch Threads, das hat sich relativ
+[00:18:46.840 --> 00:18:56.960]  spät entwickelt, letztendlich Mitte der 1990er Jahre, das ist für Multithreading relativ spät,
+[00:18:56.960 --> 00:19:03.640]  das ist auch eine C-Schnittstelle aus dem damals ziemlich beliebten Betriebssystem SunOS, später
+[00:19:03.640 --> 00:19:12.040]  Solaris. Die Schnittstelle, die dabei entstanden ist, die P-Threads bildet heute eigentlich für alle
+[00:19:12.040 --> 00:19:17.760]  modernen Betriebssysteme in irgendeiner Form die Grundlage dafür, wie Thread Erzeugung und
+[00:19:17.760 --> 00:19:24.640]  Management von Threads letztendlich aus Anwendungsprogrammen mehr passieren kann und die
+[00:19:24.640 --> 00:19:29.400]  heute existierende C++-Schnittstelle wird dann letztendlich intern auch auf diese P-Threads-Schnittstelle
+[00:19:29.400 --> 00:19:37.680]  des Betriebssystems abgebildet. Die ist jetzt nicht so optimal, das sehen wir gleich. Die funktioniert
+[00:19:37.680 --> 00:19:43.840]  im Prinzip so, dass es wie eben schon im Java Beispiel gesehen Möglichkeiten gibt Threads zu
+[00:19:43.840 --> 00:19:52.520]  erzeugen und dann auch normalerweise bei der Erzeugung zu starten und am Ende sozusagen irgendwann
+[00:19:52.520 --> 00:19:59.240]  wirklich über ein blockierenden Systemaufruf diese Threads wieder einzusammeln und dann können
+[00:19:59.240 --> 00:20:06.440]  die eben unterschiedlich lang existieren. Org-Thread selber kann natürlich auch beschließen, dass
+[00:20:06.440 --> 00:20:13.400]  das eher vorzeitig endet, aber dann gibt es praktisch die Hülle von diesem Thread immer noch im
+[00:20:13.400 --> 00:20:18.680]  System. Das ist ja das was wir bei Prozessen gesehen haben, da gibt es den Zustand Zombie,
+[00:20:18.680 --> 00:20:24.960]  ähnliches gibt es dann auch bei den Threads. Diese Hülle wird dann eben durch dieses Einsammeln,
+[00:20:24.960 --> 00:20:32.240]  was hier nicht "Wade" heißt, sondern "Join" dann entsprechend entfernt. Das heißt also wir haben
+[00:20:32.240 --> 00:20:38.240]  hier verschiedene Funktionen P-Thread create zum Erzeugen von Threads und das "Join" letztendlich,
+[00:20:38.240 --> 00:20:45.320]  das übernimmt die Aufgabe von dem "Wade", was eben diese Hülle eines Threads nach dessen
+[00:20:45.320 --> 00:20:52.200]  Ende dann aufsammelt und ein Thread ist letztendlich einfach eine Funktion im Programm und wenn diese
+[00:20:52.200 --> 00:21:00.120]  Funktion verlassen wird endet auch der Thread oder man kann auch in der Funktion explizit P-Thread
+[00:21:00.120 --> 00:21:05.880]  "Exit" aufrufen, um rauszuspringen aus dem jeweiligen Thread und dann gibt es eben auch
+[00:21:05.880 --> 00:21:14.320]  Möglichkeiten noch von außen mit anderen P-Thread Funktionen, zum Beispiel einen Thread hart abzubrechen,
+[00:21:14.320 --> 00:21:21.480]  wenn man das denn möchte. So letztendlich hat man hier so ein bisschen eine kleine Analogie zu dem
+[00:21:21.480 --> 00:21:28.640]  zwischen P-Thread create und dem fork, nur dass eben P-Thread create wirklich praktisch einen neuen
+[00:21:28.640 --> 00:21:37.920]  Thread Zustand erzeugt, also den Kontextzustand, Stack, aber keinen eigenen virtuellen Adressraum hat,
+[00:21:37.920 --> 00:21:45.120]  das ist der große Unterschied und eben auch nicht als Klon, dass das aufrufende Prozess funktioniert,
+[00:21:45.120 --> 00:21:51.960]  das ist ein ganz fundamentaler Unterschied. P-Thread create, werdet ihr gleich sehen, bekommt den Namen
+[00:21:51.960 --> 00:21:58.480]  einer Funktion übergeben, die dann ausgeführt wird. Wo Java einfach vorschreibt, das muss die
+[00:21:58.480 --> 00:22:04.520]  Methode run sein, kann man hier als Argument sagen, welche Funktion es sein soll und die wird dann
+[00:22:04.520 --> 00:22:11.360]  ausgeführt. Die springt dann, also es ist praktisch der Einsprungpunkt für den neu erzeugten Thread.
+[00:22:11.360 --> 00:22:15.960]  So und dann die Analogie zu Exit und Weight, hatten wir gerade schon gesehen.
+[00:22:15.960 --> 00:22:23.320]  So ich gehe über die C-Schnittstelle jetzt ganz schnell rüber, weil die ist nicht so interessant,
+[00:22:23.320 --> 00:22:33.080]  interessanter ist die C+-Schnittstelle. Letztendlich gibt es dann ein Identifier für den Thread
+[00:22:33.080 --> 00:22:39.440]  und dann kann man noch bestimmte Attribute übergeben, die so ein bisschen das Verhalten steuern soll.
+[00:22:39.440 --> 00:22:48.160]  Letztendlich dann den Namen der Prozedur, die aufgerufen wird, die so erstmal kein Ergebnis zurückliefert
+[00:22:48.160 --> 00:22:56.160]  und dann kann man noch Argumente an diese Prozedur übergeben in C sehr krude gelöst über
+[00:22:56.160 --> 00:23:04.240]  "Vold Pointer". Das heißt, da hat man schon wieder seine Typ Sicherheit so ein bisschen weggeworfen.
+[00:23:04.240 --> 00:23:11.880]  Das möchte man wahrscheinlich eher nicht so haben, aber wird letztendlich durchgereicht an die C++-Api.
+[00:23:11.880 --> 00:23:18.080]  Die ist so entstanden, dass erinnert jetzt schon so ein bisschen an das, was ihr eben für Java gesehen habt.
+[00:23:18.080 --> 00:23:24.960]  Es wird ein Thread-Objekt angelegt und es wird jetzt nicht ein Objekt, letztendlich unter der Haube
+[00:23:24.960 --> 00:23:33.080]  doch ein Objekt, aber typischerweise eben irgendeine Form von Funktionen übergeben, entweder als Funktionsobjekt,
+[00:23:33.080 --> 00:23:42.720]  als Funktur oder eben wie hier als wirklich in C oder C++-hingeschriebene Funktionen, die da verwendet wird.
+[00:23:42.720 --> 00:23:51.720]  Man kann tatsächlich, wenn man es gut macht, auch eine Methode eines C++-Objekts an dieser Stelle verwenden.
+[00:23:51.720 --> 00:23:59.720]  Da muss man dann allerdings sehr genau darauf achten, dass man die alle Informationen mitliefert, die dazu gebraucht werden.
+[00:23:59.720 --> 00:24:06.720]  So, und die optionalen Argumente, das sind genau die Argumente, die dann dieser Funktion übergeben wird.
+[00:24:06.720 --> 00:24:09.720]  Die müssen also auch mit der Parameterliste übereinstimmen.
+[00:24:09.720 --> 00:24:20.720]  Und auf diesem Thread-Objekt selber würde am Ende dann das Join aufgerufen, um den Zustand letztendlich bzw. auf das Beenden dieses Threads zu warten.
+[00:24:20.720 --> 00:24:26.720]  Also das Join wird den nicht beenden, sondern wartet darauf, dass er sich von selber beendet.
+[00:24:26.720 --> 00:24:32.720]  Das ist ganz wichtig, das heißt, das Programm läuft an der Stelle nicht weiter und deswegen ist das hier auch so gemacht,
+[00:24:32.720 --> 00:24:40.720]  damit es nicht aus der Main-Funktion am Ende rausläuft, bis dieser Thread sich auch beendet hat.
+[00:24:40.720 --> 00:24:54.720]  Anders als, oder wenn man das so anwendet, in dieser Schreibweise dann wird dieser Thread auch in dem Moment, wo das Objekt fertig initialisiert ist, gestartet und läuft los.
+[00:24:54.720 --> 00:25:02.720]  Man kann auch ein Thread-Objekt anlegen, das eine leere Argumentliste hat, also auch keine Funktion angegeben ist.
+[00:25:02.720 --> 00:25:10.720]  Dann hat man erstmal eine leere Hülle und kann die dann später starten, wenn das aus irgendwelchen Gründen nützlich sein sollte.
+[00:25:10.720 --> 00:25:23.720]  Ein Problem ist natürlich, dieses Join ist eigentlich ein kleines bisschen unangenehm, weil man da einen blockierenden Aufruf hat und vielleicht noch andere Dinge machen wollte.
+[00:25:23.720 --> 00:25:34.720]  Die saubere C++-Schnittstelle gibt es seit C++20, da würde man dann als Klassennamen Jthread hinschreiben und dieses J steht dafür das automatisch.
+[00:25:34.720 --> 00:25:44.720]  Wenn das Objekt selber zerstört wird, nämlich beim verlassenen des umgebenden blocks, was hier ja passiert, dann auch das Join aufgerufen wird.
+[00:25:44.720 --> 00:25:56.720]  Das ist natürlich sehr angenehm und ist eigentlich normalerweise die Schnittstelle, die ihr bevorzugen solltet, wenn ihr selber solche Programme schreibt.
+[00:25:56.720 --> 00:26:01.720]  Ein konkretes Beispiel habe ich jetzt mal aufgeführt.
+[00:26:01.720 --> 00:26:14.720]  Eine Funktion drucken bekommt eine Referenz auf ein Stringobjekt und soll einfach dann das, was da als String übergeben wird, auf der Standardausgabe, auf der Konsole ausgeben.
+[00:26:14.720 --> 00:26:26.720]  Das passiert hier unten, weil an der Stelle, wo der Funktionsname benutzt wird, das Symbol bekannt sein muss, habe ich die Deklaration vorgezogen.
+[00:26:26.720 --> 00:26:38.720]  Hier gibt es zwei Frets, die eine Variante gibt, das "Hello World" in Englisch aus, oder "Hello World", und die andere Variante gibt es in Deutsch aus.
+[00:26:38.720 --> 00:26:43.720]  Und dann hat man zwei Ausgaben, das ist übersichtlich.
+[00:26:43.720 --> 00:26:49.720]  Jetzt soll eine Erweiterung genommen werden, um das Ganze ein bisschen interessanter zu machen.
+[00:26:49.720 --> 00:26:57.720]  Und zwar soll insgesamt nur zehnmal diese Zeichenkette, egal in welcher Sprache erscheinen.
+[00:26:57.720 --> 00:27:01.720]  Und das kann man natürlich machen über eine globale Variable.
+[00:27:01.720 --> 00:27:06.720]  Und auch hier seht ihr zwei interessante Dinge.
+[00:27:06.720 --> 00:27:17.720]  Das eine ist, dadurch, dass beide Threads den Code für die Funktion drucken aufrufen, haben sie, benutzen sie offensichtlich, dasselbe Code-Segment.
+[00:27:17.720 --> 00:27:19.720]  Das gibt es nur einmal.
+[00:27:19.720 --> 00:27:25.720]  Das ist bei Programmcode nicht weiter dramatisch, weil der Zugriff ja nur lesend erfolgt.
+[00:27:25.720 --> 00:27:33.720]  Und nur lesender Zugriff, wenn man weiß, der Programmcode kann sich nicht verändern, schafft weiter keine Nebenläufigkeitsprobleme an sich.
+[00:27:33.720 --> 00:27:36.720]  Die globale Variable steht im Datensegment.
+[00:27:36.720 --> 00:27:45.720]  Und das ist eben auch wichtig, im Hinterkopf zu behalten, das Datensegment wird ebenso zwischen allen Frets geteilt.
+[00:27:45.720 --> 00:27:48.720]  Also alle sehen dieselbe Variable.
+[00:27:48.720 --> 00:27:51.720]  Anders bei lokalen Variablen.
+[00:27:51.720 --> 00:28:04.720]  Ihr seht, in dem späteren Beispiel hat die Funktion drucken, eine lokale Variable, weil die ja auf dem Stack liegt und jeder Thread seinen eigenen Stack hat, sind die lokalen Variablen dann wirklich threadlokal.
+[00:28:04.720 --> 00:28:11.720]  Es gibt auch in C++ eine Möglichkeit, praktisch so etwas wie globale Variablen hinzuschreiben.
+[00:28:11.720 --> 00:28:23.720]  Und dann gibt es da so ein Specifier, der sagt threadlocal, der dafür sorgt, dass der dann eben auch wirklich threadlokal für jeden Frett besteht.
+[00:28:23.720 --> 00:28:26.720]  Aber trotzdem aussieht wie eine globale Variable.
+[00:28:26.720 --> 00:28:28.720]  Habe ich jetzt in dem Beispiel nicht.
+[00:28:28.720 --> 00:28:38.720]  Das ist dann, wenn ihr ernsthaft mal in C++ Multithreading Programmierung machen solltet, dann wird euch das sicherlich irgendwann mal unterkommen.
+[00:28:38.720 --> 00:28:47.720]  Diese globale Variable wird jetzt verwendet, um einen Wert hoch zu zählen und natürlich als Abbruchbedingung.
+[00:28:47.720 --> 00:28:58.720]  Also dieses Drucken, dieser Thread, oder die beiden Threads, einmal für Englisch, einmal für Deutsch, werden jetzt in einer Endlosschleife aufgerufen.
+[00:28:58.720 --> 00:29:02.720]  Also die Bedingung für das While ist hier ja true, also immer erfüllt.
+[00:29:02.720 --> 00:29:09.720]  Und dann gibt es eine Abbruchbedingung, die sagt, wenn set kleiner count ist, dann ist alles fein, dann wird ausgegeben.
+[00:29:09.720 --> 00:29:19.720]  Und wenn das nicht erfüllt wird, also wenn wir den Wert count erreicht haben, dann wird diese Endlosschleife verlassen und damit ist der Thread dann fertig.
+[00:29:19.720 --> 00:29:29.720]  Das ist eben auch eine nützliche Grundbedingung, um dafür zu sorgen, dass alle Threads am Ende dann eben auch wieder gejoint werden können.
+[00:29:29.720 --> 00:29:43.720]  So, diese Abbruchbedingung, damit der Zähler dann eben auch erreicht werden kann, der hier einfach als Argument übergeben wird,
+[00:29:43.720 --> 00:29:49.720]  das ist jetzt so gemacht, dass man das auf der Kommandozeile angeben kann und wenn nichts angeben ist, wird der Wert 10 verwendet.
+[00:29:49.720 --> 00:29:54.720]  Das heißt, der Thread kann das jetzt im Prinzip als Konstante betrachten
+[00:29:54.720 --> 00:30:11.720]  und würde also als erstes den Wert der Variablen set, also die Anzahl, wie oft ist jetzt tatsächlich was ausgegeben worden, um eins erhöhen, die Ausgabe machen und dann eben testen, kann ich nochmal was ausgeben.
+[00:30:11.720 --> 00:30:21.720]  So, und das kann, könnt ihr mal abtippen und testen und werdet dann eben feststellen, vielleicht nicht mit dem Wert 10, je nachdem, wie lange die Zeitscheiben sind
+[00:30:21.720 --> 00:30:33.720]  und wie viel Gelegenheit da passiert, was auszugeben, werdet ihr vielleicht feststellen, dass Output hier ein bisschen durcheinander ist, das hängt ein bisschen davon ab, wie jetzt PrintLn implementiert ist.
+[00:30:33.720 --> 00:30:44.720]  Wahrscheinlich ist das bei der Funktion nicht so, wenn ihr das mit Cout und dem Link-Shift-Operator macht, dann habt ihr mehrere Funktionsaufrufe, da kann es natürlich auch passieren, dass dann zwischendrin immer mal gescheduled wird
+[00:30:44.720 --> 00:30:59.720]  und vielleicht dann eine Zeichenkette auch unterbrochen wird, weil sie dann in mehreren Teilen ausgegeben wird, wo es hier möglicherweise nach dem Zusammenbau nur eine ist, die dann an einen Write-Systemaufruf übergeben wird und deswegen vielleicht nicht unterbrochen wird.
+[00:30:59.720 --> 00:31:13.720]  Das habe ich jetzt nicht ausprobiert. Wichtig ist für unser Beispiel allerdings, was hier oben passiert, denn wenn der Wert der Variablen set gelesen worden ist,
+[00:31:13.720 --> 00:31:23.720]  damit er anschließend mit Cout verglichen werden kann, kann es ja sein, dass er eben einen Wert kleiner als Count hat, vielleicht Count minus 1.
+[00:31:23.720 --> 00:31:34.720]  Bevor allerdings das Erhöhnen des Werts der Variablen geschieht in der nächsten Instruktion oder im Statement set plus plus,
+[00:31:34.720 --> 00:31:41.720]  das liest ja den aktuellen Wert, erhöht ihn um 1 und schreibt ihn dann in diese globale Variable zurück.
+[00:31:41.720 --> 00:31:55.720]  Wenn der Thread nach dem Prüfen der Bedingung unterbrochen wird, bevor dieses Erhöhnen passiert ist, dann haben wir dort wieder eine Wettlaufbedingung,
+[00:31:55.720 --> 00:32:09.720]  da hatten wir beim letzten Termin schon gesehen, da gab es die Implementierung mit der Pipe und da gab es eine Variable Count, die eben nicht Atomar in drei Maschineninstruktionen erhöht worden ist.
+[00:32:09.720 --> 00:32:20.720]  Das macht dieses set plus plus hier ja genauso und dort aber eben auch direkt nach dem Prüfen der Bedingung, also vor dem Statement set plus plus,
+[00:32:20.720 --> 00:32:31.720]  kann Scheduling stattfinden und es könnte der jeweils andere Thread in dieser Anwendung, also der dann die Zeichenkette in der anderen Sprache ausgeben soll,
+[00:32:31.720 --> 00:32:39.720]  dran kommen und die gleiche Überprüfung natürlich machen und daran seht ihr schon, das kann schief gehen.
+[00:32:39.720 --> 00:32:52.720]  Und damit das nicht schief geht und wir dann auf einmal elf Ausgaben haben, könnte man oder kann theoretisch sogar je nach Länge der Zeitschreiben sogar mehr als elf werden in dem Beispiel,
+[00:32:52.720 --> 00:33:00.720]  müssen wir schützen und schützen heißt beim kritischen Abschnitt, ein gegenseitiger Ausschluss zwischen allen Threads muss gewährleistet sein
+[00:33:00.720 --> 00:33:16.720]  und gegenseitiger Ausschluss wird über oder kann man über ein Objekt namens Mutex erzeugen für Mutile Exclusion, da dieses Objekt den Zustand hält über den synchronisiert wird,
+[00:33:16.720 --> 00:33:26.720]  ähnlich wie wenn man das in einem synchronized Block in Java machen würde, braucht man eben ein Objekt, das alle Threads gleichermaßen zugreifen können,
+[00:33:26.720 --> 00:33:39.720]  also auch hier wieder eine globale Variable. Und dann gibt es zwei Methoden, Lock und Unlock, das Lock schließt eben für den ersten Thread den kritischen Abschnitt auf,
+[00:33:39.720 --> 00:33:49.720]  der kann dann durch und danach die Tür gleich wieder zu, das heißt unsere Vereinzelungsanlage ist das und dadurch ist gewährleistet,
+[00:33:49.720 --> 00:34:03.720]  wenn dieses Lock korrekt implementiert ist, das sehen wir dann im nächsten Schritt, ob das oder wie man das macht, ist gewährleistet, dass an dieser Zeile im Programm wirklich immer nur ein Thread zur Zeit durch kann.
+[00:34:03.720 --> 00:34:12.720]  Das verhindert nicht, dass gescheduled wird, das schließt weiter keine Nebenläufigkeit aus, außer für dieses Stück im Programm.
+[00:34:12.720 --> 00:34:25.720]  Also der andere Thread kann viele Dinge tun, also zum Beispiel gerade seine Weihgeschleife wieder betreten oder was wir da unten sehen, nach dem Unlock kommt die Ausgabe,
+[00:34:25.720 --> 00:34:37.720]  weil die in diesem Beispiel ruhig nebenläufig erfolgen darf, weil der Wert, den dieses Set hatte, der jetzt mitgezählt wird, in einer lokalen Variablin gespeichert worden ist,
+[00:34:37.720 --> 00:34:49.720]  die ja von den anderen Threads nicht verändert werden kann, könnte also ein Thread gerade noch bei der Ausgabe sein, während der andere schon hier in dem kritischen Abschnitt ist.
+[00:34:49.720 --> 00:35:00.720]  Und dadurch wird jetzt die Abfrage der Abbruchbedingungen und das Erhöhnen des variablen Werts innerhalb des selben kritischen Abschnitts zusammengefasst,
+[00:35:00.720 --> 00:35:06.720]  so dass dort keine Nebenläufigkeit zu sich selber stattfinden kann.
+[00:35:06.720 --> 00:35:15.720]  Aber eben das Gute ist, dass der alte Wert, nee der hat neu erzeugt jetzt, also er zählen praktisch von 1 bis 10 in diesem Beispiel,
+[00:35:15.720 --> 00:35:28.720]  in dieser lokalen Variablin lokal set steht, dadurch dass sie eben hier in der Funktion definiert ist, liegt sie auf dem Thread, auf dem Stack dieses Threads und das macht sie lokal.
+[00:35:28.720 --> 00:35:32.720]  Dann kann anschließend Unlock aufgerufen werden, die Ausgabe gemacht werden.
+[00:35:32.720 --> 00:35:41.720]  Und wichtig ist, wenn diese Bedingung Set-Klein-Account nicht erfüllt ist, dann muss ja trotzdem der kritische Abschnitt verlassen werden.
+[00:35:41.720 --> 00:35:49.720]  Deswegen passiert das in dem Els-Zweig ebenso, und zwar bevor das Break aufgerufen wird, denn ansonsten ist der Thread zu Ende,
+[00:35:49.720 --> 00:35:59.720]  aber der kritische Abschnitt wurde nie freigegeben, dann haben wir einen sehr schönen Detlock erzeugt, klassische Verklemmungssituation.
+[00:35:59.720 --> 00:36:10.720]  So könnte man das Problem lösen, hat natürlich tatsächlich diesen unschönen Effekt, dass man jetzt praktisch an der Stelle, wo logisch der kritische Abschnitt zu Ende ist,
+[00:36:10.720 --> 00:36:24.720]  das Unlock aufrufen muss und dann noch gucken, was sind eigentlich die möglichen Ausgänge aus diesem kritischen Abschnitt und dafür sorgen, dass da auch Unlock aufgerufen wird.
+[00:36:24.720 --> 00:36:35.720]  Rückblick, ja war, da wurde dieses Problem sehr elegant gelöst, in dem ja zum einen synchronized Blöcke dann einfach irgendwann zu Ende sind
+[00:36:35.720 --> 00:36:45.720]  und dann automatisch das Unlock stattfindet oder eben eine ganze Methode als synchronized markiert wird und dann eben beim Verlassen der Methode,
+[00:36:45.720 --> 00:36:56.720]  egal ob man mittendrin Return aufruft oder eben erst am Funktionsende oder auch mehrere solcher Ausgänge hat, immer wird automatisch das zugehörige Unlock aufgerufen.
+[00:36:56.720 --> 00:37:08.720]  Und das geht in C++ auch, dazu gibt es eben diesen Reim Mechanismus, wo man ein Objekt hat, das bei der Initialisierung das Lock realisiert
+[00:37:08.720 --> 00:37:15.720]  und wenn dieses Objekt zerstört wird, wird im Destruktor automatisch das Unlock aufgerufen. Das ist das, was man haben möchte
+[00:37:15.720 --> 00:37:23.720]  und das funktioniert tatsächlich auch mit eben diesem HIFS Objekt, Lock Guard heißt dieses Objekt.
+[00:37:23.720 --> 00:37:35.720]  Ich habe jetzt den Kort ein kleines bisschen umgestellt, dieses HIFS Objekt braucht man ja eigentlich nur in der F-Bedingung selber,
+[00:37:35.720 --> 00:37:45.720]  bzw. dem nachfolgenden Wendzweig und deswegen muss das auch nur so lange existieren, wie dieses komplette IF-Statement existiert
+[00:37:45.720 --> 00:37:56.720]  und deswegen habe ich die Initialisierung und das Anlegen der Variable als Bedingung, sorry, als Initialisierungsblock für dieses IF geschrieben.
+[00:37:56.720 --> 00:38:04.720]  Das heißt, also da gibt es eine lokale Variable Lock, der Name im Prinzip völlig egal ist, wo es gar nicht verwendet wird.
+[00:38:04.720 --> 00:38:13.720]  Wichtig ist, dass sie als Referenz das Mutex Objekt bekommt und dieses Objekt muss global sein.
+[00:38:13.720 --> 00:38:21.720]  Also Lock Guard ist eine lokale Variable, weil die dann eben auch, wenn dieser Block lokal verlassen wird, zerstört werden soll,
+[00:38:21.720 --> 00:38:29.720]  aber dieses Mutex weiterhin global, weil das den Zustand hält, was eben was über die Synchronisierung aussagt.
+[00:38:29.720 --> 00:38:42.720]  Sondern dieses, dieser Lock Guard, also die Initialisierung des Objekts, ist eben auch erst dann abgeschlossen, wenn der kritische Abschnitt betreten worden ist.
+[00:38:42.720 --> 00:38:49.720]  Das heißt, also die nächste Abfrage, said, "Klein Account" passiert dann geschützt im kritischen Abschnitt
+[00:38:49.720 --> 00:38:58.720]  und ihr seht in diesem ganzen Programmcode jetzt keinen Anlog, weil das automatisch aufgerufen wird, wenn letztendlich jedes IF-Statement zu Ende ist
+[00:38:58.720 --> 00:39:04.720]  und deswegen habe ich in diesem Fall das Print Statement nach unten gezogen.
+[00:39:04.720 --> 00:39:11.720]  Das macht oben das IF ein kleines bisschen übersichtlicher, aber ansonsten wäre es ja im kritischen Abschnitt drin gewesen,
+[00:39:11.720 --> 00:39:20.720]  wenn man sicherstellen möchte, dass die Ausgabe einer Zeile nicht durcheinander kommt, weil die nebenläufig vielleicht aufgerufen wird,
+[00:39:20.720 --> 00:39:27.720]  dann könnte man das machen. Ansonsten hat man natürlich mehr Nebenläufigkeit, wenn man es nach unten zieht.
+[00:39:27.720 --> 00:39:34.720]  So, und ihr seht eben auch bei dem Break muss nichts weiter gemacht werden, weil der Block verlassen wird durch das Break
+[00:39:34.720 --> 00:39:42.720]  und damit eben auch der Lock Guard dann des Mutex freigibt und damit den kritischen Abschnitt.
+[00:39:42.720 --> 00:39:52.720]  Noch einfacher wird es mit einer relativ modernen Programmierschnittstelle, die ihr in vielen Programmiersprachen inzwischen vorfindet.
+[00:39:52.720 --> 00:39:59.720]  Das sind die sogenannten Atomic-Variablen. Atomic hat schon das Atomar im Namen.
+[00:39:59.720 --> 00:40:10.720]  Da geht es eben darum, dass Operationen auf bestimmten Datentypen logisch Atomar, also unteilbar, auf Maschinen-Ebene durchgeführt werden.
+[00:40:10.720 --> 00:40:19.720]  Und das geht auf modernen Prozessorarchitekturen teilweise für einfache Datentypen wie Integer, ohne Locks,
+[00:40:19.720 --> 00:40:27.720]  sondern da gibt es dann eingebaute Instruktionen, die dafür sorgen, dass dieser Zugriff auf jeden Fall am Stück,
+[00:40:27.720 --> 00:40:32.720]  also die Operationen auf der Variablen am Stück realisiert wird.
+[00:40:32.720 --> 00:40:36.720]  Und im einfachsten Fall macht man das einfach für Integer.
+[00:40:36.720 --> 00:40:42.720]  Es gehen aber auch komplexere Datenstrukturen, also zum Beispiel, wenn man auf die Felder in diesem Struct S zugreift,
+[00:40:42.720 --> 00:40:50.720]  aus der X oder Y, dann geht auch das, weil die Datentypen, die hier drin sind, das zulassen.
+[00:40:50.720 --> 00:40:55.720]  Das ist das, was ich eben auf der Prozessorarchitektur, wo ich es in diesem Fall ausprobiert habe,
+[00:40:55.720 --> 00:41:01.720]  nämlich hier in meinem intelbasierten Laptop, dann Atomar durchgeführt werden können.
+[00:41:01.720 --> 00:41:09.720]  Es gibt in C++ eine für die Atomic-Deklarierten Variablen, das seht ihr hier,
+[00:41:09.720 --> 00:41:17.720]  das ist eben einfach ein Template, das dann mit dem entsprechend gewünschten Datentyp instanziert wird.
+[00:41:17.720 --> 00:41:27.720]  Und diese Klasse bietet eine Methode, mit der ihr abfragen könnt, ob dann auf Maschinebeneben ein Lock verwendet wird.
+[00:41:27.720 --> 00:41:35.720]  Mit diesem ist Lock free. Wenn also kein Lock benötigt wird, dann gibt diese Methode true zurück.
+[00:41:35.720 --> 00:41:44.720]  Und ihr seht, bei dem komplexen Objekt, bei dem Array, dort, wenn man da auf einzelne Elemente oder das gesamte Array zugreifen will,
+[00:41:44.720 --> 00:41:53.720]  dann wird intern tatsächlich von der Implementierung dieser Klasse Atomic dann ein Lock und ein entsprechendes Unlock erzeugt.
+[00:41:53.720 --> 00:41:56.720]  Es hat immer noch den Vorteil, dass man es nicht selber hinschreiben muss,
+[00:41:56.720 --> 00:42:06.720]  weil sich dann die Zugriffe auf die einzelnen Elemente dieses Arrays dann eben immer noch als Atomarezugriffe darstellen.
+[00:42:06.720 --> 00:42:16.720]  Wenn man ein bisschen darüber nachdenkt, ist auch logisch, dass das für ein Array nicht über eine einzelne Atomare-Operation erfolgen kann,
+[00:42:16.720 --> 00:42:27.720]  weil ja immer die Adresse beim Zugriff auf ein Array-Element ja immer die Adresse berechnet werden muss als Offset zu der Basisadresse des Arrays, wo das im Speicher beginnt.
+[00:42:27.720 --> 00:42:38.720]  Und das bedeutet natürlich zusätzliche Operationen und solche komplexen Operationen sind normalerweise eben nicht als Atomare-Operationen auf Maschinebene vorgesehen.
+[00:42:38.720 --> 00:42:48.720]  So, man könnte jetzt das, was eben mit dem Lock Guard schon ziemlich gut funktioniert hat, genauso mit Atomics realisieren.
+[00:42:48.720 --> 00:42:56.720]  Und zwar indem eben diese Variable set die Anzahl der Ausgaben mitzählen soll und dann für die Beschränkung gilt,
+[00:42:56.720 --> 00:43:02.720]  dann eben auch als Atomic definiert wird.
+[00:43:02.720 --> 00:43:15.720]  Und dann muss man aufpassen, dass man nicht trotzdem über die entsprechenden noch verbleibenden Fallstricke stolpert, denn die Plus-Bus-Operation,
+[00:43:15.720 --> 00:43:20.720]  die ist tatsächlich dann Atomare auf dem Atomic möglich.
+[00:43:20.720 --> 00:43:25.720]  Also das ist eine Methode auf der Klasse Atomic für Integer.
+[00:43:25.720 --> 00:43:32.720]  Und da kann man sich eben darauf verlassen, dass die zumindest logisch auf Programmebene Atomare ausgeführt wird.
+[00:43:32.720 --> 00:43:41.720]  Selbst auf Systemen, wo das nicht als Maschineninstruktion ginge, wo also dann dieses Islock-Free-Falls zurückliefern würde,
+[00:43:41.720 --> 00:43:51.720]  sorgt eben die Standardbibliothek dafür, dass das Stück kritischer Abschnitt um dieses Statement plus Plus Set geschützt wird.
+[00:43:51.720 --> 00:43:58.720]  Das ist Atomare. Die Zuweisung hier nicht mehr, das ist aber nicht schlimm, weil die ist ja an eine lokale Variable Threads.
+[00:43:58.720 --> 00:44:04.720]  Und der arbeitet dann mit dem Wert, den er bekommen hat und habe hängig davon, ob der sich in der Zwischenzeit geändert hat.
+[00:44:04.720 --> 00:44:09.720]  Das ist sogar das, was hier explizit gewünscht ist bei dieser Ausgabe.
+[00:44:09.720 --> 00:44:17.720]  Wir haben aber weiter das Problem, dass nach dieser Abfrage von Set-Clein-Account natürlich Scheduling stattfinden kann.
+[00:44:17.720 --> 00:44:24.720]  Der ist ja jetzt, also diese beiden aufeinander folgenden Instruktionen in der Hochsprache,
+[00:44:24.720 --> 00:44:31.720]  die sind dadurch, dass das ein Atomic ist jetzt ja nicht in einen kritischen Abschnitt verlagert worden, der zusammenhängen muss.
+[00:44:31.720 --> 00:44:34.720]  Das heißt, das Problem besteht weiterhin.
+[00:44:34.720 --> 00:44:43.720]  Das könnte man jetzt wiederum über Lock-Guard lösen, aber in modernen Programmen versucht man natürlich kritische Abschnitte so klein wie möglich zu halten,
+[00:44:43.720 --> 00:44:51.720]  damit natürlich die Nebenläufigkeit, also die Ressourcennutzung möglichst gut bleibt, möglichst viel.
+[00:44:51.720 --> 00:45:01.720]  Das heißt also, durch zum Beispiel durch etwas Umstellen kriegt man es hierhin, in dem eben gesagt wird,
+[00:45:01.720 --> 00:45:13.720]  wir erhöhen zuerst den Wert der Variablen plus plus Set und lassen uns entweder den alten oder den neuen Wert zurückgeben,
+[00:45:13.720 --> 00:45:19.720]  damit ich weiter hier unten 1 bis 10 sagen kann, um jetzt da noch ein Offset draufrechnen zu müssen,
+[00:45:19.720 --> 00:45:27.720]  habe ich das jetzt so gemacht, dass ich mir, also das Ergebnis von plus plus Set, also den Wert nach dem erhöhen,
+[00:45:27.720 --> 00:45:34.720]  jetzt in der lokalen Variablen speichere, die auch in das If-Statement gewandert ist, das müsste man nicht so machen.
+[00:45:34.720 --> 00:45:38.720]  Also das hätte man tatsächlich vorziehen können, wenn man das gewollt hätte.
+[00:45:38.720 --> 00:45:45.720]  Aber dann wieder darauf achten, dass danach nichts schief geht.
+[00:45:45.720 --> 00:45:50.720]  Das heißt, das müsste man auf jeden Fall über die lokale Variable lösen, dann kriegt man das hin.
+[00:45:50.720 --> 00:45:57.720]  Und weil ich jetzt mit dem schon erhöhten Wert arbeite, ist aus dem kleiner Count ein kleiner Gleichcount geworden.
+[00:45:57.720 --> 00:46:01.720]  Das ist jetzt aber für die Programme Semantik nicht weiter schlimm.
+[00:46:01.720 --> 00:46:07.720]  Also auf dieser Art kriegt man das Programm tatsächlich zum Spielen, ohne Nebenläufigkeitsproblemen
+[00:46:07.720 --> 00:46:14.720]  und ohne, dass man jetzt wirklich explizit Mutex dafür haben und verwalten muss.
+[00:46:14.720 --> 00:46:18.720]  Das ist modernen Programmiersprachen relativ angenehm.
+[00:46:18.720 --> 00:46:24.720]  Da solltet ihr im Zweifel also immer schauen, ob ihr eine Variante von Atomic zur Verfügung habt.
+[00:46:24.720 --> 00:46:34.720]  Also in den modernen MC gibt es dann einfach einen Datentyp Atomic_int, Atomic_float und so weiter.
+[00:46:34.720 --> 00:46:41.720]  So, ihr seht, mächtige Erweiterungen in zum Beispiel C++, aber auch in vielen anderen Sprachen,
+[00:46:41.720 --> 00:46:48.720]  sodass ganz oft kein explizites Lock-on-lock notwendig ist.
+[00:46:48.720 --> 00:46:58.720]  In bestimmten Stellen im Betriebssystem Kern geht man sogar noch weiter, dass praktisch opportunistisch geschrieben wird.
+[00:46:58.720 --> 00:47:06.720]  Und anschließend kann man feststellen, ob eigentlich beim eigenen Schreiben anschließend der Wert von jemand anders verändert worden ist,
+[00:47:06.720 --> 00:47:11.720]  wenn dann was anderes drinsteht und dann würde man die Operation vielleicht nochmal wiederholen.
+[00:47:11.720 --> 00:47:18.720]  Dann hat man weder Atomics noch Locks verwendet und hat trotzdem recht viel Nebenläufigkeit.
+[00:47:18.720 --> 00:47:27.720]  Das ergibt immer dann Sinn, wenn die Wahrscheinlichkeit, dass gerade in dem Moment ein anderer Thwett-Betriebssystem
+[00:47:27.720 --> 00:47:32.720]  intern auf diese entsprechende Variable zugreift, sehr, sehr, sehr gering ist.
+[00:47:32.720 --> 00:47:40.720]  Dann kann man eben die nicht so teuren anderen Operationen gerne verwenden.
+[00:47:40.720 --> 00:47:46.720]  Eine Variante, den verschiedenen Beispiele hier mal für euch dann im Tutorium anzuschauen,
+[00:47:46.720 --> 00:47:54.720]  hier wieder mit den Thread-Objekten und dem expliziten Join, damit anschließend das Gesamtergebnis ausgegeben werden kann.
+[00:47:54.720 --> 00:48:03.720]  Das heißt also, da ist klar, die beiden Threads sind zu Ende.
+[00:48:03.720 --> 00:48:08.720]  So, ein kleines bisschen Zeit haben wir noch und die möchte ich nutzen, um jetzt tatsächlich mal reinzuschauen,
+[00:48:08.720 --> 00:48:14.720]  wie implementiert man denn eigentlich so eine Lockfunktion?
+[00:48:14.720 --> 00:48:17.720]  Und das ist gar nicht so einfach.
+[00:48:17.720 --> 00:48:22.720]  Wir haben jetzt zum Beispiel die Beispiele zur Wiederholung.
+[00:48:22.720 --> 00:48:25.720]  Wir müssen erstmal die kritischen Abschnitte erkennen.
+[00:48:25.720 --> 00:48:29.720]  Wir hatten dann eben auch dieses Beispiel mit allen seinen Fallen gesehen.
+[00:48:29.720 --> 00:48:36.720]  Und letztendlich geht es jetzt darum, diese beiden Schutzmechanismen, das ist das eine.
+[00:48:36.720 --> 00:48:38.720]  Das Lock ist das Wichtige.
+[00:48:38.720 --> 00:48:40.720]  Das Unlock ist nur das Freigeben.
+[00:48:40.720 --> 00:48:43.720]  Da werdet ihr sehen, das ist eine ziemlich triviale Operation.
+[00:48:43.720 --> 00:48:48.720]  Man könnte jetzt auf die Idee kommen, Nebenläufigkeit abschalten, löst das Problem,
+[00:48:48.720 --> 00:48:52.720]  wenn man einfach dafür sorgt, dass keine Interrupts mehr auftreten können,
+[00:48:52.720 --> 00:48:57.720]  inklusive dem Interrupt, der das Scheduling auslöst.
+[00:48:57.720 --> 00:49:01.720]  Dann kann natürlich der Effekt auch nicht eintreten, den wir haben,
+[00:49:01.720 --> 00:49:03.720]  der durch das Timestaring Scheduling reingekommen ist.
+[00:49:03.720 --> 00:49:07.720]  Dadurch ist das eben eigentlich sequenziell aufeinanderfolgende Operationen,
+[00:49:07.720 --> 00:49:11.720]  aber einzelne Maschinenoperationen jetzt unterbrochen werden.
+[00:49:11.720 --> 00:49:16.720]  Zwischen den einzelnen Schritten und ein anderer Thread in der Zeit, was anderes tut.
+[00:49:16.720 --> 00:49:19.720]  Beispiele dafür hatten wir ja schon gesehen.
+[00:49:19.720 --> 00:49:25.720]  Wenn also kein Prozesswechsel stattfindet, dann kann auch logischerweise nur ein Prozess
+[00:49:25.720 --> 00:49:28.720]  oder ein Thread im kritischen Abschnitt sein.
+[00:49:28.720 --> 00:49:35.720]  Das geht theoretisch, hat natürlich einmal den Nachteil, Interrupts auszuschalten,
+[00:49:35.720 --> 00:49:38.720]  schaltet ja komplett alles andere an diesem System,
+[00:49:38.720 --> 00:49:41.720]  oder liegt fast alles andere an diesem System lahm.
+[00:49:41.720 --> 00:49:44.720]  Das heißt, also das, was in dem kritischen Abschnitt passiert,
+[00:49:44.720 --> 00:49:46.720]  sollte möglichst kurz gehalten werden.
+[00:49:46.720 --> 00:49:50.720]  Komplexe kritische Abschnitte würden dann vielleicht dazu führen,
+[00:49:50.720 --> 00:49:53.720]  dass Interrupts verloren gehen oder viel zu spät bearbeitet werden.
+[00:49:53.720 --> 00:49:58.720]  Naja, und wir haben das Problem, dass die Interrupts eben immer nur
+[00:49:58.720 --> 00:50:01.720]  für den einen Prozessor abgeschaltet werden.
+[00:50:01.720 --> 00:50:07.720]  Und darüber hinaus ein Anwendungsprogramm im Nutzermodus, das auch gar nicht darf.
+[00:50:07.720 --> 00:50:12.720]  Das wäre also nur eine Option für Kernel-Interne, also Betriebssystemaktivitäten.
+[00:50:12.720 --> 00:50:14.720]  Und da passiert das tatsächlich auch.
+[00:50:14.720 --> 00:50:18.720]  Zum Beispiel in einem Interrupt-Händler werden dann eben mindestens die Interrupts
+[00:50:18.720 --> 00:50:24.720]  der gleichen Stufe ausgeschaltet, damit die sich nicht gegenseitig in die Quere kommen.
+[00:50:24.720 --> 00:50:32.720]  Bei mehr Prozessor-Systemen müsste man also eine Funktion nutzen können,
+[00:50:32.720 --> 00:50:37.720]  die Interrupts eben auch auf allen anderen Prozessoren des Systems abschaltet,
+[00:50:37.720 --> 00:50:42.720]  was natürlich eine unglaubliche Ressourcenverschwendung ist, wenn das überhaupt möglich ist.
+[00:50:42.720 --> 00:50:49.720]  Und darüber hinaus werden dann eben weitere zeitkritische Vorgänge dadurch betroffen sein.
+[00:50:49.720 --> 00:50:51.720]  Das macht also auch wenig Sinn.
+[00:50:51.720 --> 00:50:58.720]  Was man also stattdessen machen will, ist, dass man wirklich nur dort die Nebenläufigkeit ausschließt,
+[00:50:58.720 --> 00:51:02.720]  wo es für diesen betreffenden kritischen Abschnitt wichtig ist.
+[00:51:02.720 --> 00:51:06.720]  Alles andere im System soll wie gewohnt weiterlaufen.
+[00:51:06.720 --> 00:51:14.720]  So, das bedeutet natürlich auch, dass man immer versucht ist, möglichst wenig Code im kritischen Abschnitt zu haben,
+[00:51:14.720 --> 00:51:24.720]  den also so spezifisch zu machen, dass darüber hinaus alles andere quasi parallel oder parallel ausgeführt werden kann.
+[00:51:24.720 --> 00:51:30.720]  Und das ist natürlich immer ein bisschen schwierig abzuwägen, wenn man zu viel schützt,
+[00:51:30.720 --> 00:51:39.720]  beziehungsweise zu viel geschachtelte kritische Abschnitte hat, weil man eben sehr kleine kritische Teile identifiziert hat.
+[00:51:39.720 --> 00:51:44.720]  Beim Schachteln von kritischen Abschnitten kommt man relativ schnell wieder zu Verklemmungen,
+[00:51:44.720 --> 00:51:49.720]  wie sie bei den zyklischen Abhängigkeiten der speisenden Philosophen ja vorkamen.
+[00:51:49.720 --> 00:51:55.720]  Da muss man eben entweder seine Ressourcen entsprechend vorher einteilen, so bakiersalgorithmusmäßig
+[00:51:55.720 --> 00:51:58.720]  oder eben doch größere kritische Abschnitte bilden.
+[00:51:58.720 --> 00:52:02.720]  Da kommt man dann nicht unbedingt dran vorbei.
+[00:52:02.720 --> 00:52:09.720]  So, jeder kritische Abschnitt braucht jetzt eine Schlossvariable,
+[00:52:09.720 --> 00:52:16.720]  also eine Variable, die den Zustand wiedergibt, ob der kritische Abschnitt gerade betretbar ist
+[00:52:16.720 --> 00:52:22.720]  oder ob sich ein Thread gerade im kritischen Abschnitt befindet und damit keine weiteren Threads hineindürfen.
+[00:52:22.720 --> 00:52:29.720]  Sondern das kann man zum Beispiel eben machen, indem man sagt, wenn man diese Schlossvariable key dem Wert false zuweist,
+[00:52:29.720 --> 00:52:31.720]  dann ist der kritische Abschnitt frei.
+[00:52:31.720 --> 00:52:35.720]  Und das erste, was ein Thread beim Betreten des kritischen Abschnitts machen müsste,
+[00:52:35.720 --> 00:52:38.720]  ist diese Variable auf "true" setzen.
+[00:52:38.720 --> 00:52:50.720]  Die denkt immer, dass wir hier über Programmcode sprechen, das heißt also Code der auch denselben Regeln der sequenzellen Programmausführung
+[00:52:50.720 --> 00:52:57.720]  und Atomara und nicht Atomara-Aparationen unterliegt, wie der Rest des Programmcodes über das wir gerade sprechen.
+[00:52:57.720 --> 00:53:03.720]  Das heißt, wir haben hier keine Betriebssysteme oder Systemaufrufe, die irgendwie magisch im Betriebssystem kehren,
+[00:53:03.720 --> 00:53:10.720]  irgendwas machen, was nicht unterbrochen werden kann, sondern hier geht es tatsächlich einfach um den Anwendungskode wie allen anderen auch.
+[00:53:10.720 --> 00:53:16.720]  Und insofern haben wir genau das Problem, das wir vorher gesehen haben bei dieser globalen Variable "set",
+[00:53:16.720 --> 00:53:23.720]  die mitzählt, wie oft etwas ausgegeben worden ist, wenn man sie abfragt und anschließend verändert,
+[00:53:23.720 --> 00:53:29.720]  also dass die Schlossvariable in diesem Fall dann auf "true" setzt, kann dazwischen natürlich gescheduled werden
+[00:53:29.720 --> 00:53:32.720]  oder parallel dazu eben der andere Thread des Gleichem machen.
+[00:53:32.720 --> 00:53:38.720]  Sehen wir auch gleich im Beispiel für eine zunahive Implementierung dieser Funktion "lock",
+[00:53:38.720 --> 00:53:50.720]  die also im Pseudocode so aussehen soll, dass sie erst mal fragt, ist Key, sagt Key, dass der kritische Abschnitt frei ist, also der wird "false",
+[00:53:50.720 --> 00:54:00.720]  dann wird der Wert eben auf "true" gesetzt und ansonsten wird gewartet, bis er dann wirklich irgendwann false wird und dann erst auf "true" gesetzt.
+[00:54:00.720 --> 00:54:11.720]  Die Anlockfunktion, die ist jetzt ganz einfach, die muss einfach nur den Wert false in diese Schlossvariable schreiben, mehr muss sie gar nicht tun.
+[00:54:11.720 --> 00:54:19.720]  So, die erste Implementierung, die nicht funktioniert, die würde so aussehen, dass wir eben jetzt eine globale Variable Key haben,
+[00:54:19.720 --> 00:54:32.720]  um Datentyp-Bull, eine Weihschleife, die nicht unendlich lang, aber die nichts weiter tut, als immer wieder den Wert von Key zu prüfen.
+[00:54:32.720 --> 00:54:40.720]  Wenn ein anderer Thread im kritischen Abschnitt ist, dann wird dort ja "true" drin stehen, das heißt also die Bedingung der Weihschleife ist erfüllt
+[00:54:40.720 --> 00:54:52.720]  und dann werden wir eben praktisch Endlosschleife immer warten, bis der andere Thread dann irgendwann mal das Anlock aufgerufen hat, was also sagt Key gleich fort.
+[00:54:52.720 --> 00:55:02.720]  Und dann würde die Weihschleife verlassen und die Schlossvariable kann auf "true" gesetzt werden, so dass andere Threads wissen, der kritische Abschnitt ist jetzt belegt.
+[00:55:02.720 --> 00:55:10.720]  So, das ist eben völlig klar, das kann schiefgehen, kann man sich sehr schnell sogar am Pseudocode überlegen.
+[00:55:10.720 --> 00:55:19.720]  Ein Thread fragt ab, ist die Schlossvariable belegt? Nein, weil sie vorher jetzt mal in unserer Annahme Grundinitialisiert worden ist mit false.
+[00:55:19.720 --> 00:55:28.720]  Dann ist dummerweise die Zeitscheibe zu Ende ein anderer Thread, macht die gleiche Abfrage, die Schlossvariable hat immer noch den Wert false.
+[00:55:28.720 --> 00:55:40.720]  Beide Threads haben damit beschlossen, der kritische Abschnitt ist frei, ich darf als einziger rein, setzen dann jeweils den Wert von Key auf "true".
+[00:55:40.720 --> 00:55:48.720]  Das heißt, der kritische Abschnitt ist tatsächlich korrekt als belegt markiert, aber dummerweise sind zwei Threads hineingekommen statt nur einer.
+[00:55:48.720 --> 00:56:01.720]  Das heißt also, so funktioniert es nicht und das ist völlig klar, dieses Prüfen und anschließend auf "true" setzen, stellt wiederum einen kritischen Abschnitt dar.
+[00:56:01.720 --> 00:56:10.720]  Diese beiden Operationen dürfen nicht unterbrochen werden, in dem Sinne, dass ein anderer Thread ebenfalls diese Operationen ausführt.
+[00:56:10.720 --> 00:56:19.720]  Kann man jetzt versuchen und es funktioniert tatsächlich mit entsprechend viel Iteration ins Software zu lösen.
+[00:56:19.720 --> 00:56:32.720]  Eine Variante ist, man nimmt einfach zwei Schlossvariablen, die jetzt beide, das ist hier ein bisschen verkürzt dargestellt, kein korrektes C, beide auf false gesetzt würden.
+[00:56:32.720 --> 00:56:42.720]  Und der eine oder jeder Thread bearbeitet nur seine eigene Schlossvariable, beobachtet aber die des anderen Threads.
+[00:56:42.720 --> 00:56:51.720]  Also hier dann wird Key 1 erst mal auf "true" gesetzt, das heißt damit meldet der erste Thread an, dass er gerne in den kritischen Abschnitt möchte.
+[00:56:51.720 --> 00:56:57.720]  Und dann schaut er erst nach, ob ein anderer Thread bereits im kritischen Abschnitt ist, in diesem Fall Thread 2.
+[00:56:57.720 --> 00:57:08.720]  Und der macht das im Prinzip analog, meldet auch erst mal sich selber an und würde dann eben prüfen, ob der andere Thread bereits im kritischen Abschnitt drin ist.
+[00:57:08.720 --> 00:57:16.720]  Und letztendlich haben wir jetzt praktisch das Prüfen und setzen der Schlossvariablen umgedreht.
+[00:57:16.720 --> 00:57:21.720]  Das heißt also, wenn die Prüfung erfolgreich ist, dann ist die eigene Schlossvariable schon gesetzt.
+[00:57:21.720 --> 00:57:24.720]  Das funktioniert tatsächlich ziemlich gut.
+[00:57:24.720 --> 00:57:28.720]  Also der gegenseitige Ausschluss ist gewährleistet.
+[00:57:28.720 --> 00:57:44.720]  Hier können wir keinen Szenario bekommen, wo beide Threads feststellen, dass sie in den kritischen Abschnitt kommen, weil die andere Schlossvariable false gezeigt hat,
+[00:57:44.720 --> 00:57:47.720]  die eigen aber nicht gesetzt ist, weil die vorher gesetzt wird.
+[00:57:47.720 --> 00:57:55.720]  Das heißt, das kriegt man so bei einer sequenzellen Programmausführung tatsächlich kein Szenario hin, wo das schief gehen würde.
+[00:57:55.720 --> 00:58:02.720]  Und das kann man sich sehr gut anschauen, wenn diese Dinge am Block ausgeführt werden, ist natürlich klar, dann funktioniert es.
+[00:58:02.720 --> 00:58:07.720]  Und jetzt kann man anfangen, einzelne Pseudomaschineninstruktionen hochzuziehen.
+[00:58:07.720 --> 00:58:19.720]  Und jetzt das herstellen der Konstanten, die anschließend in der Schlossvariable gespeichert werden sollen.
+[00:58:19.720 --> 00:58:24.720]  Das passiert noch lokal. Die Schlossvariable Key 2 wird hier belegt.
+[00:58:24.720 --> 00:58:33.720]  Das heißt also, der erste Thread kommt in den kritischen Abschnitt, weil zum Zeitpunkt des Load-Key der Wert eben noch false war,
+[00:58:33.720 --> 00:58:43.720]  weil aber der eigene Key 1 schon auf true gesetzt worden ist, würde der zweite Thread hier ganz korrekt feststellen, der kritische Abschnitt ist belegt.
+[00:58:43.720 --> 00:58:48.720]  So, das funktioniert unter Umständen auch hier noch.
+[00:58:48.720 --> 00:58:58.720]  Und man jetzt sagt Key 2 war immer noch false, wo hier schon geladen wird, später erst auf true gesetzt.
+[00:58:58.720 --> 00:59:06.720]  Und hier wird dann geprüft. Das funktioniert eben auch noch, weil der Wert false war, if Anweisung dann eben beendet.
+[00:59:06.720 --> 00:59:15.720]  Interessant wird es, wenn der zweite Thread es schafft, seine Key-Variable auch schon zu schreiben, dann ist die also true.
+[00:59:15.720 --> 00:59:19.720]  Von Thread 1 ist natürlich eben auch auf true gesetzt.
+[00:59:19.720 --> 00:59:27.720]  Das heißt Thread 1, der dummerweise an dieser Stelle nach dem Einladen des Werts von Key 2 unterbrochen wird
+[00:59:27.720 --> 00:59:34.720]  und damit feststellt, kritische Abschnitt ist belegt, ich muss in dieser Schleife bleiben, verbleibt dort also.
+[00:59:34.720 --> 00:59:43.720]  Und Thread 2 liest aber jetzt ja dummerweise auch, dass Thread 1 in den kritischen Abschnitt wollte, Key 1 also true ist
+[00:59:43.720 --> 00:59:49.720]  und wird deswegen in der Endlose Schleife bleiben und damit auch seinen eigenen Wert für Key nie wieder auf false setzen.
+[00:59:49.720 --> 00:59:58.720]  Das heißt, wir haben hier auch eine Form der Verklemmung erzeugt, weil sich beide Threads ganz brav gegenseitig den Vortritt lassen
+[00:59:58.720 --> 01:00:09.720]  und solange die Scheduling-Reihenfolge so bleibt, ist da auch einfach kein Enkommen gibt, weil sie eben immer wieder den alten Wert lesen.
+[01:00:09.720 --> 01:00:19.720]  So was man also dann machen müsste, ist es immer, wenn diese Prüfung, ob der kritische Abschnitt frei ist, fehlschlägt,
+[01:00:19.720 --> 01:00:28.720]  den eigenen Wunsch einzutreten, erstmal zurücknimmt, vielleicht ein bisschen wartet und es dann nochmal versucht.
+[01:00:28.720 --> 01:00:34.720]  Also das wäre jetzt das naheliegendste, was man tun kann, um einen der beiden Threads tatsächlich durchzulassen
+[01:00:34.720 --> 01:00:42.720]  und das funktioniert auch tatsächlich und das sorgt auch dafür, dass weiterhin gegenseitiger Ausschluss gewährleistet ist,
+[01:00:42.720 --> 01:00:46.720]  also immer nur genau ein Thread zurzeit im kritischen Abschnitt sein kann.
+[01:00:46.720 --> 01:00:54.720]  Das ist ganz gut, dummerweise kann man eben auch hier Scheduling-Reihenfolgen finden,
+[01:00:54.720 --> 01:01:01.720]  wo man immer wieder diesen Konfliktfall hat, wo die beiden Threads gegenseitig aufeinander warten.
+[01:01:01.720 --> 01:01:06.720]  Man nennt es deswegen auch After-U-After-U-Problem von der typischen Situation.
+[01:01:06.720 --> 01:01:14.720]  Zwei Leute kommen gleichzeitig bei einer Tür an und lassen sich gegenseitig den Vortritt, weil sie sehr höflich sind und dann geht erst Mark Heiner.
+[01:01:14.720 --> 01:01:24.720]  Und das kann man natürlich in der Situation lösen und das gilt dann hier auch für den Algorithmus, indem man einen der Threads priorisiert.
+[01:01:24.720 --> 01:01:29.720]  Das heißt also, wenn wir die beiden Varianten, die wir zuvor gesehen haben, mischen,
+[01:01:29.720 --> 01:01:38.720]  dann könnte man zum Beispiel sagen, der eine Thread ist wichtiger, der nimmt seine Anmeldung für den kritischen Abschnitt nicht zurück,
+[01:01:38.720 --> 01:01:43.720]  sondern beharrt darauf und der zweite Thread nimmt sie zurück.
+[01:01:43.720 --> 01:01:50.720]  Dann hat man tatsächlich gewährleistet, dass es irgendwann hier die Situation gibt,
+[01:01:50.720 --> 01:01:56.720]  dass dann eben auch der erste Thread tatsächlich in den kritischen Abschnitt reinkommt
+[01:01:56.720 --> 01:02:01.720]  und man hat dieses After-U-After-U-Problem elegant um Schiff.
+[01:02:01.720 --> 01:02:12.720]  Hat allerdings ein bisschen den Vorteil, dass eben Prozess 1 dadurch, dass er im Zweifel vorgezogen wird, immer den Vorrang bekommt
+[01:02:12.720 --> 01:02:18.720]  und wir gucken ja gerade ungünstige Scheduling-Reihenfolgen an und wenn die so ungünstig bleibt,
+[01:02:18.720 --> 01:02:23.720]  dann kann es natürlich immer passieren, dass immer Prozess 1 dran kommt und Prozess 2 nie
+[01:02:23.720 --> 01:02:27.720]  und das möchte man natürlich bei Betriebssystemfunktionen auch gerne vermeiden,
+[01:02:27.720 --> 01:02:30.720]  dass ein einzelner Prozess verhungert.
+[01:02:30.720 --> 01:02:33.720]  Das ist da welchen Problem.
+[01:02:33.720 --> 01:02:39.720]  Und das kann man natürlich jetzt dann beliebig vorantreiben, indem man zum Beispiel sagt,
+[01:02:39.720 --> 01:02:42.720]  man lässt diese Prozesse einfach abwechselnd in den kritischen Abschnitt.
+[01:02:42.720 --> 01:02:44.720]  Das wäre sehr fair.
+[01:02:44.720 --> 01:02:49.720]  Kann man sogar hier wiederum mit einer Variablen hinbekommen, indem man zum Beispiel sagt,
+[01:02:49.720 --> 01:02:56.720]  es wird zu Anfang ein Favorit, weil man irgendein Initialisierungswert braucht, ausgezeichnet
+[01:02:56.720 --> 01:03:01.720]  und solange man selber Favorit ist, kommt man in den kritischen Abschnitt
+[01:03:01.720 --> 01:03:04.720]  und wenn man nicht Favorit ist, dann muss man auf den jeweils anderen Thread warten.
+[01:03:04.720 --> 01:03:10.720]  Funktioniert auch sehr gut, ist ein bisschen asymmetrisch, weil jeder Thread jetzt praktisch
+[01:03:10.720 --> 01:03:13.720]  mit den Werten des anderen arbeitet.
+[01:03:13.720 --> 01:03:16.720]  Also sie prüft, es ist eigentlich der andere im kritischen Abschnitt,
+[01:03:16.720 --> 01:03:22.720]  aber dann vor allen Dingen im Anlog jeweils den anderen Thread als Favoriten markiert,
+[01:03:22.720 --> 01:03:29.720]  um praktisch den, das ist dann wie so ein kooperatives Scheduling.
+[01:03:29.720 --> 01:03:34.720]  Man wird jetzt praktisch sagen, jetzt ist mal der andere dran.
+[01:03:34.720 --> 01:03:42.720]  So, das hat natürlich, funktioniert natürlich dann gut, wenn die beiden Threads irgendwie gleichberechtigt sind
+[01:03:42.720 --> 01:03:44.720]  und eigentlich gleich für Rechenzeit benötigen.
+[01:03:44.720 --> 01:03:49.720]  Dann hat man da ein sehr faire Verfahren.
+[01:03:49.720 --> 01:03:55.720]  Wenn aber jetzt dieser Prozess zwei relativ selten oder vielleicht auch nie in den kritischen Abschnitt will,
+[01:03:55.720 --> 01:04:01.720]  dann wird ja dieser Wert zwei in der Variablen Favorit auch nie wieder geändert oder eben ganz selten geändert.
+[01:04:01.720 --> 01:04:06.720]  Was bedeutet, dass der Thread eins sehr viel Zeit in dieser Weilschleife verbringt,
+[01:04:06.720 --> 01:04:08.720]  weil dort eben der Wert zwei noch drin steht.
+[01:04:08.720 --> 01:04:13.720]  Das heißt, also da können auf einmal der eine der beiden Threads verhungern.
+[01:04:13.720 --> 01:04:19.720]  Das heißt, also das geht wiederum nur, wenn die in etwa gleich gut ausgelastet sind.
+[01:04:19.720 --> 01:04:28.720]  So, das heißt also, diese Lock-Anlog-Implementierungen haben eine Menge Fallstricke, die man bedenken muss.
+[01:04:28.720 --> 01:04:31.720]  Also das erste ist natürlich Qualitätskriterium immer.
+[01:04:31.720 --> 01:04:35.720]  Der gegenseitige Ausschluss muss korrekt gewährleistet werden.
+[01:04:35.720 --> 01:04:40.720]  Ohne das kann man diese Lockingfunktion meistens komplett vergessen.
+[01:04:40.720 --> 01:04:45.720]  Es hängt jetzt ein bisschen davon ab, wie schlimm das ist, wenn in dem kritischen Abschnitt was schief geht.
+[01:04:45.720 --> 01:04:52.720]  Aber normalerweise wird man eben eine solche Funktionen verwerfen und nicht in seinem Programm verwenden.
+[01:04:52.720 --> 01:05:02.720]  Aber es können verschiedene Arten von Verklemmungen auftreten und bis hin dazu das Prozesse auch verhungern.
+[01:05:02.720 --> 01:05:08.720]  Sprich letztendlich einzelne oder auch bei den Verklemmungen alle Threads nie in den kritischen Abschnitt gelangen.
+[01:05:08.720 --> 01:05:13.720]  So, das ist natürlich auch etwas, was bei so einer Lockingfunktion nicht sinnvoll ist.
+[01:05:13.720 --> 01:05:22.720]  Und um das zu beheben, kann man zum einen ja Prioritäten anwenden.
+[01:05:22.720 --> 01:05:26.720]  Das wird jetzt hier nochmal vertieft.
+[01:05:26.720 --> 01:05:32.720]  Also der Versuch 3 von eben, der hatte ja das After-U-After-U-Probleme, also die Verklemmung,
+[01:05:32.720 --> 01:05:39.720]  die bei ungünstiger Schedulingreihenfolge dazu führt, dass dadurch, dass jeder Thread sein Beharrenden
+[01:05:39.720 --> 01:05:44.720]  auf Eintreten in den kritischen Abschnitt im Zweifel zurücknimmt und dann erneut prüft.
+[01:05:44.720 --> 01:05:46.720]  Das müssen alle diese Funktionen tun.
+[01:05:46.720 --> 01:05:52.720]  Das ist das, dass sie natürlich dann immer wieder die neue Situation überprüfen, bevor sie beschließen,
+[01:05:52.720 --> 01:05:56.720]  ich bin jetzt im kritischen Abschnitt, dann man Verklemmung kriegen kann.
+[01:05:56.720 --> 01:06:03.720]  Und wenn man da jetzt diese Favoritenregelung hinzunimmt, dann kann man es tatsächlich schaffen,
+[01:06:03.720 --> 01:06:10.720]  dass dieser Lockingalgorithmus funktioniert, also sowohl den gegenseitigen Ausschluss gewährleistet,
+[01:06:10.720 --> 01:06:17.720]  weil das hier komplett symmetrisch realisiert ist, kein der beiden Prozesse unnötig bevorzugt.
+[01:06:17.720 --> 01:06:23.720]  Und darüber hinaus eben auch noch verklemmungsfrei im Sinne des After-U-After-U-Problems ist.
+[01:06:23.720 --> 01:06:29.720]  Und das wird jetzt letztendlich dadurch auch realisiert, dass man praktisch die Schlossvariable
+[01:06:29.720 --> 01:06:34.720]  mit den Favoriten kombiniert.
+[01:06:34.720 --> 01:06:40.720]  Erst die Schlossvariable des anderen Threads überprüft, dann schaut, bin ich gerade Favorit?
+[01:06:40.720 --> 01:06:43.720]  Wenn nicht, dann nehme ich erstmal meinen Ansinnen zurück.
+[01:06:43.720 --> 01:06:49.720]  Und erst wenn ich Favorit geworden bin, würde ein neuer Versuch gewagt werden,
+[01:06:49.720 --> 01:06:53.720]  also dass die Schlossvariable wieder gesetzt, wie initial auch, und dann geprüft,
+[01:06:53.720 --> 01:06:57.720]  ist ein anderer Thread inzwischen im kritischen Abschnitt.
+[01:06:57.720 --> 01:07:01.720]  Und das funktioniert im Prinzip tatsächlich.
+[01:07:01.720 --> 01:07:06.720]  Man müsste jetzt diese Probleme, die ich alle eben einzeln aufgeführt habe,
+[01:07:06.720 --> 01:07:10.720]  für diesen Algorithmus dann jetzt genau überprüfen,
+[01:07:10.720 --> 01:07:16.720]  anhand der atomaren Schritte, die auf Maschinebene durchgeführt werden
+[01:07:16.720 --> 01:07:23.720]  und durch die verschiedenen Argumente, die ich da eben gebracht habe,
+[01:07:23.720 --> 01:07:26.720]  ist es tatsächlich so, dass dieser Algorithmus funktioniert
+[01:07:26.720 --> 01:07:29.720]  und auch noch fair ist und verklemmungsfrei.
+[01:07:29.720 --> 01:07:36.720]  Also das ist tatsächlich ein Mechanismus für dieses Verfahren,
+[01:07:36.720 --> 01:07:39.720]  das auf ein Prozessorsystem funktioniert.
+[01:07:39.720 --> 01:07:43.720]  Und das ist nämlich schon das große Aber auch bei dieser Variante.
+[01:07:43.720 --> 01:07:46.720]  Und das Problem ist das folgende.
+[01:07:46.720 --> 01:07:51.720]  Wir haben normalerweise, wenn wir ein Programm schreiben,
+[01:07:51.720 --> 01:07:56.720]  die Grundannahme, dass die einzelnen Maschineninstruktionen
+[01:07:56.720 --> 01:07:59.720]  in genau dieser Reihenfolge ausgeführt werden.
+[01:07:59.720 --> 01:08:04.720]  Wenn also mir eine Konstante in ein Prozessorregister geladen wird
+[01:08:04.720 --> 01:08:08.720]  und der wird dann anschließend in eine Variable geschrieben wird.
+[01:08:08.720 --> 01:08:13.720]  Und später, so haben ja die ganzen Scheduling reinfolgendlich
+[01:08:13.720 --> 01:08:18.720]  gerade betrachtet, habe das gemacht, später von einem anderen Thread
+[01:08:18.720 --> 01:08:21.720]  oder mein Liegen auch vom selben Thread, der Wert gelesen wird,
+[01:08:21.720 --> 01:08:28.720]  dann erwarten wir, dass das da drin steht, was in Store aufgerufen worden ist.
+[01:08:28.720 --> 01:08:34.720]  Bei ein Prozessorsystem, wenn die Threads auf dem selben Kern ausgeführt werden,
+[01:08:34.720 --> 01:08:38.720]  können wir davon ausgehen, dass das tatsächlich auch so ist.
+[01:08:38.720 --> 01:08:42.720]  Auf mehr Prozessorsystemen, donmerweise nicht.
+[01:08:42.720 --> 01:08:46.720]  Also auch eben schon, wenn die Threads auf unterschiedlichen Kernen
+[01:08:46.720 --> 01:08:49.720]  des selben Prozessors ausgeführt werden,
+[01:08:49.720 --> 01:08:54.720]  weil ja jeder Kern als erste Stufe seinen eigenen Cash hat.
+[01:08:54.720 --> 01:08:58.720]  Das heißt, da wird unter Umständen in den Cash,
+[01:08:58.720 --> 01:09:01.720]  der wird true geschrieben für das Key 1,
+[01:09:01.720 --> 01:09:06.720]  der Thread, der auf einem anderen Kern läuft,
+[01:09:06.720 --> 01:09:09.720]  kann aber nicht in diesen Cash gucken,
+[01:09:09.720 --> 01:09:12.720]  sondern lädt im Zweifel aus seinem eigenen Cash
+[01:09:12.720 --> 01:09:15.720]  oder eben aus dem Hauptspeicher den Inhalt von Key 1.
+[01:09:15.720 --> 01:09:18.720]  Das heißt also, es kann in modernen Rechnerarchitekturen
+[01:09:18.720 --> 01:09:23.720]  oder wird da häufig so sein, dass der Wert da noch nicht angekommen ist.
+[01:09:23.720 --> 01:09:26.720]  Das heißt also, auf diesen Systemen funktioniert dieser
+[01:09:26.720 --> 01:09:29.720]  rein softwarebasierte Algorithmus von eben unter Umständen
+[01:09:29.720 --> 01:09:34.720]  wiederum nicht, weil nämlich eine Grundannahme,
+[01:09:34.720 --> 01:09:39.720]  die wir bisher getroffen haben, auf solchen Systemen durch das Caching
+[01:09:39.720 --> 01:09:41.720]  und teilweise durch die echte Parallelität,
+[01:09:41.720 --> 01:09:47.720]  wenn also Store und Load jetzt auf zwei unterschiedlichen Kernen
+[01:09:47.720 --> 01:09:52.720]  zeitgleich passieren, dann, ja gut, bei dem Beispiel hätten wir es noch,
+[01:09:52.720 --> 01:09:54.720]  als würde das Load davor passieren.
+[01:09:54.720 --> 01:09:58.720]  Da geht es noch nicht schief, aber durch das Caching
+[01:09:58.720 --> 01:10:00.720]  kann es tatsächlich schief gehen.
+[01:10:00.720 --> 01:10:09.720]  So, was man also machen möchte, ist die Nebenläufigkeit
+[01:10:09.720 --> 01:10:12.720]  soweit auszubauen, wie es geht,
+[01:10:12.720 --> 01:10:17.720]  und dann einzelne Spezialoperationen,
+[01:10:17.720 --> 01:10:21.720]  seitens des Prozessorherstellers, also auf Maschinencode-Ebene
+[01:10:21.720 --> 01:10:50.800]  und auch auf die
+[01:10:50.800 --> 01:10:53.800]  zwei eigentlich teilbare Operationen zu einer unteilbaren
+[01:10:53.800 --> 01:10:57.800]  Operation, zum Beispiel das Abprüfen einer Variablen
+[01:10:57.800 --> 01:11:00.800]  und gleichzeitig den neuen Wert setzen.
+[01:11:00.800 --> 01:11:02.800]  Da hatten wir ja immer das Problem, wenn ich sage,
+[01:11:02.800 --> 01:11:05.800]  "if" sowieso, und dann anschließend zum Beispiel
+[01:11:05.800 --> 01:11:07.800]  die Schlossvariable gesetzt wird, Key 1 gleich true,
+[01:11:07.800 --> 01:11:10.800]  dann konnte dazwischen ja immer Scheduling stattfinden.
+[01:11:10.800 --> 01:11:13.800]  Und Operationen, die diese beiden Dinge vereinen,
+[01:11:13.800 --> 01:11:18.800]  die helfen dann eben mit der, zusammen mit der Kombination,
+[01:11:18.800 --> 01:11:22.800]  dass bei diesen Spezialoperationen normalerweise auch die Caches
+[01:11:22.800 --> 01:11:26.800]  sofort in den Hauptspeicher geschrieben werden,
+[01:11:26.800 --> 01:11:31.800]  so dass bei dem Zugriff von einem Fett aus einem anderen Kern
+[01:11:31.800 --> 01:11:34.800]  eben auch der korrekte Wert gelesen wird,
+[01:11:34.800 --> 01:11:39.800]  also das fehlerhafte Beispiel von eben dort gerade nicht haben.
+[01:11:39.800 --> 01:11:41.800]  So, und was man eben zum Beispiel machen kann,
+[01:11:41.800 --> 01:11:45.800]  den Wert laden, ihn zu ändern und zu abspeichern
+[01:11:45.800 --> 01:11:48.800]  in einen Schritt zusammenfassen.
+[01:11:48.800 --> 01:11:51.800]  Und da gibt es mehrere Möglichkeiten.
+[01:11:51.800 --> 01:11:54.800]  Eine davon heißt Test in Z.
+[01:11:54.800 --> 01:11:56.800]  Und damit sind wir auf einmal wieder ganz zu Anfang
+[01:11:56.800 --> 01:12:00.800]  bei den sehr einfachen und übersichtlichen Locking-Algorithmen.
+[01:12:00.800 --> 01:12:04.800]  Der erste war ja so, dass praktisch eine variable Key
+[01:12:04.800 --> 01:12:07.800]  einfach immer abgefragt worden ist in einer Endlosschleife.
+[01:12:07.800 --> 01:12:11.800]  Und wenn die Abfrage Bedingung nicht erfüllt ist,
+[01:12:11.800 --> 01:12:13.800]  heißt, dass der kritische Abschnitt ist frei,
+[01:12:13.800 --> 01:12:15.800]  und sie wird dann auf True gesetzt.
+[01:12:15.800 --> 01:12:19.800]  Und eine Maschineninstruktion Test in Z,
+[01:12:19.800 --> 01:12:28.800]  die das Abfragen von Key und das Setzen des Werts True
+[01:12:28.800 --> 01:12:32.800]  in einer unterebaren Operation vereint,
+[01:12:32.800 --> 01:12:35.800]  die jetzt also wirklich nicht durch Scheduling unterbrochen wird,
+[01:12:35.800 --> 01:12:39.800]  die erfüllt diese Anforderung sehr gut.
+[01:12:39.800 --> 01:12:44.800]  Das Gute ist, diese Funktion liefert jetzt den alten Wert von Key.
+[01:12:44.800 --> 01:12:49.800]  Und der kann dann in Ruhe, weil er dann ja praktisch lokal bearbeitet werden kann,
+[01:12:49.800 --> 01:12:54.800]  in Ruhe ausgewertet werden, so im Nachhinein, also Test in Z,
+[01:12:54.800 --> 01:12:58.800]  sagt, die variable Key wird oft True gesetzt.
+[01:12:58.800 --> 01:13:02.800]  Wenn die Instruktion zurückkehrt, dann ist das erstmal Fakt.
+[01:13:02.800 --> 01:13:05.800]  Und der alte Wert, den die Variable vorher hatte,
+[01:13:05.800 --> 01:13:07.800]  wird von dieser Funktion zurückgeliefert.
+[01:13:07.800 --> 01:13:10.800]  Und dann gibt es zwei Fälle. Die war schon True,
+[01:13:10.800 --> 01:13:13.800]  dann war offensichtlich ein anderer Fett im kritischen Abschnitt,
+[01:13:13.800 --> 01:13:15.800]  dann muss man warten.
+[01:13:15.800 --> 01:13:19.800]  Und deswegen ist das jetzt sozusagen auch gerade zu einer positiven Bedingung geworden ist.
+[01:13:19.800 --> 01:13:25.800]  Solange das True zurückliefert, bleibt man in der Weihschleife.
+[01:13:25.800 --> 01:13:31.800]  Man hat dann als Nebeneffekt dieser Instruktion den Wert True da nochmal reingeschrieben,
+[01:13:31.800 --> 01:13:33.800]  aber das ist ja nicht schlimm, das kann man ja machen.
+[01:13:33.800 --> 01:13:37.800]  Wenn der alte Wert allerdings False war, dann ist das Ergebnis ja,
+[01:13:37.800 --> 01:13:42.800]  dass der neue Wert in dieser unterebaren Operation zu True geworden ist.
+[01:13:42.800 --> 01:13:45.800]  Der kritische Abschnitt vorher offensichtlich aber nicht frei war,
+[01:13:45.800 --> 01:13:48.800]  sonst wäre es nicht False gewesen, und dann kann man die Weihschleife in Ruhe verlassen.
+[01:13:48.800 --> 01:13:52.800]  Und das Unlock setzt jetzt einfach, schreibt einfach den Wert False da rein.
+[01:13:52.800 --> 01:13:56.800]  Das ist sowieso eine atomare Zuweisung auf Maschinenebene.
+[01:13:56.800 --> 01:13:58.800]  Das ist weiter kein Problem.
+[01:13:58.800 --> 01:14:01.800]  Durch das Caching kann es dann seines Irgenden Threates ein bisschen später mitbekommt.
+[01:14:01.800 --> 01:14:05.800]  Das könnte man sich überlegen, ob man das hier effizienter haben will.
+[01:14:05.800 --> 01:14:09.800]  Aber normalerweise, wenn man kritische Abschnitte klein hält,
+[01:14:09.800 --> 01:14:13.800]  ist das eigentlich nicht so das Problem, weil dann die Wahrscheinlichkeit,
+[01:14:13.800 --> 01:14:17.800]  dass in dem Moment der Threat jetzt gerade abfragen will, auch nicht so hoch ist.
+[01:14:17.800 --> 01:14:20.800]  Also das funktioniert wunderbar.
+[01:14:20.800 --> 01:14:23.800]  Prozessorarchitekturen, wo es so eine Instruktion gibt,
+[01:14:23.800 --> 01:14:28.800]  die können eben sehr effiziente Lockingmechanismen haben.
+[01:14:28.800 --> 01:14:32.800]  In manchen Instruktionen, Prozessorarchitekturen,
+[01:14:32.800 --> 01:14:35.800]  haben die Hersteller gesagt, naja, das ist so mächtig
+[01:14:35.800 --> 01:14:38.800]  und eine so spezielle Operation.
+[01:14:38.800 --> 01:14:41.800]  Wir haben eigentlich lieber Operationen, die ein bisschen generischer sind,
+[01:14:41.800 --> 01:14:45.800]  mit denen man mehr anfangen kann, nicht nur diesen einen Spezialfall.
+[01:14:45.800 --> 01:14:49.800]  Und da gibt es dann zum Beispiel so einen zweistufigen Mechanismus.
+[01:14:49.800 --> 01:14:55.800]  Es wird der Wert der variablen Key gelesen
+[01:14:55.800 --> 01:14:57.800]  und ein bisschen Zustand erzeugt.
+[01:14:57.800 --> 01:15:00.800]  Und dieser Zustand kann im nächsten Schritt abgefragt werden.
+[01:15:00.800 --> 01:15:03.800]  Das ist dieses Store Conditional.
+[01:15:03.800 --> 01:15:10.800]  Da wird jetzt eben geschaut, wenn der Wert in dieser variablen True war,
+[01:15:10.800 --> 01:15:15.800]  das wird im ersten Teil dieser While-Bedingung gefragt,
+[01:15:15.800 --> 01:15:19.800]  dann ist es ja sowieso jemand anders im kritischen Abschnitt,
+[01:15:19.800 --> 01:15:22.800]  dann bleibt man hier in der While-Schleife und guckt immer wieder nach.
+[01:15:22.800 --> 01:15:26.800]  Wenn nicht, wenn also gar gleich True nicht erfüllt ist,
+[01:15:26.800 --> 01:15:29.800]  das heißt also vielleicht oder zu dem Zeitpunkt,
+[01:15:29.800 --> 01:15:32.800]  wo das Lock-Stadt-Fand der kritische Abschnitt frei war,
+[01:15:32.800 --> 01:15:35.800]  dann wird im zweiten Schritt jetzt wirklich
+[01:15:35.800 --> 01:15:39.800]  in diese Variable reingeschrieben.
+[01:15:39.800 --> 01:15:41.800]  Mit allen Problemen, die wir vorher gesehen haben,
+[01:15:41.800 --> 01:15:43.800]  weil es ja jetzt im Anschluss passiert
+[01:15:43.800 --> 01:15:46.800]  und beliebig viele Dinge in der Zwischenzeit geschehen sein können,
+[01:15:46.800 --> 01:15:50.800]  also zwischen dem Abfragen und dem neuen Reinschreiben.
+[01:15:50.800 --> 01:15:54.800]  Und dieses Store Conditional ist das, was ich vorhin mal erwähnt habe,
+[01:15:54.800 --> 01:15:58.800]  dass man praktisch den optimistischen Ansatz hat.
+[01:15:58.800 --> 01:16:00.800]  Man versucht das mal zu schreiben.
+[01:16:00.800 --> 01:16:05.800]  Und dieses Schreiben passiert aber nur,
+[01:16:05.800 --> 01:16:09.800]  wenn der Inhalt der Variable noch derselbe ist wie vorher.
+[01:16:09.800 --> 01:16:14.800]  Wenn er immer noch false drinsteht, dann wird jetzt True reingeschrieben.
+[01:16:14.800 --> 01:16:18.800]  Wenn nicht, dann kehrt dieses Store Conditional
+[01:16:18.800 --> 01:16:23.800]  mit einer Fehler-Kennzeichnung, mit false einfach zurück
+[01:16:23.800 --> 01:16:26.800]  und würde dann eben dafür sorgen,
+[01:16:26.800 --> 01:16:29.800]  dass die Weihschleife weiter betreten bleibt.
+[01:16:29.800 --> 01:16:31.800]  Und wenn das aber geklappt hat,
+[01:16:31.800 --> 01:16:34.800]  wenn also praktisch der Wert jetzt korrekt gesetzt worden ist,
+[01:16:34.800 --> 01:16:38.800]  dann wird die Weihschleife verlassen
+[01:16:38.800 --> 01:16:41.800]  und dieser Thread ist im kritischen Abschnitt.
+[01:16:41.800 --> 01:16:44.800]  Und hier haben wir wieder das mit der Scheduling-Reihenfolge.
+[01:16:44.800 --> 01:16:47.800]  After you, after you könnte jetzt auftreten.
+[01:16:47.800 --> 01:16:49.800]  Da müsste man noch ein bisschen was tun.
+[01:16:49.800 --> 01:16:51.800]  Aber das ist jetzt dann eine Frage,
+[01:16:51.800 --> 01:16:54.800]  die anderen Dinge entsprechend mit einzubauen.
+[01:16:54.800 --> 01:16:58.800]  So, das ist etwas, was zum Beispiel im Betriebssystem kehren.
+[01:16:58.800 --> 01:17:02.800]  Sehr häufig an Stellen passiert, wo kritische Abschnitte
+[01:17:02.800 --> 01:17:05.800]  oder wo das gleichzeitig betretenkritische Abschnitte
+[01:17:05.800 --> 01:17:07.800]  sehr, sehr, sehr unwahrscheinlich ist.
+[01:17:07.800 --> 01:17:12.800]  Und wo dann diese zweite Operation eigentlich meistens erfolgreich ist.
+[01:17:12.800 --> 01:17:17.800]  Was man auch machen kann, wenn man Atomics zur Verfügung hat
+[01:17:17.800 --> 01:17:24.800]  und dann in der Prozessorarchitektur eine Instruktion,
+[01:17:24.800 --> 01:17:30.800]  die einfach Atomah den Inhalt von einer globalen,
+[01:17:30.800 --> 01:17:35.800]  sorry, einer Variablin mit irgendeinem Registerinhalt vertauschen kann.
+[01:17:35.800 --> 01:17:38.800]  Eine Operation, die ja auch sehr nützlich sein kann
+[01:17:38.800 --> 01:17:40.800]  in vielen Kontexten.
+[01:17:40.800 --> 01:17:44.800]  Kann man diese Locking-Funktion auch relativ gut hinbekommen.
+[01:17:44.800 --> 01:17:51.800]  Und eine solche Instruktion gibt es im Prinzip auf den Intel-Architekturen
+[01:17:51.800 --> 01:17:56.800]  X86 Assembly, da heißt sie Exchange, die gibt es unter ARM.
+[01:17:56.800 --> 01:18:01.800]  Da heißt sie Swap oder so eine Variante davon.
+[01:18:01.800 --> 01:18:04.800]  In Risk 5 gibt es sie, also die haben wir praktisch
+[01:18:04.800 --> 01:18:08.800]  in allen modernen Systemen und die wird praktisch durchgereicht
+[01:18:08.800 --> 01:18:13.800]  in die Atomics-Schnittstelle von C++, wo man dann einfach eine Methode Exchange hat.
+[01:18:13.800 --> 01:18:17.800]  Und die funktioniert im Prinzip ähnlich wie das Test-N-Set.
+[01:18:17.800 --> 01:18:21.800]  In einem Register steht der Wert True.
+[01:18:21.800 --> 01:18:27.800]  Der wird mit dem Inhalt der variablen Key im Hauptspeicher Atomah vertauscht
+[01:18:27.800 --> 01:18:31.800]  eben auch wieder durch das Cache schreiben in durch.
+[01:18:31.800 --> 01:18:34.800]  Und anschließend kann der alte Wert überprüft werden.
+[01:18:34.800 --> 01:18:37.800]  Das, was vorher drin stand, wird jetzt durch das Vertauschen
+[01:18:37.800 --> 01:18:39.800]  in dem Registerinhalt stehen.
+[01:18:39.800 --> 01:18:43.800]  Und dann eben geschaut, wenn das True war, dann hat man zum einen wieder
+[01:18:43.800 --> 01:18:46.800]  mit True reingeschrieben, zum anderen muss man eben warten.
+[01:18:46.800 --> 01:18:49.800]  Und ansonsten war es voll, es steht jetzt True drin.
+[01:18:49.800 --> 01:18:53.800]  Und man hat praktisch es hinbekommen.
+[01:18:53.800 --> 01:18:57.800]  Und das funktioniert relativ gut.
+[01:18:57.800 --> 01:19:02.800]  Und man hat auch mit diesem Reinschreiben im Unlock
+[01:19:02.800 --> 01:19:06.800]  keine Race-Condition mit irgendwelchen anderen Operationen,
+[01:19:06.800 --> 01:19:10.800]  weil das ja ein Atomic ist und die deswegen auch Atomah funktioniert.
+[01:19:10.800 --> 01:19:16.800]  Also das ist ein Mechanismus, der auf jeden Fall effizient funktioniert
+[01:19:16.800 --> 01:19:19.800]  und ziemlich portable ist, weil unterliegende Prozessor-Architekturen
+[01:19:19.800 --> 01:19:23.800]  dieses Exchange eigentlich Atomah unterstützen.
+[01:19:23.800 --> 01:19:30.800]  So, zusammenfassend, also wir haben Algorithmen angeschaut,
+[01:19:30.800 --> 01:19:34.800]  die mit irgendeiner Form von Schlossvariablen, also einer Variablen,
+[01:19:34.800 --> 01:19:38.800]  die Zustand hält, um anzuzeigen, dass der kritische Abschnitt belegt
+[01:19:38.800 --> 01:19:41.800]  beziehungsweise frei ist gearbeitet.
+[01:19:41.800 --> 01:19:48.800]  Und das machen Sie normalerweise in diesem Team Sie immer wieder aktiv nachschauen.
+[01:19:48.800 --> 01:19:52.800]  Das heißt also, die ganze Zeitscheibe wird im Zweifel damit verbraten.
+[01:19:52.800 --> 01:19:56.800]  Dass in einer Weihschleife nachgeschaut wird, ob der andere,
+[01:19:56.800 --> 01:19:59.800]  jeweils andere Fret immer noch im kritischen Abschnitt ist.
+[01:19:59.800 --> 01:20:02.800]  Das kann man natürlich besser machen, indem man sagt, beim Warten
+[01:20:02.800 --> 01:20:07.800]  wird sich der Fret vielleicht dann wirklich blockierend in den Blockzustand gehen
+[01:20:07.800 --> 01:20:12.800]  und dann eben wieder geweckt werden, wenn der kritische Abschnitt frei ist.
+[01:20:12.800 --> 01:20:16.800]  Das macht man, wenn das größere komplexe kritische Abschnitte sind, sehr gerne.
+[01:20:16.800 --> 01:20:20.800]  Und dieses aktive Warten dann eben nur, wenn die Zeitscheiben
+[01:20:20.800 --> 01:20:23.800]  einigermaßen kurz sind und man sich ziemlich sicher sein kann,
+[01:20:23.800 --> 01:20:28.800]  dass zum einen der Fall selten eintritt und zum anderen dann die kritischen Abschnitte
+[01:20:28.800 --> 01:20:33.800]  so kurz sind, dass beim nächsten, wenn der Fret das nächste Mal gescheduled wird,
+[01:20:33.800 --> 01:20:36.800]  er dann wahrscheinlich frei ist.
+[01:20:36.800 --> 01:20:40.800]  So, und heute basieren alle diese Schutzmechanismen auf diesen
+[01:20:40.800 --> 01:20:45.800]  untererbaren Operationen, die die jeweilige Prozessorarchitektur bietet.

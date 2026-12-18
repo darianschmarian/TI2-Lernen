@@ -1,0 +1,201 @@
+﻿[00:00:00.000 --> 00:00:06.720]  In diesem Teil wollen wir uns vor allem damit beschäftigen, welche Typen von Dateien in
+[00:00:06.720 --> 00:00:07.720]  Unix unterschieden werden.
+[00:00:07.720 --> 00:00:18.520]  Als Vorbereitung dafür wollen wir uns zunächst einmal anschauen, wie eigentlich unser Shell-Prozess,
+[00:00:18.520 --> 00:00:23.720]  der jetzt dieser Shell-Commandos, die wir bisher betrachtet haben, entgegengenommen hat, das
+[00:00:23.720 --> 00:00:29.000]  Betriebssystem, also unser Unix-System nutzt, um diese Aufträge dann ausführen zu lassen.
+[00:00:29.000 --> 00:00:33.440]  Allerdings schauen wir uns das diesmal noch sehr vereinfacht an.
+[00:00:33.440 --> 00:00:38.720]  In späteren Vorlesungsterminen wird das also noch deutlich verfeinert werden müssen.
+[00:00:38.720 --> 00:00:45.240]  Gegeben seien also die Shell-Commandos zum Zugriff auf Dateien und Verzeichnisse, wie wir sie betrachtet haben.
+[00:00:45.240 --> 00:00:50.320]  Und nun müssen diese Shell-Commandos auf Betriebssystemaufrufe abgebildet werden, denn die Verwaltung
+[00:00:50.320 --> 00:00:52.640]  der Dateien wird ja vom Betriebssystem vorgenommen.
+[00:00:52.640 --> 00:01:01.200]  Schauen wir uns dazu mal ein stark vereinfachtes Beispiel an.
+[00:01:01.200 --> 00:01:07.480]  Unser Nutzer hat ein CAD-ÜB-1 eingegeben, das wurde vom Shell-Prozess entgegengenommen,
+[00:01:07.480 --> 00:01:12.200]  der das CAD-Commandos dafür sorgt, dass der Inhalt einer angegebenen Datei auf dem
+[00:01:12.200 --> 00:01:16.880]  Bildschirm angezeigt wird, muss jetzt erstmal der Inhalt dieser Datei besorgt werden, also
+[00:01:16.880 --> 00:01:20.200]  wird ein entsprechender Auftrag an das Betriebssystem abgesetzt.
+[00:01:20.200 --> 00:01:23.760]  Das ist diese Ellipse im unteren Teil des Bildes.
+[00:01:23.760 --> 00:01:30.880]  Dieses Auftrag ist ein Lesen des Inhalts dieser Datei, also ein sogenannte Read-Systemaufruf.
+[00:01:30.880 --> 00:01:35.280]  Das Betriebssystem besorgt sich jetzt den Inhalt, möglicherweise liegt er auf einer Platte,
+[00:01:35.280 --> 00:01:41.720]  irgendwie abgelegt, übergibt ihn dann der Anwendung und dann kann der Nutzer die Information anschauen.
+[00:01:41.720 --> 00:01:51.920]  Na, zu identisch wäre dieser Ablauf, wenn der Nutzer gar nicht CAD-ÜB-1 eingegeben hätte,
+[00:01:51.920 --> 00:01:53.520]  sondern more ÜB-1 sind noch.
+[00:01:53.520 --> 00:01:58.720]  Erstmal geht es ja letztlich darum, sich den Inhalt dieser Datei ÜB-1 anschauen zu können,
+[00:01:58.720 --> 00:02:00.120]  wenn auch Bildschirm seitenweise.
+[00:02:00.120 --> 00:02:09.080]  Schaut man sich das Szenario jedoch etwas genauer an, stellt man schnell fest, dass
+[00:02:09.080 --> 00:02:11.200]  es viel zu stark vereinfacht wurde.
+[00:02:11.200 --> 00:02:18.040]  Natürlich schwebt unser Nutzer nicht irgendwie über dem Shell-Prozess, sondern er oder sie
+[00:02:18.040 --> 00:02:25.120]  sitzt an einer Tastatur und einem Bildschirm, etwas, was in Unix klassisch Terminal oder
+[00:02:25.120 --> 00:02:28.480]  manchmal auch Teletype genannt worden ist.
+[00:02:28.480 --> 00:02:34.640]  Klassisch abgekürzt als TTY und früher oft auch in einem Gerät vereint, wie in diesem
+[00:02:34.640 --> 00:02:38.440]  klassischen Symbol, was ich da verwendet habe, angedeutet.
+[00:02:38.440 --> 00:02:40.960]  Heute wäre das vielleicht eher ein Notebook.
+[00:02:40.960 --> 00:02:45.360]  Auch da sind natürlich Tastatur und Bildschirm in einem Gerät integriert, aber der Rechner
+[00:02:45.360 --> 00:02:48.440]  gleich noch mit dazu, das war früher halt nicht der Fall.
+[00:02:48.440 --> 00:02:55.600]  Das heißt, so ein klassisches Teletype oder Terminal war wirklich nur Tastatur und Bildschirm.
+[00:02:55.600 --> 00:02:59.920]  Als Peripheriegerät zu einem Rechner, der irgendwo ganz woanders stand.
+[00:02:59.920 --> 00:03:02.200]  Das ist für dieses Beispiel eigentlich alles auch völlig egal.
+[00:03:02.200 --> 00:03:05.920]  Es sollte jetzt nur noch mal als Einführung dienen, warum ich hier dieses komische Symbol
+[00:03:05.920 --> 00:03:09.200]  verwendet habe und TTY dazu geschrieben habe.
+[00:03:09.200 --> 00:03:16.080]  So, unser Nutzer hat also auf seiner Tastatur jetzt ein CatÜb1 getippt und diese eingegebenen
+[00:03:16.080 --> 00:03:20.800]  Zeichen müssen jetzt von dem Gel-Prozess irgendwie erst mal entgegengenommen werden.
+[00:03:20.800 --> 00:03:27.800]  Dazu wird er einen Read-Systemaufruf ans Betriebssystem absetzen, dass er die Eingaben
+[00:03:27.800 --> 00:03:31.640]  auf dieser Tastatur entgegennehmen möchte, also Read-Tty.
+[00:03:31.640 --> 00:03:38.200]  Er bekommt daraufhin also das CatÜb1 geliefert, kann dann das entsprechend interpretieren und
+[00:03:38.200 --> 00:03:40.920]  dafür sorgen, dass der Inhalt der Datei besorgt wird.
+[00:03:40.920 --> 00:03:45.520]  Sobald der dann zur Verfügung steht, müsste dieser Ausgabe natürlich auf dem Bildschirm
+[00:03:45.520 --> 00:03:51.200]  auch wieder ausgegeben werden und das ist wieder ein Zugriff als nicht auf unser Terminal,
+[00:03:51.200 --> 00:03:55.160]  also diesmal kein Read, sondern ein Write, weil es in die andere Richtung geht.
+[00:03:55.160 --> 00:04:00.680]  Also würde jetzt ein Write-Tty mit dem Inhalt von Üb1 abgesetzt werden.
+[00:04:00.680 --> 00:04:04.840]  Durch das Betriebssystem hindurch und dann letztlich auf dem Bildschirm landend.
+[00:04:04.840 --> 00:04:15.480]  Wie wir im Fuyenstapel 3 noch sehen werden, war allerdings auch dieses Szenario noch viel
+[00:04:15.480 --> 00:04:17.080]  zu vereinfacht angelegt.
+[00:04:17.080 --> 00:04:23.440]  Der Gel-Prozess nimmt zwar das Kommando, das Eingeteppte entgegen und interpretiert ist,
+[00:04:23.440 --> 00:04:27.880]  aber alle weiteren Schritte, also das Lesen von Üb1 und auch letztlich das Schreiben von
+[00:04:27.880 --> 00:04:32.280]  Üb1 auf dem Terminal, wird dann durch einen zweiten Prozess ausgeführt.
+[00:04:32.280 --> 00:04:42.360]  Nach diesen Vorbemerkungen kommen wir nun zum eigentlichen Inhalt unseres Teils, den
+[00:04:42.360 --> 00:04:45.000]  verschiedenen Arten von Dateien in UNIX.
+[00:04:45.000 --> 00:04:50.280]  Wenn man von Datei oder File spricht, meint man vielleicht zunächst einmal eine normale
+[00:04:50.280 --> 00:04:53.320]  Datei oder das was in UNIX Plain File genannt wird.
+[00:04:53.320 --> 00:04:58.800]  Also eine Folge von beiz beliebiger interner Struktur, in der irgendwelche Informationen
+[00:04:58.800 --> 00:05:03.880]  abgelegt werden und die einen eindeutigen Namen hat über diese Pfadnahmen, die wir uns
+[00:05:03.880 --> 00:05:04.880]  angeschaut haben.
+[00:05:04.880 --> 00:05:10.080]  Aus einem Prozess heraus, also zum Beispiel unserem Shell-Prozess, kann man auf die Inhalte
+[00:05:10.080 --> 00:05:14.880]  dieser Dateien lesend und schreibend zugreifen, indem man die Systemaufrufe Read und Write
+[00:05:14.880 --> 00:05:15.880]  verwendet.
+[00:05:15.880 --> 00:05:24.720]  Allerdings haben die bisherigen Ausführungen gezeigt, dass man ganz ähnliche Mechanismen
+[00:05:24.720 --> 00:05:26.640]  auch für andere Objekte nutzen kann.
+[00:05:26.640 --> 00:05:32.280]  So haben wir zum Beispiel in dem vorigen Teil ganz ähnliche Namen für Verzeichnisse
+[00:05:32.280 --> 00:05:35.600]  auch verwendet, wie wir sie für Dateien verwendet haben.
+[00:05:35.600 --> 00:05:39.760]  Und in dem Beispiel eben haben wir gesehen, dass wir auch den Zugriff auf Geräte wie zum
+[00:05:39.760 --> 00:05:45.840]  Beispiel Tastatur und Bildschirm in Form von diesem TTY mit einer Read und Write Systemaufrufnünftestelle
+[00:05:45.840 --> 00:05:47.880]  sehr gut im Zugriff haben können.
+[00:05:47.880 --> 00:05:53.920]  In Unix hat man sich daher entschieden, dieses Dateikonzept sehr universell einzusetzen
+[00:05:53.920 --> 00:05:58.800]  und neben den Plane Files eben noch diverse andere Arten von Dateien vorzusehen.
+[00:05:58.800 --> 00:06:03.560]  Die haben allerdings einige Besonderheiten, die wir uns auf den folgenden Folgen noch etwas
+[00:06:03.560 --> 00:06:04.560]  anschauen werden.
+[00:06:04.560 --> 00:06:12.840]  Auch Verzeichnisse sind also Dateien im Unix-Sender.
+[00:06:12.840 --> 00:06:15.880]  Allerdings mit einer sehr speziellen internen Struktur.
+[00:06:15.880 --> 00:06:20.960]  Sie enthalten nämlich die Namen von anderen Dateien, die Unterverzeichnisse oder eben
+[00:06:20.960 --> 00:06:24.040]  auch Plane Files innerhalb dieses Verzeichnisses sind.
+[00:06:24.040 --> 00:06:28.160]  Der Inhalt einer Verzeichnister-Tie ist offensichtlich mit LS lesbar.
+[00:06:28.160 --> 00:06:35.200]  Es gibt kein direktes Schreibkommando, aber Kommandos wie Move oder Remove ändern natürlich
+[00:06:35.200 --> 00:06:37.760]  den Inhalt des entsprechenden Verzeichnisses.
+[00:06:37.760 --> 00:06:39.960]  Das heißt, das wird intern aufs Schreiben abgebildet.
+[00:06:39.960 --> 00:06:46.080]  Und es gibt auch Editierprogramme wie zum Beispiel in IMEX, wo man direkt eine Verzeichnister-Tie
+[00:06:46.080 --> 00:06:48.880]  einlesen kann und direkt bearbeiten kann.
+[00:06:48.880 --> 00:06:54.920]  Das Erzeugen und Löschen von Verzeichnister-Tie geschieht mit Make-Dare und Remove-Dare.
+[00:06:54.920 --> 00:06:59.800]  Da Unix hier halt überprüfen will, ob es diesen entsprechenden Namen vor schon gab
+[00:06:59.800 --> 00:07:02.560]  bzw. ob das Verzeichnissen auch wirklich leer ist.
+[00:07:02.560 --> 00:07:11.920]  Bei der Einführung der Symbole Glinks hatte ich ja bereits von Link-Files geredet, also
+[00:07:11.920 --> 00:07:15.480]  auch Symbole Glinks stellen einen speziellen Datei dar.
+[00:07:15.480 --> 00:07:19.440]  Der Inhalt ist hier, der Name eine Datei auf die verwiesen werden soll.
+[00:07:19.440 --> 00:07:25.560]  Wenn also in einem Schellkommando als Parameter der Name eines Symbole Glinks genannt wird,
+[00:07:25.560 --> 00:07:31.160]  wird in Wirklichkeit dann auf die Datei zugegriffen, deren Name in diesem Link-File steht.
+[00:07:31.160 --> 00:07:40.120]  An den Rechner angeschlossenen Geräte wie zum Beispiel unsere Terminals oder vielleicht
+[00:07:40.120 --> 00:07:43.960]  auch ein Drucker werden über sogenannte Geräte-Dateien angesprochen.
+[00:07:43.960 --> 00:07:48.160]  Was den Vorteil hat, dass sie über Dateien Namen benannt werden können und eben auch
+[00:07:48.160 --> 00:07:51.120]  dieselbe Systemaufruf-Schnittstelle verwenden können.
+[00:07:51.120 --> 00:07:56.360]  Hier gibt es allerdings nochmal zwei Unterkategorien in IUNIX, die sogenannten Block-Special-Files
+[00:07:56.360 --> 00:07:58.760]  und die Character-Special-Files.
+[00:07:58.760 --> 00:08:03.000]  In erster Näherung unterscheiden sie sich dahingehend, dass Block-Special-Files eine
+[00:08:03.000 --> 00:08:07.080]  blockorientierte Zugriffsschnittstelle haben, also beim Lesen und Schreiben zum Beispiel
+[00:08:07.080 --> 00:08:12.560]  immer 512 bytes auf einmal gelesen oder geschrieben werden, während Character-Special-Files eine
+[00:08:12.560 --> 00:08:14.760]  beideorientierte Schnittstelle haben.
+[00:08:14.760 --> 00:08:20.920]  Auch bestimmte Kommunikationskanäle zwischen den Prozessen eines Systems können über die
+[00:08:20.920 --> 00:08:23.840]  Dateisystemsschnittstelle verwaltet werden.
+[00:08:23.840 --> 00:08:29.400]  Entsprechend werden auch die Dateitypen Sockets und Nehmt-Pipes noch unterschieden.
+[00:08:29.400 --> 00:08:40.080]  In dem LS-Komando mit Option minus 11 für Long werden sehr viele Verwaltungsinformationen
+[00:08:40.080 --> 00:08:45.960]  von Dateien ausgegeben, unter anderem in der allerersten Spalte auch der Dateityp hier
+[00:08:45.960 --> 00:08:46.960]  mal zusammengestellt.
+[00:08:46.960 --> 00:08:53.040]  Bei einem Plane-File ist das ein Strich, bei einem Verzeichnis 1D, einem Symbolikling,
+[00:08:53.040 --> 00:08:58.440]  ein L, bei einem Block- und Charakter-Special-File entsprechend ein B und C und bei Socket und
+[00:08:58.440 --> 00:09:00.320]  Nehmt-Pipes sind es S und P.
+[00:09:00.320 --> 00:09:10.160]  Der Vollständigkeitteil wäre hier auch nahe der Rest eines solchen LS-L Outputs.
+[00:09:10.160 --> 00:09:14.440]  Die weiteren Angaben schauen wir uns im nächsten Teil noch etwas genauer an.
+[00:09:14.440 --> 00:09:20.800]  Hier soll nur noch kurz auf die mittlere Spalte verwiesen werden, da wo bei den ersten drei
+[00:09:20.800 --> 00:09:27.120]  Einträgen eine 30, eine 512 bzw. eine 7 steht, was eine Längenangabe entspricht.
+[00:09:27.120 --> 00:09:32.040]  Bei den Gerätedateien stehen da in Gegen- immer 2 Zahlen, durch Komma getrennt, das ist
+[00:09:32.040 --> 00:09:38.160]  eine sogenannte Major-Number, die eine Geräteklasse bezeichnet, also zum Beispiel einen ganz bestimmten
+[00:09:38.160 --> 00:09:43.920]  Typ von Terminal oder Druckern und eine sogenannte Minor-Number, die ein spezifisches Gerät dieser
+[00:09:43.920 --> 00:09:48.720]  Klasse bezeichnet, denn es könnte ja sein, dass es von demselben Typ mehrere Geräte
+[00:09:48.720 --> 00:09:50.760]  Exemplare in diesen Rechner gibt.
+[00:09:50.760 --> 00:09:59.560]  Hier nun ein stark vereinfachtes Beispiel für ein klassisches UNIX-Dateisystem.
+[00:09:59.560 --> 00:10:06.120]  Was man daran sieht, ist, dass es eben nicht nur Dateisammlungen für die Nutzer dieses
+[00:10:06.120 --> 00:10:11.040]  Systems gibt, in diesem Fall ist nur eine Nutzerin, nämlich Ute, hier bedacht worden,
+[00:10:11.040 --> 00:10:15.360]  aber unter /home kann man sehen, dass es da vielleicht auch noch weitere Unterverzeichnisse
+[00:10:15.360 --> 00:10:17.160]  geben mag von anderen Nutzern.
+[00:10:17.160 --> 00:10:23.640]  Es gibt aber in einem typischen UNIX-Dateisystem auch noch andere Verzeichnisse wie /temp für
+[00:10:23.640 --> 00:10:29.800]  temporäre Dateien, die dann auch regelmäßig wieder gelöscht werden, /user mit Unterverzeichnissen
+[00:10:29.800 --> 00:10:36.760]  wie bin für ausführbare Dateien, also Programme, lib für Bibliotheken, games vielleicht für
+[00:10:36.760 --> 00:10:40.160]  Spiele und man für die Manual-Pages.
+[00:10:40.160 --> 00:10:47.120]  Ein typisches Verzeichnis ist auch /dev, dort sind die Gerätedateien eingeordnet und vielleicht
+[00:10:47.120 --> 00:10:54.520]  auch /edc für weitere Dateien, die irgendwie zur Organisation dieses UNIX-Systems dienen.
+[00:10:54.520 --> 00:10:58.560]  Es sollte offensichtlich sein, dass all dies natürlich nur ein Beispiel ist.
+[00:10:58.560 --> 00:11:07.960]  Das Geräte über die Dateisystem-Schnittstelle zugreifbar sind hat sogar noch einen weiteren
+[00:11:07.960 --> 00:11:12.760]  Vorteil, der unter der Bezeichnung ein Ausgabeumlenkung bekannt ist.
+[00:11:12.760 --> 00:11:16.080]  Das Prinzip schauen wir uns im folgenden an einem Beispiel an.
+[00:11:16.080 --> 00:11:22.360]  Das Shell-Kommando Date-Date typischerweise dazu, das aktuelle Datum und die Uhrzeit auf
+[00:11:22.360 --> 00:11:24.240]  dem Bildschirm auszugeben.
+[00:11:24.240 --> 00:11:28.960]  So ist das allerdings in Date selbst gar nicht programmiert, sondern Date schreibt seine
+[00:11:28.960 --> 00:11:35.520]  Ausgabe in eine sogenannte Standard-Ausgabe-Datei, auch bezeichnet als standard out oder in
+[00:11:35.520 --> 00:11:37.600]  kurz STD out.
+[00:11:37.600 --> 00:11:44.040]  Defaultmäßig ist standard out auf das aktive Terminal, bzw. Terminal-Fenster gemapped, also
+[00:11:44.040 --> 00:11:49.560]  in diesem Falle auf das Shell-Fenster, in dem auch das Kommando eingetippt worden ist.
+[00:11:49.560 --> 00:11:54.800]  Was dann genau dazu führt, dass die Eingabe von Date dann eben zu der Ausgabe von einem
+[00:11:54.800 --> 00:11:56.280]  Datum und einer Uhrzeit führt.
+[00:11:56.280 --> 00:12:04.320]  Dieses Mapping von standard out kann man allerdings ändern.
+[00:12:04.320 --> 00:12:09.800]  Würde man das Kommando Date mit dem Zusatz größer blau aufrufen, dann würde der Shell-Prozess
+[00:12:09.800 --> 00:12:15.960]  dafür sorgen, dass die Ausgabe in standard output in die Datei blau geschrieben wird,
+[00:12:15.960 --> 00:12:19.160]  die in unserem Beispiel ein ganz normales Plane-Fall sein soll.
+[00:12:19.160 --> 00:12:22.200]  Entsprechend kommt erst mal keine Ausgabe auf dem Bildschirm raus.
+[00:12:22.200 --> 00:12:28.840]  Wenn ich dann allerdings das Konkretionate-Rakett-Kommando mit dem Parameter-Blau-Aufrufe, dann wird natürlich
+[00:12:28.840 --> 00:12:33.160]  diese Datei gelesen und entsprechend der Inhalt auf dem Bildschirm ausgegeben.
+[00:12:33.160 --> 00:12:39.120]  Falls es die Datei blau vorher schon gegeben hat, würde ihr bisheriger Inhalt bei einem
+[00:12:39.120 --> 00:12:41.680]  Date größer blau überschrieben werden.
+[00:12:41.680 --> 00:12:45.600]  Anders wäre es, wenn Date größer größer blau getippt worden wäre.
+[00:12:45.600 --> 00:12:50.280]  In diesem Falle würde die Ausgabe von Date an den bisherigen Inhalt vom Blau hinten
+[00:12:50.280 --> 00:12:51.280]  angehängt werden.
+[00:12:51.280 --> 00:12:58.920]  Analog funktioniert auch eine Eingabeumlenkung.
+[00:12:58.920 --> 00:13:04.720]  Nehmen wir als Beispiel mal das Programm sort, was seine Eingabe zeilenweise sortiert.
+[00:13:04.720 --> 00:13:11.560]  Dieses Programm ließ normalerweise von einer abstrakten Datei Standard Input oder STD-In,
+[00:13:11.560 --> 00:13:14.400]  die defaultmäßig auf die Tastatur gemapet ist.
+[00:13:14.400 --> 00:13:19.960]  Ruft man Sort nun aber mit kleiner "Huhu" zum Beispiel auf, dann würde der Inhalt der
+[00:13:19.960 --> 00:13:25.600]  Datei "Huhu", was immer da jetzt drinstehen mag, dann in Sort eingegeben werden und zeilenweise
+[00:13:25.600 --> 00:13:26.600]  sortiert werden.
+[00:13:26.600 --> 00:13:31.960]  Ein Programm kann jedoch nicht nur reguläre Ausgaben haben, sondern es kann auch Fehlermeldungen
+[00:13:31.960 --> 00:13:38.040]  produzieren und die werden oft defaultmäßig in eine abstrakte Datei Standard Error oder
+[00:13:38.040 --> 00:13:39.540]  STDR geschrieben.
+[00:13:39.540 --> 00:13:45.560]  Wie STD-Out ist dies normalerweise auf das Bildschirmfenster gemapet, kann aber durch
+[00:13:45.560 --> 00:13:53.200]  Aufruf von zwei größeren Dateinahmen in diesem Falle Error umgelenkt werden in dieser angegebene
+[00:13:53.200 --> 00:13:54.200]  Datei Error.
+[00:13:54.200 --> 00:13:59.240]  Die Sündtags mit der 2-Mark an dieser Stelle etwas merkwürdig erscheiden, wird hoffentlich
+[00:13:59.240 --> 00:14:01.200]  in den folgenden Bildchen dann noch deutlich.
+[00:14:02.200 --> 00:14:09.120]  Schauen wir uns die Ein-Ausgabe-Umlenkung nochmal im Bild an.
+[00:14:09.120 --> 00:14:11.760]  Als Beispiel soll hier das Programm Sort dienen.
+[00:14:11.760 --> 00:14:16.600]  Wir nehmen mal vereinfacht an, dass es in C+-Bus geschrieben sei, was vermutlich nicht
+[00:14:16.600 --> 00:14:17.600]  der Fall ist.
+[00:14:17.600 --> 00:14:24.640]  Die Eingabe würde dann möglicherweise als Zeichenfolge mithilfe eines 10-Punkettes vorgenommen
+[00:14:24.640 --> 00:14:28.080]  werden und dass wir eben ein "Ein" lesen auf "Standard" in.
+[00:14:28.080 --> 00:14:32.960]  Wenn alles eingelesen worden ist, wird sortiert und dann wird man mit C+-Out kleiner kleiner
+[00:14:32.960 --> 00:14:36.080]  die Ausgabe auf "Standard Out" realisieren.
+[00:14:36.080 --> 00:14:41.880]  Unser Programm Sort würde über ein "ReadStandard In" und ein "RideStandard Out" mit dem Betriebssystem
+[00:14:41.880 --> 00:14:42.880]  interagieren.
+[00:14:42.880 --> 00:14:49.120]  Dort gibt es für diesen Prozess eine sogenannte Descriptor-Tabelle, die das Mapping von "Standard
+[00:14:49.120 --> 00:14:53.440]  Input und Standard Output" auf den tatsächlichen Input und Output realisiert.
+[00:14:53.440 --> 00:14:59.360]  Standard In verweist dabei auf Eintrag 0 in dieser Tabelle, Standard Out auf Eintrag 1.
+[00:14:59.360 --> 00:15:06.320]  In diesem Bildchen sind die beiden auf ihrer default Werte, Tastatur und Bildschirm abgebildet.
+[00:15:06.320 --> 00:15:16.120]  Würde man dieses selbe Programm Sort nun mit kleiner "Huhu" größer "Wupp" aufrufen,
+[00:15:16.120 --> 00:15:21.440]  sorgt der Shell-Prozess dafür, dass Standard Input auf "Huhu" und Standard Output auf
+[00:15:21.440 --> 00:15:22.760]  "Wupp" abgebildet wird.
+[00:15:22.760 --> 00:15:29.320]  Während Sort selber also weiterhin von Standard Input liest und Standard Output schreibt,
+[00:15:29.320 --> 00:15:34.920]  also die beiden Deskriptoren 0 und 1 verwendet, bedeuten sie jetzt aber etwas völlig anderes,
+[00:15:34.920 --> 00:15:37.320]  da sie nun auf Dateien auf der Platte verweisen.
+[00:15:37.320 --> 00:15:47.280]  Der Eintrag 2 in der Deskriptor-Tabelle wird für "Standard Error" verwendet, das erklärt
+[00:15:47.280 --> 00:15:49.080]  eben auch die 2 in der Suntags.
+[00:15:49.080 --> 00:15:57.720]  Sollte unser Programm jetzt noch auf eine weitere Datei zugreifen wollen, was so wahrscheinlich
+[00:15:57.720 --> 00:16:03.160]  nicht der Fall wäre, kann man den System auf "Open" verwenden unter Angabe des Dateinamens
+[00:16:03.160 --> 00:16:08.520]  und würde dann eine Verbindung vom Programm über jetzt in diesem Falle den Eintrag 3
+[00:16:08.520 --> 00:16:14.600]  der Deskriptor-Tabelle zu dieser Datei hier "Blupp" schaffen, sodass die zukünftigen Zugriffe
+[00:16:14.600 --> 00:16:18.480]  auf "Blupp" über Datei Deskriptor 3 ermöglicht werden.
+[00:16:19.480 --> 00:16:25.480]  Und hier abschließend noch die Verständnisfragen zu diesem Teil.
+[00:16:25.480 --> 00:16:27.480]  Also diesen Teil.

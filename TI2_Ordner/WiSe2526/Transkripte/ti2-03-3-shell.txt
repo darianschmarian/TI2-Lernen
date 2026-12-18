@@ -1,0 +1,173 @@
+Zum Abschluss unserer Betrachtungen der Nutzersicht auf ein Unix-System wollen wir uns anschauen,
+wie man effizient mit der Shell-Schnittstelle arbeiten kann.
+Dies am Beispiel an der sogenannten Bash Shell.
+Sinnvoll ist dies, wenn man immer wieder wiederholende Aufgaben durchführen muss,
+denn die Bash Shell erlaubt da eine ganze Menge an Optimierungsmöglichkeiten.
+Zunächst einmal kann man das Kommando History verwenden.
+Die Bash merkt sich die letzten 100 Kommandos, sogar Übersetzung hinweg in der Datei.Bash History,
+die typischerweise im Heimverzeichnis des Nutzers abgelegt ist.
+Beim Aufruf des Kommandos History bekomme ich also eine Liste von Kommandos, die ich unlängst mal ausgeführt habe.
+Diese können nun erneut aktiviert werden, auch noch leicht verändert werden,
+wenn ich etwas ganz Ähnliches noch mal mit anderen Parameterwerten machen will oder so.
+Es gibt nun mehrere Möglichkeiten, auf diese ehemaligen Kommandos wieder zuzugreifen.
+Eine heute total relativ naheliegende Variante ist einfach Copy und Paste.
+Mit den Tasten cursor up und cursor down kann ich aber auch zeilenweise durch diese Historien durchgehen.
+Dabei wird das jeweilige Kommando angezeigt und ich kann dann Line-Editing-Kommandos verwenden, um sie zu verändern.
+Also zum Beispiel die Kaser-Tasten längst rechts verwenden oder mit Ctrl-A auf den Anfang und Ctrl-E auf das Ende der Zeile gehen
+oder auch Zeichen löschen oder Zeichen einfügen.
+Mit der Return-Taste kann ich dann das so editierte Kommando erneut abschicken.
+Es gibt sogar noch eine dritte Alternative mit der Ausrufezeichen-Notation.
+Kann ich mich direkt auf ein altes Kommando beziehen, indem ich entweder die Nummer eingebe
+oder ein zweites Ausrufezeichen um das vorige Kommando erneut zu aktivieren
+oder mit einer negativen Zahl rückwärts vom Ende zu zählen
+oder auch indem ich den Anfang des Kommandos namens nochmal wieder neu eingebe.
+In diesem Beispiel ein R.
+Es ist dabei sogar möglich, sich auf Teile von Kommandos zu beziehen.
+Dazu muss man wissen, dass jedes Shell-Kommando aus einem oder mehreren sogenannten Togen besteht,
+die in der Regel durch Leerzeichen getrennt sind.
+Der Kommandoname ist dabei Togen Nummer 0, die Parameter und Optionen sind dann entsprechend 1, 2, 3, 4 und so weiter.
+Der letzte Parameter hat auch die Bezeichnung Dollar.
+Mit LPR, Ausrufezeichen, Ausrufezeichen, Doppelpunkt 2,
+könnte ich mich also auf Togen 2 des vorigen Kommandos beziehen.
+In diesem Beispiel den Fallnamen fn2.
+Wenn Shell-Kommandos auf mehreren Dateien gleichermaßen ausgeführt werden sollen,
+kann man ebenfalls eine Reihe von Abkürzungsmechanismen verwenden.
+Das wollen wir uns an einem kleinen Beispiel anschauen.
+Nehmen wir an, wir haben ein Verzeichnis T2 mit vier Dateien darin,
+einem Readme und drei C-Falls.
+Und wir wollen diese Strukturen nun verändern, indem wir die C-Falls
+in ein weiteres Unterverzeichnis C verschieben wollen.
+Nachdem wir dieses Unterverzeichnis nun erzeugt haben mit einem Magdeo,
+könnten wir natürlich einfach jeder einzelne Datei entsprechend verschieben,
+wie hier in Alternative A vorgesehen.
+Variante B berücksichtigt nun, dass wenn der letzte Parameter von einem Move
+ein Verzeichnisname ist, die im ersten Parameter angegebene Datei
+in dieses Verzeichnis verschoben wird.
+Man muss also den Namen des Plenfalls nicht nochmal wieder angeben.
+Noch kompakter wird es, wenn man weiß,
+dass man bei einem Move mehr als zwei Parameter angeben kann.
+Die ersten N-1-Parameter sind die Namen der Dateien, die verschoben werden sollen.
+Der letzte Parameter ist nun wieder der Name des Verzeichnisses,
+wohin sie verschoben werden sollen.
+Aber es geht tatsächlich sogar noch kurzer.
+Bei den ersten Parameteren, die wir haben,
+handelt es sich um alle Dateien dieses Verzeichnisses,
+die auf Punkt C enden, während davor irgendein anderer Name steht,
+und diesen anderen Namen kann man abkürzen mit einem Sternchen.
+Alternative D sagt, also alles, was mit Punkt C endet,
+soll in das Verzeichnis C verschoben werden.
+Dazu macht die Batcheshell-Gebrauch von einer speziellen Form von Regular Expressions.
+Die wichtigsten Sintagsbausteine davon sind hier kurz zusammengefasst.
+Der Sternchen steht, wie gesagt, für eine beliebige Zeichenfolge,
+die sogar leer sein kann.
+Das Fragezeichen für genau ein beliebiges Zeichen,
+die Zeichen innerhalb von eckigen Klammern
+stellen Alternative D.
+Die Bezirke der Bezirke der Bezirke,
+also ein beliebiges Zeichen, die Zeichen innerhalb von eckigen Klammern
+stellen Alternative D, die an dieser Stelle jetzt möglich sind,
+also in diesem Beispiel die Buchstaben A, B oder C,
+womit auch das nächste Beispiel erklärt werden kann.
+Alle Dateien, deren Name auf Punkt H oder Punkt C endet,
+mit dem Bindestrich kann man ein Intervall auch angeben,
+also zum Beispiel einen kleinen Buchstaben, in dem man A bis Z sagt,
+dann kann auch mehrere Intervalle angeben, wie das nächste Beispiel zeigt.
+Lasst dort least die Tilde, die wir ja schon in unseren Beispielen verwendet haben,
+steht eben für das eigene Humbverzeichnis bzw. das Humbverzeichnis eines anderen Nutzers,
+wenn man den Namen des Nutzers noch anhängt.
+Die in diesen Regular Expressions verwendeten Sonderzeichen
+erzeugen nun aber natürlich ein Problem.
+Man kann sie nicht so ohne weiteres Entarteinnamen selber verwenden.
+Das gilt auch für das Leerzeichen, das ja als Trennsymbol von Togen
+innerhalb eines Shell-Kommandos verwendet wird.
+Wenn ich also eines dieser Zeichen in meinem Dateinnamen verwende,
+muss ich diesen Dateinnamen entweder in Anführungszeichen setzen,
+dann bedeutet das, alles dazwischen ist als ein einzelner Dateinname zu werden.
+Alternativ kann ich auch einen Backslash vor dieses Sonderzeichen schreiben
+und ist damit als Bestandteil des Dateinnamens auszeichnen.
+In den Beispielen mal durchgeführt für das Leerzeichen.
+Eine weitere Form von Abkürzungsmechanismus innerhalb der Wäsche
+ist die Definition von Umgebungsvariablen.
+Syntaktisch geht das durch ein Variablenname-Gleichwertzuweisung
+und mit einer dolleren Notation kann ich dann später auf diesen Variablennamen zugreifen,
+der dann automatisch durch den vorher gesetzten Wert ersetzt wird.
+Wenn ich also zum Beispiel häufig einen SSH
+auf einen Rechnernamen suinformatik.nebrem.de machen möchte,
+mir dieser Name aber zu lang ist ihn immer wieder zu tippen,
+kann ich ihn zum Beispiel mit dem Variablenname h abkürzen.
+Damit ich solche Zuweisungen nicht am Anfang jeder Shell-Sitzung neu machen muss,
+bietet es sich an diese in einer Datei BESCH Profile
+unterzubringen, die typischerweise im Heimverzeichnis abgelegt ist.
+Das heißt, nach dem Einloggen beim Starten der BESCH
+würden dann erstmal diese entsprechenden Kommandos automatisch ausgeführt werden
+und ich habe wieder die Umgebung, die ich beim letzten Mal vielleicht auch schon hatte.
+Interessanterweise können solche Zuweisungen auch an Kindprozesse vererbt werden.
+Beispiel wäre vielleicht die Benennung eines Default-Druckers,
+sodass ein Druckkommando innerhalb eines Kindprozesses dann automatisch
+diesen Drucker aktiviert.
+Von wiederholten Kommandoausführungen und der Möglichkeit,
+Variablennamen mit Werten zu belegen und später wieder zu referenzieren,
+ist es dann nicht mal sehr weit bis zur sogenannten Shell-Programmierung.
+Die BESCH stellt also auch eine einfache Skrittsprache zur Verfügung,
+sodass man Kommandofolgen in eine Datei schreiben kann,
+die sie dann ausführbar macht und auch immer wieder reaktivieren kann.
+Diese so entstandene Datei wird also quasi dann zu einem neuen Kommando.
+Schauen wir uns ein einfaches Beispiel an.
+Nehmen wir an, wir wollen ein neues Kommando erzeugen, was GroßLS heißt
+und was aus den drei Kommandos besteht, die in dem Kasten angegeben sind.
+Zunächst wird der Inhalt des aktuellen Verzeichnisses in die Datei blargeschrieben,
+dann wird das aktuelle Datum und Uhrzeit hinten dran gehängt
+und dann wird das Ganze ausgedruckt.
+So kein besonders intelligentes Kommando, aber darauf kommt es jetzt ja auch gar nicht an.
+Nachdem ich GroßLS jetzt also mit diesem Inhalt gefüllt habe,
+kann ich mit einem ChangeMode plus X diese Datei ausführbar machen
+und sie dann wie ein Kommando aufrufen.
+Ich kann so einem Shellscript sogar Parameter mitgeben,
+hier am Beispiel das neu erfunden GroßCat Kommandos.
+Diesem können als Parameter zwei Dateinamen mitgegeben werden,
+in der Definition des Scripts mit $1, $2 bezeichnet.
+Zunächst werden die Inhalte dieser beiden Dateien hintereinander gehängt,
+dann in die Datei blargeschrieben, mit Datum und Uhrzeit versehen
+und danach ausgedruckt.
+Und natürlich muss auch diese Shellscript zunächst ausführbar gemacht werden
+und kann dann eben mit aktuellen Parameter aufgerufen werden.
+Im Übrigen ist auch das Kommando CC,
+was wir in vergangenen Folien hier ein paar Mal als Beispiel für den C-Compiler verwendet haben,
+nichts anderes als ein einfaches Shellscript.
+Zunächst wird ein Programm, Lib, Z,
+mit einem Parameter, den man dem CC mitgibt.
+Das Ergebnis wird dann in ein Programm namens AS gepipet.
+Dessen Ergebnis landet in einer Datei a.out,
+das steht hier nicht explizit,
+sondern es ist einfach implizit in diesem Programm enthalten.
+Dann wird ein Programm LD aufgerufen,
+mit zwei Parametern einer Datei LibCRT0.0
+und jenem a.out von der Zeile vor.
+Und das Ganze noch mit einer Art,
+minus LC, versehen.
+Was all dies bedeutet,
+werden wir im nächsten Folienstatement noch etwas genauer durchleuchten.
+Hier ging es jetzt erstmal nur um die Tatsache,
+dass es ein Shellscript ist.
+Wenn man mithilfe von Shellscript nun also praktisch programmieren kann,
+stellt sich natürlich die Frage nach möglichen Kontrollstrukturen.
+Es gibt in den Shellscripten tatsächlich auch Weilschleifen
+und Fallunterscheidungen.
+In so einer Fallunterscheidung kann man zum Beispiel
+die übergebenen Parameterwerte analysieren
+und abhängig von den Werten irgendwelche Entscheidungen fällen.
+Hier noch die Verständnisfragen zu Teil 3.
+Abschließend eine kurze Zusammenfassung
+über diesen gesamten Folienstabeln.
+Wir haben das Konzept der Prozesshierarchie kennengelernt,
+den Unterschied zwischen Vordergrundprozessen und Hintergrundprozessen.
+Wir haben gesehen, wie man an der Shellschnittstelle
+Prozesssteuerung betreiben kann.
+Wir haben das Konzept der Signale kennengelernt
+und verschiedene Möglichkeiten von Interprozesskommunikationen,
+insbesondere Pipes.
+Zum Abschluss hatten wir uns kurz angeschaut,
+wie man effizient mit der Shellschnittstelle arbeiten kann.
+Und hier nochmal die Verständnisfragen
+zu diesem gesamten Themenfeld,
+Chionics Prozesse aus Nutzersicht.

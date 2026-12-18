@@ -1,0 +1,177 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Kommen wir nun zum letzten Teil unserer Betrachtung der Nutzer Sicht des UNIX-Dateisystems.
+[00:00:07.000 --> 00:00:09.000]  Dem Thema Zugriffsschutz.
+[00:00:09.000 --> 00:00:19.000]  UNIX hat seinen Segeszug ja vor allen Dingen im universitären Kontext begonnen, also in einem
+[00:00:19.000 --> 00:00:25.000]  Forschungsumfeld, wo es im Grundsatz eine relativ offene Zugriffsphilosophie gab.
+[00:00:25.000 --> 00:00:31.000]  Um grundsätzlich auf ein UNIX-System zugreifen zu können, muss man einen Login in diesem System haben
+[00:00:31.000 --> 00:00:36.000]  und wird dann durch Eingabe eines Passwords authentisiert.
+[00:00:36.000 --> 00:00:42.000]  Dennoch sollen nicht alle autorisierten Nutzer eines Systems auch Zugriff auf alle Ressourcen haben.
+[00:00:42.000 --> 00:00:49.000]  Insbesondere in einem Mehrbenutzersystem sollen die Dateien von Nutzern auch vor dem Zugriff anderer
+[00:00:49.000 --> 00:00:53.000]  Nutzer dieses Systems geschützt werden können.
+[00:00:53.000 --> 00:01:00.000]  Dieser Schutz bezieht sich auf unberechtigtes Lesen, unberechtigtes Schreiben, also Verändern von Dateien
+[00:01:00.000 --> 00:01:04.000]  und auch auf das unberechtigte Ausführen von Programmen.
+[00:01:04.000 --> 00:01:08.000]  Die Schutzmechanismen sollen einerseits absichtlicher Angriffe möglichst vermeiden können,
+[00:01:08.000 --> 00:01:13.000]  aber man kann sich auch als Besitzer einer Dateizugriffsrechte ausschalten,
+[00:01:13.000 --> 00:01:17.000]  um zum Beispiel ein unabsichtliches Ändern zu verhindern.
+[00:01:17.000 --> 00:01:21.000]  Als Besitzer kann man diese Rechte natürlich auch jederzeit wieder anknipsen.
+[00:01:21.000 --> 00:01:29.000]  Wie schon angedeutet, jede Datei hat also einen sogenannten Besitzer,
+[00:01:29.000 --> 00:01:36.000]  Englisch Owner, im Betriebssystem über eine sogenannte UserID identifiziert, abgekürzt UID.
+[00:01:36.000 --> 00:01:40.000]  Dieser Besitzer hat also Kontrolle über die möglichen Zugriffsrechte für ihn selber
+[00:01:40.000 --> 00:01:45.000]  und auch für den Rest der Unix-Nutzer dieses Systems,
+[00:01:45.000 --> 00:01:50.000]  hier immer als Rest der Welt bezeichnet oder später auch als "others" bezeichnet.
+[00:01:50.000 --> 00:01:54.000]  Allerdings hat sich herausgestellt, dass diese Unterscheidung zu grob ist.
+[00:01:54.000 --> 00:02:01.000]  Deshalb gibt es in Unix auch noch eine Gruppenverwaltung.
+[00:02:01.000 --> 00:02:06.000]  Jeder Nutzer kann mehreren Gruppen angehören, zum Beispiel verschiedenen Arbeitsgruppen
+[00:02:06.000 --> 00:02:10.000]  in verschiedenen Lehrveranstaltungen wie T2 oder PI3.
+[00:02:10.000 --> 00:02:17.000]  Jeder Nutzer hat in Unix eine Primäregruppe, eine Default-Gruppe und bis zu 16 sekundäre Gruppen.
+[00:02:17.000 --> 00:02:22.000]  Für eine dieser Gruppen, denen der Besitzer der Datei angehört,
+[00:02:22.000 --> 00:02:25.000]  können auch noch Gruppenrechte vergeben werden.
+[00:02:25.000 --> 00:02:32.000]  Aus dem bisher gesagten ergeben sich quasi neun Rechte, die man anknipsen oder eben auch wieder ausknipsen kann.
+[00:02:32.000 --> 00:02:37.000]  Und die in dieser Tabelle angedeutet sind, für Besitzer die entsprechende Gruppe dieser Datei
+[00:02:37.000 --> 00:02:41.000]  und den Rest der Welt, also alle anderen Nutzer in dieses Systems,
+[00:02:41.000 --> 00:02:45.000]  kann es Leseln, Schreibe oder Ausführungsrechte geben.
+[00:02:45.000 --> 00:02:49.000]  Das Leserecht wird mit R für Read, das Schreibrecht mit W für Write
+[00:02:49.000 --> 00:02:53.000]  und das Ausführungsrecht mit X für Execute abgekürzt.
+[00:02:53.000 --> 00:02:57.000]  In dem Beispiel der Tabelle hätte der Besitzer also alle drei Rechte,
+[00:02:57.000 --> 00:03:02.000]  die entsprechende Gruppe nur Leser und Ausführungsrecht und die Welt nur das Ausführungsrecht.
+[00:03:02.000 --> 00:03:10.000]  Diese neuen Rechte werden in den Verwaltungsinformationen der Dateien,
+[00:03:10.000 --> 00:03:14.000]  den sogenannten Einhuts, über neun Bits repräsentiert.
+[00:03:14.000 --> 00:03:17.000]  Die man sich in drei Dreiergruppen vorstellen kann.
+[00:03:17.000 --> 00:03:22.000]  Zunächst die drei Bits für den Besitzer, dann in der Mitte die drei Bits für die Gruppe
+[00:03:22.000 --> 00:03:26.000]  und dann abschließend die drei Bits für den Rest der Welt.
+[00:03:26.000 --> 00:03:31.000]  In jeder Dreiergruppe kommt zunächst das Readbit, dann das Writebit, dann das Executebit.
+[00:03:31.000 --> 00:03:37.000]  Diese drei Bits kann man sich auch als Spinnerzahl vorstellen, die für eine Dezimalziffer stehen.
+[00:03:37.000 --> 00:03:41.000]  Also drei Einzeln zum Beispiel für die sieben oder einen 101 für die fünf.
+[00:03:41.000 --> 00:03:46.000]  In dieser Form der Repräsentation steht gewissermaßen in einer Dezimalzahl
+[00:03:46.000 --> 00:03:50.000]  die hunderte Stelle für die Besitzerrechte, die zehner Stelle für die Gruppenrechte
+[00:03:50.000 --> 00:03:53.000]  und die eine Stelle für die Weltrechte.
+[00:03:53.000 --> 00:04:01.000]  Die Rechte in unserer Beispiel-Tabelle sind entsprechend über die Ziffernfolge 751 oder 751 repräsentierbar.
+[00:04:01.000 --> 00:04:08.000]  Diesen Zahlencode kann man bei dem Shell-Kommando zum Setzen von Zugriffstrechten tatsächlich verwenden.
+[00:04:08.000 --> 00:04:13.000]  Es gibt allerdings auch noch eine alternative Sintax, zu der wir später noch kommen werden.
+[00:04:13.000 --> 00:04:18.000]  Dieses Shell-Kommando heißt Change Mode, abgekürzt CHMOD.
+[00:04:18.000 --> 00:04:22.000]  Es gibt als ersten Parameter die Rechte an, die jetzt gesetzt werden sollen
+[00:04:22.000 --> 00:04:27.000]  und als zweiten Parameter den Dateinamen für den diese Rechte nun gelten sollen.
+[00:04:27.000 --> 00:04:32.000]  Wird eine Datein neu erzeugt, werden ihr normalerweise die Fault-Rechte vergeben.
+[00:04:32.000 --> 00:04:39.000]  Die sind davon abhängig wie für diesen Nutzer, die sogenannte "U-Mask" gesetzt ist.
+[00:04:39.000 --> 00:04:44.000]  Diese sagt, welche Rechte die folgendmäßig ausgeknipst sein sollen.
+[00:04:44.000 --> 00:04:51.000]  Ein typischer Wert ist 22, was so viel heißt, wie das Schreibrecht soll für die Gruppe und die Welt ausgeknipst sein.
+[00:04:51.000 --> 00:04:58.000]  In diesem Fall würde eine neu erzeugte Datei, die ausführbar ist, die Rechte 755 bekommen.
+[00:04:58.000 --> 00:05:02.000]  Also alle Bits sind gesetzt, außer das Schreibbett für Gruppe und Welt.
+[00:05:02.000 --> 00:05:10.000]  Wenn die Datei nicht ausführbar ist, dann macht es auch keinen Sinn, die Ausführungsrechte zu setzen, dann hat sie die Rechte 644.
+[00:05:10.000 --> 00:05:16.000]  Bei einer ausführbaren Datei könnte es sich zum Beispiel um ein fertig übersetztes Programm handeln.
+[00:05:16.000 --> 00:05:20.000]  Zu diesem Themenfeld werden wir in Foyenstapel 4 nochmal wieder zurückkommen
+[00:05:20.000 --> 00:05:26.000]  oder vielleicht auch um ein sogenanntes Shell-Skript oder ein Skript einer anderen Skriptsprache.
+[00:05:26.000 --> 00:05:32.000]  Um zu bestimmen, welche der Gruppen des Besitzers die Gruppenrechte an dieser Datei bekommen sollen,
+[00:05:32.000 --> 00:05:35.000]  wird das Shell-Commando Change Group verwendet.
+[00:05:35.000 --> 00:05:39.000]  Erster Parameter ist ein Gruppenname, zweiter Parameter wieder hinter der Datainame.
+[00:05:39.000 --> 00:05:47.000]  Eine neu erzeugte Datei bekommt defaultmäßig die Gruppenrechte für die primäre Gruppe und das Nutzis.
+[00:05:47.000 --> 00:05:50.000]  Wie man diesen Default ändern kann, werden wir später noch sehen.
+[00:05:50.000 --> 00:05:57.000]  Mit dem ChangeOn Shell-Commando kann man sogar den Besitzer einer Datei verändern,
+[00:05:57.000 --> 00:06:00.000]  also gewissermaßen eine Datei an jemand anders verschenken.
+[00:06:00.000 --> 00:06:05.000]  Dies ist allerdings oft nicht zulässig, da man damit auch eine Menge Unsinn produzieren kann,
+[00:06:05.000 --> 00:06:09.000]  zum Beispiel wenn es Quoterbeschränkungen für Nutzer in einem Unix-System gibt.
+[00:06:09.000 --> 00:06:18.000]  Wenn ein neuer Nutzer angelegt wird, ist er zunächst einmal Mitglied seiner primären Gruppe,
+[00:06:18.000 --> 00:06:25.000]  kann aber mit dem Tool GRP, also Group, neue Gruppen erzeugen und auch andere Nutzer darin einladen.
+[00:06:25.000 --> 00:06:31.000]  Das Erzeugen funktioniert mit GRP-Setup unter Angabe eines Gruppennamens,
+[00:06:31.000 --> 00:06:34.000]  den es in diesem System dann natürlich noch nicht geben darf.
+[00:06:34.000 --> 00:06:39.000]  Mit GRP-Invite unter Angabe des Gruppennamens und eines Usernnamens
+[00:06:39.000 --> 00:06:43.000]  kann der Besitzer dieser Gruppe andere in diese Gruppe einladen.
+[00:06:43.000 --> 00:06:49.000]  Der Eingeladen erhält nun eine Mail mit dem Angebot in diese Gruppe eintreten zu können.
+[00:06:49.000 --> 00:06:55.000]  Dieses kann er annehmen mit dem Aufruf GRP-Join unter Angabe des Gruppennamens.
+[00:06:55.000 --> 00:06:59.000]  Jeder Unix-Nutzer kann maximal 16 Sekund ihre Gruppen besitzen.
+[00:06:59.000 --> 00:07:04.000]  Sind diese verbraucht, müsste man eine Gruppe erst mal wieder verlassen, bevor man eine neue eintreten kann.
+[00:07:04.000 --> 00:07:09.000]  Nach Annahme dieser Einladung ist der Nutzer nun Mitglied dieser Gruppe
+[00:07:09.000 --> 00:07:13.000]  und kann zum Beispiel auch Gruppenrechte für Dateien bezogen auf diese Gruppe setzen
+[00:07:13.000 --> 00:07:17.000]  mit dem Change Group Kommando von der vorigen Folie.
+[00:07:17.000 --> 00:07:27.000]  Die bisherigen Ausführungen bezogen sich auf die Besitzer Gruppe- und Weltrechte für Plainfiles.
+[00:07:27.000 --> 00:07:34.000]  Doch wie sehen eigentlich die Rechte bei Verzeichnissen aus?
+[00:07:34.000 --> 00:07:37.000]  Ein Leser und Schreibrecht ist dann natürlich auch sinnvoll.
+[00:07:37.000 --> 00:07:41.000]  Ist das R-Bit gesetzt, kann man die Einträge in dem Verzeichnis lesen,
+[00:07:41.000 --> 00:07:47.000]  weiß dann also wie die Unterstruktur aussieht, also mit anderen Worten ein LS darauf ausführen.
+[00:07:47.000 --> 00:07:54.000]  Ist das Schreibrecht gesetzt, kann man die Einträge ändern, also zum Beispiel so Kommandos ausführen wie Move oder Remove.
+[00:07:54.000 --> 00:08:02.000]  Ein Ausführungsrecht macht auf Verzeichnissen hingegen keinen Sinn, deshalb hat man das X-Bit mit einer anderen Bedeutung belegt.
+[00:08:02.000 --> 00:08:07.000]  Ist das X-Bit auf einem Verzeichnis gesetzt, kann man auf die Dateien darin zugreifen.
+[00:08:07.000 --> 00:08:09.000]  Andernfalls nicht.
+[00:08:09.000 --> 00:08:17.000]  Ein Verzeichnis mit nicht gesetztem X-Bit ist also in der Regel relativ wenig nützlich für den Betreffenden Nutzer bzw. die Nutzergruppe.
+[00:08:17.000 --> 00:08:25.000]  Abhängig davon wie die Zugriffrechte-Bit für ein Verzeichnis und die darin enthaltenen Dateien gesetzt sind,
+[00:08:25.000 --> 00:08:30.000]  kann es dabei zu mehr oder weniger sinnvollen oder auch sinnlosen Kombinationen kommen.
+[00:08:30.000 --> 00:08:42.000]  Ist zum Beispiel das R-Bit eines Verzeichnisses nicht gesetzt, das X-Bit aber sehr wohl, kann man auf die enthaltenen Dateien nur dann zugreifen, wenn man ihren Namen bereits kennt.
+[00:08:42.000 --> 00:08:52.000]  Wenn das X-Bit nicht gesetzt ist bzw. bei einer enthaltenen Datei das W-Bit nicht gesetzt ist, aber das W-Bit des Verzeichnisses ist sehr wohl,
+[00:08:52.000 --> 00:09:03.000]  könnte man zwar auf den Inhalt dieser Datei nicht zugreifen, auch nicht schreibend zugreifen, aber einen Remove sehr wohl ausführen, also einen Namen löschen und damit möglicherweise sogar die Datei löschen,
+[00:09:03.000 --> 00:09:06.000]  was natürlich auch eine Art von Inhaltsänderung ist.
+[00:09:06.000 --> 00:09:18.000]  In der Frühzeit von UNIX ist das teilweise tatsächlich so entrealisiert worden, mittlerweile wird typischerweise eine Warnung ausgegeben, wenn man eine solche Aktion ausführen wollte.
+[00:09:19.000 --> 00:09:34.000]  Die bisher beschriebenen neuen Bits reichen allerdings noch nicht aus, um alle vorgesehenen Varianten von Zugriffsrechten wirklich damit auszudrücken, selbst wenn man sie zum Teil dann nochmal uminterpretiert.
+[00:09:34.000 --> 00:09:39.000]  Genau genommen werden in den Verwaltungsinformationen von Dateien 12 Bits gespeichert.
+[00:09:39.000 --> 00:09:51.000]  Die drei zusätzlichen Bits heißen ZUID, ZgroupID und Sticky Bit. Auch diese haben für Plainfiles und Verzeichnisse unterschiedliche Bedeutung, wie in der Tabelle angegeben ist.
+[00:09:51.000 --> 00:10:00.000]  Die Tabelleneinträge für ZUID und ZgroupID bei Plainfiles beziehen sich auf Dateien, die ausführbar sind, bei denen also das X-Bit gesetzt ist.
+[00:10:00.000 --> 00:10:06.000]  Ist das X-Bit nicht gesetzt, werden sie für sogenanntes Mandatory File Locking verwendet.
+[00:10:07.000 --> 00:10:13.000]  Anschauen wollen wir uns im Folgenden die beiden markierten Kombinationen.
+[00:10:13.000 --> 00:10:22.000]  Das sogenannte Sticky Bit bei Plainfiles hat eine historische Bedeutung im Kontext der Speicherverwaltung, die jetzt hier nicht weiter relevant ist.
+[00:10:22.000 --> 00:10:32.000]  Bei Verzeichnissen, die von mehreren Nutzern sozusagen gemeinsam betrieben werden, wie Slash Tamp, bestimmt es, ob man darin nur die eigenen Dateien löschen darf.
+[00:10:33.000 --> 00:10:45.000]  Das UserID Bit bei ausführbaren Plainfiles wird dafür verwendet, um eine Datei mit den Rechten von Besitzer und Aufrufer zu versehen.
+[00:10:45.000 --> 00:10:50.000]  Um zu verstehen, was es damit auf sich hat, schauen wir uns ein einfaches Beispiel an.
+[00:10:50.000 --> 00:10:56.000]  Nutzer Egon hat eine Datei Bla editiert. Er ist also der Besitzer dieser Datei.
+[00:10:56.000 --> 00:11:01.000]  Nun möchte er diese ausdrucken lassen. Dazu startet er ein Druckprogramm.
+[00:11:01.000 --> 00:11:08.000]  Er war ins LPR jetzt in unserem Beispiel. Für dieses ist er der Aufrufer, aber nicht der Besitzer.
+[00:11:08.000 --> 00:11:13.000]  Denn da behandelt es sich um ein Dienstprogramm, was im Kontext des Betriebssystems verwaltet wird.
+[00:11:13.000 --> 00:11:16.000]  Unser Besitzer soll "Demon" heißen.
+[00:11:16.000 --> 00:11:23.000]  Andererseits ist dieser abstrakte Nutzer "Demon" nicht Besitzer der Datei Bla von Egon,
+[00:11:23.000 --> 00:11:31.000]  aber muss um die ausdrucken zu können, diese lesen dürfen, also temporäre Leserechte.
+[00:11:31.000 --> 00:11:39.000]  Die Datei, in der das Programm LPR abgelegt ist, muss also zunächst im Sinne des Aufrufers agieren können, um Bla zu lesen
+[00:11:39.000 --> 00:11:46.000]  und dann im Sinne des eigenen Besitzers agieren können, nämlich all die Dinge tun, die für das Ausdruck nötig ist.
+[00:11:46.000 --> 00:11:53.000]  Also zum Beispiel diese Datei in einem sogenannten Spulbereich ablegen dürfen, dessen Besitzer eben auch wieder "Demon" ist.
+[00:11:53.000 --> 00:12:02.000]  Ein sogenannte Line-Pranter-Demon-LPD würde dann die Datei später aus diesem Spulbereich entnehmen und tatsächlich das Drucken anstoßen.
+[00:12:02.000 --> 00:12:09.000]  Damit dieser Ablauf möglich wird, muss für das Programm LPR das Set-User-ID-Bit gesetzt werden.
+[00:12:13.000 --> 00:12:18.000]  Nun noch ein paar Worte zum Set-Group-ID-Bit bei Verzeichnissen.
+[00:12:18.000 --> 00:12:27.000]  Defaultmäßig werden neue Dateien mit der primären Gruppe ihres Besitzers angelegt, das kann man dann zwar explizit mit dem Change-Group-Kommando ändern,
+[00:12:27.000 --> 00:12:31.000]  aber das ist natürlich sehr umständlich, wenn man das für jede Datei einzeln machen müsste.
+[00:12:31.000 --> 00:12:39.000]  Stattdessen kann man das übergeordnete Verzeichnis mit dem Change-Group-Kommando auf eine der sekundären Gruppen legen und dann das Set-Group-ID-Bit setzen
+[00:12:39.000 --> 00:12:47.000]  und dann werden alle im folgenden erzeugten Dateien in diesem Verzeichnis automatisch mit dieser sekundären Gruppe versehen.
+[00:12:47.000 --> 00:12:58.000]  Da wir nun zwölf Zugriffrechte-Bits haben und nicht mehr nur neun, muss unser Zahlencode bei einem Change-Mode-Kommando
+[00:12:58.000 --> 00:13:02.000]  offensichtlich um eine weitere Ziffer, eine Tausender Stelle gewissermaßen, ergänzt werden.
+[00:13:02.000 --> 00:13:04.000]  Grundsätzlich kann man das machen.
+[00:13:04.000 --> 00:13:11.000]  Allerdings ist das Set-Group-ID-Bit in manchen Unix-Varianten auf diese Weise nicht setzbar, warum auch immer.
+[00:13:11.000 --> 00:13:19.000]  Glücklicherweise gibt es überhaupt noch eine ganz andere Sündtags, wie man bei Change-Mode die Rechte vergeben, setzen oder auch löschen kann,
+[00:13:19.000 --> 00:13:22.000]  ohne diesen Zahlencode überhaupt kennen zu müssen.
+[00:13:22.000 --> 00:13:27.000]  In diesem Fall wird als erster Parameter ein Ausdruck verwendet, der aus drei Teilen besteht.
+[00:13:27.000 --> 00:13:31.000]  Erstens für wen sollen Rechte gesetzt werden?
+[00:13:31.000 --> 00:13:37.000]  U steht für User, also den Besitzer, G für Gruppe, O für Others und A für All.
+[00:13:37.000 --> 00:13:46.000]  Zweitens ein Plus-, Minus- oder Gleich sollen Rechte also hinzugenommen werden, weggenommen werden oder genau auf den angegebenen Wert gesetzt werden.
+[00:13:46.000 --> 00:13:50.000]  Und drittens um welche Rechte geht es eigentlich?
+[00:13:50.000 --> 00:13:57.000]  Die Abkürzung RWX kennen wir schon, S steht für das Set-User-ID bzw. Set-Group-ID-Bit.
+[00:13:57.000 --> 00:14:04.000]  Und auch hier schließt sich natürlich noch der Dateiname an, für den diese Rechteänderung gelten soll.
+[00:14:04.000 --> 00:14:12.000]  Unten entsprechend ein paar Beispiele, bei denen noch erwähnenswert ist, dass man den ersten Teil des Ausdrucks offensichtlich auch weglassen kann.
+[00:14:12.000 --> 00:14:15.000]  Das steht dann für alle Modulo der UMASC.
+[00:14:15.000 --> 00:14:19.000]  Rechte, die dort ausgeschlossen sind, werden also jetzt hier nicht mit angeknipst.
+[00:14:19.000 --> 00:14:25.000]  Und man kann offensichtlich auch mehrere Rechte auf einmal vergeben, wie wir in dem vorletzten Beispiel sehen.
+[00:14:26.000 --> 00:14:33.000]  Kommen wir abschließend nochmal zu dem LS-, L Kommando zurück.
+[00:14:33.000 --> 00:14:42.000]  Die entsprechende Ausgabe zeigt, welche Rechte für die Dateien innerhalb des entsprechenden Verzeichnisses gerade gelten.
+[00:14:42.000 --> 00:14:48.000]  Dazu dienen die neuen Zeichen nach der Dateiart, relativ am Anfang der Ausgabe.
+[00:14:48.000 --> 00:14:52.000]  Ein Strich deutet an, dass das entsprechende Recht nicht gesetzt ist.
+[00:14:52.000 --> 00:14:56.000]  Nach den Zugriffsrechten kommt ein sogenannte Reference Count.
+[00:14:56.000 --> 00:15:02.000]  Diese Zahl besagt, wie viele Namen es auf diese Datei gibt, also ob es Hardlings gibt.
+[00:15:02.000 --> 00:15:08.000]  Eine 1 steht offensichtlich dafür, dass es nur einen Namen gibt, eine 2, dass es 2 Namen gibt und so weiter.
+[00:15:08.000 --> 00:15:12.000]  Dann wird der owner dieser Datei benannt.
+[00:15:12.000 --> 00:15:16.000]  Danach die Gruppe, für die die Gruppenrechte gelten.
+[00:15:16.000 --> 00:15:20.000]  Dann die Größenangabe, typischerweise in bytes.
+[00:15:20.000 --> 00:15:26.000]  Eine Datumsangabe, die besagt, wann die Datei erzeugt wurde bzw. zuletzt geändert wurde.
+[00:15:26.000 --> 00:15:29.000]  Und dann noch der eigentliche Name der Datei.
+[00:15:29.000 --> 00:15:38.000]  Bei der Angabe der Zugriffsrechte fällt vielleicht auf, dass es tatsächlich wieder nur 9 Zeichen sind und nicht 12.
+[00:15:38.000 --> 00:15:43.000]  Aber auch die anderen 3 Zugriffsrechte müssen natürlich irgendwie repräsentiert werden.
+[00:15:43.000 --> 00:15:48.000]  Offensichtlich sind die später dazugekommen und hat also diese Ausgabe nicht mehr geändert,
+[00:15:48.000 --> 00:15:54.000]  sondern sich ein Verfahren überlegt, wie man die anderen 3 Bits dann da auch noch unterbringen kann.
+[00:15:54.000 --> 00:16:01.000]  Ist das X-Bit gesetzt, wird die Ausgabe durch ein S bzw. T ersetzt.
+[00:16:01.000 --> 00:16:07.000]  Wenn außerdem das Set UserID, BitsetGroupID bzw. StickyBit gesetzt ist.
+[00:16:11.000 --> 00:16:14.000]  LS hat auch noch eine Reihe weiterer Optionen.
+[00:16:14.000 --> 00:16:17.000]  Die voltmäßig wird die Ausgabe alphabetisch sortiert.
+[00:16:17.000 --> 00:16:25.000]  Mit einer Option minus T wird nach dem Datum rückwärtsortiert, mit RT nach dem Datum vorwärts.
+[00:16:25.000 --> 00:16:29.000]  Das kann man dann auch noch mit dem L kombinieren und hat noch die lange Ausgabe, wie sie oben angegeben wird.
+[00:16:29.000 --> 00:16:32.000]  Jetzt mit Vorwärtsortierung minus A.
+[00:16:32.000 --> 00:16:37.000]  Wie schon mal erwähnt, gibt auch die Verzeichniseinträge aus der Name mit einem Punkt beginnt.
+[00:16:37.000 --> 00:16:45.000]  Und LS minus klein L groß L d-referenziert, Symbolik link Dateien, um nur einige Beispiele zu nennen.
+[00:16:45.000 --> 00:16:52.000]  Hier nun noch die Fragen zu Teil 3.
+[00:16:52.000 --> 00:17:00.000]  Hier nochmal kurz die Zusammenfassung zu diesem Vorhinstapel.
+[00:17:00.000 --> 00:17:03.000]  Nutzer Sicht auf das Unix Datei System.
+[00:17:03.000 --> 00:17:10.000]  Wir haben einige Eigenschaften von Unix Dateien kennengelernt, haben Shell Commandos zur Unix Dateiverwaltung besprochen.
+[00:17:10.000 --> 00:17:18.000]  Arten von Dateien unterschieden, uns mit ein und Ausgabeumlegung beschäftigt und am Schluss die Zugriffsrechte etwas genauer angeschaut.
+[00:17:18.000 --> 00:17:26.000]  Abschließend nochmal alle Verständnisfragen zu diesem Vorhinstapel.
+[00:17:27.000 --> 00:17:29.000]  [Motor]

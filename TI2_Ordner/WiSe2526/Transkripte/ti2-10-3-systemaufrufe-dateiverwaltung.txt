@@ -1,0 +1,171 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil wollen wir uns die Systemaufrufe zur Dateiverwaltung etwas genauer anschauen.
+[00:00:07.000 --> 00:00:20.000]  In den ersten beiden Teilen dieses Folienstapels haben wir uns ja mit der logischen Sicht auf ein Dateisystem auf der Platte beschäftigt.
+[00:00:20.000 --> 00:00:27.000]  Nun schauen wir uns an, wie ein Anwendungsprozess durch Systemaufrufe Zugriff auf das Dateisystem nehmen kann.
+[00:00:29.000 --> 00:00:33.000]  Schauen wir uns erst mal einen abstrakten Leserauftrag an.
+[00:00:33.000 --> 00:00:40.000]  In den Anwendungsprogramm, einen Leserauftrag an das Betriebssystem gibt, benötigt dieses eigentlich vier Informationen.
+[00:00:40.000 --> 00:00:46.000]  Um welche Datei geht es, ab welcher Position soll gelesen werden, wie viele Bytes sollen gelesen werden
+[00:00:46.000 --> 00:00:53.000]  und an welche Stelle des Useradress-Raums dieses Prozesses sollen denn jetzt die gelesenen Bytes geschrieben werden.
+[00:00:55.000 --> 00:01:00.000]  Diese naive Lösung eines Lesensystemaufrufs würde zwei Dinge nicht berücksichtigen und wäre deshalb nicht besonders effizient.
+[00:01:00.000 --> 00:01:06.000]  Zum einen gibt es in einem Programmablauf häufig mehrere Lesevorgänge hintereinander auf dieselbe Datei.
+[00:01:06.000 --> 00:01:13.000]  Es wäre also sehr ineffizient, wenn wir bei jedem Einzelnen dieser Lesevorgänge immer wieder den gesamten Fahrtnamen passieren müssten,
+[00:01:13.000 --> 00:01:32.000]  um den Einut zu finden, der diese Verwaltungsinformationen enthält. Der Betriebssystem Kern verwaltet daher zustandsende Informationen, die solche Mehrfachzugriffe optimieren.
+[00:01:37.000 --> 00:01:48.000]  Darüber hinaus erfolgt ein Lesezugriff auch nicht selten sequenziell, deshalb verwaltet Tunix im Betriebssystem Kern auch eine aktuelle Position innerhalb der Datei,
+[00:01:48.000 --> 00:01:56.000]  die als impliziter Parameter eines solchen Leseaufrufs gilt und die natürlich beim Lesen dann entsprechend weiter verschoben wird.
+[00:01:56.000 --> 00:02:05.000]  Sollte allerdings nicht sequenziell gelesen werden, muss diese aktuelle Position zuvor erstmal explizit auf die richtige Stelle geschoben werden.
+[00:02:06.000 --> 00:02:17.000]  Entsprechend gibt es nun eine Reihe von Systemaufrufen, die diese beiden Optimierungsschritte erst ermöglichen.
+[00:02:17.000 --> 00:02:25.000]  Der erste aus dieser Gruppe ist Open, das dafür sorgt, dass die erforderlichen Zustandsinformationen im Kern erst mal eingerichtet werden.
+[00:02:25.000 --> 00:02:34.000]  Open hat drei Parameter. Der Pfarrname der Datei, die jetzt geöffnet werden soll zur weiteren Bearbeitung, also insbesondere zum Lesen und Schreiben.
+[00:02:34.000 --> 00:02:41.000]  Wie wir auf einer früheren Fruhe schon mal gesehen haben, wird beim Open diese Pfarrname komponentenweise abgearbeitet,
+[00:02:41.000 --> 00:02:47.000]  um jenen Einut zu ermitteln, der zu der Datei gehörte jetzt hier geöffnet werden soll.
+[00:02:47.000 --> 00:02:53.000]  Und damit direkten Zugriff auf die Verwaltungsinformationen und die Datenblöcke dieser Datei zu bekommen.
+[00:02:53.000 --> 00:03:03.000]  Mit dem Flex-Parameter kann man bestimmen, welche Operationen in dieser Dateiöffnung erlaubt sein sollen, ob die Datei-Inhalte vielleicht nur gelesen werden dürfen,
+[00:03:03.000 --> 00:03:08.000]  ob sie auch überschrieben werden dürfen oder ob neue Informationen im Ende angefügt werden sollen.
+[00:03:08.000 --> 00:03:19.000]  Bei einer neu erzeugten Datei werden durch den MOT-Parameter Initiale Zugriffsrechte gesetzt, also das Setzen der RWX-Bits für User, Gruppe oder Welt.
+[00:03:19.000 --> 00:03:27.000]  Wie früher schon mal erwähnt, erzeugt Open einen neuen Eintrag in der Descriptor-Tabelle des Prozesses,
+[00:03:27.000 --> 00:03:35.000]  und zwar wird hier der erste freie Eintrag verwendet, der dann während dieser Dateiöffnung als Kurzbezeichnung für diese Datei gilt,
+[00:03:35.000 --> 00:03:39.000]  sodass die Folgeoperation nicht mehr den Dateinamen verwenden müssen.
+[00:03:44.000 --> 00:03:51.000]  Diese Prozessspezifische Descriptor-Tabelle ist uns ja schon mal im Kontext der einen Ausgabeumlenkung begegnet.
+[00:03:51.000 --> 00:03:58.000]  Damals hatten wir die Falldeskriptoren 01 und 02 kennengelernt, die für Standard Inputs, Standard Output und Standard Error stehen,
+[00:03:58.000 --> 00:04:02.000]  und defaultmäßig mit dem aktuellen Terminal verbunden sind.
+[00:04:02.000 --> 00:04:09.000]  Durch den Open-Systemaufruf kann jetzt also ein weiterer solcher Eintrag in der Tabelle aufgenommen werden, hier in dem Beispiel Open Blub,
+[00:04:09.000 --> 00:04:14.000]  sodass sich folgende Reads und Rides eben auf Falldeskriptor 3 beziehen können.
+[00:04:14.000 --> 00:04:26.000]  Bedingt durch die beiden genannten Optimierungen kann jetzt nun also ein Readsystemaufruf erstens mit drei Parametern auskommen,
+[00:04:26.000 --> 00:04:33.000]  da die Startposition des Lesens eben von der aktuellen Position ausgeht, die im Betriebssystem gern verwaltet wird.
+[00:04:33.000 --> 00:04:38.000]  Außerdem enthält das Reads statt des Dateinamens nun den Falldeskriptor als Parameter.
+[00:04:38.000 --> 00:04:51.000]  Ein Reads mit den drei Parametern fd, buff und len liest also len bytes ab der aktuellen Position der Datei auf die fd weist und speichert das Gelesene in dem Puffer buff.
+[00:04:51.000 --> 00:04:56.000]  Außerdem wird die aktuelle Position um die Anzahl der gelesenen bytes weitergeschoben.
+[00:04:56.000 --> 00:04:59.000]  Wir können also damit ein sequenziales Lesen realisieren.
+[00:04:59.000 --> 00:05:03.000]  Als Rückerbewert liefert Reads die Anzahl der tatsächlich gelesenen bytes.
+[00:05:03.000 --> 00:05:10.000]  Die kann kleiner sein als die Angabe in LEN, denn es könnte ja sein, dass in der Datei gar nicht mehr so viele bytes stehen.
+[00:05:10.000 --> 00:05:20.000]  Ganz analog ist das Systemaufruf write aufgebaut.
+[00:05:20.000 --> 00:05:29.000]  Auch er hat die drei Parameter fd, buff und len, nur dass diesmal len bytes aus dem Puffer buff in die Datei geschrieben werden,
+[00:05:29.000 --> 00:05:31.000]  und zwar ab der aktuellen Position.
+[00:05:31.000 --> 00:05:35.000]  Und auch write liefert die Anzahl der tatsächlich geschriebenen bytes zurück.
+[00:05:35.000 --> 00:05:46.000]  Wann immer man nicht sequenziell lesen oder schreiben will, wird der Systemaufruf Lseak verwendet.
+[00:05:46.000 --> 00:05:48.000]  Da steht "Fillocation Seak".
+[00:05:48.000 --> 00:05:50.000]  Auch dieser hat drei Parameter.
+[00:05:50.000 --> 00:05:55.000]  Erneut den Falldeskriptor, der Datei dessen aktuelle Position verschoben werden soll.
+[00:05:55.000 --> 00:06:00.000]  Dann natürlich die Angabe offset, wie viel diese Position verschoben werden soll.
+[00:06:00.000 --> 00:06:06.000]  Und dann noch WANTS, was angibt, von welcher Position aus geschoben werden soll.
+[00:06:06.000 --> 00:06:10.000]  Der Wert Seak Set schiebt vom Anfang.
+[00:06:10.000 --> 00:06:14.000]  Der Wert Seak Curr von der aktuellen Position aus.
+[00:06:14.000 --> 00:06:22.000]  Wobei ein positiver Offset Wert Richtung Datei Ende schiebt, während ein negativer Offset Wert Richtung Datei Anfang schiebt.
+[00:06:22.000 --> 00:06:28.000]  Das dritte Scan WANTS noch den Wert Seak End annehmen, dann wird vom Datei Ende aus verschoben.
+[00:06:28.000 --> 00:06:35.000]  Ein negativer Wert Richtung Datei Anfang, ein positiver Wert würde über das Datei Ende hinaus verschieben.
+[00:06:35.000 --> 00:06:39.000]  Auf diese Weise kann man Dateien bauen, die Löcher enthalten.
+[00:06:39.000 --> 00:06:42.000]  Das ist extrem unüblich.
+[00:06:42.000 --> 00:06:45.000]  Gibt es aber zum Beispiel bei Löcheren Hashtapeln.
+[00:06:45.000 --> 00:06:49.000]  Lseak liefert als Ergebnis die neue Position zurück.
+[00:06:51.000 --> 00:06:55.000]  Das Gegenstück zu oben ist offensichtlich close.
+[00:06:55.000 --> 00:06:58.000]  Als Parameter wird der Falldeskripte angegeben.
+[00:06:58.000 --> 00:07:01.000]  Das Arbeiten mit dieser Datei soll jetzt beendet werden.
+[00:07:01.000 --> 00:07:05.000]  Die Zustandsinformationen im Betriebssystem Kern können nun gelöscht werden,
+[00:07:05.000 --> 00:07:09.000]  um dort wieder Platz für andere Dateiöffnungen zu haben.
+[00:07:09.000 --> 00:07:17.000]  Schauen wir uns die bisherigen Systemaufgaben.
+[00:07:17.000 --> 00:07:20.000]  Zum Beispiel ein sequenziales Schreiben.
+[00:07:20.000 --> 00:07:24.000]  In einem ersten Schritt würden wir mit Open die gewünschte Datei öffnen.
+[00:07:24.000 --> 00:07:31.000]  Erhalten nun einen Dateideskriptor und könnten durch eine fortgesetzte Folge von write aufrufen.
+[00:07:31.000 --> 00:07:35.000]  100-byte-weise beschreiben diese Datei.
+[00:07:35.000 --> 00:07:38.000]  Und am Schluss mit close wieder schließen.
+[00:07:40.000 --> 00:07:43.000]  Ein zweites Beispiel, ein wahlfreies Lesen.
+[00:07:43.000 --> 00:07:48.000]  Ein Leute müssten am Anfang mit Open erst einmal ein Falldeskriptor besorgt werden für diese Datei.
+[00:07:48.000 --> 00:07:54.000]  Dann würde man mit einem L-Sieg vielleicht vom Beginn der Datei auf die Position 500 springen.
+[00:07:54.000 --> 00:07:57.000]  Mit einem read 27 bytes daraus lesen.
+[00:07:57.000 --> 00:08:01.000]  Mit einem weiteren L-Sieg vielleicht auf die Position 500 springen.
+[00:08:01.000 --> 00:08:04.000]  Mit einem read 27 bytes daraus lesen.
+[00:08:04.000 --> 00:08:08.000]  Mit einem weiteren L-Sieg vielleicht auf die Position 1500 springen.
+[00:08:08.000 --> 00:08:12.000]  Auch hier absolut angegeben, also vom Anfang an.
+[00:08:12.000 --> 00:08:16.000]  Weitere 27 bytes lesen und vielleicht auch noch so weiter.
+[00:08:16.000 --> 00:08:19.000]  Und natürlich auch hier am Ende die Datei wieder schließen.
+[00:08:19.000 --> 00:08:27.000]  Ein weiterer bekannter Systemaufruf ist STAT.
+[00:08:27.000 --> 00:08:32.000]  Mit dem man die Verwaltungsinformationen aus dem Einmord einer Datei lesen kann.
+[00:08:32.000 --> 00:08:36.000]  Als Parameter gibt man hier jetzt wirklich die Dateinnamen an.
+[00:08:36.000 --> 00:08:40.000]  Das heißt um STAT aufzurufen, muss die Datei vorher nicht geöffnet werden.
+[00:08:40.000 --> 00:08:45.000]  Dafür wird in der STAT-Implementierung dann natürlich der Name erst mal wieder trafisiert werden müssen.
+[00:08:45.000 --> 00:08:49.000]  In die einzelnen Fahrtkomponenten zerlegt, wie wir es vorher beim Open angeschaut haben.
+[00:08:49.000 --> 00:08:52.000]  An wie es in diesem Bildchen noch mal grob angedeutet ist.
+[00:08:52.000 --> 00:09:00.000]  Die gelesenen Einnotinformationen werden dann hinterher in dem zweiten Parameter angegebenen Puffer BAF gespeichert.
+[00:09:00.000 --> 00:09:05.000]  Wichtige Nutzung von STAT ist ganz offensichtlich das ShareCommandualS-L,
+[00:09:05.000 --> 00:09:11.000]  das ja bekanntlich die Einnotinformationen ausliest und dann eben entsprechend für den Nutzer aufbereitet anzeigt.
+[00:09:11.000 --> 00:09:19.000]  Ein weiterer bekannter Systemaufruf ist STAT.
+[00:09:19.000 --> 00:09:23.000]  Mit dem man die Verwaltungsinformationen aus einem Einmord einer Datei lesen kann.
+[00:09:23.000 --> 00:09:27.000]  Als Parameter gibt man jetzt hier wirklich den Dateinnamen an.
+[00:09:27.000 --> 00:09:31.000]  Das heißt, um STAT aufzurufen, muss die Datei vorher nicht geöffnet werden.
+[00:09:31.000 --> 00:09:36.000]  Dafür wird in der STAT-Implementierung der Dateinname natürlich erst mal wieder passiert werden müssen.
+[00:09:36.000 --> 00:09:41.000]  Es soll in die einzelnen Fahrtkomponenten zerlegt, wie wir es uns beim Open angeschaut haben.
+[00:09:41.000 --> 00:09:44.000]  Und wie es in diesem Bildchen noch mal grob angedeutet ist.
+[00:09:44.000 --> 00:09:51.000]  Die gelesenen Einnotinformationen werden dann in dem im zweiten Parameter angegebenen Puffer gespeichert.
+[00:09:51.000 --> 00:09:56.000]  Eine wichtige Nutzung von STAT ist offensichtlich das ShareCommandualS-L.
+[00:09:56.000 --> 00:10:02.000]  Das hier die Einnotinformationen ausliest und entsprechend für den Nutzer aufbereitet anzeigt.
+[00:10:02.000 --> 00:10:16.000]  Auch für das Erzeugen und Löschen von Verzeichnissen gibt es entsprechende Systemaufrufe namens MakeDir und RemoveDir.
+[00:10:16.000 --> 00:10:22.000]  Parameter ist hier nicht besonders verwunderlicherweise der Fahrtname des Verzeichnisses.
+[00:10:22.000 --> 00:10:28.000]  Beim Erzeugen müssen auch Initiale Zugriffsrechte vergeben werden können.
+[00:10:28.000 --> 00:10:33.000]  Zum Erzeugen und Löschen von HardLinks gibt es die Systemaufrufe Link und Anlink.
+[00:10:33.000 --> 00:10:39.000]  Wird bei einem Anlink der letzte Pfad gelöscht, ist die Datei nicht mehr zugreifbar.
+[00:10:44.000 --> 00:10:52.000]  Ein auf den ersten Blick etwas seltsamer Systemaufruf ist das Duplicieren von Datei, Deskriptoren mit Dub.
+[00:10:52.000 --> 00:10:56.000]  Parameter ist ein bereits existierender Falldeskriptor.
+[00:10:56.000 --> 00:11:02.000]  Rückgabewert ist ein weiterer Eintrag in dieser Deskriptor-Tabelle und zwar der erste bisher freie.
+[00:11:02.000 --> 00:11:08.000]  Bekannteste Verwendung dieses Systemaufrufs ist die Realisierung der Ein-Ausgabeumlenkung.
+[00:11:08.000 --> 00:11:14.000]  Zum Beispiel, wenn man in einem Shell-Fenster das Kommando "blah" 2 Größe "r" eingegeben hätte,
+[00:11:14.000 --> 00:11:20.000]  um die Fehlermeldungen des Kommandos "blah" in die Datei "r" umzulenken.
+[00:11:20.000 --> 00:11:31.000]  Die Fehlermeldungen werden defaultmäßig auf StandardError, also Falldeskriptor 2, ausgegeben.
+[00:11:31.000 --> 00:11:39.000]  Ziel der Ein-Ausgabeumlenkung ist hier also Falldeskriptor 2 auf die Datei "r" umzulenken, wie in diesem Bildchen veranschaulich.
+[00:11:39.000 --> 00:11:51.000]  Eine naive Implementierung einer solchen Ein-Ausgabeumlenkung könnte aus diesen beiden Kurszahlen bestehen.
+[00:11:51.000 --> 00:11:57.000]  Wir schließen zunächst den Falldeskriptor 2 und öffnen dann die Datei "r" mit einem Open.
+[00:11:57.000 --> 00:12:04.000]  In der Annahme, dass Falldeskriptor 0 und 1 immer noch offen sind, würde der erste freie Eintrag in der Deskriptor Tabelle,
+[00:12:04.000 --> 00:12:08.000]  also in diesem Falle die 2, jetzt eben auf die Datei "r" zeigen.
+[00:12:08.000 --> 00:12:11.000]  Klingt also genau nach dem, was wir eigentlich erreichen wollen.
+[00:12:11.000 --> 00:12:16.000]  Wo ist nun das Problem, also wo braucht man jetzt den Systemaufruf "dupp"?
+[00:12:21.000 --> 00:12:27.000]  Der Aufruf von Open könnte schiefgehen, zum Beispiel könnte die Datei "r" einfach gar nicht mehr erzeugt werden können,
+[00:12:27.000 --> 00:12:33.000]  weil es vielleicht keine freien Einträge in der Ein- und Tabelle unseres Dateisystems mehr gibt oder so.
+[00:12:33.000 --> 00:12:40.000]  Open würde dann eine Fehlermeldung produzieren, die aber nicht in StandardError geschrieben werden kann, wie sonst üblich,
+[00:12:40.000 --> 00:12:42.000]  da StandardError ja geschlossen worden ist.
+[00:12:42.000 --> 00:12:49.000]  Man könnte also sozusagen nicht erfahren, was eigentlich bei dieser Ein-Ausgabeumlenkung schiefgelaufen ist.
+[00:12:49.000 --> 00:12:54.000]  Stattdessen wird die Ein-Ausgabeumlenkung über die 4 Code-Zeilen unten realisiert.
+[00:12:54.000 --> 00:13:00.000]  Wir öffnen zunächst die Datei "r" und erhalten halt einen Feildeskriptor zurück.
+[00:13:00.000 --> 00:13:05.000]  Sollte das schiefgehen, kann die Fehlermeldung noch immer auf StandardError ausgegeben werden.
+[00:13:05.000 --> 00:13:10.000]  Erst dann schließen wir StandardError, da gibt es keine mögliche Fehlermeldung.
+[00:13:10.000 --> 00:13:16.000]  Dann duplicieren wir den bei Open erhaltenen Dateideskriptor, der Eintrag 2 jetzt geschlossen ist
+[00:13:16.000 --> 00:13:24.000]  und wir davon ausgehen, dass 0 und 1 nicht geschlossen sind, wird also bei diesem duplicieren Dateideskriptor 2 auch auf "r" zeigen.
+[00:13:24.000 --> 00:13:29.000]  Und nun können wir noch den bei Open erhaltenen Dateideskriptor wieder schließen.
+[00:13:29.000 --> 00:13:37.000]  Schauen wir uns diese Schritte einfach noch mal im Bild an.
+[00:13:37.000 --> 00:13:43.000]  Zunächst das Open von "r", was als Ergebnis hier Fehldeskriptor 3 liefert.
+[00:13:45.000 --> 00:13:50.000]  Nun das Schließen von 2.
+[00:13:50.000 --> 00:14:02.000]  Das Duplicieren von der Dateideskriptor 3, sodass nun 2 und 3 auf "r" zeigen.
+[00:14:02.000 --> 00:14:09.000]  Und abschließend das Schließen von 3.
+[00:14:10.000 --> 00:14:14.000]  Und das Schließen von 3.
+[00:14:14.000 --> 00:14:22.000]  Unser letzter betrachteter System auf Ruf beschäftigt sich mit dem Zusammenbauen eines Unix-Dateisystems aus mehreren Teilen.
+[00:14:22.000 --> 00:14:26.000]  Hintergrund ist, dass ein rechner mehrere physische Platten besitzen kann
+[00:14:26.000 --> 00:14:31.000]  und eine physische Platte auch in mehrere logische Platten unterteilt sein kann, so genannte Partitionen.
+[00:14:31.000 --> 00:14:38.000]  Auf jeder dieser Platten oder auch nur Partitionen ist ein einzelnes Dateisystem gespeichert.
+[00:14:38.000 --> 00:14:45.000]  Wie hier in diesem Bild angedeutet, stehen diese verschiedenen Teile aber bisher noch völlig unverbunden nebeneinander.
+[00:14:45.000 --> 00:14:56.000]  Aus diesen Einzeldatisystemen kann nun ein Gesamtdatisystem eines Unix-Systems zusammengesetzt werden,
+[00:14:56.000 --> 00:15:02.000]  wobei beim Systemstart bestimmt wird, welches dieser Dateisysteme den Rout-Knoten enthält,
+[00:15:02.000 --> 00:15:06.000]  also letztlich die Wurzel des Gesamtdatisystems sein soll.
+[00:15:07.000 --> 00:15:11.000]  Was ist das für ein Rout-Knoten?
+[00:15:11.000 --> 00:15:19.000]  Mit dem Mount-System auf Ruf kann man nun das bisherige Dateisystem mit dem Wurzelknoten nehmen
+[00:15:19.000 --> 00:15:23.000]  und an einem spezifizierten Punkt, dem sogenannten Mountpoint,
+[00:15:23.000 --> 00:15:28.000]  ein weiteres Dateisystem von einem anderen physischen oder logischen Gerät einhängen.
+[00:15:28.000 --> 00:15:31.000]  Mount hat dazu drei Parameter.
+[00:15:31.000 --> 00:15:38.000]  Zunächst dem Fahrtnamen der Gerätedatei, wo sich das einzuhängende Dateisystem befindet,
+[00:15:38.000 --> 00:15:43.000]  dann dem Fahrtnamen des Mountpoints in der bisherigen Dateisystem,
+[00:15:43.000 --> 00:15:51.000]  sowie eine Optionsangabe, also zum Beispiel, ob das im ersten Parameter spezifizierte Dateisystem
+[00:15:51.000 --> 00:15:55.000]  als original eingehängt werden soll oder nur eine Kopie davon.
+[00:16:00.000 --> 00:16:04.000]  Der Mountsystem auf Ruf fügt nun diese beiden Teile logisch zusammen,
+[00:16:04.000 --> 00:16:11.000]  das heißt, wenn nun im Anschluss ein Dateizugriff auf Slash Remote Bla vorgenommen wird,
+[00:16:11.000 --> 00:16:18.000]  wird beim Parsieren des Fahrtnamens an der Stelle des Mountpoints in das andere Dateisystem gewechselt.
+[00:16:18.000 --> 00:16:24.000]  Aus diesem Verhalten folgt das potenzielle Kindknoten unterhalb des Mountpoints
+[00:16:24.000 --> 00:16:28.000]  im hier grün gezeichneten Teil des Dateisystems nicht länger erreichbar sind,
+[00:16:28.000 --> 00:16:33.000]  solange diese beiden Dateisysteme durch Mounting miteinander verbunden sind.
+[00:16:33.000 --> 00:16:47.000]  Da die Einutnummern Dateisystemen lokal sind, kann es auch keine Dateisystemen übergreifenden Hardlinks geben.
+[00:16:47.000 --> 00:16:50.000]  Der Fahrtnamen ja einfach dadurch realisiert werden,
+[00:16:50.000 --> 00:16:55.000]  dass in den entsprechenden Verzeichnissen die zugehörige Einutnummer angegeben ist.
+[00:16:55.000 --> 00:16:59.000]  Dies wäre bei Dateisystemen übergreifenden Hardlinks aber dann mehr deutlich.
+[00:16:59.000 --> 00:17:07.000]  Und hier noch die Verständnisfragen zu Teil 3.
+[00:17:07.000 --> 00:17:16.000]  In diesem Folienstapel haben wir mehrere Verfahren angeschaut,
+[00:17:16.000 --> 00:17:19.000]  wie die Organisation von Dateiblöcken auf der Platte aussehen könnte.
+[00:17:19.000 --> 00:17:22.000]  Das Konzept der Einotscannen gelernt,
+[00:17:22.000 --> 00:17:25.000]  gesehen wie man eine Verzeichnestruktur realisieren kann,
+[00:17:25.000 --> 00:17:29.000]  hat man ein erstes Beispiel für ein UNIX-Dateisystem kennengelernt,
+[00:17:29.000 --> 00:17:37.000]  das UNIX V7-Dateisystem und die wesentlichen Systemaufrufe für den Zugriff auf Dateien besprochen.
+[00:17:37.000 --> 00:17:48.000]  Mit anderen Worten, die Themenfelder 1 und 2 aus diesem Bildchen abgehandelt.

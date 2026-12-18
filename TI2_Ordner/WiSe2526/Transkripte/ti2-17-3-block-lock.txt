@@ -1,0 +1,274 @@
+In diesem Teil wollen wir uns um zwei Varianten unseres Log-Algorithmus kümmern.
+Das sogenannte aktive versus blockierende Warten.
+Unsere bisherigen Locking-Verfahren haben aktives Warten verwendet.
+Englisch auch Busy-Waiting genannt.
+Wenn der kritische Abschnitt gerade belegt ist und ein anderer Prozess oder Thread möchte eintreten,
+verharrt er so lange in dem Lock, bis der Abschnitt frei ist.
+Implementiert war das als Why-Schleife, die er fortlaufend durchläuft.
+Er dreht sich gewissermaßen im Kreise, deshalb nennt man diese Locks auch Spin-Locks.
+Nachteil dieses Verfahrens ist, dass sie unnötig Prozessorkapazität benötigen,
+denn der Prozess läuft ja einfach weiter, bis seine Zeitscheibe aufgebraucht ist,
+ohne dass er gerade was besonders Sinnvolles tun würde.
+Beim einen Prozessorsystem ist das erst recht sinnlos, denn da ist ja ohnehin ein Prozesswechsel erforderlich,
+damit der andere Prozess die CPU bekommen kann und aus dem kritischen Abschnitt austreten kann.
+Bei kurzen kritischen Abschnitten in einem Multi-Prozessorsystem können Spin-Locks aber sehr wohl nützlich sein,
+denn es ist ja durchaus denkbar, dass der andere Prozess gerade von einem anderen Prozessor abgearbeitet wird
+und man noch im Laufe der aktuellen Zeitscheibe an die gewünschten Ressourcen rankommt.
+Die Alternative zu aktiven Warten ist blockierendes Warten.
+Hier legt sich der Prozessschlafen in dem Moment, wo er erkannt hat, dass der kritische Abschnitt gerade nicht frei ist.
+Huft also Sleep Off.
+Im Anlock beim Verlassen des kritischen Abschnitts werden die darauf wartenden Prozesse aufgeweckt durch Aufruf von Wake Up.
+Die meisten realen Implementierung eines Lock-Verfahrens arbeiten mit diesem blockierenden Warten,
+so auch in unserer Implementierungsumgebung der P-Threads.
+Im Folgenden werden wir nun eine andere Terminologie verwenden, um diese Unterscheidung explizit treffen zu können.
+Wenn wir von Lock Anlock bzw. Mutex Lock oder Mutex Anlock sprechen, sind Locking-Algorithmen allgemein gemeint
+und es ist egal, ob es sich jetzt hier um ein blockierendes oder ein aktives Warten handelt.
+Wenn wir hingegen von Spin Lock und Spin Anlock reden, ist explizit aktives Warten gemeint
+und wenn wir von Block Lock und Block Anlock reden, ist explizit blockierendes Warten gemeint.
+Und im Übrigen sind unsere Beispiele auch weiterhin in einer objektorientierten Hülle enthalten.
+Dies bedeutet nun, dass unsere bisherige Klasse Mutex auf der Basis unseres bisherigen Locking-Verfahrens nun zu einer Klasse Spin wird.
+Hier also nochmal das Ganze in der neuen Terminologie.
+Aus Lock und Anlock ist jetzt Spin Lock und Spin Anlock geworden, ansonsten hat sich eigentlich nichts geändert.
+Aber wie sieht nun die Implementierung eines blockierenden Lock-Verfahrens aus?
+Auf den ersten Blick ist das ganz einfach.
+Wenn unsere Test- und Set-Up-Frage auf der Schlossvariable ergibt, dass wir warten müssen,
+rufen wir einfach sleep auf, und zwar auf dieser Schlossvariable als Waiting Channel.
+Auch das Anlock benötigt nun noch eine weitere Coolzeile.
+Wir müssen nicht nur die Schlossvariable auf Fold setzen, sondern auf dieser Schlossvariable auch ein Wake-Up ausführen.
+Stellt sich die Frage, ob das jetzt tatsächlich schon die komplette Implementierung unseres Block-Lock-Verfahrens ist.
+Dazu schauen wir uns mal den rechtsangegebenen Programmablauf an.
+A ist in das Lock hineingelaufen, hat festgestellt, dass der kritische Abschnitt belegt ist und dass er dich deswegen schlafen legen muss.
+Bevor er allerdings soweit kommt, ist die Zeitscheibe zu Ende, B kommt an die Reihe.
+Dieser hatte den kritischen Abschnitt bisher belegt, ist jetzt aber fertig damit, ruft daher Anlock auf,
+setzt Key auf Folds und weckt alle Prozesse auf, die gerade auf dieser Schlossvariable schlafen.
+Macht irgendwelche anderen Dinge, irgendwann ist die Zeitscheibe zu Ende, A kommt wieder an die Reihe,
+war kurz vor dem Sleep unterbrochen worden und legt sich nun schlafen.
+Da das Wake-Up in Yonex verpuffend ist, also nur Prozesse aufweckt, die gerade schlafen,
+aber keinen Zustand darüber anlegt, dass es gerade aufgerufen wurde, kann A das nicht wissen und legt sich also unsinnig schlafen.
+Schlimmer noch, wenn kein anderer Prozess jetzt nachträglich noch in den gradischen Abschnitt eintritt,
+wird das zugehörige Wake-Up beim Wiederverlassen nie aufgerufen werden.
+An unser Prozess A würde für immer schlafen, dies nennt man auch das Lost-Wake-Up-Problem.
+Entstanden ist es hier, da die Implementierung von Block-Lock und Block-Anlock ja selbst wieder ein kritischer Abschnitt ist
+und eine verzahnte Ausführung dieser beiden Methoden eben zu unsinnigen Ergebnissen führen kann.
+Für das aktive Warten hatten wir das ja durch diese Spezialoperation Test und Set ausgeschlossen,
+da alle wichtigen Schritte halt in einem passieren,
+aber jetzt hier beim blockierenden Warten kommt jetzt ein weiterer Schritt hinzu, nämlich der Aufruf von Sleep
+und schon ist das Ganze wieder unterteilbar und eine Verzahnung wird möglich.
+Um eine funktionierende Block-Lock-Implementierung zu bekommen, müssen wir also offensichtlich dieses Lost-Wake-Up-Problem irgendwie in den Griff bekommen.
+Abhängig davon, in welchem Kontext diese Implementierung realisiert wird bzw. genutzt wird, gibt es dafür ganz unterschiedliche Möglichkeiten.
+Bleiben wir im Moment noch mal bei einem Einprozessorsystem, da wäre ein möglicher Lösungsansatz,
+die Implementierung des blockierenden Locks einfach im Unix-Kern anzusiedeln.
+Denn die Nicht-Prehemption in einem Einprozessor-Unix-Kern verhindert hier den unerwünschten Prozesswechsel.
+Block-Lock-Block-Anlock müssten also einfach Systemaufrufe sein, die aus Anwendungsprozessen heraus aufgerufen werden können,
+um einen Schutz von kritischen Abschnitten zu realisieren.
+Hier zur Erinnerung nochmal das entsprechende Ablaufbildchen einer Prozessumschaltung.
+Der Systemaufruf kann zwar von Interrupts unterbrochen werden, läuft aber ansonsten vom Anfang bis Ende durch oder bis er auf ein Sleep läuft.
+Erst dann wird die CPU potenziell einem anderen Prozess gegeben.
+Nun gibt es allerdings dennoch auch Lebenläufigkeit in einem Einprozessor-Unix-Kern,
+da die Ausführung eines Systemaufrufs ja auch von einem Interrupt-Händler unterbrochen werden kann
+und natürlich auch ein Interrupt-Händler durch einen anderen höherer Priorität.
+Und auch diese Aktivitäten könnten hier auf gemeinsame Datenstrukturen zugreifen,
+sodass es sich anbieten würde, einem Kern implementiertes Block-Lock-Verfahren auch für diesen Zweck zu nutzen.
+Nun sind Interrupt-Händler aber keine Prozesse, d.h. sie haben keinen eigenen Prozesskontext mit einer Process ID
+und Eintrag in die Proktabelle und im Übrigen sind sie zeitkritisch.
+Daher kommt es nicht in Frage, dass die Interrupt-Händler Sleep-Aufrufen im Kontext einer Block-Lock-Nutzung.
+Sollten sie also tatsächlich Zugriff auf einen kritischen Abschnitt nehmen,
+können sie zur mehrseitigen Synchronisation eben dann doch kein blockierendes Warten verwenden.
+Stattdessen würde an so einer Stelle ein kurzzeitiger Interrupturschluss verwendet werden,
+wenn in dem System Aufruf auf gemeinsame Daten zugegriffen wird.
+Das klingt jetzt erstmal so, als ob ein Block-Lock-Verfahren in einem Einprozessor-Unix-Kern
+zu Behebungen von Nebenläufigkeitsproblemen innerhalb des Kerns gar nicht verwendet werden kann.
+Die stimmt allerdings nicht ganz, denn Interrupt-Händler sind nicht selten an Erzeugerverbrauchers-Szenarien beteiligt,
+also benötigen Verfahren zur einseitigen Synchronisation.
+In diesem Kontext sind die Interrupt-Händler typischerweise die Erzeuger,
+weil sie zum Beispiel Informationen von Geräten eingelesen haben, die dann an Prozesse weitergegeben werden sollen,
+würden dazu also bei einer Verwendung von Ereignisvariablen die Methode Signal aufrufen wollen.
+Demgegenüber sind die Prozesse typischerweise die Verbraucher,
+die solche eingegebenen Informationen entgegennehmen und weiterverarbeiten wollen.
+Also bei Verwendung von Ereignisvariablen das Weight aufrufen würden.
+Dann haben wir ja im vorigen Teil gesehen, dass man Ereignisvariablen mit Locks simulieren kann,
+wenn man als Initialwert einen Belegtzustand vorsieht.
+Und in diesem Sinne könnte eine Block-Lock-Implementierung im Unix-Kern
+sehr wohl für so eine Ereignisvariablen Simulation herhalten.
+In der Interaktion zwischen Interrupt-Händler und der Systemaufruf
+aus Führung eines Prozesses.
+Hier stellt sich nun die Frage, ob unsere bisherige Block-Lock-Implementierung das eigentlich schon hergibt.
+Offensichtlich müssen wir nun zum einen eine explizite Initialisierung unserer internen Schlossvariablen erlauben.
+Sie also wahlweise auf True oder False initialisieren,
+abhängig davon, ob unsere Block-Lock-Implementierung
+gerade für eine mehrseitige Synchronisation oder für eine einseitige Synchronisation eingesetzt werden soll.
+Des Weiteren müssen wir prüfen, ob diese Nutzung der Block-Lock-Implementierung
+innerhalb des Kerns nun wirklich funktioniert oder ob weiterhin ein Lost-Wake-Up möglich ist.
+Die Methode Block-Lock kann in einem Einprozessor Unix-Kern,
+zwar nicht durch einen anderen Systemaufruf unterbrochen, werden,
+aber durch einen Interrupt-Händler ja sehr wohl.
+Und wenn dieser Interrupt-Händler nun genau derjenige ist,
+der bei unserer einseitigen Synchronisation den Erzeuger darstellt,
+könnte er auch erneut das Wake-Up aufrufen, bevor das Lieb tatsächlich passiert ist.
+Lost-Wake-Up ist hier also sehr wohl weiterhin möglich.
+Wir brauchen also noch irgendwas anderes, um dies zu verhindern.
+Die Lösung für dieses Szenario ist, in dem Block-Lock tatsächlich kurzzeitig die Interrupts auszuschalten.
+Auf diese Weise kann also der Interrupt-Händler die Methode Block-Lock nicht mehr unterbrechen.
+Wenn wir darin also feststellen, dass wir warten müssen,
+rufen wir auch gleich danach Sleep auf und legen uns wirklich schlafen.
+Eine Unterbrechung der Methode Block-Unlock durch einen Interrupt
+ist hingegen unproblematisch.
+Was schlimmste, was passieren kann, ist, dass das Aufwecken ein bisschen später stattfindet,
+als es eigentlich nötig gewesen wäre.
+Entsprechend müssten also beim Block-Unlock keine Interrupts ausgeschlossen werden.
+Auf den ersten Blick sieht das ja eigentlich ganz gut aus.
+Wenn man dann aber ein bisschen darüber nachdenkt, was man da gerade gebaut hat,
+wird man möglicherweise stutzig die Interrupts wurden ausgeschlossen.
+Man hat festgestellt, dass man warten muss und legt sich schlafen.
+Das Wiederanschalten der Interrupts steht am Ende von diesem Kurtabschnitt,
+aber diesen Teil des Kurz hat man ja bisher noch gar nicht erreicht.
+Offensichtlich hat sich also der Prozess im Zustand ausgeschalteter Interrupts schlafen gelegt.
+Wie kann dann ein Interrupt-Händler ihn später wieder aufwecken?
+Behauptet, wie soll dieses Unix-System jetzt noch funktionieren, wenn es keine Interrupts mehr gibt?
+Also keine Clockticks, keine Fertigmeldungen von Geräten oder ähnliches.
+Glücklicherweise haben die Unix-Entwickler jeden Prozess mit einem eigenen Interrupt-Kontext versehen.
+Das heißt, nachdem sich unser Prozess schlafen gelegt hat und ein anderer die CPU bekommt,
+gilt nun dessen Interrupt-Kontext.
+Und sofern sich nicht der auch mit ausgeschalteten Interrupts schlafen gelegt hatte,
+werden die Interrupts nach dem Prozesswechsel also wieder aktiviert sein.
+Zusammenfassend bis hier realisiert man ein blockierendes Log-Verfahren im Unix-Kern
+und handelt es sich um ein Einprozessor-Unix.
+Und wenn man die Implementierung nicht auch noch für einseitige Synchronisation
+bei der Interaktion mit Interrupt-Händlern verwenden,
+kann man tatsächlich diese ganz triviale Implementierung verwenden, die wir ganz am Anfang angeschaut haben,
+weil die Nicht-Prehensionen im Einprozessor-Unix-Kern noch nicht verwendet werden können.
+Wenn man die Block-Log-Implementierung allerdings sehr wohl auch mit Interrupt-Händlern nutzen,
+im Sinne einseitiger Synchronisation, braucht man den Interrupt-Ausschluss, den wir uns bisher angeschaut haben.
+Handelt es sich hingegen um ein Mehrprozessor-Unix,
+bezieht sich die Nicht-Prehension ja nur noch auf eine CPU.
+Das heißt, die Prozessor-Unix-Kern ist nicht nur auf eine CPU,
+sondern auch auf eine Prozessor-Unix-Kern.
+Handelt es sich hingegen um ein Mehrprozessor-Unix,
+bezieht sich die Nicht-Prehension ja nur noch auf eine CPU.
+Das heißt, mehrere Prozesse und deren Systemaufrufe können auf verschiedenen CPUs auch gleichzeitig laufen.
+Wenn also Prozess 1 auf CPU 1 gerade ein Block-Log auswirrt und sich entschieden hat, sich schlafenlegen zu müssen,
+kann gleichzeitig Prozess 2 auf CPU 2 das zugehörige Block-Unlog aufrufen
+und ein Wake-Up initiieren, bevor das Schlafengehend abgeschlossen ist.
+Und dann haben wir wieder ein Lost-Wake-Up-Problem.
+Und diesmal hilft es auch nicht einfach, nur die Interrupts auszuschließen,
+da sie keinerlei Einfluss haben auf die Ausführung von Prozess 2 auf CPU 2.
+Die Lösung des Problems besteht nun darin, dass der in Block-Log enthaltene kritischer Abschnitt
+mit einem eigenen aktiven Log umschlossen wird, also einem Spin-Log.
+Wie dies aussieht, werden wir uns in den nächsten Folien anschauen.
+Hier in Grün noch mal die Implementierung, wie wir sie bisher schon hatten,
+in einem Mehrprozesserkern ein Lost-Wake-Up-Förger sachen könnte.
+In Rot ist nun der zusätzliche Spin-Log hinzugekommen.
+Wir brauchen also zusätzlich ein Spin-Objekt S und rufen nun in der Methode Block-Log
+erst mal ein entsprechendes Spin-Log auf dem Objekt S auf.
+Da auch die Block-Unlog-Implementierung mit diesem Spin-Unlog
+umgeben ist, kann es nun nicht mehr vorkommen, dass ich mich in den Block-Log
+gerade entschieden habe, mich schlafen zu legen, das Lieb aber noch nicht aufgerufen habe
+und nun von jemand anders unterbrochen werde, der das entsprechende Block-Unlog durchführt
+und damit das Wake-Up vor dem Slip durchführt.
+Das bisher vorhandene Lost-Wake-Up-Problem ist damit wirksam behoben.
+Dummerweise haben wir mit dieser Lösung gleich das nächste Problem vergrößert.
+Wenn das Lieb aufgerufen wird, während man sich in einem Spin-Log befindet,
+legt man sich offensichtlich mit diesem Spin-Log schlafen.
+Der kritische Abschnitt ist weiterhin blockiert.
+D.h. der andere Prozess, der vielleicht jetzt ein Block-Unlog ausführen will,
+braucht ja auch erst mal diesen Spin-Log um das zu tun,
+bleibt dann aber in der Methode Spin-Log hängen.
+Wir haben es also mit einer Verklemmung zu tun.
+A. besitzt den Spin, will aber in den eigentlichen kritischen Abschnitt rein,
+der durch das Block-Log geschätzt ist.
+B. möchte diesen eigentlichen kritischen Abschnitt verlassen, durch ein Block-Unlog,
+braucht dazu aber den Spin.
+Beide warten aufeinander und kommen nicht weiter.
+Ein ähnliches Problem hatten wir ja eigentlich schon,
+als wir uns mit ausgeschalteten Inter-Rabs schlafen gelegt haben.
+Dies wurde aber in Unix ja dadurch in der Methode Spin-Log hängen.
+Dies wurde aber in Unix ja dadurch in den Griff bekommen,
+dass jeder Prozess seinen eigenen Inter-Rab-Kontext hat.
+Hier hingegen ist der Spin wirklich blockiert, wenn ich mich schlafen lege
+und ihn vorher nicht wieder freigebe.
+Wenn ich ihn jedoch wieder vor dem Aufruf von Slip freigebe,
+könnte kurz danach und vor dem eigentlichen Aufruf von Slip
+ja wieder der andere Prozess seinen Block-Log durchführen
+und erneut ein Last-Wake-Up produzieren.
+Das geht also auch nicht.
+Was also tun?
+Die Lösung ist die Verwendung einer speziellen Variante von Slip.
+Hier in diesem Kurs Slip L genannt.
+Slip L bekommt einen weiteren Parameter gegenüber dem klassischen Slip,
+nämlich den Namen eines Locks,
+der in diesem Slip noch freigegeben werden soll.
+Daher diese Ergänzung L für Lock.
+Um zu verstehen, wie das dann funktioniert,
+müssen wir uns auch die Implementierung von Slip und Wake-Up noch etwas genauer anschauen.
+Diese beiden Kernintern funktionen, arbeiten auf einer Slip-Q,
+die irgendwie strukturiert sein mag, was jetzt an dieser Stelle irrelevant ist.
+Slip bekommt unter anderem als Parameter den Rating-Channel,
+reiht den Prozess in die Slip-Q ein und ruft dann Switch auf.
+Wake-Up bekommt auch den Rating-Channel als Parameter
+und entfernt alle Prozesse aus der Slip-Q, die auf diesem Rating-Channel warten.
+Soweit das klassische Slip und Wake-Up.
+Unsere Variante Slip L bekommt nun also einen weiteren Parameter,
+nämlich den Namen des Spin-Objekts,
+das vor der Prozessabgabe erst mal wieder freigegeben werden muss.
+Dabei ist wichtig, dass zunächst der Prozess in die Slip-Q eingereit worden ist,
+weil er nur dann auch im Wake-Up gefunden und wieder aufgeweckt werden kann
+und erst danach der Spin freigegeben wird.
+Aber natürlich trotzdem vor der eigentlichen Prozessorabgabe in dem Switch.
+Das entsprechende Spin-Anlog wird sich also zwischen dem Einreihen in die Slip-Q und dem Switch befinden.
+Soweit unser ehemals schlafender und dann wieder aufgeweckter Prozess die CPU dann wieder erhält,
+befindet er sich in diesem Programmablauf ja direkt hinter dem Switch,
+muss dann zurückspringen in das Block-Lock und in der Wildschleife die Abfrage erneut machen,
+muss sich also auch hier erst mal wieder den Spin besorgen.
+Deshalb steht hinter dem Switch nochmal wieder ein Spin-Lock.
+Soweit der Kern dieses Algorithmus ist.
+Die folgenden Folien verfeinern ihn nur noch ein bisschen.
+Zum einen stellt wahrscheinlich auch das Einreihen in die Slip-Q bzw. entnehmen
+aus der Slip-Q einen kritischen Abschnitt dar,
+sodass es sich anbieten würde auch diese Programmabschnitte mit einem Spin-Lock zu umschließen.
+Hier S2 genannt.
+Das ist insofern interessant, dass in diesem Fall das freigeben unseres ursprünglichen Spins
+aus dem Block-Lock tatsächlich sogar vor dem Einreihen in die Slip-Q vonstatten gehen darf.
+Denn sobald man sich den Spin-S2 besorgt hat, kann dies natürlich kein anderer tun,
+auch nicht der Prozess, der jetzt ein Wake-Up ausführen würde.
+Man kann also den Spin-S freigeben.
+Der andere Prozess kann dann in sein Block-Unlock hineinlaufen, den Keyoff-Fault setzen und das Wake-Up aufrufen.
+Bleibt dann aber im Wake-Up in dem Spin-S2 hängen, solange man den noch nicht wieder freigegeben hat.
+Dies geschieht aber erst, nachdem man sich in die Slip-Q eingereit hatte,
+sodass also auch hier sichergestellt wird, dass erst sich der Prozess einreit
+und dann ein anderer ihn wieder entnimmt und nicht andersrum.
+Bei der zweiten Verfeinerung geht es erneut darum,
+dass man den Block-Lock-Algorithmus vielleicht auch Immunix-Kern
+für eine einseitige Synchronisation mit Interabthändlern verwenden möchte.
+Da Interabthändler aber keinen Prozesskontext haben und auch nicht dem Scheduling unterworfen sind,
+dürfen sie in einem Spin nicht hängen bleiben, dürfen das Spin-Lock also nur aufrufen,
+wenn sich hiergestellt ist, dass sie auch weiterkommen, der durch sie geschützte kritische Abschnitt also gerade nicht blockiert ist.
+Daher sollte in diesem Fall die Implementierung von Block-Lock und Block-Unlock
+auch noch mit einem Disable-Interabts versehen werden.
+Hier nochmal die gesamte Lösung im Überblick.
+Zusammenfassend, wenn wir unseren Block-Lock-Algorithmus
+in einem Mehrprozess-Unix-Kern implementieren wollen,
+müssen wir den Algorithmus mit einem Spin-Lock umschließen
+und die Sleep-Variante Sleep-L verwenden,
+um einerseits das Lost-Wake-Up zu vermeiden
+und andererseits dabei nicht in eine Verklemmung zu laufen.
+Sollte unsere Implementierung weiterhin für einseitige Synchronisation
+mit Interabthändlern genutzt werden sollen,
+müssen während der Ausführung von Block-Lock und Block-Unlock
+dennoch die Interabts ausgeschlossen werden.
+Eine Block-Lock-Implementierung kann natürlich auch im User-Mode erfolgen,
+zum Beispiel im Rahmen einer Bibliothek wie der P-Thread Bibliothek.
+In diesem Fall kann die Prozessausführung natürlich jederzeit durch ein Ende der Zeitscheibe
+oder eben auch einfach durch Parallelität in einem Mehrprozessersystem
+von einem anderen Prozess unterbrochen werden.
+Genauso wie im Mehrprozessor-Kern können wir hier also nicht auf Nicht-Prehemption setzen
+und das bedeutet, dass so eine Block-Lock-Implementierung auch hier mit Spin-Locks geschützt werden muss
+und sowas wie Sleep-L verwendet werden muss, um daraus dann keinen Deadlock zu machen.
+Eine direkte Interaktion mit Interabthändlern
+im Sinne eines Erzeugerverbraucher-Szenarios gibt es im User-Mode hingegen nicht.
+Also Interabthauschluss geht im User-Mode sowieso nicht, ist hier aber auch nicht relevant.
+Und hier noch die Verständnisfragen zu Teil 3.
+In diesem Folienstapel haben wir gesehen, wie man das Leserschreiberproblem mit Lock-Verfahren lösen kann.
+Wir haben die Gemeinsamkeiten und Unterschiede zwischen Ereignisvariablen und Locks.
+Wir haben kennengelernt und was es mit aktiven Worten versus blockierendem Worten auf sich hat.
+Wir haben gesehen, wie man blockierende Locks realisieren kann, insbesondere auch in einem Mehrprozessor-System.
+Abschließend die Verständnisfragen zu diesem Folienstapel nochmal insgesamt.

@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 9: Speicherhierarchie, Adressraum-Abbildung, Paging, Page Fault (Stapel 8)</h1><h3>Warum überhaupt Abbildung?</h3>
+<p>Zwei Probleme der direkten 1:1-Nutzung von Hauptspeicheradressen:</p>
+<ol>
+<li>Hauptspeicher ist <strong>teuer und zu klein</strong> für ganze Adressräume.</li>
+<li><strong>Mehrprozessbetrieb</strong>: mehrere Adressräume sollen gleichzeitig im Hauptspeicher liegen, damit das Umschalten schnell geht.</li>
+</ol>
+<h3>Speicherhierarchie (Zahlen aus der Vorlesung)</h3>
+<table>
+<thead>
+<tr>
+<th>Stufe</th>
+<th>Zugriffszeit</th>
+<th>Preis (ca.)</th>
+<th>typische Größe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cache L1–L3</td>
+<td>noch schneller</td>
+<td>in CPU</td>
+<td>klein</td>
+</tr>
+<tr>
+<td>Hauptspeicher</td>
+<td>n × 10 ns</td>
+<td>~4 € / GiB</td>
+<td>8–64 GiB</td>
+</tr>
+<tr>
+<td>SSD</td>
+<td>&lt; 1 ms</td>
+<td>~100 € / TB</td>
+<td></td>
+</tr>
+<tr>
+<td>Festplatte</td>
+<td>~10 ms pro Block (512–4096 B)</td>
+<td>~20 € / TB</td>
+<td>bis 12 TB</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Ziel: &gt;99,99 % der Zugriffe aus Cache/Hauptspeicher, &lt; 0,01 % von der Platte.</li>
+<li>Cache ↔ Hauptspeicher macht die Hardware, interessiert im Kurs nicht.</li>
+<li>Einheiten: KiB = 2¹⁰, MiB = 2²⁰, GiB = 2³⁰ (Hauptspeicher); kB/MB/GB/TB = Zehnerpotenzen (Platten, Netz-Übertragungsraten).</li>
+</ul>
+<h3>Lokalitätsprinzip und Working Set</h3>
+<p>Programme springen nicht wild herum, sondern arbeiten Code weitgehend sequentiell ab, hängen in Schleifen, nutzen in einem Zeitintervall nur einen kleinen Teil von Daten und Stack. Diese gerade benutzte Teilmenge heißt <strong>Working Set</strong>. <strong>Dozent: „ganz wichtig ist, dass man versucht, das Working Set eines Prozesses immer im Hauptspeicher zu halten.“</strong> Ändert sich das Working Set, sind Plattenzugriffe unvermeidbar.</p>
+<h3>Entwicklung: Overlays → Relocation → Segmentierung → Paging</h3>
+<ul>
+<li><strong>Overlays</strong> (~1960): Programmierer legt fest, welche Programmteile dieselben Adressen teilen (manuelle Speicherverwaltung, Programme in Phasen).</li>
+<li><strong>Relocation</strong> (~1970): ganzer Adressraum liegt am Stück im Hauptspeicher. <strong>Basisregister</strong> (wird auf jede Adresse addiert) + <strong>Grenzregister</strong> (Größe → Schutz vor Zugriff auf fremde Adressräume). Umschaltung = Basisregister austauschen. Problem: <strong>externe Fragmentierung</strong>.</li>
+<li><strong>Segmentierung</strong>: jedes Segment (Text, Daten, Stack …) einzeln laden. Vorteile: kleinere Lücken nutzbar, Schutzrechte pro Segment (nur lesen?), <strong>Sharing</strong> (z. B. gemeinsamer Code), unbenutzte Segmente auslagern. Pro Segment Basis + Länge in einer <strong>Segmenttabelle</strong>. Nachteil: Segmente unterschiedlich lang → aufwendig, <strong>weiter externe Fragmentierung</strong>.</li>
+<li><strong>Paging</strong> (heute): Abbildung in <strong>gleich großen</strong> Einheiten.</li>
+</ul>
+<h3>Paging: Begriffe sauber verwenden (im Übungsfeedback angemerkt!)</h3>
+<ul>
+<li><strong>Page (Seite)</strong>: Stück des <strong>virtuellen</strong> Adressraums, Größe 2^p (z. B. 4 KiB, p = 12).</li>
+<li><strong>Page Frame (Kachel)</strong>: gleich großes Stück des <strong>physischen</strong> Hauptspeichers.</li>
+<li>Eine Page passt immer genau in einen Page Frame → <strong>keine externe Fragmentierung</strong>, aber <strong>interne Fragmentierung</strong> (letzte Seite nicht voll).</li>
+<li>Nachteil: Seitengrenzen ignorieren die logische Segmentaufteilung (eine Page kann halb Text, halb Daten sein).</li>
+</ul>
+<h3>Adressumsetzung</h3>
+<ul>
+<li>Virtuelle Adresse (n Bit, z. B. 32) = <strong>Seitennummer</strong> (obere n−p Bit) + <strong>Offset</strong> (untere p Bit).</li>
+<li>Seitennummer = <strong>Index</strong> in die <strong>prozesseigene Page Table</strong> (2^(n−p) Einträge). <strong>Dozent: die Nummer der Page steht nicht im Eintrag, sie ist der Index.</strong></li>
+<li>Page Table Entry (PTE): <strong>Page-Frame-Nummer</strong> (oder Verweis auf Hintergrundspeicher), <strong>Present/Valid-Bit</strong>, <strong>Schutzbits</strong> (r/w), <strong>Modified-Bit (dirty)</strong>, Referenced-Bit.</li>
+<li>Physische Adresse = <strong>Page-Frame-Nummer ∥ Offset</strong> (einfach zusammensetzen, weil die Größe eine Zweierpotenz ist). Beispiel aus der Vorlesung mit je 3 Bit: virtuell <code>100 011</code> → PTE 4 sagt Frame 1 → physisch <code>001 011</code>.</li>
+<li>Das macht die <strong>MMU</strong> in Hardware, weil es bei <strong>jedem</strong> Sprung und Datenzugriff passieren muss.</li>
+<li>Schutz: Ein Prozess kann nur über seine eigene Page Table zugreifen, also nur auf eigene Seiten. Sharing: PTEs verschiedener Prozesse zeigen auf denselben Frame.</li>
+</ul>
+<div class="fig"><b>Skizze: Adressumsetzung beim Paging (Vorlesungsbeispiel, je 3 Bit)</b><svg width="680" height="260" viewBox="0 0 680 260"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#333"/></marker></defs><rect x="20" y="30" width="90" height="40" rx="8" fill="#fefcbf" stroke="#2b6cb0"/><text x="65.0" y="55.0" text-anchor="middle">100</text><rect x="110" y="30" width="90" height="40" rx="8" fill="#c6f6d5" stroke="#2b6cb0"/><text x="155.0" y="55.0" text-anchor="middle">011</text><text x="110" y="20" text-anchor="middle">virtuelle Adresse</text><text x="65" y="90" text-anchor="middle" font-size="11">Seitennr. = 4</text><text x="155" y="90" text-anchor="middle" font-size="11">Offset</text><rect x="280" y="20" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="38.0" text-anchor="middle">[0] Frame 5</text><rect x="280" y="46" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="64.0" text-anchor="middle">[1] Frame –</text><rect x="280" y="72" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="90.0" text-anchor="middle">[2] Frame 2</text><rect x="280" y="98" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="116.0" text-anchor="middle">[3] Frame 7</text><rect x="280" y="124" width="120" height="26" rx="8" fill="#fefcbf" stroke="#2b6cb0"/><text x="340.0" y="142.0" text-anchor="middle">[4] Frame 1</text><rect x="280" y="150" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="168.0" text-anchor="middle">[5] Frame –</text><rect x="280" y="176" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="194.0" text-anchor="middle">[6] Frame 0</text><rect x="280" y="202" width="120" height="26" rx="8" fill="#fff" stroke="#2b6cb0"/><text x="340.0" y="220.0" text-anchor="middle">[7] Frame 3</text><text x="340" y="242" text-anchor="middle" font-size="11">Page Table: Seitennr. ist der Index!</text><line x1="65" y1="72" x2="278" y2="135" stroke="#333" marker-end="url(#a)"/><text x="171.5" y="123.5" text-anchor="middle" font-size="11" fill="#555">Index</text><rect x="500" y="30" width="80" height="40" rx="8" fill="#fefcbf" stroke="#2b6cb0"/><text x="540.0" y="55.0" text-anchor="middle">001</text><rect x="580" y="30" width="80" height="40" rx="8" fill="#c6f6d5" stroke="#2b6cb0"/><text x="620.0" y="55.0" text-anchor="middle">011</text><text x="580" y="20" text-anchor="middle">physische Adresse</text><line x1="400" y1="135" x2="540" y2="72" stroke="#333" marker-end="url(#a)"/><text x="490.0" y="113.5" text-anchor="middle" font-size="11" fill="#555">Frame 1</text><path d="M155,30 C155,0 620,0 620,28" fill="none" stroke="#38a169" stroke-dasharray="4" marker-end="url(#a)"/><text x="390" y="12" fill="#38a169" font-size="11" text-anchor="middle">Offset wird unverändert übernommen</text></svg></div><h3>Page Fault (kam in der Prüfung dran!)</h3>
+<p>Ablauf, den du flüssig erzählen können solltest:</p>
+<ol>
+<li>MMU schaut in den PTE: Seite <strong>nicht im Hauptspeicher</strong> (Present-Bit 0).</li>
+<li>→ <strong>Page Fault = Trap</strong>, das Betriebssystem (Trap-Handler im Kern) wird aktiviert.</li>
+<li>Gibt es einen <strong>freien Page Frame</strong>? Ja → Lade-Auftrag an die Platte, Prozess <strong>schläft</strong> (<code>sleep</code>), bis die Seite da ist und der PTE aktualisiert ist.</li>
+<li>Kein freier Frame → <strong>Verdrängungsstrategie</strong> wählt einen Frame aus (Stapel 9). Ist dessen Seite <strong>modifiziert</strong> (dirty), muss sie erst auf die Platte zurückgeschrieben werden (wieder schlafen). Danach Nachladen der gewünschten Seite.</li>
+<li>Nach dem Aufwecken wird <strong>erneut geprüft</strong>, ob die Seite wirklich im Speicher ist (in der Zwischenzeit könnte ein anderer Prozess den Frame schon wieder belegt haben).</li>
+<li>Die unterbrochene Instruktion wird wiederholt, jetzt klappt die Umsetzung.</li>
+</ol>
+<p><strong>Zwei Ebenen:</strong> Adressumrechnung = <strong>Hardware (MMU)</strong>, schnell, bei jedem Zugriff. Page-Fault-Behandlung = <strong>Software (BS)</strong>, langsam, sollte dank Lokalität selten sein.</p>
+<h3>Prüferfrage</h3>
+<p><strong>„Was ist ein Page Fault, und ist das ein Fehler?“</strong></p>
+<blockquote>
+<p>Ein Page Fault ist ein Trap, den die MMU auslöst, wenn eine Seite, auf die zugegriffen wird, gerade nicht in einem Page Frame im Hauptspeicher liegt. Es ist <strong>kein Programmfehler</strong>, sondern normaler Betrieb beim virtuellen Speicher: Das Betriebssystem lädt die Seite von der Platte nach (ggf. nachdem es per Verdrängungsstrategie einen Frame frei gemacht und eine geänderte Seite zurückgeschrieben hat), der Prozess schläft solange, und danach wird der Zugriff wiederholt. Ein echter Fehler wäre nur ein Zugriff auf eine Adresse, die gar nicht zum Adressraum gehört (Segmentation Fault).</p>
+</blockquote>
+<h3>Prozessinterne Speicherverwaltung (Stapel 8.2, kurz)</h3>
+<ul>
+<li>Freispeicher im Heap: <strong>First Fit</strong> (erste passende Lücke), <strong>Next Fit</strong> (ab letzter Position weitersuchen), <strong>Best Fit</strong> (kleinste passende Lücke, hinterlässt winzige Reste), <strong>Buddy</strong> (Blöcke in Zweierpotenzen, beim Freigeben mit dem „Buddy“ verschmelzen; schnell, aber interne Fragmentierung).</li>
+<li><strong>Externe Fragmentierung</strong>: genug freier Speicher insgesamt, aber in zu kleinen Lücken verteilt. <strong>Interne</strong>: zugeteilter Block größer als gebraucht.</li>
+<li>Reicht der Heap nicht, holt sich der Prozess per Systemaufruf <code>brk</code> mehr Adressraum vom BS.</li>
+</ul>
+<h3>Grundlagen der Speicherverwaltung (Stapel 8.1)</h3>
+<ul>
+<li>Im User-Mode sieht ein Prozess nur seinen Text, seine Daten und seinen Stack. Nach einem Trap sind zusätzlich der Kerncode, die Kerndaten und der Kernel-Stack zugreifbar.</li>
+<li><strong>Segmente nach Zweck:</strong></li>
+<li><strong>Text</strong> ist read-only (außer bei selbstmodifizierendem Code oder dynamischem Linken).</li>
+<li><strong>Daten und Stack</strong> sind read-write.</li>
+<li>Lokale (Stack) und globale (Daten) Daten sind getrennt, ebenso User und Kern mit unterschiedlichen Rechten.</li>
+<li>Feiner unterteilt gibt es Module, Bibliotheken, <strong>Shared Memory</strong> und in den Adressraum eingeblendete Dateien. Segmentierung ist also eine <strong>logische Gliederung</strong>.</li>
+<li><strong>Woher kennt das BS den Adressraum?</strong></li>
+<li>Bei <code>fork</code> ist er eine Kopie des Vaters.</li>
+<li>Bei <code>exec</code> legt die <strong>a.out-Datei</strong> die initial gültigen Adressen fest.</li>
+<li>Der <strong>Stack</strong> wächst und schrumpft implizit und streng linear, die Grenze steht im Stackpointer. Das BS gibt eine Maximalgröße vor.</li>
+<li>Das <strong>Datensegment</strong> wächst nur <strong>explizit</strong> über den Systemaufruf <strong><code>brk</code></strong> (<em>break</em>). Man übergibt die erste ungültige Adresse als neue Obergrenze: größer heißt vergrößern, kleiner heißt verkleinern. Der Rückgabewert sagt, ob genug Platz war. So fließen Daten und Stack nicht ineinander.</li>
+</ul>
+<h3>Prozessinterne Freispeicherverwaltung: malloc/free (Stapel 8.2)</h3>
+<ul>
+<li>Mit <code>brk</code> wächst das Datensegment linear. Freigegebene Objekte liegen aber mitten drin und werden <strong>nicht in umgekehrter Reihenfolge frei</strong> wie beim Stack. Man kann sie deshalb nicht ans BS zurückgeben.</li>
+<li>Stattdessen verwaltet eine <strong>Bibliothek im User-Adressraum</strong>, ganz ohne BS, eine <strong>Freispeicherliste</strong>: <code>malloc(größe)</code> sucht dort einen passenden Block und ruft nur wenn nötig <code>brk</code> auf. <code>free(adresse)</code> hängt den Block wieder in die Liste ein. Die Größe hat sich die Bibliothek gemerkt. In C++ werden <code>new</code>/<code>delete</code> darauf abgebildet.</li>
+</ul>
+<p><strong>Vergabestrategien</strong> (Beispiel: Freiblöcke A–G, Anforderung 4):</p>
+<table>
+<thead>
+<tr>
+<th>Strategie</th>
+<th>Vorgehen</th>
+<th>Vorteil</th>
+<th>Nachteil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>First Fit</strong></td>
+<td>erster ausreichend großer Block von vorne, Rest bleibt frei</td>
+<td>schnell für kleine Anforderungen</td>
+<td>zerlegt evtl. zufällig den größten Block; kleine Reste sammeln sich vorne an, die Suche wird länger</td>
+</tr>
+<tr>
+<td><strong>Next Fit</strong></td>
+<td>zyklische Liste, weitersuchen, wo man zuletzt aufgehört hat</td>
+<td>anfangs sehr schnell</td>
+<td>zerhackt große Blöcke <strong>noch schneller</strong>, große Anforderungen scheitern bald</td>
+</tr>
+<tr>
+<td><strong>Best Fit</strong></td>
+<td>ganze Liste durchsuchen, Block mit dem <strong>geringsten Verschnitt</strong></td>
+<td>große Blöcke bleiben lange erhalten</td>
+<td>lange Suche; winzige, unbrauchbare Restblöcke; Sortieren nach Größe verteuert <code>free</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Externe Fragmentierung:</strong> Freie Lücken liegen <em>zwischen</em> belegten Blöcken. Benachbarte freie Blöcke sollte man <strong>verschmelzen</strong>. Das erfordert Durchsuchen oder eine Sortierung nach Adresse, was einer Sortierung nach Größe widerspricht. Alternativ <strong>kompaktiert</strong> man durch Umkopieren, was teuer ist.</li>
+<li><strong>Buddy-Algorithmus:</strong> Es gibt nur Blöcke der Größe <strong>2^k</strong>.</li>
+<li><strong>Vergabe:</strong> Ein zu großer Block wird halbiert. Jede Teilung erzeugt zwei <strong>Buddies</strong>, die halbiert werden, bis die passende Größe erreicht ist. Bei Anforderung 3 aus 16 entstehen 8 (frei), 4 (frei) und 4 (vergeben).</li>
+<li>Dadurch entsteht <strong>interne Fragmentierung</strong>: Der Verschnitt liegt <em>im</em> Block, im Beispiel ist 1 von 4 ungenutzt.</li>
+<li>Es gibt <strong>eine Liste pro Blockgröße</strong>. Man sucht in der passenden Liste, sonst in der nächstgrößeren, und teilt dann.</li>
+<li><strong>Freigabe:</strong> Liegt der Buddy in der Liste derselben Größe, werden beide verschmolzen. Das wiederholt sich eine Stufe höher, bis kein Buddy mehr frei ist. <strong>Verschmelzen ist dadurch billig.</strong></li>
+<li><strong>Praxis:</strong> Große Blöcke werden eher nach First/Next Fit vergeben, kleine in wenigen festen Größen. Meist wird nicht gesplittet oder verschmolzen, und im Zweifel ruft man <code>brk</code> auf.</li>
+<li><em>Übungsaufgabe:</em> Buddy mit einem 64er-Block. Man muss Anfragen durchspielen, Blöcke freigeben und prüfen, ob eine Anfrage der Länge 18 noch erfüllbar ist. Das sollte man können.</li>
+</ul>
+<p><strong>Prüferfrage:</strong> <em>„Was ist der Unterschied zwischen interner und externer Fragmentierung?“</em> Extern liegt freier Speicher in Lücken zwischen belegten Blöcken, und keine Lücke ist groß genug, obwohl die Summe reichen würde (First/Best Fit). Intern wird mehr vergeben als angefordert, und der Rest im Block bleibt ungenutzt (Buddy, Paging mit der letzten Seite).</p>
+<hr /></html>

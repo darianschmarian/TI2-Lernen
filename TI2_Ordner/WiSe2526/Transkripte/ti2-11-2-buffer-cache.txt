@@ -1,0 +1,163 @@
+﻿[00:00:00.000 --> 00:00:05.000]  In diesem Teil geht es um den UNIX Buffer Cache.
+[00:00:05.000 --> 00:00:15.000]  Im vorigen Teil haben wir drei zentrale Datenstrukturen zur Dateilverwaltung kennengelernt.
+[00:00:15.000 --> 00:00:21.000]  Die prozessspezifischen Descriptor-Tabellen, die globale Falltabelle und die globale Einot-Tabelle.
+[00:00:21.000 --> 00:00:27.000]  Wie wir in diesem Teil noch sehen werden, gibt es noch eine weitere Komponente im UNIX Kern
+[00:00:27.000 --> 00:00:34.000]  zwischen der Einot-Tabelle und den eigentlichen Plattenzugreffen, nämlich der sogenannte Buffer Cache.
+[00:00:34.000 --> 00:00:44.000]  Im Buffer Cache werden die geliesenen bzw. zu schreibenden Plattenblöcke, also wohl die Einot-Blöcke,
+[00:00:44.000 --> 00:00:50.000]  als auch die Blöcke mit Datei-Inhalt, im Kernadressraum zwischengepuffert.
+[00:00:50.000 --> 00:00:53.000]  Der Name Buffer Cache ist dabei Programm.
+[00:00:53.000 --> 00:00:58.000]  Es geht nämlich einerseits um eine Pufferung während der Einausgabe,
+[00:00:58.000 --> 00:01:04.000]  da Informationen ja immer nur blockweise gelesen oder auch geschrieben werden können bei einer Platte.
+[00:01:04.000 --> 00:01:11.000]  Aber der Anwendungsprozess möglicherweise nur Teile von Blöcken dann wirklich benötigt oder überschreiben will.
+[00:01:11.000 --> 00:01:17.000]  Das heißt, die Interaktion mit dem Nutzer ist sozusagen entkoppelt von der Interaktion mit der Platte
+[00:01:17.000 --> 00:01:20.000]  und kann damit in anderen Einheiten erfolgen.
+[00:01:20.000 --> 00:01:25.000]  Auf der anderen Seite geht es auch um Cache Funktionalität im Sinne eines Mehrfachzugriffs
+[00:01:25.000 --> 00:01:30.000]  auf die Inhalte eines Plattenblocks ohne jedes Mal wieder direkt an die Platte herangehen zu müssen.
+[00:01:30.000 --> 00:01:41.000]  Wenn nun also im Rahmen eines Read oder Write System Aufrufs aus dem INCORE Einot ermittelt wurde,
+[00:01:41.000 --> 00:01:45.000]  auf welchem Plattenblock als nächstes zugegriffen werden soll,
+[00:01:45.000 --> 00:01:48.000]  so wird jetzt erst einmal der Buffer Cache kontaktiert,
+[00:01:48.000 --> 00:01:52.000]  ob sich der Inhalt dieses Plattenblocks nicht vielleicht gerade darin befindet.
+[00:01:52.000 --> 00:01:55.000]  Falls ja, muss die Platte gar nicht mehr angesprochen werden.
+[00:01:55.000 --> 00:02:02.000]  Falls nein, wird ein freier Buffer Cache besorgt und der Inhalt des Blocks von der Platte gelesen.
+[00:02:02.000 --> 00:02:11.000]  Diese Unterscheidung wird Buffer Cache intern getroffen, das heißt nach außen,
+[00:02:11.000 --> 00:02:16.000]  bietet der Buffer eine eigene Zugriffschnittstelle, die im Wesentlichen dafür sorgt,
+[00:02:16.000 --> 00:02:19.000]  dass man halt den Inhalt bekommt, den man haben möchte.
+[00:02:19.000 --> 00:02:22.000]  Diese Schnittstelle schauen wir uns im Folgen noch etwas genauer an
+[00:02:22.000 --> 00:02:27.000]  und sehen dabei auch, wie eigentlich die Interaktion des Buffer Caches
+[00:02:27.000 --> 00:02:30.000]  mit dem Prozessadress Raum von Statten geht.
+[00:02:30.000 --> 00:02:40.000]  Um einen Buffer im Buffer Cache zu belegen, gibt es zwei Funktionen an dieser Schnittstelle.
+[00:02:40.000 --> 00:02:46.000]  B-Read und GetBlock. Beide bekommen als Parameter die Bezeichnung des Geräts,
+[00:02:46.000 --> 00:02:52.000]  wo sich dieser Plattenblock befindet und die entsprechende plattenlokale Blocknummer.
+[00:02:52.000 --> 00:02:55.000]  Der Unterschied der beiden Funktionen besteht darin,
+[00:02:55.000 --> 00:02:59.000]  dass bei B-Read der gegenwärtige Inhalt des Plattenblocks
+[00:02:59.000 --> 00:03:01.000]  erstmal von der Platte gelesen werden muss,
+[00:03:01.000 --> 00:03:05.000]  während GetBlock nur einen leeren Bufferbereich blockiert
+[00:03:05.000 --> 00:03:11.000]  und diesen mit der Information versieht, wohin er dann später auf der Platte mal geschrieben werden soll.
+[00:03:11.000 --> 00:03:15.000]  Ganz offensichtlich wird B-Read bei einem Read-Stimaufruf benötigt,
+[00:03:15.000 --> 00:03:21.000]  während ein Write sowohl mit B-Read als auch mit GetBlock arbeiten kann,
+[00:03:21.000 --> 00:03:25.000]  abhängig davon, ob bei dem Write ein gesamter Block überschrieben werden soll
+[00:03:25.000 --> 00:03:27.000]  oder nur Teile davon.
+[00:03:27.000 --> 00:03:30.000]  Prickerbewert der beiden Funktionen ist ein sogenannte Buffer-Pointer,
+[00:03:30.000 --> 00:03:33.000]  also ein Bezeichner für diesen Buffer.
+[00:03:35.000 --> 00:03:41.000]  Auch für die Puffer-Freigabe gibt es erstmal naheliegenderweise zwei Funktionen,
+[00:03:41.000 --> 00:03:45.000]  die beide einen Buffer-Pointer als Parameter bekommen,
+[00:03:45.000 --> 00:03:48.000]  also die Bezeichnung des Puffers, um den es gerade geht.
+[00:03:48.000 --> 00:03:51.000]  B-Release gibt den Puffer einfach frei,
+[00:03:51.000 --> 00:03:55.000]  das wird immer dann nützlich sein, wenn der Inhalt sich gar nicht geändert hat,
+[00:03:55.000 --> 00:03:57.000]  also zum Beispiel bei einem Read-Systemaufruf.
+[00:03:57.000 --> 00:04:00.000]  Der richtige Inhalt steht dann ja weiterhin auf der Platte,
+[00:04:00.000 --> 00:04:02.000]  also nicht neu überschrieben werden.
+[00:04:02.000 --> 00:04:09.000]  B-Ride hingegen sorgt dafür, dass der Inhalt des Puffers sofort auf die Platte gerettet wird
+[00:04:09.000 --> 00:04:16.000]  in den Plattenblock hinein, der bei Belegung dieses Puffers als der Zugehörige identifiziert wurde.
+[00:04:16.000 --> 00:04:19.000]  Diese Funktion bietet sich also bei einem Write an.
+[00:04:19.000 --> 00:04:26.000]  Interessanterweise gibt es davon allerdings auch noch eine Variante,
+[00:04:26.000 --> 00:04:30.000]  nämlich B-D-Ride, was für Buffer-Delay-Ride steht.
+[00:04:30.000 --> 00:04:35.000]  Auch in diesem Fall soll der Inhalt des Puffers letztlich in den richtigen Plattenblock geschrieben werden.
+[00:04:35.000 --> 00:04:38.000]  Dies allerdings geschieht jetzt nicht sofort,
+[00:04:38.000 --> 00:04:43.000]  sondern erst, wenn der Puffer wieder neu belegt wird mit anderem Inhalt
+[00:04:43.000 --> 00:04:48.000]  oder gegebenenfalls auch, wenn durch einen Syncsystemaufruf dies angefordert worden ist.
+[00:04:48.000 --> 00:04:52.000]  Die Verwendung von B-D-Ride bietet sich immer dann an,
+[00:04:52.000 --> 00:04:56.000]  wenn es mehrere Schreibvorgänge in denselben Block kurz hintereinander gibt,
+[00:04:56.000 --> 00:05:02.000]  weil man dadurch ja den Block dann trotzdem nur einmal hinterher auf die Platte retten muss.
+[00:05:02.000 --> 00:05:07.000]  Allerdings mit der potentiellen Gefahr, dass dazwischen das System zusammenbrechen könnte
+[00:05:07.000 --> 00:05:10.000]  und diese Informationen dann erst mal verloren werden.
+[00:05:10.000 --> 00:05:13.000]  Daher bietet sich ein gelegentlicher Aufruf von Syncs sehr wohl an,
+[00:05:13.000 --> 00:05:20.000]  denn das sorgt dafür, dass alle noch nicht auf die Platte geretteten Puffer aus dem Buffer-Cache eben erst mal gerettet werden.
+[00:05:21.000 --> 00:05:30.000]  Die genannten Beispiele haben sich jetzt auf Datenblöcke einer Datei bezogen,
+[00:05:30.000 --> 00:05:34.000]  die man bei Read und Write halt irgendwie lesen oder schreiben will.
+[00:05:34.000 --> 00:05:39.000]  Dabei vergisst man leicht, dass der Buffer-Cache für alle Plattenblöcke das Dateisystem genutzt wird,
+[00:05:39.000 --> 00:05:46.000]  also genauso auch für Einhortblöcke, die unter anderem bei einem Open- oder Close- gelesen oder geschrieben werden müssten,
+[00:05:46.000 --> 00:05:51.000]  wie auch auf Indirektblöcke, die natürlich auch bei einem Read und Write eine Rolle spielen können,
+[00:05:51.000 --> 00:05:55.000]  um überhaupt erst mal die Nummer des richtigen Datenblocks zu ermitteln.
+[00:05:55.000 --> 00:06:07.000]  Als nächstes wollen wir uns anschauen, wie ein Write-System Aufruf auf der Basis dieser Buffer-Cache-Funktionen abgewickelt werden kann.
+[00:06:07.000 --> 00:06:10.000]  Ganz analog würde natürlich auch ein Read ablaufen.
+[00:06:10.000 --> 00:06:18.000]  Grob gibt es da drei Schritte. Als erstes wird die Belegung der erforderlichen Puffer für den Schreiblese-Bereich vorgenommen.
+[00:06:18.000 --> 00:06:24.000]  In einem zweiten Schritt erfolgt das Umkopieren zwischen dem User-Adress-Raum und dem Buffer-Cache.
+[00:06:24.000 --> 00:06:27.000]  Und dann werden die betreffenden Puffer wieder freigegeben.
+[00:06:27.000 --> 00:06:30.000]  Diese Schritte sind auch in dem Bildchen verdeutlicht.
+[00:06:30.000 --> 00:06:36.000]  Der waagerechte Beiken soll die verschiedenen Datenblöcke der Datei darstellen oder genau genommen einen Auszug daraus.
+[00:06:36.000 --> 00:06:41.000]  Der betrachterte Write-System Aufruf soll den rot markierten Bereich überschreiben,
+[00:06:41.000 --> 00:06:47.000]  bei dem es sich offensichtlich um die zweite Hälfte des linken Blocks und den vollständigen rechten Block handelt.
+[00:06:47.000 --> 00:06:54.000]  Also muss für den linken Block zunächst ein Be-Read aufgerufen werden, denn ich brauche einen alten Inhalt des Blocks,
+[00:06:54.000 --> 00:06:56.000]  da er nur partiell überschrieben werden soll.
+[00:06:56.000 --> 00:06:58.000]  Bei dem rechten Block reicht ein Get-Block.
+[00:06:58.000 --> 00:07:01.000]  Dann findet der jeweilige Kopiervorgang statt.
+[00:07:01.000 --> 00:07:07.000]  Zum Abschluss könnte man natürlich ein Be-Rite absetzen, aber typischer ist eigentlich ein Be-Delay-Rite.
+[00:07:07.000 --> 00:07:14.000]  Denn es ist ja sehr wohl denkbar, dass kurz danach ein weiterer Write-Aufruf erfolgt auf den gleichen Blöcken.
+[00:07:14.000 --> 00:07:27.000]  Am Ende des vorigen Schrits ist zwar mit Be-Delay-Rite die Belegung der betroffenen Puffer wieder freigegeben worden,
+[00:07:27.000 --> 00:07:36.000]  aber solange sie noch nicht mit neuem Inhalt wieder überschrieben sind, befinden sie sich mit dem jetzigen Inhalt in der Freispeicherliste des Buffercashes.
+[00:07:36.000 --> 00:07:41.000]  Sollte also kurz danach eine weitere Schreiblese-Operation auf diesem Bereich erfolgen,
+[00:07:41.000 --> 00:07:46.000]  kann es sehr wohl sein, dass diese alten Inhalte immer noch verfügbar sind im Buffercash.
+[00:07:46.000 --> 00:07:50.000]  Man also diese entsprechenden Puffer wieder aus der Freispeicherliste entfernen kann,
+[00:07:50.000 --> 00:07:55.000]  einen erneuten Zugriff darauf realisieren kann und sie danach auch wieder freigibt.
+[00:07:55.000 --> 00:08:01.000]  Hier wird also eine Art Reclaim durchgeführt und in diesem Sinne hat der Buffercash eben auch Cash-Funktionalität.
+[00:08:01.000 --> 00:08:07.000]  Da aber bei Ausführung eines Systemaufrufs Read oder Write nicht klar ist,
+[00:08:07.000 --> 00:08:14.000]  ob es kurz danach einen weiteren auf demselben Bereich geben wird, steht dann auch jeder Systemaufruf für sich allein,
+[00:08:14.000 --> 00:08:18.000]  gibt also am Ende immer den entsprechenden Pufferbereich erst mal wieder frei.
+[00:08:22.000 --> 00:08:30.000]  Die klassische Implementierung des Jonex Buffercashes sah bei der Neubelegung von Puffern einen echten Verdrängungsalgorithmus vor.
+[00:08:30.000 --> 00:08:34.000]  Hier würde sich zum Beispiel tatsächlich ein Least Recent Leused anbieten,
+[00:08:34.000 --> 00:08:40.000]  da der Puffer-Inhalt, der am längsten nicht reklamt wurde, mit größter Wahrscheinlichkeit eben auch nicht mehr gebraucht wird.
+[00:08:40.000 --> 00:08:44.000]  Sollte der Puffer mit einem BD-Rate freigegeben worden sein,
+[00:08:44.000 --> 00:08:49.000]  müsste an dieser Stelle natürlich jetzt noch das eigentliche Kopieren auf die Platte verzogen werden.
+[00:08:49.000 --> 00:08:53.000]  Sofern in der Zwischenzeit kein Sync ausgeführt worden ist.
+[00:08:53.000 --> 00:08:59.000]  In heutigen Jonex-Versionen wird der Buffercash typischerweise über das normale Paging verwaltet.
+[00:08:59.000 --> 00:09:03.000]  Das heißt, wenn einer Buffercash-Page lange nicht verwendet wurde,
+[00:09:03.000 --> 00:09:10.000]  würde sie im Kontext des normalen Pages-Verdringungsalgorithmus freigegeben und dann überschrieben werden.
+[00:09:10.000 --> 00:09:17.000]  Wenn ich wieder Platz im Buffercash benötige, würde ich mir eben einfach einen neuen Pageframe für diesen Zweck besorgen.
+[00:09:18.000 --> 00:09:26.000]  Die Daten, auf die im Kontext eines Programmablaufs zugegriffen wird,
+[00:09:26.000 --> 00:09:33.000]  finden sich zum einen im Datensegment des Prozessadressraums, lokale Datenwerte ja auch im Stacksegment.
+[00:09:33.000 --> 00:09:38.000]  Das Initiale Datensegment wird aus der App.out-Datei beim Programmstart geladen
+[00:09:38.000 --> 00:09:45.000]  und gegebenenfalls durch das Erzeugen neuer Objekteunternutzung des Break System auf Rufs auch vergrößert.
+[00:09:45.000 --> 00:09:52.000]  Andererseits bieten aber natürlich auch Dateien die Möglichkeit, auf Datenwerte zuzugreifen bei so einer Programmausführung.
+[00:09:52.000 --> 00:09:59.000]  Hier behandelt es sich normalerweise um langlebige Informationen, die auch über die Programmausführung hinaus noch Bestand haben sollen
+[00:09:59.000 --> 00:10:02.000]  und deshalb im Datei-System abgelegt sind.
+[00:10:02.000 --> 00:10:07.000]  Um auf solche Informationen zuzugreifen, müssen wir also das Jonex-Datei-System verwenden
+[00:10:07.000 --> 00:10:10.000]  und die Systeme auf Rufre-Read und Write nutzen.
+[00:10:10.000 --> 00:10:18.000]  Dieser Datenzugriff ist allerdings etwas umständlicher als ein direkter Zugriff auf das Datensegment des Prozessadressraums,
+[00:10:18.000 --> 00:10:21.000]  wie auf der folgenden Folie noch näher ausgeführt wird.
+[00:10:21.000 --> 00:10:29.000]  Wenn wir auf das Datensegment unseres Prozessadressraums zugreifen,
+[00:10:29.000 --> 00:10:33.000]  kann sich die entsprechende Page unter Umständen ja bereits im Hauptsprecher befinden,
+[00:10:33.000 --> 00:10:38.000]  weil wir sie bei einem kürzlich vorigen Zugriff bereits von der Platte geladen haben.
+[00:10:38.000 --> 00:10:43.000]  Auch ein Buffercash-Block, der die entsprechende Information aus der Datei enthält,
+[00:10:43.000 --> 00:10:50.000]  könnte sich bereits im Hauptsprecher befinden, wenn wir kürzlich aus denselben Block schonmal zugegriffen haben.
+[00:10:50.000 --> 00:10:56.000]  Im Falle des Datensegments wird die Abbildung von der angesprungenen virtuellen Adresse
+[00:10:56.000 --> 00:11:00.000]  auf die Hauptsprecheradresse direkt durch die MMU durchgeführt.
+[00:11:00.000 --> 00:11:04.000]  Im Falle des Dateizugriffs erfolgt erst einmal ein System auf Ruf
+[00:11:04.000 --> 00:11:08.000]  und das heißt, wir brauchen einen Kontextwechsel in dem Betriebssystem Kern
+[00:11:08.000 --> 00:11:12.000]  und dann muss unser Betriebssystem die nötigen Informationen bereitstellen.
+[00:11:12.000 --> 00:11:17.000]  Ein solcher Kontextwechsel in den Kern hinein ist beim Zugriff auf das Datensegment nur erforderlich,
+[00:11:17.000 --> 00:11:25.000]  wenn ein Page Vault ausgelöst wird, also im Falle, dass keine direkte Adressumwandlung durch die MMO möglich ist.
+[00:11:25.000 --> 00:11:29.000]  Wenn man Glück hat, ist dann nur das Valid-Bit auf Null gesetzt,
+[00:11:29.000 --> 00:11:37.000]  weil die früheren Zugriffen veraltet sind. Vielleicht befindet sich der Page Frame aber auch schon in der Freispeicherliste
+[00:11:37.000 --> 00:11:42.000]  und kann reclaimed werden. Ein solcher Reclaim wäre dann auch im Buffercash möglich.
+[00:11:42.000 --> 00:11:46.000]  Für beide Fälle gilt, wenn kein Reclaim möglich ist,
+[00:11:46.000 --> 00:11:52.000]  muss jetzt tatsächlich auf die Platte zugegriffen werden und die entsprechende Information nachgeladen werden.
+[00:11:52.000 --> 00:11:57.000]  In jedem Fall ist beim Zugriff auf die Datei am Ende auch noch ein Kopiervorgang
+[00:11:57.000 --> 00:12:01.000]  zwischen Buffercash und User-Adressraum erforderlich.
+[00:12:01.000 --> 00:12:07.000]  Diese Gegenüberstellung macht deutlich, dass ein Zugriff über das Dateisystem auf jeden Fall aufwendiger ist
+[00:12:07.000 --> 00:12:09.000]  als ein Zugriff auf das Datensegment.
+[00:12:09.000 --> 00:12:18.000]  Um einen schlankeren Zugriff auf Dateihinhalte innerhalb eines Prozesses zu ermöglichen,
+[00:12:18.000 --> 00:12:23.000]  gibt es deshalb auch den System auf "M-Map" für Memory-Map.
+[00:12:23.000 --> 00:12:29.000]  Diese erlaubt es, den Inhalt einer Datei in den virtuellen Adressraum des Prozesses einzublenden
+[00:12:29.000 --> 00:12:35.000]  und damit auf die gleiche Art und Weise zugänglich zu machen wie die anderen Informationen im Datensegment.
+[00:12:35.000 --> 00:12:42.000]  "M-Map" hat dazu sechs Parameter und bewirkt, dass die im Parameter "Len" angegebene Anzahl von bytes
+[00:12:42.000 --> 00:12:48.000]  ab der Position, die im Parameter "off" angegeben ist für offset und an einer Page-Kränze legen muss,
+[00:12:48.000 --> 00:12:55.000]  von der Datei im Parameter "fd" ab der virtuellen Adresseadröne ebenfalls eine Page-Kränze sein muss,
+[00:12:55.000 --> 00:12:58.000]  in den Prozessadressraum einzublenden.
+[00:12:58.000 --> 00:13:05.000]  Zusätzlich kann man angeben, ob diese Informationen nur lesend benutzt werden dürfen oder auch überschrieben werden dürfen
+[00:13:05.000 --> 00:13:11.000]  und man kann auch noch angeben, ob es sich dabei um eine Kopie der Datei handeln soll oder wirklich die Original-Datei,
+[00:13:11.000 --> 00:13:17.000]  was dann bedeuten würde, dass bei einem Überschreiben sich wirklich Daten in der Datei ändern werden.
+[00:13:17.000 --> 00:13:24.000]  Nachdem man die so angegebenen Dateinhalte nun also in das Datensegment des Prozesses eingeblendet hat,
+[00:13:24.000 --> 00:13:28.000]  kann auf sie über die normalen Paging-Verfahren zugegriffen werden.
+[00:13:28.000 --> 00:13:33.000]  Sofern sie sich gerade nicht im Hauptspeicher befinden, ist natürlich trotzdem ein Plattenzugriff erforderlich.
+[00:13:33.000 --> 00:13:42.000]  Es gibt auch Read-Varianten, bei denen ein automatisches M-Map ausgeführt wird.
+[00:13:42.000 --> 00:13:45.000]  Man also diesen System auf Hof gar nicht explizit verwenden muss.
+[00:13:45.000 --> 00:13:51.000]  Eine weitere mögliche Optimierung beim Lesezugriff auf eine Datei besteht darin,
+[00:13:51.000 --> 00:14:00.000]  dass beim Aufruf der Bibliotheksfunktion Read das angegebene Leseintervall automatisch umgesetzt wird in ein blockweises Lesen,
+[00:14:00.000 --> 00:14:09.000]  sodass nachfolgende Lesevorgänger möglicherweise sich direkt aus den noch gecashten Informationen innerhalb der Bibliothek bedienen können.
+[00:14:13.000 --> 00:14:15.000]  Hier noch die Verständnisfragen zu Teil 2.
+[00:14:15.000 --> 00:14:26.000]  In diesem Wohinstapel haben wir uns mit den kerninternen Datenstrukturen zur Dateiverwaltung beschäftigt.
+[00:14:26.000 --> 00:14:34.000]  Einerseits den Prozess spezifischen Diskriptortabellen, der systemglobalen Falltabelle und der systemglobalen Einotetabelle.
+[00:14:34.000 --> 00:14:44.000]  Danach haben wir uns den Unix Buffercache angeschaut und gesehen, wie man Dateien ins Datensegment eines Prozessadressraums einblenden kann.
+[00:14:44.000 --> 00:14:53.000]  Und hier noch mal die Verständnisfragen zu diesem Wohinstapel insgesamt.
+[00:14:53.000 --> 00:14:55.000]  [Geräusch]

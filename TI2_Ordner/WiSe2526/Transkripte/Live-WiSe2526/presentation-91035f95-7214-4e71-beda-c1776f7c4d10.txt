@@ -1,0 +1,750 @@
+﻿[00:00:00.000 --> 00:00:16.000]  Heute soll es um Monitore als Synchronisationsmechanismus gehen und dafür möchte ich noch mal eben die Dinge, die ich bisher euch so vorgestellt habe, einmal in den Kontext setzen.
+[00:00:16.000 --> 00:00:32.000]  Also für Nebenläufigkeit unterscheiden wir insbesondere drei Aufgabestellungen, die typischerweise zu berücksichtigen sind, wenn wir Aufgaben miteinander synchronisieren wollen.
+[00:00:32.000 --> 00:00:49.000]  Das eine ist die Ressourcenverwaltung, hier als grafik so ein bisschen dargestellt. Wir haben zwei Prozesse oder Frets, die auf einem gemeinsamen Zustand, der eben aus mehreren Betriebsmitteln bestehen kann, zugreifen wollen.
+[00:00:49.000 --> 00:01:08.000]  Dann haben wir die mehrseitige Synchronisation, da ist das Besondere, dass wir einen kritischen Abschnitt haben, wo praktisch nur ein Betriebsmittel, also typischerweise eben das Stück im Programmkod, vorkommt, in das eben nur einer dieser Threads hineingelangen darf.
+[00:01:08.000 --> 00:01:27.000]  Und dann haben wir noch die Situation, insbesondere wenn wir das Erzeugerverbraucherszenario anschauen, wo ein Thread davon abhängig ist, dass ein anderer irgendetwas vorher getan hat, also zum Beispiel irgend ein Produkt erzeugt oder ähnliches, das dann verbraucht werden soll.
+[00:01:27.000 --> 00:01:38.000]  Also diese drei Situationen gilt es zu unterscheiden und Sprachmittel eignen sich unterschiedlich gut, um diese Aufgaben zu erfüllen.
+[00:01:38.000 --> 00:01:54.000]  Also zum Beispiel für die mehrseitige Synchronisierung, hatten wir als Allererstes kennengelernt Systemaufrufe, die zumindest im Betriebssystem kehren, im Einprozess von UNIX stattfinden, sind allein dadurch schon geschützt,
+[00:01:54.000 --> 00:02:11.000]  dass im Betriebssystem Kern nicht Präemption vorherrscht, das heißt also dieser Auftrag wird höchstens durch Interrupts unterbrochen, die andere Aufgaben haben, aber wir haben nichts, was jetzt dieser Aufgabe in die Quere kommen könnte.
+[00:02:11.000 --> 00:02:24.000]  Und bei mehr Prozessor UNIX haben wir von der Schnittstelle eher dieselbe Situation, aber da muss dann tatsächlich Betriebssystem intern im Kern entsprechend Schutz vorgenommen werden.
+[00:02:24.000 --> 00:02:36.000]  Und der einfachste Möglichkeit, das zu tun, die uns dann auch auf der Anwendungsebene zur Verfügung stehen, sind die sogenannten Spin-Locks, wo wir das aktive warten haben.
+[00:02:36.000 --> 00:02:50.000]  Das heißt also ein Threadschhaut auf eine Zustandsvariable und wird eben so lange in einer Weihschleife verharren, bis diese Zustandsvariable signalisiert, dass der kritische Abschnitt frei geworden ist.
+[00:02:50.000 --> 00:03:03.000]  Und die Möglichkeiten, wie man das realisieren kann, sind eben zum einen, wenn wir wiederum nur einen Prozessor Kern haben, dann kann man durch das Abschalten der Interrupts, insbesondere eben das Clock-Tick-Interrupts,
+[00:03:03.000 --> 00:03:19.000]  oder das Scheduling, also nicht das Interrupts selber, aber der Interruptbehandlung zumindest, also der Clock-Tick-Interrupt, der das Scheduling auslöst, der wäre dann unterbunden und dadurch hätte man sowas ähnliches wie Nicht-Prehensionen im Kern.
+[00:03:19.000 --> 00:03:27.000]  Dort wo das nicht geht, zum Beispiel, weil wir mehrere CPU-Kerne haben, müssen wir andere Maßnahmen treffen.
+[00:03:27.000 --> 00:03:49.000]  Es gibt spezielle Algorithmen, aber die werden insbesondere durch die Caches, die wir in den Prozessoren haben, die das wirkliche Hinaus schreiben von Daten in den Hauptspeicher und damit eben auch der Zustandsvariablen, mit der wir signalisieren, dass der kritische Abschnitt frei oder belegt ist, eben verzögern können.
+[00:03:49.000 --> 00:04:09.000]  Und wenn wir Frets auf verschiedenen Kernen oder gar in verschiedenen Prozessoren laufen haben, die dann eben sich darauf verlassen, dass die Information im Hauptspeicher darüber, ob der kritische Abschnitt gerade frei ist, auch aktuell ist, die könnten dadurch natürlich dann hinter das Licht geführt werden.
+[00:04:09.000 --> 00:04:29.000]  Und deswegen brauchen wir zur Realisierung von unseren Lockingmechanismen in mehr Prozessoren, mehr Kernsystemen, typischerweise spezielle Hardwareunterstützung, Operationen, die eben unteilbar zum einen das prüfen in irgendeiner Art und aber das verändern dann eben.
+[00:04:29.000 --> 00:04:51.000]  So was wie Test and Set oder dieses Exchange, was ich gezeigt habe, wo man dann praktisch den Wert schon mal setzt und im Nachhinein dann in Ruhe nachgucken kann, bin ich jetzt eigentlich gerade in den kritischen Abschnitt gekommen, weil ich der letzte war, der, oder, sorry, der erste war, der diese Schlossvariable auf True gesetzt hat.
+[00:04:51.000 --> 00:04:59.000]  Und wenn nicht, dann würde man einfach weiter warten. Das ist die Idee bei diesen unteilbaren Operationen.
+[00:04:59.000 --> 00:05:28.000]  So, das als Implementierung hatte ich auch kurz schon angesprochen. Wir verwenden hier um das in C++ zu simulieren, einfach die Template-Klasse Atomic, die, wenn es das System ermöglicht, dann wirklich Operationen wie dieses Exchange, was hier unten auf dieser Variable verwendet wird, dann auf eine unteilbare Maschinenstruktion abbildet, von der wir sicher sein können,
+[00:05:28.000 --> 00:05:48.000]  dass sie eben nicht diese negativen Effekte, in diesem Fall negativen Effekte durch das Caching erzeugen, sondern wo wir wirklich eine unteilbare Operation wirklich auf dem, auf der Variable im Hauptspeicher realisiert haben und damit alle FETs, die diese Variable abfragen, auch wirklich den aktuellen Zustand bekommen.
+[00:05:48.000 --> 00:06:14.000]  So, das war die Idee dabei. Setzt natürlich voraus, dass wir wirklich auch diese Instruktionen haben, ansonsten muss eben auf unterster Ebene doch wieder ein Mechanismus, der auf anderer Art den Unterbrechungsausschluss oder den Schutz des kritischen Abschnitts und in diesem Fall dann eben durch Unterbrechungsausschluss realisiert, dann vom Betriebssystem bereitgestellt werden.
+[00:06:14.000 --> 00:06:43.000]  So nach den Spin-Locks kamen die blockierenden Locks hinzu, die ein bisschen komplizierter sind und uns zusätzlich ein bisschen, ja, gerade für größere kritische Abschnitte dann etwas besseres Ressourcennutzung ermöglichen, weil die Spin-Locks ja, oder in einem Spin-Lock, ein Thread, der darauf wartet, dass er in den kritischen Abschnitt kommen kann,
+[00:06:43.000 --> 00:07:11.000]  immer wieder seine Zeitscheibe damit zubringt, dass er versucht rauszufinden, ob sich der Wert dieser Schlossvariablen endlich geändert hat, was insbesondere in ein Prozessorsystem oder eben in Systemen, wo die anderen FETs auch auf dem selben Prozessorkehren laufen, ziemlich unsinnig ist, weil in der Zeit, wo dieser Prozess gerade Dinge tut, ja, nichts anderes passieren wird und damit dann eben der kritische Abschnitt auch nicht frei wird.
+[00:07:11.000 --> 00:07:40.000]  Und deswegen kann es eine gerade für längere kritische Abschnitte sinnvoll sein, einen FET, der nicht hineinkommt, erst einmal schlafen zu legen und das geschieht in den blockierenden Locks und dort gibt es zwei Ansätze, die sehr fairen blockierenden Locks hätten eine Warteschlange, die in der Reihenfolge die FETs wieder aufweckt, wenn der kritische Abschnitt wieder freigeworden ist, in der sie in das Lock reingeraten sind.
+[00:07:40.000 --> 00:07:50.000]  Also wie bei einer Kreuzung, wo man sich verständigt, wer jetzt, wer war als erstes da und da fahren, hätte man das bei blockierenden Locks dann analog.
+[00:07:50.000 --> 00:08:08.400]  Das würde bedeuten, dass es neben der eigentlichen Sleep Queue, in der natürlich alle möglichen FETs warten und vom Betriebssystem verarbeitet bzw. daraufhin verwaltet werden, ob ihr Ereignis auf das sie gerade warten eingetreten ist, hätten wir dann noch eine Queue, die für das
+[00:08:08.400 --> 00:08:37.400]  aufwecken in der richtigen Reihenfolge sorgt, mit den Seiteneffekten, dass wir unter Umständen je nach Anwendung und Programmierung der Aufgaben, die diese FETs ausführen sollen, so genannte Convoys bekommen könnten, also ein deterministisches Aufwecken immer in genau der gleichen Reihenfolge, was unter Umständen, wenn sich diese FETs eben zum Beispiel beim
+[00:08:37.400 --> 00:08:50.400]  Erzeugerverbraucher-Szenario, wo da eine etwas erzeugt, was der andere verbraucht und der andere dafür immer wieder die Synchronisierung macht, um zu zeigen, dass jetzt irgendwie ein Pufferplatz freigeworden ist.
+[00:08:50.400 --> 00:09:04.400]  Da kann es natürlich passieren, dass durch diese mehr oder weniger gegenseitigen Abhängigkeiten, wer mit einem sehr deterministischen Abwechselnden aufwecken und schlafen legen, eigentlich Ressourcen verschwenden.
+[00:09:04.400 --> 00:09:08.400]  Da sind in der Zwischenzeit eben zu viel warten müssen.
+[00:09:08.400 --> 00:09:20.400]  Und dafür gibt es in vielen modernen Systemen die sogenannten unfähren blockierenden Logs, die auf diese FIFO-Queue verzichten und einfach alle wartenden FETs aufwecken.
+[00:09:20.400 --> 00:09:32.400]  Das bedeutet aber wiederum, wenn wir viele FETs haben, die in den kritischen Abschnitt kommen, dann haben wir auch sehr viele Aufweckoperationen, die dazu führen, dass jetzt ganz viele FETs in die Run Queue kommen
+[00:09:32.400 --> 00:09:42.400]  und auch Running werden, nur um festzustellen, der erste, der das Glück hatte, jetzt in den kritischen Abschnitt zu kommen, hat ihn wieder gesperrt und wir können uns gleich wieder schlafen legen.
+[00:09:42.400 --> 00:09:52.400]  Das sind die sogenannten donnernden Herden, die eben dann nicht so sinnvoll sind, wenn sehr viele FETs immer wieder in den kritischen Abschnitt wollen.
+[00:09:52.400 --> 00:10:09.400]  So zur Implementierung brauchte es, wie ich gleich auch noch ein bisschen genauer, zeigen werde, eine besondere Funktion des Sleep, weil wir intern Dinge mit Spin-Logs schützen müssen und dieses Spin-Log dann eben nach dem Einreihen in der Sleep Queue dann auch wieder freigegeben werden muss.
+[00:10:09.400 --> 00:10:28.400]  So, das heißt also, um blockierendes Warten hier im Beispiel zu implementieren, bräuchte man eben auch einen Spin-Log, weil wir in der Implementierung von unserer Log- und Anlog-Funktion kritische Abschnitte haben, die eben am Stück abgearbeitet werden müssen.
+[00:10:28.400 --> 00:10:47.400]  Also insbesondere, wenn wir in dieser Weihschleife prüfen, ob unsere variable Key, die Schlossvariable jetzt den Wert "False" enthielt, dann war der kritische Abschnitt frei und mit dem Exchange setzen wir ihn jetzt auf True.
+[00:10:47.400 --> 00:11:00.400]  Wenn es nicht der Fall war, wenn wir den vorher belegt hatten und er es jetzt weiterhin belegt, dann würden wir diesen Fett "Schlafen" legen mit Sleep L.
+[00:11:00.400 --> 00:11:15.400]  Und dieses Sleep L hat die Aufgabe, wir bekommen eben eine Referenz auf unseren Spin-Log, nach dem Einreihen dieses Fetts in die Sleep Queue dann den kritischen Abschnitt wieder freizugeben, bzw. diesen Spin-Log zu anlocken,
+[00:11:15.400 --> 00:11:34.400]  damit andere Frets dann eben auch arbeiten können und insbesondere auch ein anderer Fett dort unten in der Anlog-Implementierung in den kritischen Abschnitt kommt, um die Schlossvariable auf "False" zu setzen und alle wartenden Frets mit "Wake Up" aufzuwecken,
+[00:11:34.400 --> 00:11:42.400]  ganz einfach um zu verhindern, dass wenn dazwischen gescheduled würde, wir ein Lost-Wake-Up bekämen.
+[00:11:42.400 --> 00:12:03.400]  So die Block-Lock-Realisierung, das war jetzt sozusagen die Variante, wo wir Interrupts zugelassen hätten, das heißt im Air-Prozessor Unix, im Unix-Kern würde man praktisch diese Implementierung nicht in Interrupt-Handlern benutzen,
+[00:12:03.400 --> 00:12:16.400]  das bei Blockierende-Locks auch gar nicht so viel Sinn macht, würde man das auch haben wollen, dann müsste man eben noch Interrupts dort, wo die Lücken eben waren vor dem Locken und so Spin-Locks einfach nochmal abschalten,
+[00:12:16.400 --> 00:12:26.400]  um dafür zu sorgen, dass nicht auf anderen Prozessor-Kern dann doch noch wieder Dinge passieren, die vor allen Dingen auf die Sleep Queue zugreifen können.
+[00:12:26.400 --> 00:12:37.400]  Das ist der kritische Abschnitt im Betriebssystem Kern, wo ja auch eine Datenstruktur verändert wird, die in der Variante eben eigentlich durch den Spin-Lock, also die Operation auch eigentlich durch den Spin-Lock geschützt ist,
+[00:12:37.400 --> 00:12:47.400]  aber eben nur so lange nicht andere Threads, die mit diesem Spin-Lock nichts zu tun haben, gar nicht darauf zugreifen wollen.
+[00:12:47.400 --> 00:13:03.400]  So und schließlich kam noch die Ereignisvariablen kurz hinzu, das ist eben ein Mechanismus, wo wir eine Variable haben können, die eben auch zur Signalisierung von Dingen für die einseitige Synchronisation verwendet werden kann.
+[00:13:03.400 --> 00:13:14.400]  Und das kann man zum Beispiel durch blockierende Locks simulieren, indem man eben eine initiale Belegung, also ein blockierendes, wartenden Threads von vornherein macht.
+[00:13:14.400 --> 00:13:22.400]  Und ein Erzeuger Thread, der signalisieren will, jetzt ist was passiert, der würde dann das entsprechende Anlock aufrufen.
+[00:13:22.400 --> 00:13:42.400]  Und als weitere Abstraktion kam in der letzten Woche dann noch eine klasse Semmer vor hinzu, die netterweise, je nachdem wie man sie benutzt, alle drei Szenarien sehr elegant abdecken kann, zumindest jedes Einzelne davon.
+[00:13:42.400 --> 00:13:49.400]  Und das geht letztendlich über die Initialisierung des eingebauten Zellers, die das Semmer vorhat.
+[00:13:49.400 --> 00:14:10.400]  Das ist der große Unterschied zu den bisherigen Sprachmitteln, also den Locks und eben als Implementierung auch Newtex und eben auch den Ereignisvariablen, die praktisch nur binär sagen konnten, Ereignis ist eingetreten, kritischer Abschnitt ist frei oder eben auch nicht.
+[00:14:10.400 --> 00:14:12.400]  Kritischer Abschnitt ist belegt.
+[00:14:12.400 --> 00:14:26.400]  Und Semmer vorher erlauben eben auch zum Beispiel zu sagen, wir beschränken die Anzahl der Threads, die in einen bestimmten Abschnitt des Programmkots hinein dürfen oder eine bestimmte Anzahl an Betriebsmitteln erhalten dürfen.
+[00:14:26.400 --> 00:14:32.400]  Und diese Anzahl würden wir über die Zähler den Initialwert des eingebauten Zellers realisieren.
+[00:14:32.400 --> 00:14:47.400]  Und nochmal zur Erinnerung, Semmer vor hat eine Methode P oder Acquire in vielen Hochsprachen, die so arbeitet, dass geprüft wird, ob der eingebaute Zähler den Wert null hat.
+[00:14:47.400 --> 00:14:49.400]  Wenn ja, dann blockiert dieses Semmer vor.
+[00:14:49.400 --> 00:14:53.400]  Es ist also eine Spezialisierung blockierender Locks.
+[00:14:53.400 --> 00:15:03.400]  Und dann würde der wartende Thread auch eben auch in eine Warteschlange eingereit, die je nach Semmer vor Implementierung dann auch fair oder unfair sein kann.
+[00:15:03.400 --> 00:15:07.400]  Also typischerweise sind die Semmer vor und eben auch fair und haben eine FIFO-Q.
+[00:15:07.400 --> 00:15:14.400]  Das bedeutet, der erste wartende Thread würde aufgeweckt werden, wenn das entsprechende V kommt.
+[00:15:14.400 --> 00:15:31.400]  Wenn beim Aufruf von P diese interne Zählervariable noch nicht den Wert null hat, also größer als null ist, dann würde das P nicht blockieren, den Thread nicht schlafenlegen und Atomar diesen Zähler um eins dekrementieren, also herunterzählen.
+[00:15:31.400 --> 00:15:57.400]  Und das führt eben dazu, dass wir eine Ressource belegt haben oder im Fall der mehrseitigen Synchronisierung, wenn ich hier diesen Fall mit der 1 anotiert ist, anschaue, bei einem Initialwert 1 hätte ich eben genau eine Ressource zum Beispiel den kritischen Abschnitt, die ich verteilen kann und würde damit dann eben auch den gegenseitigen Ausschluss damit modellieren können.
+[00:15:57.400 --> 00:16:24.400]  Und dann gibt es noch den Spezialfall, wenn wir als Initialwert die null wählen, dann würde P sofort blockieren und das machen wir uns für die einseitige Synchronisierung zu nutzen, wo wir ausnutzen, dass ein wartender Thread, also ein Verbraucher, dann eben nichts verbrauchen würde und auf dem P blockieren würde, solange bis der Erzeuger Thread auf der anderen Seite V aufruft
+[00:16:24.400 --> 00:16:39.400]  und der Aufruf von V in allen diesen Szenarien führt dazu, dass der interne Zähler um eins erhöht wird und mindestens der nächste wartende Thread aufgeweckt wird, bei unfairen Simmerforen sogar alle wartenden Threads.
+[00:16:39.400 --> 00:16:57.400]  So, als Anwendungsbeispiel hier nochmal mit dieser Simmerforemplementierung unserer TI2 Simmerfore, damit das ein bisschen besser zu den Folien passt, die hat die Methoden P und V.
+[00:16:57.400 --> 00:17:11.400]  Und dieses Erzeuger Verbraucher-Szenario, wo wirklich in ein Vektor die erzeugten Elemente hineingeschrieben werden, zeigt sehr schön diese drei Varianten der Initialisierung.
+[00:17:11.400 --> 00:17:19.400]  Das heißt, wir haben drei Simmerfore, einer heißt Platz, da sind zehn Lagerplätze per Initialisierung vorgegeben.
+[00:17:19.400 --> 00:17:28.400]  Dann, immer wenn ein neues Produkt erzeugt worden ist, würde das Simmerfore Produkt oder der Zähler dort erhöht werden.
+[00:17:28.400 --> 00:17:45.400]  Und dann haben wir ein Simmerforem, was die Rolle eines Mutex haben soll, was mit eins initialisiert wird, um den kritischen Abschnitt zu schützen, der sich hier in der Implementierung ziemlich zentral dort befindet, wo auf das Lager zugegriffen wird.
+[00:17:45.400 --> 00:17:58.400]  Und wir haben ja eine, in diesem Fall, es ist eine Double-ended Queue, in der die Produkte, die jetzt eben einfach Zählerwerte sind, um sie voneinander zu unterscheiden, ans Ende angehängt werden.
+[00:17:58.400 --> 00:18:13.400]  Und weil da auf eine Datenstruktur zugegriffen wird, die sich eben, ja, wo Dinge per Pointer-Operationen eingehängt werden, wo vielleicht mal Kopier-Operationen stattfinden, wenn Speicherplatz erhöht werden musste
+[00:18:13.400 --> 00:18:17.400]  und nicht ausreichte, das wissen wir alles nicht, die Implementierung kennen wir nicht.
+[00:18:17.400 --> 00:18:29.400]  Wir wissen, dass, wenn wir dort Operationen vornehmen und wissen, dass nebenläufig zu uns zum Beispiel eben auch schreibende Modifikationen vorgenommen werden können.
+[00:18:29.400 --> 00:18:36.400]  Und das macht das Pushback ja und letztendlich auch weiter unten das Pop-Front, was das erste Element entfernt.
+[00:18:36.400 --> 00:18:49.400]  Dann haben wir einen kritischen Abschnitt, der geschützt werden muss und das wird hier symmetrisch mit P und V auf diesem Zimmer vor, dass die Rolle eines Mutex hat realisiert, beim Verbraucher fährt entsprechend auch.
+[00:18:49.400 --> 00:18:59.400]  Damit praktisch die Ausgabe ein bisschen zu dem Entfernen aus dem Lager passt, es sie mit in den kritischen Abschnitt genommen worden.
+[00:18:59.400 --> 00:19:14.400]  Das würde jetzt ein bisschen viel, die Nebenläufigkeit einschränken, ist hier eben gemacht worden, damit man Schritt für Schritt genau das Vorgehen auch nachvollziehen kann und nicht die Ausgaben in irgendwelcher abwärchenden Reihenfolge geschehen.
+[00:19:14.400 --> 00:19:20.400]  So, und dann seht ihr eben auch die Verwendung von dem Zimmer vor Platz.
+[00:19:20.400 --> 00:19:30.400]  Und dann würde man das Vorgehen auch vor dem Erzeugen erst mal festzustellen, es gibt einen Lagerplatz, in den das erzeugte Produkt auch hinein getan werden kann.
+[00:19:30.400 --> 00:19:42.400]  Und der würde immer dann freigegeben werden, wenn der Verbraucher den Lagerplatz freigemacht hat und in dem Zusammenhang dann eben irgendwas mit einem zuvor erzeugten Produkt gemacht hat.
+[00:19:42.400 --> 00:19:49.400]  Und dann würde man dann dann auch ein bisschen mehr künftig erzeugen, lieber Erzeuger jetzt kannst du fortsetzen.
+[00:19:49.400 --> 00:20:05.400]  Und weil das immer vor eben mit 10 initialisiert worden ist, könnte der Erzeuger, wenn er denn schnell genug ist, in seiner Zeitscheibe auch erst einmal 10 Dinge produzieren und in dem Lager ablegen,
+[00:20:05.400 --> 00:20:24.400]  und dann endlich mal wieder was freigegeben hat. So, und umgekehrt würde das dann eben mit nach dem Erzeugen eines Produkts würde V aufgerufen werden, um dieses Zimmer vor bzw. dessen eingebauten Zähler hoch zu zählen und dem Verbraucher der Unterumständen erst einmal wartet,
+[00:20:24.400 --> 00:20:44.400]  dass er überhaupt etwas verbrauchen darf, dann auch entsprechend aufzuwecken. Das sind also wiederum die drei Szenarien, die sich letztendlich durch die Platzierung von P und V und durch die Initialisierung des Zählers beim Anlegen dieses Zimmer vor Objekts unterscheiden.
+[00:20:44.400 --> 00:21:03.400]  Und zur Implementierung, hatte ich eben schon gesagt, wird ein spezielles, spezielle Variante von Slip verwendet, die den kritischen Abschnitt in den P freigeben muss, wenn dieser Thread dann der Slip Queue hinzugefügt wird.
+[00:21:03.400 --> 00:21:16.400]  Das würde dann in der Implementierung von Slip L passieren und das stellt insbesondere sicher, dass wenn in der Zwischenzeit, bevor das Einreihen des Threads in die Slip Queue abgeschlossen ist,
+[00:21:16.400 --> 00:21:25.400]  wenn vorher ein Wake Up käme, weil ein anderer Thread V aufgerufen hat und wir eben diesen Bereich nicht geschützt hätten,
+[00:21:25.400 --> 00:21:36.400]  dann würde dieses Signal des Wake Up verloren gehen, anschließend der Threads aus dem P in die Slip Queue eingereit werden und erst einmal nicht mehr aufgeweckt werden.
+[00:21:36.400 --> 00:21:42.400]  Wenn dann nochmal ein Wake Up vorbeikommt, dann haben wir Glück gehabt, dann passiert das wohl, ansonsten aber nicht.
+[00:21:42.400 --> 00:21:51.400]  Und bei einer fairen Fee Fee O'Que kann es natürlich auch sein, dass der letzte Thread dann auch gar nicht mehr aufgeweckt würde, wenn dann nie wieder ein Wake Up kommt.
+[00:21:51.400 --> 00:21:56.400]  Um das zu verhindern, müssen wir hier den kritischen Abschnitt schützen.
+[00:21:56.400 --> 00:22:07.400]  So was jetzt neu hinzukommen soll, heute ist ein abstraktes Modell, dass wir in der ein oder anderen Form in modernen Programmiersprachen,
+[00:22:07.400 --> 00:22:14.400]  die wirklich Sprachmittel für die Behandlung von Nebenläufigkeitsproblemen enthalten, auch vorhanden ist.
+[00:22:14.400 --> 00:22:26.400]  Der Mechanismus heißt Monitor, weil wir praktisch einen Eintritts- und Austrittsprotokoll haben, wo sehr genau darauf geschaut wird,
+[00:22:26.400 --> 00:22:30.400]  sind Dinge jetzt oder befindet man sich im kritischen Abschnitt oder nicht.
+[00:22:30.400 --> 00:22:43.400]  Ganz oft hat man es eben nicht als Sprachmittel wirklich, dass man eine klasse Monitor anlegt, sondern in Java verbirgt sich ein Mechanismus dieser Art hinter dem Schlüssel, wo er synchronized,
+[00:22:43.400 --> 00:22:52.400]  wie in C++ oder auch in vielen anderen Sprachen, haben wir Atomics, die zumindest bestimmte Aspekte von Monitor realisieren
+[00:22:52.400 --> 00:22:58.400]  und insofern macht es Sinn, sich einmal über dieses Grundprinzip ein bisschen Gedanken zu machen.
+[00:22:58.400 --> 00:23:07.400]  Und letztendlich, die klassische Definition aus der Literatur kombiniert blockierende Logs mit Ereignisvariablen,
+[00:23:07.400 --> 00:23:20.400]  um eben sofort auch die Information an die wartenden Forts zu übergeben, dass jetzt das entsprechende Ereignis kritischer Abschnitt ist frei, wieder eingetreten ist.
+[00:23:20.400 --> 00:23:28.400]  Auch hier ist schon relativ deutlich, dass wird die Implementierung so ähnlich wie bei Simmerfohren funktionieren,
+[00:23:28.400 --> 00:23:34.400]  weil die ja was ganz Ähnliches tun, nur eben konkreter formuliert sind.
+[00:23:34.400 --> 00:23:46.400]  Also die Simmerfohren hatten ja wie Mutex und ähnliche Mechanismen, die wir kennengelernt haben, um gegenseitigen Ausschluss, also kritischen Abschnitt,
+[00:23:46.400 --> 00:24:01.400]  zu realisieren, dass wir P&V im Programmcode so verteilen müssen, dass auf jedes blockierende Log genau ein Anlog folgt,
+[00:24:01.400 --> 00:24:10.400]  um bei vielen Ausgängen, die unsere Methode haben mag, immer noch zu gewährleisten, dass der kritische Abschnitt auch wieder freigegeben wird.
+[00:24:10.400 --> 00:24:15.400]  So, das ist natürlich ein großes Problem insbesondere, weil die Logik es erfordern kann.
+[00:24:15.400 --> 00:24:20.400]  Das hatten wir in einem Beispiel gesehen, dass man nicht immer die Blockstruktur verfolgen kann.
+[00:24:20.400 --> 00:24:25.400]  Dann wäre es einfach, dann nehmen wir den Uniklock oder ein Lockguard und sind im Prinzip fertig damit.
+[00:24:25.400 --> 00:24:37.400]  Das also kann uns durchaus fallen stellen und deswegen haben sich bereits, ja, eigentlich in den frühen 1970er-Jahren
+[00:24:37.400 --> 00:24:46.400]  Per Brinch Hansen und Toni Hor unabhängig voneinander überlegt, dass man eigentlich diesen Mechanismus,
+[00:24:46.400 --> 00:24:55.400]  das Abschließen und wieder freigeben von kritischen Abschnitten, eigentlich automatisch beim Aufruf einer Funktion haben möchte
+[00:24:55.400 --> 00:25:00.400]  und dann praktisch so etwas realisiert.
+[00:25:00.400 --> 00:25:10.400]  Wir haben eine Methode, in der Zeit hat man noch nicht Objektorientierung gemacht, dort eben einfach eine Operation auf einem abstrakten Datentyp.
+[00:25:10.400 --> 00:25:15.400]  Die sagt jetzt beginnt der kritische Abschnitt und bestimmte Dinge sollen da drin passieren.
+[00:25:15.400 --> 00:25:19.400]  Und das kapselt eigentlich unser Lock und Unlock weg.
+[00:25:19.400 --> 00:25:28.400]  Das hat natürlich so ein bisschen den Nachteil, dass dann auch die Implementierung dieses kritischen Abschnitts in diesem Datentyp mit versteckt worden ist.
+[00:25:28.400 --> 00:25:36.400]  Das, was wir bei Atomics schon gesehen haben, wenn ich da plus-plus auf so eine Atomic-Integer-Variable aufrufe,
+[00:25:36.400 --> 00:25:44.400]  als Operator dann wird ja in Wirklichkeit eine Funktion aufgerufen, die für das Lock und Unlock im Zweifel sorgen kann
+[00:25:44.400 --> 00:25:54.400]  und dann eben in dem kritischen Abschnitt dazwischen die Semantik von unserem plus-plus, also das Erhöhung von eins und den alten Wert zurückgeben,
+[00:25:54.400 --> 00:25:56.400]  dann dort verstecken würde.
+[00:25:56.400 --> 00:26:05.400]  So die Monitore würden jetzt als Sprachmittel dieses explizite Lock und Unlock einfach entfernen
+[00:26:05.400 --> 00:26:13.400]  und sich dann von der Programmierschnittstelle für Anwendungsprogramme so anfühlen,
+[00:26:13.400 --> 00:26:19.400]  als würde man nur direkt die Funktionalität aufrufen, die diesen kritischen Abschnitt realisiert.
+[00:26:19.400 --> 00:26:24.400]  Mein Beispiel eben, der Aufruf von plus-plus oder auch von dem anderen Beispiel, das Exchange.
+[00:26:24.400 --> 00:26:32.400]  Das wäre die Grundidee und was dort vorgeschlagen worden ist, dass man im Prinzip einfach ein Schlüsselwort hat,
+[00:26:32.400 --> 00:26:38.400]  das sagt, meine Daten zusammen mit den Methoden, das würde ich jetzt entsprechend hier objektorientiert aufschreiben,
+[00:26:38.400 --> 00:26:45.400]  dass wir in dieser Form in keiner mir bekannten objektorientierten Programmiersprache haben.
+[00:26:45.400 --> 00:26:51.400]  Das ist also jetzt rein auf Papier gezeigt, wie das in der Literatur vorgeschlagen worden ist.
+[00:26:51.400 --> 00:26:59.400]  Dort hätte man praktisch die Eigenschaft, dass die Klasse Zähler ein Monitor ist, über ein Schlüsselwort realisiert
+[00:26:59.400 --> 00:27:06.400]  und jeglicher Zugriff, inklusive des Zugriffs auf diese Datenvariable Z, die wir haben,
+[00:27:06.400 --> 00:27:16.400]  wenn sie intern in der Implementierung irgendwelcher Methoden verwendet wird, würde eben durch Lock und Unlock geschützt werden.
+[00:27:16.400 --> 00:27:21.400]  Das heißt, wir machen hier so ein bisschen Freistil, Syntax, incrementieren und decrementieren,
+[00:27:21.400 --> 00:27:23.400]  wie das funktionieren soll, ist relativ klar.
+[00:27:23.400 --> 00:27:28.400]  Und dann haben wir eben eine Methode, die das Auslesen des Werts erlaubt
+[00:27:28.400 --> 00:27:32.400]  und haben dann kritische Abschnitte.
+[00:27:32.400 --> 00:27:38.400]  Natürlich immer, wenn wir unseren Plus+ oder Minus-, Minus-Operator verwenden,
+[00:27:38.400 --> 00:27:43.400]  hat bitte im Hinterkopf, dass auch wenn das hier aussieht wie ein einzelnes Statement,
+[00:27:43.400 --> 00:27:49.400]  haben wir ja auf der Maschinebene, wenn wir es auf die einzelnen Maschineninstruktionen runterbrechen,
+[00:27:49.400 --> 00:27:55.400]  wiederum mehrere Statements typischerweise eben eine Operation zum Einladen des aktuellen Werts
+[00:27:55.400 --> 00:28:02.400]  aus dem Hauptspeicher in ein Prozessorregister, weil die Addition auf einem Prozessorregister erfolgt
+[00:28:02.400 --> 00:28:09.400]  und anschließend der neu so berechnete Wert wieder in den Hauptspeicher zurückgeschrieben wird.
+[00:28:09.400 --> 00:28:16.400]  Dazwischen können auch noch mehrere Caches liegen, die eben das Schreiben auch noch quasi verzögern
+[00:28:16.400 --> 00:28:22.400]  und damit anderen Zwez mehr Möglichkeiten geben, wenn sie auf anderen Prozessorkehren laufen,
+[00:28:22.400 --> 00:28:28.400]  den veralteten Wert zu lesen, so dass wir unter Umständen dann eben auch in Probleme,
+[00:28:28.400 --> 00:28:31.400]  wie das Lost Update Problem reinlaufen.
+[00:28:31.400 --> 00:28:37.400]  Das bedeutet also diese Statements, auch wenn sie so schön Atomar aussehen, sind es nicht
+[00:28:37.400 --> 00:28:39.400]  und müssen deswegen geschützt werden.
+[00:28:39.400 --> 00:28:45.400]  Und dann haben wir hier unten noch die Situation, dass wenn wir eine Methode aufrufen,
+[00:28:45.400 --> 00:28:51.400]  um den aktuellen Wert zu lesen, der in dieser Monitorklasse gekapselt ist,
+[00:28:51.400 --> 00:28:58.400]  dass wenn wir da zwischenunterbrochen werden, dann kann natürlich es von der Programmlogik
+[00:28:58.400 --> 00:29:02.400]  so aussehen, als würden wir jetzt den letzten berechneten Wert lesen.
+[00:29:02.400 --> 00:29:06.400]  Aber wenn dort noch Scheduling stattfindet, kann es natürlich passieren,
+[00:29:06.400 --> 00:29:12.400]  dass ein anderer vielleicht in der Zwischenzeit den internen Wert aktualisiert hat
+[00:29:12.400 --> 00:29:15.400]  und wir hier das neue Z zurückbekommen.
+[00:29:15.400 --> 00:29:20.400]  Deswegen steht hier ein Fragezeichen für die Semantik und das Problem,
+[00:29:20.400 --> 00:29:24.400]  wenn man jetzt überlegen würde, man könnte praktisch hier Lock und Unlock einbauen,
+[00:29:24.400 --> 00:29:29.400]  ist, dass man nach dem Return kein Unlock mehr hinschreiben kann.
+[00:29:29.400 --> 00:29:37.400]  Was würde man heute dort machen mit objektorientierten Mechanismen?
+[00:29:37.400 --> 00:29:41.400]  Ja, war es klar, wenn wir an die Methode synchronized schreiben
+[00:29:41.400 --> 00:29:45.400]  oder den Block mit synchronized markieren, das ist relativ einfach.
+[00:29:45.400 --> 00:29:51.400]  In C++ würden wir eine Rapperklasse, so wie den Lock Guard einfügen,
+[00:29:51.400 --> 00:29:56.400]  dessen Destruktor, der das Unlock aufrufen soll, dann automatisch aufgerufen wird,
+[00:29:56.400 --> 00:30:01.400]  wenn das Return den umgebenden Block, also hier den Funktionsrumpf von dieser Methode verlässt.
+[00:30:01.400 --> 00:30:07.400]  Das heißt, mit modernen Sprachmethoden hätte man eine Lösung dafür,
+[00:30:07.400 --> 00:30:12.400]  die damals auch in der Form noch nicht so bekannt war.
+[00:30:12.400 --> 00:30:17.400]  Man würde das also implementieren, indem man zum Beispiel versucht,
+[00:30:17.400 --> 00:30:21.400]  dort überall ein Lock Guard einzuführen.
+[00:30:21.400 --> 00:30:28.400]  Wenn man ganz genau auf die Assembly, den Assembly Output des Compilers guckt,
+[00:30:28.400 --> 00:30:33.400]  würde man feststellen, dass möglicherweise vor dem Instanzieren des Lock Guards
+[00:30:33.400 --> 00:30:38.400]  noch ein paar Instruktionen passieren, die Funktionskontext auf dem Stack retten.
+[00:30:38.400 --> 00:30:46.400]  Und je nachdem, insbesondere wenn unsere übergebenen Parameter, die es hier nicht gibt,
+[00:30:46.400 --> 00:30:50.400]  aber wenn die dazugehören, da muss man schon sehr genau hingucken,
+[00:30:50.400 --> 00:31:01.400]  ob wenn dann, also in der Zeit, bevor eigentlich dieses Lock Guard mit dem impliziten Locken des Mutex M aktiv wird,
+[00:31:01.400 --> 00:31:05.400]  bereits Dinge passieren, die in den kritischen Abschnitt gehören würden,
+[00:31:05.400 --> 00:31:09.400]  die nicht unterbrochen werden dürfen, dann hätten wir hier unter Umständen schon ein Problem.
+[00:31:09.400 --> 00:31:16.400]  Also das ist bei der Nutzung von Monitorn nicht unbedingt ganz trivial.
+[00:31:16.400 --> 00:31:19.400]  In unseren Beispielen hier können wir relativ schnell sehen,
+[00:31:19.400 --> 00:31:22.400]  was wir hier an kritischen Abschnitten identifiziert haben.
+[00:31:22.400 --> 00:31:25.400]  Da würde diese Implementierung ausreichen.
+[00:31:25.400 --> 00:31:30.400]  Also das zeigt so ein bisschen, dass wir in C++ hier nur eine Krücke haben.
+[00:31:30.400 --> 00:31:35.400]  In Java mit Synchronize, die wir wirklich an Methoden ran schreiben können,
+[00:31:35.400 --> 00:31:40.400]  es ist ein kleines bisschen besser realisiert und wird ein bisschen,
+[00:31:40.400 --> 00:31:43.400]  oder geht ein bisschen näher in Richtung der Monitor selbst.
+[00:31:43.400 --> 00:31:47.400]  Da muss man dann aber immer noch genau aufpassen, was man tut.
+[00:31:49.400 --> 00:31:55.400]  So, ich hatte gesagt, in der Implementierung, wie es die Literatur vorsieht,
+[00:31:55.400 --> 00:32:00.400]  haben wir eben auch noch eine Ereignisvariable, die es eben einfach erlaubt,
+[00:32:00.400 --> 00:32:03.400]  anderen Threads, die gerade auf dem kritischen Abschnitt blockieren,
+[00:32:03.400 --> 00:32:06.400]  also praktisch die Monitorfunktion nicht betreten können,
+[00:32:06.400 --> 00:32:10.400]  weil bereits ein anderer Thread sie betreten hat,
+[00:32:10.400 --> 00:32:15.400]  die würde dann eben über diese Ereignisvariable signalisiert werden,
+[00:32:15.400 --> 00:32:20.400]  sodass wir dort sofort wartende Threads,
+[00:32:20.400 --> 00:32:24.400]  und zwar in der Reihenfolge, in der sie die betreffende Methode aufgerufen haben,
+[00:32:24.400 --> 00:32:28.400]  bzw. überhaupt eine Monitor-Methode aufgerufen haben,
+[00:32:28.400 --> 00:32:30.400]  dann auch wieder wecken würden.
+[00:32:30.400 --> 00:32:34.400]  Und da gibt es für diese Ereignisvariable,
+[00:32:34.400 --> 00:32:38.400]  die vor definierten Operationen, die wir schon kennen, signal und wait,
+[00:32:38.400 --> 00:32:42.400]  und hier bei den Monitoren war es so, dass man festgelegt hat,
+[00:32:42.400 --> 00:32:48.400]  wenn gerade kein Thread wart, darauf wartet, dann verpufft dieses Signal einfach.
+[00:32:48.400 --> 00:32:54.400]  Auch hier gilt, bei einem Datentyp, der direkt in die Sprache eingebaut worden ist,
+[00:32:54.400 --> 00:32:59.400]  kann man das machen, ohne ein Lost Workup zu riskieren,
+[00:32:59.400 --> 00:33:04.400]  weil wir dann ja praktisch wirklich in der globalen Zeit wissen,
+[00:33:04.400 --> 00:33:06.400]  da kann niemand darauf gewartet haben,
+[00:33:06.400 --> 00:33:09.400]  und niemand irgendwie eine Methode aufgerufen haben,
+[00:33:09.400 --> 00:33:14.400]  die dazu führen würde, dass dieser Thread in der Sleep Queue landet.
+[00:33:14.400 --> 00:33:19.400]  Also hier ist das Ausnahmsweise mal möglich, das verpuffend zu realisieren,
+[00:33:19.400 --> 00:33:23.400]  und by wait wird dann eben entsprechend darauf gewartet,
+[00:33:23.400 --> 00:33:27.400]  und dann auch wirklich blockiert, bis dieses Ereignis,
+[00:33:27.400 --> 00:33:34.400]  insbesondere Betriebbarkeit der Monitorfunktion, dann auch aufrufbar ist.
+[00:33:34.400 --> 00:33:40.400]  Nutzung für Monitoren könnte zum Beispiel Erzeuger Verbrauchersszenario sein,
+[00:33:40.400 --> 00:33:48.400]  hier ein Beispiel dafür, wie eine sehr, sehr einfache Briefkasten realisiert werden könnte.
+[00:33:48.400 --> 00:33:52.400]  Dieser Briefkasten erlaubt es nur, einen Wert zu speichern,
+[00:33:52.400 --> 00:33:55.400]  und das kann ein beliebiger Integer sein,
+[00:33:55.400 --> 00:33:59.400]  und er hat dann zwei Methoden, eine Methode rein,
+[00:33:59.400 --> 00:34:02.400]  um den Wert in diesen Briefkasten reinzuschreiben
+[00:34:02.400 --> 00:34:06.400]  und das rausnehmen, wäre dann sozusagen das Verbrauchen.
+[00:34:06.400 --> 00:34:12.400]  Und in diesem Fall würde diese Methode rein auch nicht überprüfen,
+[00:34:12.400 --> 00:34:14.400]  ob bereits ein Wert drinsteht.
+[00:34:14.400 --> 00:34:22.400]  Das würde nur das Raustun, um festzustellen, da steht ein valider Wert drin.
+[00:34:22.400 --> 00:34:25.400]  Das ist also das, das, das, das Erbolien voll,
+[00:34:25.400 --> 00:34:29.400]  soll jetzt einfach sagen, da hat wirklich jemand vorher was reingeschrieben,
+[00:34:29.400 --> 00:34:33.400]  und das können wir jetzt auslesen, und ansonsten würde raus einfach blockieren.
+[00:34:33.400 --> 00:34:39.400]  Sondern um diese Situation einem wartenden Thwett dann auch mitteilen zu können,
+[00:34:39.400 --> 00:34:45.400]  gibt es ja eine Condition Variable, die eben diese Methoden weight und signal uns bietet.
+[00:34:45.400 --> 00:34:52.400]  So, und die Implementierung als Monitor wäre relativ übersichtlich.
+[00:34:52.400 --> 00:34:55.400]  Die Methode rein, habe ich gesagt, die schreibt einfach einen neuen Wert rein,
+[00:34:55.400 --> 00:34:58.400]  die kümmert sich jetzt nicht darum, ob der alte, der da schon drin stand,
+[00:34:58.400 --> 00:35:00.400]  gelesen worden ist oder nicht.
+[00:35:00.400 --> 00:35:03.400]  Also ist kein echter Briefkasten, sondern mehr so ein Ding,
+[00:35:03.400 --> 00:35:06.400]  was genau ein Speicherplatz hat.
+[00:35:06.400 --> 00:35:12.400]  Und wenn da was liegt, wird es einfach entfernt und was Neues dort abgelegt.
+[00:35:12.400 --> 00:35:17.400]  Und wer würden die Eignisvariable jetzt auf true set,
+[00:35:17.400 --> 00:35:25.400]  bzw. unser Merker, dass der Integer wirklich einen validen Wert enthält,
+[00:35:25.400 --> 00:35:30.400]  und dann würden wir sagen gefüllt signal, um über diese Eignisvariable dann auch
+[00:35:30.400 --> 00:35:36.400]  die wartenden Thwets, die versucht haben, was zu lesen, aber festgestellt haben,
+[00:35:36.400 --> 00:35:41.400]  da steht noch gar nichts drin, if not full, dann machen wir blockieren das Warten
+[00:35:41.400 --> 00:35:48.400]  auf unserer Eignisvariable gefüllt, solange bis dann wirklich dieses Signal auch ankommt.
+[00:35:48.400 --> 00:35:54.400]  Und dann würde raus noch ein bisschen aufräumen und insbesondere sagen,
+[00:35:54.400 --> 00:35:59.400]  ich habe den Wert jetzt herausgenommen und ihn dann anschließend zurückzugeben.
+[00:35:59.400 --> 00:36:02.400]  Und das können wir in dieser Reihenfolge tatsächlich tun,
+[00:36:02.400 --> 00:36:07.400]  weil es sich um einen Monitor handelt und auch die Abfrage, if not full,
+[00:36:07.400 --> 00:36:12.400]  und passiert dann also das ein rein in die Sleep Queue,
+[00:36:12.400 --> 00:36:16.400]  das geht hier auch ohne weiteren Schutz durch irgendwelche Spin-Locks,
+[00:36:16.400 --> 00:36:20.400]  wie wir das vorhin bei Simmer, Fore oder blockierenden Loks gesehen haben,
+[00:36:20.400 --> 00:36:25.400]  weil die implizite Annahme bei einem Monitor ist, der kritische Abschnitt ist
+[00:36:25.400 --> 00:36:32.400]  betreten der Methode geschützt und würde eben erst nach dem Verlassen wieder freigegeben.
+[00:36:32.400 --> 00:36:35.400]  Das ist das Besondere an diesem Mechanismus.
+[00:36:35.400 --> 00:36:41.400]  Kennt ihr eben im Prinzip auch von Methoden in Java, die synchronized,
+[00:36:41.400 --> 00:36:46.400]  als synchronized markiert sind, also auch dort Monitor Funktionalität.
+[00:36:46.400 --> 00:36:53.400]  Und das Gute ist, dass deswegen in dieser Situation kein Lost Wake-Up passieren kann,
+[00:36:53.400 --> 00:36:55.400]  beim Zugriff nachher, also in der Implementierung,
+[00:36:55.400 --> 00:36:59.400]  wo auf die Sleep Queue des Betriebssystems zugegriffen wird.
+[00:36:59.400 --> 00:37:05.400]  Das muss aber mehr Prozessor Junix sowieso schützen, also da haben wir erstmal kein Problem.
+[00:37:05.400 --> 00:37:07.400]  Aber wir haben vor allen Dingen nicht das Problem,
+[00:37:07.400 --> 00:37:12.400]  dass dafür dieser Lock explizit freigegeben werden muss,
+[00:37:12.400 --> 00:37:16.400]  denn der wird automatisch beim Verlassen der Methode
+[00:37:16.400 --> 00:37:19.400]  und auch wenn dieses Wait diese Methode verlässt
+[00:37:19.400 --> 00:37:25.400]  und dann andere Fets erstmal wieder Dinge auf dieser Mailbox in diesem kritischen Abnet durchführen lässt,
+[00:37:25.400 --> 00:37:28.400]  dann eben auch wirklich automatisch freigegeben.
+[00:37:28.400 --> 00:37:31.400]  Das wiederum der große Unterschied vorhin zu der Implementierung,
+[00:37:31.400 --> 00:37:35.400]  wo wir das mit SleepL selbst machen mussten.
+[00:37:35.400 --> 00:37:40.400]  Deswegen auch ein Vergleich.
+[00:37:40.400 --> 00:37:43.400]  Würde man das mit einem Simmer vormachen,
+[00:37:43.400 --> 00:37:49.400]  dann kann man da eben einfach V und P benutzen,
+[00:37:49.400 --> 00:37:54.400]  jeweils für die einseitige Synchronisierung statt der Condition Variable.
+[00:37:54.400 --> 00:38:00.400]  Da brauchen wir kein zusätzliches, keine zusätzliche Bulgevariable,
+[00:38:00.400 --> 00:38:03.400]  um uns zu merken, ob dann Wert drin stand oder nicht,
+[00:38:03.400 --> 00:38:10.400]  weil wir einfach den impliziten Zählerzustand null oder ungleich null ausnutzen können.
+[00:38:10.400 --> 00:38:13.400]  Mit dem kleinen Problem bei dieser Implementierung,
+[00:38:13.400 --> 00:38:16.400]  die wir jetzt nicht ganz ausreichend, weil V ja,
+[00:38:16.400 --> 00:38:21.400]  wenn ich mehrfach rein hintereinander aufrufe, dann immer höher zählen würde,
+[00:38:21.400 --> 00:38:24.400]  dass es hier jetzt mal ein bisschen wegabstrahiert worden,
+[00:38:24.400 --> 00:38:28.400]  aber so ähnlich könnte man das dann eben auch mit Simmer vor und realisieren.
+[00:38:28.400 --> 00:38:36.400]  So, diese Monitore in der Literatur, wie sie eben unabhängig von den beiden Erfindern,
+[00:38:36.400 --> 00:38:38.400]  Brinn-Schansen und Horror vorgeschlagen worden sind,
+[00:38:38.400 --> 00:38:42.400]  die wollten damals als wichtiges Entwurfsziel eben auch,
+[00:38:42.400 --> 00:38:46.400]  dass wir natürlich den gegenseitigen Ausschluss haben
+[00:38:46.400 --> 00:38:55.400]  und fern es eben in dem Sinne, dass wenn mehrere FETs eine Monitoroperation aufrufen
+[00:38:55.400 --> 00:39:01.400]  und damit also irgendeine in den Monitorbereich hinein wollen,
+[00:39:01.400 --> 00:39:05.400]  sie dann anschließend in der Reihenfolge, in der sie das getan haben,
+[00:39:05.400 --> 00:39:08.400]  auch aufgeweckt würden und davon Kenntnis erhielten,
+[00:39:08.400 --> 00:39:12.400]  dass jetzt der kritische Abschnitt, also der Monitor wieder frei ist.
+[00:39:12.400 --> 00:39:17.400]  Das heißt also, wir haben wirklich eine sehr aufgeräumte Schnittstelle,
+[00:39:17.400 --> 00:39:19.400]  Aufruf der Monitoroperation,
+[00:39:19.400 --> 00:39:22.400]  damit befinden wir uns automatisch im kritischen Abschnitt
+[00:39:22.400 --> 00:39:27.400]  und kommen eben auch nur rein, wenn kein anderer FET gerade diesen Monitor benutzt
+[00:39:27.400 --> 00:39:32.400]  und kämen dann eben oder würden den kritischen Abschnitt bei Rückkehr wieder freigeben.
+[00:39:32.400 --> 00:39:37.400]  So, und wenn auf etwas gewartet wird,
+[00:39:37.400 --> 00:39:42.400]  sowie eben in dem Beispiel mit der Methode raus, also "wait" aufgerufen wird,
+[00:39:42.400 --> 00:39:47.400]  dann wird der Monitor verlassen und es passieren erstmal andere Dinge
+[00:39:47.400 --> 00:39:51.400]  und das bedeutet eben auch, wir sind aus dem kritischen Abschnitt raus
+[00:39:51.400 --> 00:39:56.400]  und würden, wenn dann das Ereignis auf das gewartet wird,
+[00:39:56.400 --> 00:40:00.400]  von einem anderen Prozess oder anderen FET signalisiert wird,
+[00:40:00.400 --> 00:40:05.400]  dann eben auch automatisch wieder als einziger FET im kritischen Abschnitt sein.
+[00:40:05.400 --> 00:40:11.400]  So, das ist relativ wichtig und ja, das Gegenstück ist das Signal,
+[00:40:11.400 --> 00:40:17.400]  was in dieser Variante tatsächlich, wenn man es aufruft,
+[00:40:17.400 --> 00:40:21.400]  so lange blockiert, bis auch ein Prozess kommt, der darauf wartet.
+[00:40:21.400 --> 00:40:26.400]  Das ist eine Situation, die wir typischerweise nicht haben
+[00:40:26.400 --> 00:40:29.400]  und bei unseren Implementierungen hätten wir eben,
+[00:40:29.400 --> 00:40:33.400]  wenn das Signal nicht gespeichert werden,
+[00:40:33.400 --> 00:40:37.400]  man setzt das ab, wenn kein FET darauf wartet, dann eben nicht.
+[00:40:37.400 --> 00:40:39.400]  Es macht bei dieser Implementierung nichts aus,
+[00:40:39.400 --> 00:40:44.400]  weil wir dann eben auch wissen, dass wir kein Wake-up verloren haben,
+[00:40:44.400 --> 00:40:47.400]  weil dann wirklich keiner erwartend war.
+[00:40:47.400 --> 00:40:52.400]  So, ja, die Fairness wird eben dadurch realisiert,
+[00:40:52.400 --> 00:40:58.400]  dass wir insbesondere auch die Situation haben,
+[00:40:58.400 --> 00:41:01.400]  wenn das Signal aufgerufen wird,
+[00:41:01.400 --> 00:41:10.400]  dann würde bei dem Monitor sofort die Arbeit an den Prozess übergeben werden,
+[00:41:10.400 --> 00:41:13.400]  an den FET übergeben werden, der das Signal, der auf das Signal gewartet hat,
+[00:41:13.400 --> 00:41:16.400]  der kann dann erstmal Dinge tun.
+[00:41:16.400 --> 00:41:20.400]  Und wenn der fertig ist, dann kommt der FET, der das Signal aufgerufen hat,
+[00:41:20.400 --> 00:41:22.400]  wieder in den kritischen Abschnitt hinein.
+[00:41:22.400 --> 00:41:30.400]  Das ist eine Situation, die man sich damals als besonders fair überlegt hat,
+[00:41:30.400 --> 00:41:32.400]  die wir heute so nicht sehen würden.
+[00:41:32.400 --> 00:41:35.400]  Da würden wir das Signal absetzen und erst mal weitermachen,
+[00:41:35.400 --> 00:41:41.400]  weil es implementierungstechnisch viel einfacher ist.
+[00:41:41.400 --> 00:41:44.400]  So, wie benutzt man Leserschreiberwerte,
+[00:41:44.400 --> 00:41:47.400]  wir hatten gerade schon so ein bisschen gesehen,
+[00:41:47.400 --> 00:41:49.400]  wie man damit generell kritisch in Abschnitt schützt.
+[00:41:49.400 --> 00:41:56.400]  Und jetzt haben wir Situationen wie zum Beispiel das Leserschreiber-Szenario.
+[00:41:56.400 --> 00:42:04.400]  Und da kann eigentlich das Lesen nicht im Monitor selber passieren.
+[00:42:04.400 --> 00:42:07.400]  Denn wir wollen ja, wenn gerade nicht geschrieben wird,
+[00:42:07.400 --> 00:42:10.400]  beliebig viele Leser zulassen.
+[00:42:10.400 --> 00:42:17.400]  Aber der Monitor realisiert ja automatisch den gegenseitigen Ausschluss,
+[00:42:17.400 --> 00:42:22.400]  der für jede Monitor-Operation den kritischen Abschnitt ansieht.
+[00:42:22.400 --> 00:42:28.400]  Und deswegen müssten wir das eigentliche Lesen außerhalb des Monitors realisieren
+[00:42:28.400 --> 00:42:33.400]  und praktisch Monitor-Operationen nur zum Schutz unserer kritischen Abschnitte.
+[00:42:33.400 --> 00:42:39.400]  Lesen beginnt, lesen endet und damit wird unter Umständen das Schreiben freigegeben.
+[00:42:39.400 --> 00:42:43.400]  Das ist das, was wir als zwei Methoden des Monitors realisiert.
+[00:42:43.400 --> 00:42:46.400]  Also das könntet ihr euch so vorstellen.
+[00:42:46.400 --> 00:42:52.400]  Wir hatten ja mit Mutex unser Leserschreiber-Szenario einmal so realisiert,
+[00:42:52.400 --> 00:42:58.400]  dass über eine Zählervariable, die wir jetzt nicht als Atomic realisiert haben,
+[00:42:58.400 --> 00:43:03.400]  sondern wirklich als Integervariable, die wir dann schützen müssen,
+[00:43:03.400 --> 00:43:04.400]  wenn wir sie hochzählen.
+[00:43:04.400 --> 00:43:07.400]  Und das brauchten wir nämlich nicht als Atomic zu machen,
+[00:43:07.400 --> 00:43:13.400]  weil die anschließende Abfrage und der Zweig der betreten wird,
+[00:43:13.400 --> 00:43:16.400]  wenn diese Abfrage, wenn diese Bedingung erfüllt ist,
+[00:43:16.400 --> 00:43:19.400]  auch noch zum kritischen Abschnitt gehören.
+[00:43:19.400 --> 00:43:22.400]  Das heißt, also wir hätten durch Atomics hier nichts gewonnen,
+[00:43:22.400 --> 00:43:27.400]  sondern schützen den gesamten Bereich vom Hochzählen der Zählervariable,
+[00:43:27.400 --> 00:43:31.400]  prüfen sind wir zufällig gerade der erste Thread,
+[00:43:31.400 --> 00:43:36.400]  der den kritischen Abschnitt betreten, sorry, der hat er lesen möchte.
+[00:43:36.400 --> 00:43:42.400]  Und dann würden wir den, dieses Mutex RW locken,
+[00:43:42.400 --> 00:43:46.400]  um gleichzeitiges Schreiben auszuschließen.
+[00:43:46.400 --> 00:43:49.400]  Also entsprechend würde der Schreiber dann eben,
+[00:43:49.400 --> 00:43:51.400]  also wenn wir nur einen Schreiber zulassen,
+[00:43:51.400 --> 00:43:56.400]  brauchen wir da keinen weiteren Schutz, Read/Write-Lock,
+[00:43:56.400 --> 00:43:59.400]  brauchen wir nur aufzurufen.
+[00:43:59.400 --> 00:44:01.400]  Der würde dann entsprechend blockiert werden,
+[00:44:01.400 --> 00:44:08.400]  sobald ein Leser hier in diesen Bereich reingekommen ist.
+[00:44:08.400 --> 00:44:10.400]  Weil wir nebenläufig lesen können,
+[00:44:10.400 --> 00:44:15.400]  kann das Unlock auf diesem Mutex dann ausgeführt werden.
+[00:44:15.400 --> 00:44:18.400]  Im kritischen Abschnitt ganz viele Leser erlaubt,
+[00:44:18.400 --> 00:44:22.400]  nur der erste hat den Read/Write-Lock gesetzt,
+[00:44:22.400 --> 00:44:24.400]  der bleibt dann gesetzt.
+[00:44:24.400 --> 00:44:28.400]  Und anschließend noch das Austrittsprotokoll.
+[00:44:28.400 --> 00:44:33.400]  Wir verringern die Anzahl der nebenläufigen Leser.
+[00:44:33.400 --> 00:44:37.400]  Und der letzte, der verringert hat, hat dann die Variable
+[00:44:37.400 --> 00:44:39.400]  der Count offensichtlich auf Null gesetzt.
+[00:44:39.400 --> 00:44:42.400]  Der würde das Read/Write-Unlock aufrufen,
+[00:44:42.400 --> 00:44:45.400]  um zum Beispiel Schreiben die Gelegenheit zu geben,
+[00:44:45.400 --> 00:44:49.400]  jetzt auch mal in diesen kritischen Abschnitt zu gelangen.
+[00:44:49.400 --> 00:44:53.400]  Das heißt also, diese Bereiche würden wir jetzt
+[00:44:53.400 --> 00:44:58.400]  mit entsprechenden Monitor-Operationen umsetzen wollen.
+[00:44:58.400 --> 00:45:01.400]  Und das könnte in etwa so aussehen.
+[00:45:01.400 --> 00:45:03.400]  Wir haben eine integer Variable, die hieß Count,
+[00:45:03.400 --> 00:45:06.400]  die heißt jetzt Leser als Anzahl der Leser, die wir haben.
+[00:45:06.400 --> 00:45:09.400]  Auch hier wieder so ein bisschen Freistilsyntax,
+[00:45:09.400 --> 00:45:11.400]  die an C++ erinnern soll,
+[00:45:11.400 --> 00:45:15.400]  aber ja, wir das Sprachmittel dort nicht haben.
+[00:45:15.400 --> 00:45:21.400]  Beim Reingehen zum Lesen würde man jetzt entsprechend
+[00:45:21.400 --> 00:45:26.400]  die Anzahl der Leser erhöhen.
+[00:45:26.400 --> 00:45:31.400]  Und beim Entfernen dann entsprechend
+[00:45:31.400 --> 00:45:34.400]  eine Signalisierung machen,
+[00:45:34.400 --> 00:45:37.400]  die dem Schreiber, der eventuell hier drauf wartet,
+[00:45:37.400 --> 00:45:39.400]  dass er jetzt mal schreiben kann, dann sagt,
+[00:45:39.400 --> 00:45:41.400]  jetzt kann es über uns losgehen.
+[00:45:41.400 --> 00:45:45.400]  Und interessanterweise müssen wir hier die kritischen Abschnitte
+[00:45:45.400 --> 00:45:49.400]  für Leser++, Leser-Minus-Minus, haben wir geschützt.
+[00:45:49.400 --> 00:45:53.400]  Dann haben wir ein Aufrufprotokoll,
+[00:45:53.400 --> 00:45:55.400]  das so aussieht wie hier rechts gezeigt.
+[00:45:55.400 --> 00:46:00.400]  Also man würde vor dem Lesen das Lesen einreyal aufrufen
+[00:46:00.400 --> 00:46:03.400]  und nach dem Lesen das Lesen aus.
+[00:46:03.400 --> 00:46:09.400]  Und weil im Schreiben erst einmal die Anzahl der Leser überprüft wird
+[00:46:09.400 --> 00:46:12.400]  und dann gegebenenfalls gewartet wird,
+[00:46:12.400 --> 00:46:15.400]  bis die Anzahl der Leser wieder null geworden ist,
+[00:46:15.400 --> 00:46:19.400]  können wir das Ganze so realisieren,
+[00:46:19.400 --> 00:46:23.400]  dass der einzige Schutz für den kritischen Abschnitt
+[00:46:23.400 --> 00:46:28.400]  für das Schreiben hier in der Methode Schreiben passiert.
+[00:46:28.400 --> 00:46:33.400]  Und die Leser sich das selber eigentlich gar nicht schützen müssten,
+[00:46:33.400 --> 00:46:37.400]  weil während des Schreibens kein Leser da sein kann,
+[00:46:37.400 --> 00:46:43.400]  weil ja, wir, stimmt das eigentlich?
+[00:46:43.400 --> 00:46:45.400]  Ja, stimmt hier nicht ganz,
+[00:46:45.400 --> 00:46:48.400]  weil wir jetzt tatsächlich das...
+[00:46:48.400 --> 00:46:50.400]  doch wir schützen es darüber,
+[00:46:50.400 --> 00:46:54.400]  dass das Lesen einblockiert, während in dem Monitor
+[00:46:54.400 --> 00:46:57.400]  ein Thread in der Methode Schreiben sich befindet.
+[00:46:57.400 --> 00:47:00.400]  Also tatsächlich kann dann die Leser,
+[00:47:00.400 --> 00:47:04.400]  können die Leser gar nicht mehr anfangen, das Lesen ein auszuführen.
+[00:47:04.400 --> 00:47:06.400]  Das ist der Witz dabei.
+[00:47:06.400 --> 00:47:09.400]  Und wenn man jetzt sich lock- und unlock zu beginnen
+[00:47:09.400 --> 00:47:12.400]  und am Ende einer jeden Methode denken würde,
+[00:47:12.400 --> 00:47:15.400]  dann hätten wir praktisch diese Verteilung,
+[00:47:15.400 --> 00:47:18.400]  die wir eben zum Glück nicht hinschreiben müssen
+[00:47:18.400 --> 00:47:21.400]  und uns auch nicht Gedanken darüber machen müssen,
+[00:47:21.400 --> 00:47:24.400]  ob irgendwelche Locks beim Verlassen der Methode
+[00:47:24.400 --> 00:47:28.400]  Weight und Signal hier jeweils freigegeben werden müssen.
+[00:47:28.400 --> 00:47:33.400]  So, wie könnte das funktionieren?
+[00:47:33.400 --> 00:47:37.400]  Hier wieder das Beispiel mit einer bestimmten Anzahl an Schreibern und Lesern.
+[00:47:37.400 --> 00:47:42.400]  Also, wenn ein Schreiber das Lock überwunden hat,
+[00:47:42.400 --> 00:47:44.400]  dann kann er schreiben.
+[00:47:44.400 --> 00:47:49.400]  Ein zweiter Schreiber würde, weil er nicht die Methode schreiben,
+[00:47:49.400 --> 00:47:51.400]  gleichzeitig betreten kann,
+[00:47:51.400 --> 00:47:55.400]  auf dem Eingangsprotokoll für diese Monitor Methode dann blockieren
+[00:47:55.400 --> 00:47:58.400]  und nicht gleichzeitig schreiben können.
+[00:47:58.400 --> 00:48:04.400]  Ein Leser würde entsprechend auch in Lesen ein, nicht hineinkommen.
+[00:48:04.400 --> 00:48:07.400]  Also, hier symbolisiert durch das explizite Lock,
+[00:48:07.400 --> 00:48:10.400]  also das implizite Locking würde den blockieren,
+[00:48:10.400 --> 00:48:15.400]  solange unten dieser Schreiber 2 noch in der Methode schreiben ist
+[00:48:15.400 --> 00:48:18.400]  und dann an irgendeiner Stelle gerade schreibt.
+[00:48:18.400 --> 00:48:21.400]  Sobald der raus ist, käme die Signalisierung,
+[00:48:21.400 --> 00:48:26.400]  dass jetzt ein Thread in das Lesen ein hinein darf
+[00:48:26.400 --> 00:48:29.400]  und kann dann tatsächlich die Anzahl der Leser erhöhen.
+[00:48:29.400 --> 00:48:33.400]  Und weil er anschließend die Methode verlässt,
+[00:48:33.400 --> 00:48:38.400]  kann auch der zweite Leser durch das Lesen 1 hindurchkommen.
+[00:48:38.400 --> 00:48:42.400]  Dann haben wir als Anzahl in Leser die Zahl 2 stehen.
+[00:48:42.400 --> 00:48:46.400]  Und beide, weil sie ja die Methode Lesen 1 dann wieder verlassen haben,
+[00:48:46.400 --> 00:48:51.400]  würden dann nebenläufig zueinander lesen können,
+[00:48:51.400 --> 00:48:55.400]  während ein Schreiber zwar den Monitor betreten kann,
+[00:48:55.400 --> 00:48:58.400]  in die Methode schreiben, reinkommt,
+[00:48:58.400 --> 00:49:03.400]  aber feststellt, in Leser gespeicherte Zahl ist der 2.
+[00:49:03.400 --> 00:49:05.400]  Das heißt, wir haben einen Wert ungleich 0.
+[00:49:05.400 --> 00:49:09.400]  Und er würde jetzt warten, und auch hier ist wichtig,
+[00:49:09.400 --> 00:49:14.400]  zum warten würde diese Monitorfunktion verlassen werden,
+[00:49:14.400 --> 00:49:19.400]  denn ansonsten könnte ja ein Leser gar nicht in Lesen aus eintreten,
+[00:49:19.400 --> 00:49:23.400]  um überhaupt wieder etwas freizugeben.
+[00:49:23.400 --> 00:49:25.400]  Und bei dieser Implementierung seht ihr auch,
+[00:49:25.400 --> 00:49:29.400]  dadurch, dass wir mehrere Leser im kritischen,
+[00:49:29.400 --> 00:49:31.400]  im Bereich Lesen haben können,
+[00:49:31.400 --> 00:49:35.400]  der jetzt durch den Wert von unserer variablen Leser
+[00:49:35.400 --> 00:49:38.400]  gewissermaßen geschützt ist, würden Schreiber
+[00:49:38.400 --> 00:49:42.400]  so ein bisschen benachteiligt werden, weil sie eben nur schreiben können,
+[00:49:42.400 --> 00:49:46.400]  wenn wirklich kein anderer, also weder ein Leser noch ein Schreiber,
+[00:49:46.400 --> 00:49:50.400]  in Methode ist die, die gerade das Schreiben erlauben.
+[00:49:50.400 --> 00:49:57.400]  Also das hier noch einmal zu Ende gespielt, also irgendwann ist der letzte Leser,
+[00:49:57.400 --> 00:50:01.400]  dann raus, alle unsere Schreiber blockieren gerade auf "wait",
+[00:50:01.400 --> 00:50:04.400]  weil sie ja nicht in den Bereich reinkonten
+[00:50:04.400 --> 00:50:07.400]  und Leser größer 0 vorgefunden haben.
+[00:50:07.400 --> 00:50:11.400]  Und wenn ein Leser jetzt schreibbar Signal signalisiert,
+[00:50:11.400 --> 00:50:15.400]  dann wird der erste Schreiber, der versucht hat, zu warten,
+[00:50:15.400 --> 00:50:19.400]  entsprechend aufgeweckt, kann selber schreiben,
+[00:50:19.400 --> 00:50:23.400]  also Leser oben wäre jetzt inzwischen raus aus seiner Methode Lesen aus,
+[00:50:23.400 --> 00:50:28.400]  und sobald er durch ist, kann dann auch der andere Schreiber was tun.
+[00:50:28.400 --> 00:50:32.400]  So als kleine Aufgabe fürs Tutorium, könnt ihr ja mal überlegen,
+[00:50:32.400 --> 00:50:38.400]  wie man eine Variante der speisenden Philosophen jetzt mal nicht mit Simmerfohren
+[00:50:38.400 --> 00:50:44.400]  oder ähnlichen Mechanismen, sondern diesmal mit Monitoren realisieren könnte,
+[00:50:44.400 --> 00:50:47.400]  in der Hoffnung, dass das eigentlich einfacher gehen könnte,
+[00:50:47.400 --> 00:50:52.400]  aber das hängt dann eben immer sehr stark vom Anwendungsszenario ab.
+[00:50:52.400 --> 00:50:57.400]  So, wie würde man es realisieren?
+[00:50:57.400 --> 00:51:03.400]  Also wir können Monitore auf Simmerfohre abbilden,
+[00:51:03.400 --> 00:51:10.400]  weil das uns im Prinzip einmal die Möglichkeit zum Schützen von kritischen Abschnitten realisiert
+[00:51:10.400 --> 00:51:17.400]  und zum anderen eben implizit das blockierende Warten auf einer Ereignisvariablen,
+[00:51:17.400 --> 00:51:21.400]  die wir sogar als Zähler modelliert haben, realisieren kann.
+[00:51:21.400 --> 00:51:28.400]  Und wenn wir keine Sprachunterstützung haben,
+[00:51:28.400 --> 00:51:31.400]  wo der Compiler das für uns realisieren würde,
+[00:51:31.400 --> 00:51:35.400]  da sind wir zum Beispiel bei Atomic-Operationen relativ gut dran,
+[00:51:35.400 --> 00:51:38.400]  da wo das nicht der Fall ist, nämlich bei komplexeren Datentypen
+[00:51:38.400 --> 00:51:43.400]  und Monitore gehören drumherweise dazu, dann muss man es dann eben per Hand machen.
+[00:51:43.400 --> 00:51:51.400]  Und müsste jetzt alle Operationen praktisch nach den Betreten der Monitorfunktion
+[00:51:51.400 --> 00:51:57.400]  vor dem Verlassen dann eben mit P und V schützen bzw. wieder freigeben
+[00:51:57.400 --> 00:52:02.400]  und könnten das Simmer vor, wenn wir es mit null initialisieren,
+[00:52:02.400 --> 00:52:06.400]  dann eben auch als Ereignisvariable benutzen, wohlgemerkt,
+[00:52:06.400 --> 00:52:14.400]  da dann eben wieder aufpassen, wenn wir sozusagen ein verpuffendes Signal haben wollen würden,
+[00:52:14.400 --> 00:52:16.400]  dann hat man natürlich ein bisschen das Problem,
+[00:52:16.400 --> 00:52:22.400]  immer wenn wir V aufrufen, würde der Wert des gespeicherten Zählers ja um 1 erhöht werden.
+[00:52:22.400 --> 00:52:26.400]  Und wenn niemand darauf wartet, würden wir trotzdem noch um 1 erhöhen.
+[00:52:26.400 --> 00:52:31.400]  Das heißt also, wir müssten mindestens eine Simmer vor Implementierung verwenden
+[00:52:31.400 --> 00:52:34.400]  und die gibt es in den meisten Hochsprachen, die uns auch verrät,
+[00:52:34.400 --> 00:52:41.400]  welchen Wert der gespeicherte, der interne Zähler eigentlich hat.
+[00:52:41.400 --> 00:52:47.400]  So, wo wir das nicht haben, reichen Simmer vor, offensichtlich nicht,
+[00:52:47.400 --> 00:52:52.400]  weil wir dann eben genau dieses Problem haben, dass bei Simmer vor,
+[00:52:52.400 --> 00:52:55.400]  ein Signal eben immer einen Effekt hätte.
+[00:52:55.400 --> 00:53:02.400]  Dann haben wir typischerweise in Hochsprachen nicht die Semantik,
+[00:53:02.400 --> 00:53:11.400]  dass das Signal die Ausführung des Diskros sofort an den wartenden Thread übergibt
+[00:53:11.400 --> 00:53:14.400]  und erst anschließend an der Stelle weitergemacht wird,
+[00:53:14.400 --> 00:53:17.400]  so wie ein Funktionsaufruf praktisch das machen würde.
+[00:53:17.400 --> 00:53:23.400]  Das haben wir hier also auch nicht, da müssten wir von der Semantik abweichen.
+[00:53:23.400 --> 00:53:28.400]  Und dann eben müsste man jetzt auch noch unter Umständen
+[00:53:28.400 --> 00:53:31.400]  eine eigene Warteschlange implementieren,
+[00:53:31.400 --> 00:53:39.400]  die praktisch das vermerkt, wann denn in die Monitorfunktion unter Umständen eingesprungen wird.
+[00:53:39.400 --> 00:53:43.400]  Also das Simmer vor, dass wir nutzen, um den kritischen Abschnitt
+[00:53:43.400 --> 00:53:48.400]  für unsere Monitorfunktion zu realisieren, hätte zwar eine wartische Schlange,
+[00:53:48.400 --> 00:53:52.400]  aber Signal kümmert sich nicht um diese wartische Schlange,
+[00:53:52.400 --> 00:53:56.400]  weil das Signalisieren ja auf einem anderen Simmer vorgemacht wird.
+[00:53:56.400 --> 00:54:01.400]  Das heißt also diese beiden Simmerfore, die eine für kritischen Abschnitt schützen,
+[00:54:01.400 --> 00:54:07.400]  die andere für Signalisierung würden sich also gegenseitig in die Quere kommen,
+[00:54:07.400 --> 00:54:11.400]  bzw. ihre Warteschlange einfach nicht synchronisieren.
+[00:54:11.400 --> 00:54:15.400]  So, da ist eben die Frage, wie viel Aufwand will man treiben,
+[00:54:15.400 --> 00:54:18.400]  um dieses bisschen Fairness zu realisieren.
+[00:54:18.400 --> 00:54:22.400]  Wir hatten gesehen zum Beispiel bei Convoys oder so,
+[00:54:22.400 --> 00:54:25.400]  ist das nicht immer das, was man haben will.
+[00:54:25.400 --> 00:54:33.400]  Deswegen werden wir auch hier typischerweise, wenn man es implementiert,
+[00:54:33.400 --> 00:54:37.400]  auf unfaire Monitor zurückgreifen.
+[00:54:37.400 --> 00:54:41.400]  Und dann kann man eben SleepL und WakeUp wirklich benutzen
+[00:54:41.400 --> 00:54:46.400]  und praktisch die wartische Schlange, die SleepQ, die uns das Betriebssystem liefert,
+[00:54:46.400 --> 00:54:48.400]  dann eben einfach verwenden.
+[00:54:48.400 --> 00:54:54.400]  Das heißt also für unfaire Monitor hätten wir eine deutlich vereinfachte Situation,
+[00:54:54.400 --> 00:54:59.400]  weil wir einfach bei der Signalisierung auf das Bewertet zurückgreifen
+[00:54:59.400 --> 00:55:03.400]  und jetzt das Verlassen des Monitors, wenn wir Signal aufrufen,
+[00:55:03.400 --> 00:55:09.400]  einfach überspringen und eben auf die Warteschlange beim Eintritt
+[00:55:09.400 --> 00:55:13.400]  in die Monitor-Operation eben auch einfach verzichten.
+[00:55:13.400 --> 00:55:18.400]  So, dann kann man versuchen wirklich, ja,
+[00:55:18.400 --> 00:55:24.400]  Monitore zu simulieren mit C++-Klassen.
+[00:55:24.400 --> 00:55:31.400]  Da würden wir auf Ereignisvariablen und Mutex zurückgreifen.
+[00:55:31.400 --> 00:55:36.400]  Die Ereignisvariable hier ist jetzt praktisch angedeutet aus der Pthread-Umgebung.
+[00:55:36.400 --> 00:55:40.400]  Da können wir natürlich auch direkt C++-Standard-Bibliothek verwenden,
+[00:55:40.400 --> 00:55:44.400]  wo wir ähnliche Operationen wie Weight und Signal haben.
+[00:55:44.400 --> 00:55:52.400]  Also Weight ist tatsächlich Weight dort und Signal wäre dann eben ein Notify-All.
+[00:55:52.400 --> 00:55:57.400]  Was man, wenn man das selber implementiert, berücksichtigen müsste,
+[00:55:57.400 --> 00:56:03.400]  was aber die Condition-Variable aus der Standard-Bibliothek deswegen für uns auch machen muss,
+[00:56:03.400 --> 00:56:10.400]  ist es letztendlich diese Ereignisvariable für das Warten irgendwie mitgeteilt bekommt,
+[00:56:10.400 --> 00:56:13.400]  auf welchem Mutex denn gewartet werden soll.
+[00:56:13.400 --> 00:56:19.400]  Das heißt, wir haben immer die Kombination Ereignisvariable plus Schützen des Mutex,
+[00:56:19.400 --> 00:56:28.400]  das verwendet wird, um dann auch wirklich das Ereignis ohne Nebenläufigkeitsprobleme,
+[00:56:28.400 --> 00:56:34.400]  also eben als Atomareoperation, signalisieren zu können,
+[00:56:34.400 --> 00:56:37.400]  bzw. beim Warten dann darauf blockieren zu lassen.
+[00:56:37.400 --> 00:56:45.400]  So, das ist der Mechanismus, den wir auch haben bei der Condition-Variable aus der Standard-Bibliothek.
+[00:56:45.400 --> 00:56:50.400]  Da würde man das Mutex einfach dem Konstruktor mitgeben und nicht dem Weight geben müssen.
+[00:56:50.400 --> 00:56:53.400]  Das wird dann eben als Referenz intern gespeichert.
+[00:56:53.400 --> 00:57:02.400]  So, wir haben also sowas ähnliches wie Monitor in vielen modernen Programmiersprachen,
+[00:57:02.400 --> 00:57:10.400]  die allerdings ohne die fairen FIVO-Warteschlangen und ohne das Prozessor abgeben,
+[00:57:10.400 --> 00:57:17.400]  wenn Signal aufgerufen wird, so hier noch P-Thread, das könnt ihr im Prinzip heutzutage ignorieren.
+[00:57:17.400 --> 00:57:27.400]  Wenn man C++ hat, dann muss man normalerweise nicht auf die unterliegende C-Schnittstelle zurückgreifen,
+[00:57:27.400 --> 00:57:34.400]  aber man sieht auch da, dass Condweight bekommt ein Mutex bzw. in diesem Fall die Adresse eines Mutex übergeben,
+[00:57:34.400 --> 00:57:40.400]  also das Kauf vorangestellte Kaufmanns- und in C ist ja der Adress-Bildungs-Aparator,
+[00:57:40.400 --> 00:57:47.400]  damit wir praktisch Call-by-Reference implementieren können.
+[00:57:47.400 --> 00:57:53.400]  So, unser Monitor sah in der Freistelle-Syntax so aus in C++,
+[00:57:53.400 --> 00:57:57.400]  jetzt mal ein bisschen schauen, da haben wir die Situation,
+[00:57:57.400 --> 00:58:03.400]  beziehungsweise sorry, rechts ist die Original-Syntax und links ist jetzt C++,
+[00:58:03.400 --> 00:58:13.400]  und da haben wir die Situation, dass wir eben weil das Signal auf der anderen Seite nicht sofort
+[00:58:13.400 --> 00:58:21.400]  diesen Thread, der hier Weight gemacht hat und auf diesem Zimmer vorblockiert,
+[00:58:21.400 --> 00:58:29.400]  da aufweckt und weitermachen lässt, würde das bedeuten, dass Signal nur signalisiert
+[00:58:29.400 --> 00:58:37.400]  oder versorgt, der Thread wird aufgeweckt, aufgeweckt bedeutet, aber in dem Falle geht wieder in den Zustand
+[00:58:37.400 --> 00:58:44.400]  ready to run und wird dann in der Run Queue eingehängt, um beim nächsten Scheduling-Vorgang
+[00:58:44.400 --> 00:58:48.400]  unter Umständen berücksichtigt zu werden, beziehungsweise je nach Priorität,
+[00:58:48.400 --> 00:58:52.400]  um dann irgendwann gescheduled zu werden. Und dieses irgendwann bedeutet,
+[00:58:52.400 --> 00:58:56.400]  dass sich natürlich die Situation in der Zwischenzeit geändert haben kann.
+[00:58:56.400 --> 00:59:02.400]  Vielleicht war ein anderer Thread, der auch diese Mailbox-Klasse verwendet,
+[00:59:02.400 --> 00:59:07.400]  höher priorisiert und hat den reingeschriebenen Wert ausgelesen,
+[00:59:07.400 --> 00:59:14.400]  insbesondere eben bei unfairen Monitor-Implementierungen hier,
+[00:59:14.400 --> 00:59:21.400]  würden wir ja alle wartenden Threads mit Signal aufwecken und damit dann eben würde der erste,
+[00:59:21.400 --> 00:59:26.400]  den geschriebenen Wert lesen können und alle anderen sich unter Umständen wieder schlafen legen müssen
+[00:59:26.400 --> 00:59:34.400]  und das werden wir mit, ja, dadurch realisieren, dass wir hier eine Schleife haben,
+[00:59:34.400 --> 00:59:42.400]  die immer wieder nach dem Aufwecken schaut, ist denn jetzt tatsächlich noch ein Wert in dieser Mailbox vorhanden,
+[00:59:42.400 --> 00:59:48.400]  also voll dann auf True gesetzt. Und wenn nicht, legen wir diesen Thread wieder schlafen.
+[00:59:48.400 --> 00:59:55.400]  Das war bei dem Monitor in seiner original Sündtags nicht notwendig,
+[00:59:55.400 --> 01:00:00.400]  oder das Kleine andere Abweichung. Das Weight muss jetzt,
+[01:00:00.400 --> 01:00:09.400]  diesen Schutzmutex, den wir hier haben, um quasi den Inhalt jeder Methode
+[01:00:09.400 --> 01:00:13.400]  im ältischen Abschnitt auch modellieren zu können, nicht extra implementieren,
+[01:00:13.400 --> 01:00:16.400]  also vor allem dann in dem Weight nicht freigeben,
+[01:00:16.400 --> 01:00:23.400]  und deswegen müssen wir dort auch keine Referenz auf dieses Mutex übergeben.
+[01:00:23.400 --> 01:00:27.400]  So, und dann haben wir natürlich immer noch die kleine Situation,
+[01:00:27.400 --> 01:00:33.400]  die wir hier berücksichtigen müssten, dass das Anlog, wenn es aufgerufen wird,
+[01:00:33.400 --> 01:00:39.400]  dann immer noch bedeutet, dass bevor wir diese Monitorfunktion verlassen haben,
+[01:00:39.400 --> 01:00:43.400]  der sich der Wert, den wir hier zurückgeben, schon geändert haben könnte.
+[01:00:43.400 --> 01:00:47.400]  Das kann man jetzt mit einer lokalen Variablen insofern umgehen,
+[01:00:47.400 --> 01:00:51.400]  dass man dann zumindest den Wert, den man gelesen hat, zurückgeben kann.
+[01:00:51.400 --> 01:00:54.400]  Da würden wir eine lokale Variablet haben, die vor dem Anlog,
+[01:00:54.400 --> 01:00:58.400]  das auf den aktuellen Wert liest und anschließend den aktuellen Wert zurückgibt.
+[01:00:58.400 --> 01:01:03.400]  Was anders als bei der ursprünglichen Monitorsementik hier dann aber immer noch passieren kann,
+[01:01:03.400 --> 01:01:11.400]  ist, dass ein Aufrufer beobachtet, dass das Werte, die nacheinander ausgelesen werden,
+[01:01:11.400 --> 01:01:17.400]  jetzt in anderer Reihenfolge bearbeitet worden sind, beziehungsweise zurückgegeben worden sind,
+[01:01:17.400 --> 01:01:22.400]  wenn ein Fett an dieser Stelle, wo dieser Pfeil rechts und links unten ist,
+[01:01:22.400 --> 01:01:26.400]  sehr schnell war und schon einen aktualisierten Wert gelesen hat,
+[01:01:26.400 --> 01:01:29.400]  bevor wir den Alten überhaupt zurückgeben können.
+[01:01:29.400 --> 01:01:33.400]  Also das könnte in der Situation durchaus noch passieren.
+[01:01:33.400 --> 01:01:39.400]  So, das machen wir also hier mit einer zusätzlichen Variablen,
+[01:01:39.400 --> 01:01:42.400]  dann haben wir den Fall zumindest ein kleines bisschen hübscher gemacht.
+[01:01:42.400 --> 01:01:46.400]  Mit Lock Guards hätten wir das automatisch bekommen,
+[01:01:46.400 --> 01:01:49.400]  weil dann ja der Struktur wirklich erst ganz am Ende aufgerufen wird,
+[01:01:49.400 --> 01:01:54.400]  wenn dann eben der Rückgabewert auch schon auf den Stack gespeichert worden ist.
+[01:01:54.400 --> 01:02:00.400]  So, Java habe ich erwähnt, deswegen möchte ich noch mal eben ganz kurz
+[01:02:00.400 --> 01:02:06.400]  Java mit dem synchronized Interface oder Sprachmittel zeigen.
+[01:02:06.400 --> 01:02:13.400]  Also Java Threads hätten wir eine Klasse, die eben einfach das Runnable Interface implementieren muss
+[01:02:13.400 --> 01:02:16.400]  und dann kann man da Threads starten.
+[01:02:16.400 --> 01:02:19.400]  Und wir haben das Schlüsselwort synchronized,
+[01:02:19.400 --> 01:02:22.400]  das heißt, dass ihr zum Beispiel so verwenden könnt,
+[01:02:22.400 --> 01:02:30.400]  dass ihr irgendein Objekt, also was von der obersten Wurzelobjekt,
+[01:02:30.400 --> 01:02:35.400]  der Objektherarchie in Java abgeleitet sein muss
+[01:02:35.400 --> 01:02:41.400]  und alle Klassen, die ihr selber definiert gehören dazu.
+[01:02:41.400 --> 01:02:45.400]  Auf diesem Objekt könnte man synchronisieren
+[01:02:45.400 --> 01:02:51.400]  und alles, was in einem mit synchronized ausgezeichneten Block steht,
+[01:02:51.400 --> 01:02:56.400]  würde synchronisiert werden, also gegenseitigen Ausschlüsse gewährleisten
+[01:02:56.400 --> 01:02:59.400]  für alle anderen Blöcke, die auf diesem Objekt,
+[01:02:59.400 --> 01:03:04.400]  also dieses als Zustandsbeschreibung, als Zustandsvariable verwenden.
+[01:03:04.400 --> 01:03:10.400]  So, das würde eben den Mechanismus haben, den wir bekommen würden,
+[01:03:10.400 --> 01:03:15.400]  wenn wir ein Mutex in diesem Fall mit dem selben Namen anlegen würden
+[01:03:15.400 --> 01:03:18.400]  und darauf Lock und Unlock aufrufen.
+[01:03:18.400 --> 01:03:23.400]  Auch für Java gilt natürlich, wenn im kritischen Abschnitt eine Exception auftritt,
+[01:03:23.400 --> 01:03:27.400]  würde im unteren Beispiel das Unlock nicht mehr erreicht werden,
+[01:03:27.400 --> 01:03:29.400]  weil die Exceptionbehandlung dafür sorgt,
+[01:03:29.400 --> 01:03:33.400]  dass sofort aus dem umgebenden Block gesprungen wird.
+[01:03:33.400 --> 01:03:37.400]  Das heißt, man müsste jetzt seinen Try Catch eigentlich noch
+[01:03:37.400 --> 01:03:40.400]  innerhalb dieses kritischen Abschnitts realisieren müssen
+[01:03:40.400 --> 01:03:45.400]  und da Umständen wieder dazu führt, dass man neue Nebeneffekte berücksichtigen muss.
+[01:03:45.400 --> 01:03:49.400]  Während beim synchronized, wenn dort im kritischen Abschnitt,
+[01:03:49.400 --> 01:03:52.400]  also innerhalb dieses Blocks eine Exception auftritt,
+[01:03:52.400 --> 01:03:54.400]  dann wird eben auch dieser Block verlassen,
+[01:03:54.400 --> 01:04:00.400]  aber damit eben auch das implizite Unlock aufgerufen,
+[01:04:00.400 --> 01:04:04.400]  dass zumindest andere Threads, die davon nicht betroffen sind,
+[01:04:04.400 --> 01:04:08.400]  wiederum Dinge im kritischen Abschnitt machen können.
+[01:04:08.400 --> 01:04:10.400]  Ansonsten würde er einfach nie freigegeben.
+[01:04:10.400 --> 01:04:14.400]  Das heißt also auch da ist synchronized deutlich,
+[01:04:14.400 --> 01:04:18.400]  dem expliziten Lock und Unlock vorzuziehen.
+[01:04:18.400 --> 01:04:23.400]  So, Ereignisvariablen haben wir auch,
+[01:04:23.400 --> 01:04:27.400]  wenn wir eine Synchronisierung auf einem Objekt realisieren,
+[01:04:27.400 --> 01:04:32.400]  dann können wir dort auch Wait und in diesem Fall Notify aufrufen.
+[01:04:32.400 --> 01:04:38.400]  Das ist insofern ein unfaires Warten,
+[01:04:38.400 --> 01:04:42.400]  dass Notify einfach irgendeinen Thread aufweckt.
+[01:04:42.400 --> 01:04:44.400]  Wir wissen nicht, welchen.
+[01:04:44.400 --> 01:04:46.400]  Das mag in der Implementierung wirklich der erste sein,
+[01:04:46.400 --> 01:04:49.400]  der Wait aufgerufen hat, vielleicht aber eben auch nicht.
+[01:04:49.400 --> 01:04:52.400]  Und dann können wir auch noch unterscheiden
+[01:04:52.400 --> 01:04:55.400]  und das ist bei Ereignisvariablen in modernen Programmiersprachen
+[01:04:55.400 --> 01:04:59.400]  ganz oft so, dass man dann eben neben der Methode hat,
+[01:04:59.400 --> 01:05:04.400]  die einen Thread aufweckt und eine Notifizierung verschickt.
+[01:05:04.400 --> 01:05:08.400]  Man auch explizit sagen kann, ich möchte bitte alle aufwecken.
+[01:05:08.400 --> 01:05:13.400]  Das wäre dann eben das, was bei unserem Wake up
+[01:05:13.400 --> 01:05:17.400]  sowieso passieren würde bei den anderen Implementierungsbeispielen.
+[01:05:17.400 --> 01:05:20.400]  So, und wie schon angedeutet,
+[01:05:20.400 --> 01:05:25.400]  meistens wird euch synchronized einfach als zusätzliches Schlüsselwort
+[01:05:25.400 --> 01:05:30.400]  bei der Definition einer Methode unterkommen,
+[01:05:30.400 --> 01:05:34.400]  dass ihr einfach zu der Methode sagt,
+[01:05:34.400 --> 01:05:36.400]  die soll übrigens synchronized sein.
+[01:05:36.400 --> 01:05:39.400]  Und das hat schon sehr viel Anmutung von dem,
+[01:05:39.400 --> 01:05:42.400]  was ich gerade über Monitore erzählt habe.
+[01:05:42.400 --> 01:05:45.400]  Denn das würde bedeuten, dass auf diesem Objekt,
+[01:05:45.400 --> 01:05:49.400]  zu dem die Methode gehört, also zu genau genommen,
+[01:05:49.400 --> 01:05:52.400]  auf jeder Instanz dieser Klasse,
+[01:05:52.400 --> 01:05:57.400]  wir synchronized dann also den Methodenrumpf
+[01:05:57.400 --> 01:06:02.400]  als synchronisierten kritischen Abschnitt haben.
+[01:06:02.400 --> 01:06:06.400]  Wir gegenseitigen Ausschluss gegenüber allen Methoden
+[01:06:06.400 --> 01:06:11.400]  dieser Klasse und dann eben anderen Instanzen.
+[01:06:11.400 --> 01:06:13.400]  Dieses Objekt, das ist schon ganz nützlich.
+[01:06:13.400 --> 01:06:17.400]  Und würden wir jetzt synchronized als Block noch einsetzen
+[01:06:17.400 --> 01:06:22.400]  und dieses betreffende Objekt dort angeben,
+[01:06:22.400 --> 01:06:25.400]  könnten wir diese Blöcke dann eben entsprechend
+[01:06:25.400 --> 01:06:28.400]  auch damit noch synchronisieren.
+[01:06:28.400 --> 01:06:32.400]  So, das ist eine der Folgen.
+[01:06:32.400 --> 01:06:33.400]  Und auch hier gilt immer,
+[01:06:33.400 --> 01:06:36.400]  sobald die Methode verlassen wird,
+[01:06:36.400 --> 01:06:39.400]  wird auch der kritische Abschnitt wieder freigegeben.
+[01:06:39.400 --> 01:06:42.400]  Also unabhängig davon, ob wir am Ende angekommen sind,
+[01:06:42.400 --> 01:06:44.400]  mit Return rausgehen,
+[01:06:45.400 --> 01:06:48.400]  ob wir aufrufen oder ähnliches.
+[01:06:48.400 --> 01:06:53.400]  So, und damit kann man diesen Briefkasten
+[01:06:53.400 --> 01:06:57.400]  für integer-Werte in Java relativ straightforward
+[01:06:57.400 --> 01:06:59.400]  auf diese Weise implementieren.
+[01:06:59.400 --> 01:07:01.400]  Wir sagen also den Methoden rein und raus,
+[01:07:01.400 --> 01:07:04.400]  dass sie synchronized sein sollen.
+[01:07:04.400 --> 01:07:08.400]  Und könnten dann notify aufrufen,
+[01:07:08.400 --> 01:07:10.400]  auf diesem Objekt,
+[01:07:10.400 --> 01:07:13.400]  um einen der wartenden Threads entsprechend aufzurufen.
+[01:07:13.400 --> 01:07:15.400]  Und dann sagen wir vielleicht noch true,
+[01:07:15.400 --> 01:07:17.400]  um zu sagen, hier ist was passiert.
+[01:07:17.400 --> 01:07:19.400]  Das ist jetzt einigermaßen egal hier.
+[01:07:19.400 --> 01:07:24.400]  Und unsere Methode raus, die würde dann eben prüfen.
+[01:07:24.400 --> 01:07:28.400]  Wenn gerade kein Wert gespeichert ist,
+[01:07:28.400 --> 01:07:30.400]  dann erst mal wait aufrufen
+[01:07:30.400 --> 01:07:34.400]  und anschließend voll wieder auf false setzen und rausgehen.
+[01:07:34.400 --> 01:07:37.400]  Und dann wird anschließend ja auch der kritische Abschnitt verlassen
+[01:07:37.400 --> 01:07:39.400]  und das implizite Lock,
+[01:07:39.400 --> 01:07:42.400]  die implizite Schlüsselvariable, geanlockt.
+[01:07:42.400 --> 01:07:45.400]  So, und auch hier gilt,
+[01:07:45.400 --> 01:07:50.400]  wenn wir das mit unserem ursprünglichen Monitor vergleichen,
+[01:07:50.400 --> 01:07:54.400]  dann haben wir die Ereignisvariable Condition,
+[01:07:54.400 --> 01:07:58.400]  jetzt Implicit, die ist praktisch in unserem Java-Objektmodell
+[01:07:58.400 --> 01:08:00.400]  bereits enthalten.
+[01:08:00.400 --> 01:08:02.400]  Und deswegen würden wir statt expliziten,
+[01:08:02.400 --> 01:08:04.400]  aufruf auf eine Ereignisvariable,
+[01:08:04.400 --> 01:08:07.400]  dann eben einfach this notify
+[01:08:07.400 --> 01:08:10.400]  und this wait aufrufen können.
+[01:08:10.400 --> 01:08:15.400]  So, mit C++ wäre das ähnlich.
+[01:08:15.400 --> 01:08:17.400]  Da haben wir dieses synchronized nicht,
+[01:08:17.400 --> 01:08:23.400]  deswegen alles ein kleines bisschen explizit dahin geschrieben.
+[01:08:23.400 --> 01:08:28.400]  Was wir bei C++ machen mussten,
+[01:08:28.400 --> 01:08:31.400]  ist, dass wir dieses while machen,
+[01:08:31.400 --> 01:08:34.400]  um immer, wenn wait wieder aufgewacht ist,
+[01:08:34.400 --> 01:08:37.400]  und das signalisiert worden ist, dann eben auch zu schauen,
+[01:08:37.400 --> 01:08:40.400]  hat sich die Situation geändert.
+[01:08:40.400 --> 01:08:42.400]  Da muss man jetzt ein bisschen aufpassen,
+[01:08:42.400 --> 01:08:45.400]  wenn wir notify aufrufen,
+[01:08:45.400 --> 01:08:47.400]  dann können wir uns relativ sicher sein,
+[01:08:47.400 --> 01:08:50.400]  dass nur ein Thread aufgeweckt worden ist.
+[01:08:50.400 --> 01:08:53.400]  Und weil er sich im kritischen Abschnitt befindet,
+[01:08:53.400 --> 01:08:55.400]  haben wir auch keine Race Condition.
+[01:08:55.400 --> 01:08:58.400]  Das heißt, da können wir dann wirklich if verwenden,
+[01:08:58.400 --> 01:09:03.400]  was wir eben bei unserer C++ Mailbox nicht tun konnten.
+[01:09:03.400 --> 01:09:07.400]  Ansonsten müsste man auch dort while hinschreiben.
+[01:09:07.400 --> 01:09:10.400]  So, ich hatte gesagt, C++,
+[01:09:10.400 --> 01:09:13.400]  da gibt es genug Sprachmittel,
+[01:09:13.400 --> 01:09:16.400]  um sich Monitore zu konstruieren,
+[01:09:16.400 --> 01:09:19.400]  beziehungsweise die Funktionalität insbesondere,
+[01:09:19.400 --> 01:09:21.400]  dieser Ansatz über Lock Guard,
+[01:09:21.400 --> 01:09:23.400]  beziehungsweise Uniklock,
+[01:09:23.400 --> 01:09:26.400]  wenn man den Lock dann auch an eine Funktion,
+[01:09:26.400 --> 01:09:29.400]  die den Lock freigeben soll, übergeben möchte,
+[01:09:29.400 --> 01:09:31.400]  würde man das hinbekommen.
+[01:09:31.400 --> 01:09:35.400]  Das ist aufsetzend auf unseren Basissprachmitteln,
+[01:09:35.400 --> 01:09:38.400]  wie Mutex und Condition Variablen.
+[01:09:38.400 --> 01:09:41.400]  Und unter Umständen eben auch Atomics an den Stellen,
+[01:09:41.400 --> 01:09:44.400]  wo das, vor allem wo es effizienter ist,
+[01:09:44.400 --> 01:09:49.400]  meistens brauchen wir es ja nicht,
+[01:09:49.400 --> 01:09:54.400]  können wir ja mit Operationen arbeiten,
+[01:09:54.400 --> 01:09:57.400]  die auf atomare Operationen
+[01:09:57.400 --> 01:10:01.400]  in der Prozessorarchitektur umgesetzt werden.
+[01:10:01.400 --> 01:10:06.400]  So, in C++ würde man es dann eben wirklich realisieren müssen.
+[01:10:06.400 --> 01:10:09.400]  Ich habe es jetzt hier mal über Uniklock
+[01:10:09.400 --> 01:10:11.400]  auf der rechten Seite gemacht,
+[01:10:11.400 --> 01:10:14.400]  wo wir dann anschließend auch auf einer Condition Variablen,
+[01:10:14.400 --> 01:10:18.400]  die im Konstruktor, das ist jetzt hier nicht extra aufgeschrieben,
+[01:10:18.400 --> 01:10:23.400]  wirklich mit dem Mutex auch instanziiert werden müsste,
+[01:10:23.400 --> 01:10:28.400]  der Notify One aufruft und zu Sicherheit hier eben auch
+[01:10:28.400 --> 01:10:32.400]  in der Wwise Schleife dann wartet.
+[01:10:32.400 --> 01:10:37.400]  So ganz, doch hier ist das Waite tatsächlich dann,
+[01:10:37.400 --> 01:10:40.400]  das Mutex in Gefühl übergeben worden.
+[01:10:40.400 --> 01:10:43.400]  Gut, also das ist eine Art,
+[01:10:43.400 --> 01:10:46.400]  wie man sowas ähnliches wie synchronized
+[01:10:46.400 --> 01:10:49.400]  dann eben in C++ realisieren könnte
+[01:10:49.400 --> 01:10:53.400]  und damit auch zumindest Aspekte der klassischen Monitore
+[01:10:53.400 --> 01:10:55.400]  damit dann simuliert.
+[01:10:55.400 --> 01:11:00.400]  Also ein Konzept,
+[01:11:00.400 --> 01:11:07.400]  das in der Literatur relativ frühzeitig erfasst worden ist
+[01:11:07.400 --> 01:11:12.400]  und neben dem gegenseitigen Ausschluss relativ viele
+[01:11:12.400 --> 01:11:17.400]  gute Eigenschaften aufweist, um die typischen Anwendungsprobleme,
+[01:11:17.400 --> 01:11:22.400]  vor allen Dingen für kritische Abschnitte
+[01:11:22.400 --> 01:11:25.400]  oder das Warten auf,
+[01:11:25.400 --> 01:11:29.400]  darauf, dass ein kritischer Abschnitt frei wird, dann zu realisieren
+[01:11:29.400 --> 01:11:32.400]  mit einem sauberen Ein- und Austrittsprotokoll
+[01:11:32.400 --> 01:11:35.400]  und das ist ja auch der Grund, warum in der Programmiersprache Java
+[01:11:35.400 --> 01:11:38.400]  zumindest die praktikablen Aspekte,
+[01:11:38.400 --> 01:11:41.400]  mittels synchronized, dann übernommen worden sind
+[01:11:41.400 --> 01:11:46.400]  und das Ganze kann man in C++ zumindest ein Jahr machen,
+[01:11:46.400 --> 01:11:49.400]  um das zumindest ein Jahr nachzubauen.
+[01:11:49.400 --> 01:11:52.400]  Also zum Abstrakt drüber reden,
+[01:11:52.400 --> 01:11:56.400]  sind Monitore sehr praktisch in der Implementierung
+[01:11:56.400 --> 01:12:00.400]  als Programmiersprachenechanismus eben von Sprache zu Sprache,
+[01:12:00.400 --> 01:12:03.400]  wie ihr seht, sehr unterschiedlich umgesetzt.
+[01:12:04.400 --> 01:12:08.400]  [Pause]

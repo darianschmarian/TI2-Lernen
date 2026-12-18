@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 2: Dateisystem aus Nutzersicht (Stapel 2)</h1><h3>Dateien und Namen</h3>
+<ul>
+<li>Für Unix ist eine Datei <strong>nur eine Folge von Bytes</strong>; Struktur (C-Code, Text, Bild) interessiert Unix nicht. Zugriff: Startposition + Anzahl Bytes.</li>
+<li>Dateiname: beliebige Zeichen außer <code>/</code> und Nullbyte. Endungen wie <code>.c</code> sind nur Konvention für Anwendungen.</li>
+<li>Kommandos: <code>rm</code>, <code>mv</code>, <code>cp</code>, <code>cat</code>, <code>more/less</code>, Editor zum Erzeugen.</li>
+</ul>
+<h3>Verzeichnisse</h3>
+<ul>
+<li>Hierarchie ab der <strong>Wurzel <code>/</code></strong>. Vollständiger Name = <strong>absoluter Pfad</strong> (<code>/home/ute/ti2/ueb1</code>). <strong>Relativer Pfad</strong> bezogen auf das <strong>Arbeitsverzeichnis</strong> (<code>pwd</code>, <code>cd</code>); <code>.</code> = aktuelles, <code>..</code> = übergeordnetes Verzeichnis; <code>~</code> bzw. <code>~egon</code> = Heimverzeichnis (Shell-Konvention).</li>
+<li><code>ls</code> (Optionen: <code>-a</code> auch Punktdateien wie <code>.emacs</code>, <code>-l</code> lang, <code>-t</code> nach Datum), <code>mkdir</code>, <code>rmdir</code> (nur leere Verzeichnisse).</li>
+</ul>
+<h3>Links</h3>
+<ul>
+<li><strong>Hard Link</strong> (<code>ln alt neu</code>): ein <strong>zusätzlicher Name</strong> für dieselbe Datei. Folgen: Das Dateisystem ist kein Baum, sondern ein <strong>gerichteter Graph</strong>; benannt sind eigentlich die <strong>Kanten</strong>, nicht die Knoten (daher steht der Name auch nicht im Inode). <code>rm</code> löscht nur einen <strong>Namen</strong>; die Datei verschwindet erst, wenn kein Name mehr existiert (Link-Zähler 0). Hard Links <strong>nur auf Dateien, nicht auf Verzeichnisse</strong> → keine Zyklen, einfachere Algorithmen.</li>
+<li><strong>Symbolic Link</strong> (<code>ln -s</code>): eigene kleine <strong>Link-Datei</strong>, die den <strong>Pfadnamen</strong> des Ziels enthält; auch für Verzeichnisse möglich. Wird das Original gelöscht, zeigt der Link ins Leere (Unix prüft das nicht).</li>
+</ul>
+<h3>Dateiarten (<code>ls -l</code>, erste Spalte)</h3>
+<p><code>-</code> normale Datei (plain file) · <code>d</code> Verzeichnis (Datei mit Namen anderer Dateien; nur indirekt per mv/rm/mkdir änderbar) · <code>l</code> symbolischer Link · <code>b</code> Block-Gerätedatei · <code>c</code> Zeichen-Gerätedatei · <code>s</code> Socket · <code>p</code> Named Pipe.</p>
+<ul>
+<li>Geräte sind <strong>Gerätedateien</strong> (meist unter <code>/dev</code>) mit <strong>Major Number</strong> (Geräteklasse/Treiber) und <strong>Minor Number</strong> (konkretes Gerät). Vorteil: Geräte haben Dateinamen und nutzen dieselben Systemaufrufe <code>read/write</code>.</li>
+<li>Typische Verzeichnisse: <code>/home</code>, <code>/tmp</code>, <code>/usr/bin</code>, <code>/usr/lib</code>, <code>/usr/man</code>, <code>/dev</code>, <code>/etc</code>.</li>
+</ul>
+<h3>Ein-/Ausgabeumlenkung</h3>
+<ul>
+<li>Programme lesen von <strong>stdin</strong> (Deskriptor 0, Standard Tastatur), schreiben auf <strong>stdout</strong> (1, Bildschirm) und <strong>stderr</strong> (2, Bildschirm).</li>
+<li><code>date &gt; blar</code> (überschreiben), <code>date &gt;&gt; blar</code> (anhängen), <code>sort &lt; huhu</code>, <code>2&gt; error</code>.</li>
+<li>Umgesetzt über die <strong>Deskriptortabelle</strong> des Prozesses: Die Shell biegt Eintrag 0/1 auf Dateien um, das Programm schreibt weiter auf „1“ und merkt nichts. <code>open</code> liefert den nächsten freien Deskriptor (z. B. 3).</li>
+<li>Der Shell-Prozess selbst liest das Kommando per <code>read</code> vom Terminal (tty); die Ausführung macht ein <strong>zweiter Prozess</strong> (Kindprozess, Stapel 3).</li>
+</ul>
+<h3>Zugriffsschutz</h3>
+<ul>
+<li>Jede Datei hat einen <strong>Besitzer (UID)</strong> und eine <strong>Gruppe</strong>. Rechte für <strong>user / group / others</strong>, je <strong>r w x</strong> → 9 Bits, als Oktalziffern: <code>chmod 751 datei</code> = rwx r-x --x. Beispiele: 644 = rw-r--r--, 640 = rw-r-----, 755 = rwxr-xr-x.</li>
+<li><strong>umask</strong> legt fest, welche Rechte neue Dateien <strong>nicht</strong> bekommen (typisch 022 → 755 bzw. 644).</li>
+<li><code>chgrp</code>, <code>chown</code> (oft verboten), symbolische Syntax <code>chmod g+w datei</code>, <code>chmod o-rwx</code>, <code>u=rwx</code>.</li>
+<li>Nutzer: eine Primärgruppe + bis zu 16 Sekundärgruppen.</li>
+<li><strong>Bei Verzeichnissen</strong>: r = Einträge lesen (<code>ls</code>), w = Einträge ändern (anlegen, <code>rm</code>, <code>mv</code>), <strong>x = auf die Dateien darin zugreifen</strong> (durchsuchen). Nur x ohne r: Zugriff nur, wenn man den Namen kennt. w am Verzeichnis erlaubt Löschen einer Datei, auch wenn man die Datei selbst nicht schreiben darf.</li>
+<li>Drei Zusatzbits (12 Bits insgesamt):</li>
+<li><strong>Set-User-ID</strong> bei ausführbaren Dateien: Programm läuft mit den Rechten des <strong>Besitzers</strong> der Programmdatei (Beispiel <code>lpr</code>: muss die Datei des Aufrufers lesen und sie in den Spool-Bereich des Besitzers „daemon“ schreiben).</li>
+<li><strong>Set-Group-ID</strong> bei Verzeichnissen: neue Dateien erben die Gruppe des Verzeichnisses.</li>
+<li><strong>Sticky Bit</strong> bei gemeinsamen Verzeichnissen wie <code>/tmp</code>: man darf nur <strong>eigene</strong> Dateien löschen.</li>
+<li>In <code>ls -l</code> als <code>s</code> bzw. <code>t</code> an Stelle des x.</li>
+<li><code>ls -l</code> zeigt: Typ+Rechte, <strong>Link-Zähler</strong>, Besitzer, Gruppe, Größe, Datum, Name.</li>
+</ul>
+<p><strong>Prüferfrage: „Was bedeuten die Rechte 640, und was bedeutet das x-Recht bei einem Verzeichnis?“</strong></p>
+<blockquote>
+<p>640 heißt: Besitzer lesen und schreiben (6 = 110), Gruppe nur lesen (4 = 100), alle anderen nichts. Bei Verzeichnissen ist x kein Ausführen, sondern das Recht, auf die Dateien darin zuzugreifen bzw. das Verzeichnis zu durchqueren; r erlaubt nur, die Namen aufzulisten.</p>
+</blockquote>
+<hr /></html>

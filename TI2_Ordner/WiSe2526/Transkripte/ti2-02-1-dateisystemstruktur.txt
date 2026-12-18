@@ -1,0 +1,164 @@
+﻿[00:00:00.000 --> 00:00:08.800]  Bevor wir uns anschauen, wie unser UNIX System intern arbeitet, wollen wir uns ihn erst einmal
+[00:00:08.800 --> 00:00:10.800]  von der Nutzersicht aus nähern.
+[00:00:10.800 --> 00:00:17.400]  In diesem Folienstapel geht es nun erstmal darum, wie denn das UNIX Datei System Aussicht
+[00:00:17.400 --> 00:00:23.400]  der Nutzer aussieht.
+[00:00:23.400 --> 00:00:30.400]  Diese Betrachtung ist in drei Teile aufgeteilt.
+[00:00:30.400 --> 00:00:35.400]  In dem ersten Teil geht es erst einmal um die Struktur des Dateisystems als solches.
+[00:00:35.400 --> 00:00:45.400]  Und wie man auf der Basis von Shell-Kommandos mit dem UNIX Dateisystem interagieren kann.
+[00:00:45.400 --> 00:00:51.400]  Wie bereits im vorigen Folienstapel erwähnt, ist eine Datei, Englisch ein File, ein langliebiges
+[00:00:51.400 --> 00:00:54.400]  Datenobjekt, das vom Betriebssystem verwaltet wird.
+[00:00:54.400 --> 00:01:01.400]  Die Nutzer können auf diese Datenobjekte zugreifen, indem sie entweder eine grafische Nutzungsüberfläche
+[00:01:01.400 --> 00:01:07.400]  verwenden, was heutzutage der Normalfall ist, oder mit den guten alten Shell-Kommandos arbeiten.
+[00:01:07.400 --> 00:01:13.400]  Da man die Interaktionsmöglichkeiten sehr kompakt darstellen kann auf der Basis von Shell-Kommandos,
+[00:01:13.400 --> 00:01:17.400]  wollen wir dies in diesem Folienstapel jetzt einfach mal tun.
+[00:01:17.400 --> 00:01:21.400]  Denn es geht mir ja nicht so sehr darum, wie es dann wirklich den Nutzern präsentiert wird,
+[00:01:21.400 --> 00:01:26.400]  sondern mehr darum, was überhaupt an Interaktionsmöglichkeiten besteht.
+[00:01:26.400 --> 00:01:32.400]  Aber auch die Prozesse in unserem UNIX System können auf diese Datenobjekte also Dateien zugreifen,
+[00:01:32.400 --> 00:01:35.400]  das geschieht auf der Basis von Systemaufrufen.
+[00:01:35.400 --> 00:01:37.400]  Darauf werden wir später noch wieder zurückkommen.
+[00:01:41.400 --> 00:01:47.400]  Eine Datei kann sehr unterschiedliche Inhalte haben, von vielleicht einem C-Programm oder Java-Programm
+[00:01:47.400 --> 00:01:52.400]  über einen ASCII-Text oder vielleicht auch einen UTF-8-Text, über irgendwelche Datensätze,
+[00:01:52.400 --> 00:01:57.400]  einer Datenbank, vielleicht aber auch eine binäre Präsentation eines Fotos oder Videos,
+[00:01:57.400 --> 00:02:04.400]  was letztlich zu diversen internen Strukturen und Kollierungsregeln führen kann.
+[00:02:04.400 --> 00:02:06.400]  Aber das ist UNIX alles völlig egal.
+[00:02:06.400 --> 00:02:10.400]  Für UNIX ist eine Datei nichts anderes als eine Folge von Bytes.
+[00:02:10.400 --> 00:02:15.400]  Der Inhalt in einer Datei ist dadurch zugreifbar, dass man eine Startposition angibt
+[00:02:15.400 --> 00:02:20.400]  und sagt, wie viele aufeinander folgende Bytes man jetzt eigentlich lesen oder schreiben möchte.
+[00:02:20.400 --> 00:02:30.400]  Da es in einem System sehr viele verschiedene Dateien geben kann, müssen diese natürlich eindeutig benannt werden können,
+[00:02:30.400 --> 00:02:32.400]  um sie auseinanderhalten zu können.
+[00:02:32.400 --> 00:02:36.400]  Im Prinzip ist ein UNIX Dateiname eine beliebige Zeichenfolge,
+[00:02:36.400 --> 00:02:39.400]  allerdings haben der Slash und das Nullbyte eine Sonderbedeutung,
+[00:02:39.400 --> 00:02:42.400]  können also im Dateinamen selbst nicht vorkommen.
+[00:02:42.400 --> 00:02:46.400]  Das Lehrzeichen hingegen kann in einem Dateinamen vorkommen,
+[00:02:46.400 --> 00:02:49.400]  also das angegebene Beispiel ist ein gültiger Dateiname.
+[00:02:49.400 --> 00:02:54.400]  Allerdings hat das Lehrzeichen im Shell-Kontext eine Sonderbedeutung,
+[00:02:54.400 --> 00:02:59.400]  sodass es durchaus sinnvoll sein kann, darauf innerhalb eines Dateinamens zu verzichten,
+[00:02:59.400 --> 00:03:02.400]  wenn man auch mal mit Shell-Kommandos arbeiten will.
+[00:03:03.400 --> 00:03:09.400]  Hier würde es sich vielleicht anbieten, die einzelnen Wörter mit einem Bindestreich zu verknöpfen.
+[00:03:09.400 --> 00:03:24.400]  Es ist üblich, eine Kurzbezeichnung des Typs des Inhalts mit einem Punkt getrennt an den da eigentlichen Dateinamen anzuhängen.
+[00:03:24.400 --> 00:03:29.400]  Das erleichtert es automatisch die in passende Anwendung zu finden,
+[00:03:29.400 --> 00:03:33.400]  die diesen Typ von Dateinamen interpretieren kann,
+[00:03:33.400 --> 00:03:38.400]  z.B. als C-Programm oder als Tech-File oder vielleicht auch als PDF.
+[00:03:38.400 --> 00:03:42.400]  Dies hat allerdings nichts mit Unix zu tun, das muss man also nicht so machen,
+[00:03:42.400 --> 00:03:45.400]  sondern es ist wie gesagt nur eine Hilfestellung für die Anwendung.
+[00:03:45.400 --> 00:03:55.400]  Im folgenden ein paar einfache Shell-Kommandos zum Arbeiten auf einzelnen Dateien.
+[00:03:55.400 --> 00:04:00.400]  Wer mehr darüber wissen will, sollte in den sogenannten Manual-Pages nachschauen.
+[00:04:00.400 --> 00:04:04.400]  Eine neue Datei, wie in dem Fall sind es eine Textdatei,
+[00:04:04.400 --> 00:04:07.400]  ist betäufig mithilfe eines Elitors erzeugt.
+[00:04:07.400 --> 00:04:13.400]  Löschend kann man sie mit dem Remove-Kommando Rn unter Angabe des Dateinamens.
+[00:04:13.400 --> 00:04:17.400]  Deshalb hier in Braun immer angedeutet der abstrakte Dateiname,
+[00:04:17.400 --> 00:04:21.400]  da muss stellvertretend für den konkreten Dateinamen.
+[00:04:21.400 --> 00:04:27.400]  Mit dem Move-Kommando M4 kann man eine Datei einen neuen Dateinamen geben.
+[00:04:27.400 --> 00:04:32.400]  Mit dem Copy-Kommando CP kann man den Inhalt einer Datei kopieren
+[00:04:32.400 --> 00:04:36.400]  und unter einem weiteren neuen Namen dann noch ablegen.
+[00:04:36.400 --> 00:04:40.400]  Um den Inhalt einer Datei auf dem Bildschirm anzeigen lassen zu können,
+[00:04:40.400 --> 00:04:43.400]  kann man das Concatenate oder CAD-Kommando verwenden.
+[00:04:43.400 --> 00:04:47.400]  Eine Variante ist More bzw. Less,
+[00:04:47.400 --> 00:04:51.400]  wo man dann diese Ausgabe seitenweise angezeigt bekommt.
+[00:04:51.400 --> 00:04:55.400]  All dies innerhalb eines Shell-Fensters.
+[00:04:55.400 --> 00:05:03.400]  Die Menge an Dateien in einem Unix-System kann natürlich ziemlich groß werden
+[00:05:03.400 --> 00:05:07.400]  und entsprechend sollten solche Dateisammlungen auch strukturiert werden können.
+[00:05:07.400 --> 00:05:10.400]  Dazu werden Dateien in sogenannte Verzeichnisse,
+[00:05:10.400 --> 00:05:14.400]  manchmal auch Kataloge oder English Directories genannt, eingeordnet.
+[00:05:14.400 --> 00:05:18.400]  Das kann man sinnvollerweise in Form einer thematischen Gliederung organisieren.
+[00:05:18.400 --> 00:05:24.400]  Also z.B. alle Übungszettel einer Veranstaltung in ein gemeinsames Verzeichnis hinein.
+[00:05:24.400 --> 00:05:29.400]  Diese Ordnung muss nicht flach sein, sondern kann hierarchisch organisiert sein.
+[00:05:29.400 --> 00:05:32.400]  Das heißt, also solche Verzeichnisse können weitere Unterverzeichnisse haben,
+[00:05:32.400 --> 00:05:35.400]  die dann wieder in Unterverzeichnisse untergliedert sind
+[00:05:35.400 --> 00:05:38.400]  und irgendwo sind dann natürlich auch noch die eigentlichen Dateien.
+[00:05:42.400 --> 00:05:48.400]  Diese hierarchische Gliederung in Verzeichnisse kann man in Form einer Baumstruktur in erster Näherung
+[00:05:48.400 --> 00:05:52.400]  sich modelliert vorstellen, wie hier in diesem Bild angedeutet.
+[00:05:52.400 --> 00:05:57.400]  Es gibt einen Wurzelknoten, der wird "root" genannt und hat den Namen "Slash".
+[00:05:57.400 --> 00:06:01.400]  Darunter Verzeichnisse, eines davon "Mark Home" heißen,
+[00:06:01.400 --> 00:06:05.400]  darunter Unterverzeichnisse Ute, Egon und Anna.
+[00:06:05.400 --> 00:06:10.400]  Die Verzeichnestruktur von Ute hat dann vielleicht zwei Verzeichnisse, T3 und R1.
+[00:06:10.400 --> 00:06:17.400]  Darunter gibt es ein Verzeichnis Üb und da drin vielleicht dann die Übungen 1, 2 und 3.
+[00:06:17.400 --> 00:06:23.400]  Und ähnlich oder auch ganz anders strukturiert, könnten die Verzeichnisse von Egon und Anna sein.
+[00:06:23.400 --> 00:06:32.400]  In diesem Beispiel gibt es offensichtlich drei Dateien, die Üb 1 heißen.
+[00:06:32.400 --> 00:06:36.400]  Ihre Benennung ist also nur im Kontext des jeweiligen Verzeichnisses eindeutig.
+[00:06:36.400 --> 00:06:44.400]  Vollständige Dateinamen sind deshalb immer Fahrtnamen von der Wurzel bis zu dem jeweiligen Knoten in dieser Struktur.
+[00:06:44.400 --> 00:06:50.400]  Also zum Beispiel Home Ute, TI3, Üb 1 oder eben Home Egon, PI3, Üb 1.
+[00:06:50.400 --> 00:06:55.400]  Das Slash dient also als Abgrenzung zwischen diesen Fahrtkomponenten.
+[00:06:55.400 --> 00:07:02.400]  Dateinamen müssen nicht immer vollständig angegeben werden,
+[00:07:02.400 --> 00:07:08.400]  sondern können im Kontext eines sogenannten Arbeitsverzeichnisses "English Working Directory" benannt werden.
+[00:07:08.400 --> 00:07:15.400]  Wenn dieses gerade auf Home Egon steht, würden die Dateinamen TI3, Üb 1 und PI3, Üb 1
+[00:07:15.400 --> 00:07:18.400]  eben auf die entsprechenden Dateien von Egon verweisen.
+[00:07:18.400 --> 00:07:30.400]  Ist das Arbeitsverzeichnis hingegen gerade Home Egon TI3, würde direkt Üb 1 referenziert werden können
+[00:07:30.400 --> 00:07:35.400]  und wenn man dann halt Übung 1 von PI3 benennen will,
+[00:07:35.400 --> 00:07:40.400]  muss man von der aktuellen Position sozusagen erstmal wieder eine Hierarchieebene nach oben gehen,
+[00:07:40.400 --> 00:07:46.400]  hier angedeutet durch diese 2 Punkte und von dort aus dann in den Unterzweig PI3 und dann zu Üb 1.
+[00:07:46.400 --> 00:07:51.400]  Bei diesen Beispielen handelt es sich also offensichtlich nicht um absolute Pfadnahmen,
+[00:07:51.400 --> 00:07:57.400]  sondern um relative Pfadnahmen, relativ zu der Working Directory.
+[00:07:57.400 --> 00:08:07.400]  Man kann Dateinamen auch im Kontext eines Heimverzeichnisses "English Home Directory"
+[00:08:07.400 --> 00:08:13.400]  angeben, das allerdings ist eine Shell-Konvention, also jetzt nichts mit den Unix Dateinamen selbst zu tun.
+[00:08:13.400 --> 00:08:20.400]  Hier verwendet man das Schlangensymbol, also die Tilde, alleine steht sie für das eigene Heimverzeichnis.
+[00:08:20.400 --> 00:08:25.400]  Man kann, wenn man entsprechende Rechte hat, aber auch im Kontext des Heimverzeichnisses eines anderen
+[00:08:25.400 --> 00:08:30.400]  einen Dateinamen benennen, dann gibt man den Namen dieses anderen Nutzers noch mit an,
+[00:08:30.400 --> 00:08:37.400]  wie im unteren Beispiel angedeutet "Tilde Egon".
+[00:08:37.400 --> 00:08:43.400]  Mit dem Shell-Komando "PWD - Print Working Directory" kann man sich anzeigen lassen,
+[00:08:43.400 --> 00:08:50.400]  was denn gerade das aktuelle Arbeitsverzeichnis ist, hier in diesem Beispiel jetzt vielleicht "HomeUtil.de3".
+[00:08:50.400 --> 00:08:57.400]  Mit dem Shell-Komando "CD" kann man dieses Verzeichnis wechseln, also in ein anderes Arbeitsverzeichnis gehen.
+[00:08:57.400 --> 00:09:01.400]  In diesem Fall gibt man als Parameter einen Verzeichnissnamen an.
+[00:09:01.400 --> 00:09:06.400]  Auch hier kann man wieder unterscheiden zwischen einem absoluten Namen, einem relativen Namen.
+[00:09:06.400 --> 00:09:11.400]  Man kann den Verzeichnissnamen relativ zu einem Heimverzeichnis angeben
+[00:09:11.400 --> 00:09:19.400]  und auch wieder diese Punktpunktnotation verwenden, wenn man bei der Angabe eines relativen Namens in der Hierarchie nach oben gehen will.
+[00:09:19.400 --> 00:09:27.400]  Der einzelne Punkt hingegen bezeichnet das Verzeichnis, in dem man sich gerade befindet, also das Arbeitsverzeichnis.
+[00:09:27.400 --> 00:09:32.400]  Mit "CD" bleibt man also da, wo man schon ist, das ist in einer größer Weise ein NURB.
+[00:09:32.400 --> 00:09:43.400]  Um herauszufinden, welcher Einträger ein Verzeichnis hat, kann man das List-Kommando "ls" verwenden.
+[00:09:43.400 --> 00:09:47.400]  Als Parameter gibt man normalerweise einen Verzeichnissnamen an.
+[00:09:47.400 --> 00:09:54.400]  Dies kann erneut absolut oder auch relativ geschehen oder auch unter Nutzung des tilde-Symbols,
+[00:09:54.400 --> 00:09:59.400]  um auf das Heimatverzeichnis das eigene oder eines anderen zu greifen zu können.
+[00:09:59.400 --> 00:10:05.400]  Ein "ls" ohne Parameter gibt die Einträge der aktuellen Working Directory aus.
+[00:10:05.400 --> 00:10:08.400]  "Shell-Kommandos" kann man auch mit Optionen versehen.
+[00:10:08.400 --> 00:10:14.400]  Das geschieht in der Notation durch einen Wendestrich, gefolgt von dem Optionsnamen.
+[00:10:14.400 --> 00:10:19.400]  Hier ein Beispiel, es ist "minus a", der dritten Zeile von den Beispielen.
+[00:10:19.400 --> 00:10:25.400]  "a" steht für "all", sollen also alle Einträge in diesem Verzeichnis ausgegeben werden.
+[00:10:25.400 --> 00:10:35.400]  Neben den beiden offensichtlichen Einträgen, in diesem Beispiel "ti2" und "rn1", die auch in dieser Grafik sichtbar sind als Unterverzeichnisse,
+[00:10:35.400 --> 00:10:39.400]  würden hier noch drei weitere Einträge ausgegeben werden.
+[00:10:39.400 --> 00:10:47.400]  "punkt" steht für das Verzeichnis selbst, sozusagen ein Selbstverweis, das braucht man sehr selten, aber manchmal ist das ganz praktisch.
+[00:10:47.400 --> 00:10:54.400]  "punkt" hatten wir schon, das verweist auf überliegende Verzeichnisse, in diesem Beispiel "slash home".
+[00:10:54.400 --> 00:11:02.400]  Und dann gibt es hier noch das Beispiel "punkt e-max", das ist eine Konfigurationsdatei für den Editor e-max.
+[00:11:02.400 --> 00:11:10.400]  Solche Konfigurationsdateien werden typischerweise im Heimatverzeichnis der Nutzer abgelegt und mit einem Dateinamen versehen,
+[00:11:10.400 --> 00:11:17.400]  der mit einem Punkt beginnt und der deshalb bei einem normalen LS ohne die Option "minus a" nicht angezeigt wird.
+[00:11:17.400 --> 00:11:23.400]  Um ein neues Unterverzeichnis anzulegen, verwendet man das Kommando "make dir" im Kardia.
+[00:11:23.400 --> 00:11:27.400]  Als Parameter wird der Name dieses neuen Unterverzeichnisses benannt.
+[00:11:27.400 --> 00:11:32.400]  Dieser Name darf in diesem Verzeichnis natürlich noch nicht existieren, das prüft UNIX auch.
+[00:11:32.400 --> 00:11:38.400]  Um ein Unterverzeichnis zu löschen, verwendet man das Kommando "remd" oder "remove dir".
+[00:11:38.400 --> 00:11:43.400]  Und auch hier wird als Parameter natürlich der Name des zulöschenden Unterverzeichnisses genannt.
+[00:11:43.400 --> 00:11:54.400]  Damit man dabei nicht aus versehen ganze Verzeichnis unter Bäume löscht, prüft UNIX heutzutage, ob dieses Unterverzeichnis leer ist und löscht es nur dann.
+[00:11:54.400 --> 00:12:00.400]  In der Anfangszeit von UNIX war das mal anders und dann hat man sich manchmal hinterher ganz schön geärgert.
+[00:12:00.400 --> 00:12:11.400]  Bis jetzt haben wir uns nur die absoluten Basics an Shell-Kommandos zum Zugriff auf das UNIX-Datei-System angeschaut.
+[00:12:11.400 --> 00:12:15.400]  Kommen wir nun noch zu ein paar etwas weiterführenden Kommandos.
+[00:12:15.400 --> 00:12:18.400]  Das Erste sind sogenannte Verweise oder Links.
+[00:12:18.400 --> 00:12:28.400]  Die sehr praktisch sind, wenn einer Datei unter mehreren Namen bekannt sein soll, weil sie vielleicht einfach in mehrere inhaltlich motivierte Verzeichnisse passt.
+[00:12:28.400 --> 00:12:38.400]  Oder auch weil vielleicht mehrere Nutzer dieselbe Dateien jeweils eigenem Kontext verwenden wollen, weil sie zum Beispiel mit dir derselben Übungsgruppe sind.
+[00:12:38.400 --> 00:12:42.400]  Eine Möglichkeit dies zu tun, sind sogenannte Hard Links.
+[00:12:42.400 --> 00:12:52.400]  Das entsprechende Kommando heißt LN für Link und man gibt als Parameter den bereits existierenden Dateinamen an und dann als zweiten Parameter einen zusätzlichen Dateinamen.
+[00:12:52.400 --> 00:13:03.400]  Sollte es also die Datei /Home/Anna.pi3.2 bereits geben, könnte man ihr mit dem LN-Kommando noch einen zusätzlichen Namen /Home/EgonU2 geben.
+[00:13:03.400 --> 00:13:11.400]  Zu dem Thema Zugriffsrechte werden wir später noch kommen, also der Frage unter welchen Bedingungen Egonen das tatsächlich auch dürfte.
+[00:13:11.400 --> 00:13:21.400]  Wie man in dem Bild sieht, gibt es nun zwei Pfade, die von /Home zu dieser Datei führen. Die Datei hat also zwei Namen.
+[00:13:21.400 --> 00:13:30.400]  Diese Erkenntnis hat zwei wichtige Folgerungen.
+[00:13:30.400 --> 00:13:36.400]  Erstens, unsere Dateisystemstruktur ist eben gar nicht unbedingt ein Baum, sondern eher ein gerichteter Graf.
+[00:13:36.400 --> 00:13:46.400]  Und zweitens, eigentlich sind gar nicht die Knoten benannt, sondern es sind die Kanten benannt, also die Wege, die Pfade von der Wurzel zu den einzelnen Knoten hin.
+[00:13:46.400 --> 00:13:56.400]  Unsere bisherigen Bildchen haben dies noch nicht Berücksicht, das heißt in Zukunft werden wir unsere Dateisystembildchen eher so malen, wie es jetzt auf dieser Folie sichtbar ist.
+[00:13:56.400 --> 00:14:11.400]  Und wir werden bei einem späteren Termin tatsächlich auch noch sehen, dass in Junix die Datenstrukturen zur Beschreibung von Dateien überhaupt gar keine Namensinformationen enthalten, weil wie gesagt die Namen gar nicht an den Knoten sind, sondern an den Kanten sind.
+[00:14:11.400 --> 00:14:26.400]  Die Verwendung von Hardlings gibt und auch dem Remove-Kommando AM eine etwas andere Semantik. Mit AM wird nämlich nur der Name einer Datei gelöscht, also quasi der Pfad zu so einem Knoten innerhalb des Dateisystems.
+[00:14:26.400 --> 00:14:32.400]  Sollte es noch einen anderen Namen geben, ist dieser weiterhin da und die Datei entsprechend auch weiterhin erreichbar.
+[00:14:32.400 --> 00:14:49.400]  Sobald allerdings alle Namen gelöscht sind, ist die Datei im Grundsatz nicht mehr erreichbar. Ein findiger Systemadministrator mag irgendwo noch die entsprechenden Speicherblöcke finden, wo Inhalt von dieser Datei steht, wenn man das sehr schnell dann angeht und diese Blöcke noch nicht mit neuem Inhalt überschrieben sind.
+[00:14:49.400 --> 00:14:52.400]  Aber darauf kann man sich dann nicht mehr verlassen.
+[00:14:56.400 --> 00:15:08.400]  Allerdings kann man Hardlings in Unix nur auf den eigentlichen Dateien einrichten, also jenen Knoten, die ich hier immer rot gemalt habe. Es gibt hingegen keine Hardlings auf Verzeichnisknoten.
+[00:15:08.400 --> 00:15:23.400]  Man könnte also nicht wie in diesem Beispiel angedeutet einen Verweis von Slash Home Ute auf Egon und von Slash Home Egon auf Ute einrichten, was sicherstellt, dass dabei keine Schleifen entstehen können.
+[00:15:23.400 --> 00:15:31.400]  Dies vereinfacht die verwendeten Algorithmen zum Traversieren dieser Dateisystemstruktur und auch zum Löscheneinzelnerknoten.
+[00:15:31.400 --> 00:15:51.400]  Allerdings gibt es auch noch eine zweite Sorte von links, die sogenannten Symbolik-Links. Angelegt werden sie ebenfalls mit dem LN-Kommando, aber mit der Option minus S für Symbolik und auch hier den Parameter alter Dateiname, neuer Dateiname oder zusätzlicher Dateiname.
+[00:15:51.400 --> 00:16:07.400]  Auf diese Weise könnte zum Beispiel unter Slash Home Egon eine weitere Datei Slash Home Ego U2 angelegt werden, die ein sogenanntes Link-Pfeil ist, das den Namen der Original-Datei enthält, die als erster Parameter dieses Link-Kommandos verwendet wurde.
+[00:16:07.400 --> 00:16:12.400]  In unserem Beispiel, also Slash Home Honor PI2 Üb 2.
+[00:16:16.400 --> 00:16:30.400]  Dies ist nun auch für Verzeichnisse möglich. So konnte man also unter Slash Home Egon ein neues Verzeichnis PI3 anlegen, was ein Link-Pfeil ist mit Verweis auf das Verzeichnis Home Honor PI3.
+[00:16:30.400 --> 00:16:42.400]  Und damit könnten jetzt beide zusammen tatsächlich die Dateien innerhalb dieses Verzeichnisses Home Honor PI3 in ihrem jeweiligen Namenskontext verwenden.
+[00:16:43.400 --> 00:16:59.400]  Allerdings handelt es sich jetzt eben nicht um einen eigentlichen weiteren Dateinamen der Original-Datei, sondern nur um eine sogenannte Link-Datei, die den Namen dieser Original-Datei enthält.
+[00:16:59.400 --> 00:17:07.400]  Das heißt, wenn man jetzt also den Original-Namen löscht, hängt dieser Link in der Luft, enthält also den Verweis auf einen Datei, die es einfach nicht mehr gibt.
+[00:17:07.400 --> 00:17:16.400]  Unix würde also an so einer Stelle nicht überprüfen, ob es irgendwo noch Link-Falls gibt, die auf diese Datei verweisen, sondern die Datei dann einfach löschen.
+[00:17:16.400 --> 00:17:36.400]  Zum Abschluss dieses Teils noch eine kleine Aufgabe gegeben, ist ein Auszug aus einem Unix-Datei-System, wie hier in dem Bild hinangedeutet, und eine Folge von Shell-Kommandos, die auf diesen Datei-System arbeiten und teilweise Änderungen vornehmen.
+[00:17:36.400 --> 00:17:45.400]  Wie ändert sich nun dieses Datei-System nach Ausführung der Kommandofolge und was ist am Schluss das aktuelle Arbeitsverzeichnis?
+[00:17:45.400 --> 00:17:52.400]  Die Lösung dieser Aufgabe wird in dem entsprechenden Tutorium zu diesem Themenfeld besprochen.
+[00:17:52.400 --> 00:18:00.400]  Und je noch die Verständnisfragen zu diesem Teil.
+[00:18:00.400 --> 00:18:02.400]  [Geräusch]

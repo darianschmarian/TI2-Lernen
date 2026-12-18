@@ -1,0 +1,120 @@
+﻿[00:00:00.000 --> 00:00:07.600]  In diesem Teil unseres Beispielszenarios soll es einerseits um das Transmission Control
+[00:00:07.600 --> 00:00:13.800]  Protocol TCP gehen und andererseits um den Domain Name Service DNS.
+[00:00:13.800 --> 00:00:21.760]  Bezogen auf unserer Kommunikationsarchitektur befinden wir uns jetzt zunächst auf der Schicht
+[00:00:21.760 --> 00:00:24.320]  4, also oberhalb von IP.
+[00:00:24.320 --> 00:00:29.280]  Die Kommunikation verläuft nun zwischen den beiden Endteilnehmern, das heißt für
+[00:00:29.280 --> 00:00:34.080]  die Router unterwegs sind diese Informationen reine Daten, die sie nicht weiter anschauen.
+[00:00:34.080 --> 00:00:44.160]  Bei dem Transmission Control Protocol TCP handelt es sich also um ein Transport Protocol oberhalb
+[00:00:44.160 --> 00:00:51.480]  von IP, was verbindungsorientiert arbeitet und über 16 Bit Portnummern eine Bezeichnung
+[00:00:51.480 --> 00:00:57.680]  der kommunizierenden Anwendung überträgt und ist auf diese Weise auch ermöglicht verschiedene
+[00:00:57.680 --> 00:01:01.480]  gleichzeitig stattfindende Transportströme voneinander zu unterscheiden.
+[00:01:01.480 --> 00:01:11.160]  Da die unterliegende IP Kommunikation nicht zuverlässig ist, die Web-Anwendung aber
+[00:01:11.160 --> 00:01:18.000]  einen zuverlässigen Beitragung fordert, liefert nun TCP die erforderliche Qualitätsverbesserung.
+[00:01:18.000 --> 00:01:23.880]  Wichtige Bausteine dazu sind eine Fehlererkennung in Form einer Prüfsummer, ein Fehlerbehebungsmechanismus
+[00:01:23.880 --> 00:01:29.080]  in dem kaputtgegangen oder verlorene Pakete wiederholt werden, ein Überlastschutz des
+[00:01:29.080 --> 00:01:34.680]  Empfängers in Form eines Flusskontrollverfahrens und auch noch ein Überlastschutz der Netzknoten,
+[00:01:34.680 --> 00:01:38.280]  also insbesondere der Router, in Form eines Staukontrollverfahrens.
+[00:01:38.280 --> 00:01:42.680]  Sollte unterwegs die Reihenfolge der Nachrichten durcheinandergewürfelt worden sein, wird
+[00:01:42.680 --> 00:01:46.880]  sie wiederhergestellt und wie schon gesagt über die Portnummern können noch mehrere
+[00:01:46.880 --> 00:01:49.240]  Transportströme unterscheidbar gemacht werden.
+[00:01:49.240 --> 00:01:57.600]  Auf dieser Folie ist der Header eines TCP-Pakets dargestellt.
+[00:01:57.600 --> 00:02:00.520]  Er besteht in der Regel aus 20 bytes.
+[00:02:00.520 --> 00:02:04.640]  Bei der Verwendung von optionalen Angaben ist er entsprechend länger.
+[00:02:04.640 --> 00:02:11.200]  Der Header beginnt mit der Angabe der beiden Portnummern für Quelle und Ziel, gefolgt von
+[00:02:11.200 --> 00:02:16.280]  zwei Laufnummern, die zum einen dazu dienen, bei der Übertragung durcheinandergewürfelte
+[00:02:16.280 --> 00:02:21.760]  Pakete wieder in die richtige Reihenfolge zu bringen und zum anderen in einem Bestätigungspaket
+[00:02:21.760 --> 00:02:24.440]  anzugeben, was damit eigentlich bestätigt wird.
+[00:02:24.440 --> 00:02:29.680]  In dem Mindo-Feld kann ein Empfänger angeben, wie viele Daten er gerade noch verkraften
+[00:02:29.680 --> 00:02:30.680]  kann.
+[00:02:30.680 --> 00:02:36.120]  Das Checksamfeld enthält eine Prüfsumme über die Nachricht, sodass potenzielle Bitkipper
+[00:02:36.120 --> 00:02:38.280]  beim Empfänger erkannt werden kann.
+[00:02:38.280 --> 00:02:43.480]  Eine Erläuterung der weiteren Felder würde in diesem Kurzüberblick zu weit führen.
+[00:02:43.480 --> 00:02:53.480]  In diesem kleinen Beispiel ist so ein Ablauf einer TCP-Kommunikation mal angedeutet.
+[00:02:53.480 --> 00:02:59.600]  In der oberen Zeile der Paketstrom von A zu B, wobei die Zeitachse von links nach rechts
+[00:02:59.600 --> 00:03:03.920]  verläuft, in der unteren Zeile der Paketstrom von B zu A.
+[00:03:03.920 --> 00:03:06.120]  Zunächst muss die Verbindung aufgebaut werden.
+[00:03:06.120 --> 00:03:09.440]  Der Aufbauwunsch wird von dem Partner bestätigt.
+[00:03:09.440 --> 00:03:13.720]  Dabei beginnt die Kommunikation mit einer zufälligen initialen Sendelaufnummer.
+[00:03:13.720 --> 00:03:19.560]  Die zugehörige Empfangslaufnummer ist um 1 größer als das letzte Bit, was damit bestätigt
+[00:03:19.560 --> 00:03:20.560]  werden soll.
+[00:03:20.560 --> 00:03:26.880]  Der Parameter Window, hier abgekürzt mit W, benennt die Anzahl an Bytes, die gerade empfangen
+[00:03:26.880 --> 00:03:27.880]  werden können.
+[00:03:27.880 --> 00:03:32.320]  Die Abkürzungen S und R stehen für die Sendelaufnummer und die Empfangslaufnummer.
+[00:03:32.320 --> 00:03:41.680]  Hier das selbe Beispiel nochmal, allerdings befindet sich der Empfänger diesmal in einer
+[00:03:41.680 --> 00:03:43.080]  Überlastsituation.
+[00:03:43.080 --> 00:03:48.680]  Entsprechend wird das Window in den Empfangsnachrichten um die Anzahl der gerade empfangenen Bytes
+[00:03:48.680 --> 00:03:53.480]  reduziert, da diese jetzt noch nicht verarbeitet werden konnten und entsprechend auch nicht
+[00:03:53.480 --> 00:03:56.800]  5.000 neue Bytes empfangen werden können sollen.
+[00:03:56.800 --> 00:04:06.440]  Diese Grafik veranschautigt das Vorgehen der TCP Staukontrolle, das sogenannte Congestion
+[00:04:06.440 --> 00:04:09.080]  Kontrollverfahren oder auch Slow Start Verfahren.
+[00:04:09.080 --> 00:04:15.080]  Da ein TCP Sender nicht wissen kann, welche Datenrate das Netz gerade verkraftet, genau
+[00:04:15.080 --> 00:04:20.560]  genämmen die Router unterwegs, startet er zunächst mit einer sehr geringen Rate, einfachsten
+[00:04:20.560 --> 00:04:25.680]  Fall ein Paket, das erst mal vom Empfänger bestätigt werden muss, bevor weitere Daten
+[00:04:25.680 --> 00:04:26.680]  gesendet werden können.
+[00:04:26.680 --> 00:04:32.880]  Für jede erhaltene Bestätigung kann der Sender daraufhin zwei Pakete schicken, in der Annahme,
+[00:04:32.880 --> 00:04:36.920]  dass er so viel zu schicken hat und der Empfänger auch nicht überlastet ist, so dass sich zunächst
+[00:04:36.920 --> 00:04:43.360]  ein exponentielles Wachstum der Übertragungsrate ergibt, wie im linken Teil der Grafik angedeutet.
+[00:04:43.360 --> 00:04:48.160]  Sobald ein Router unterwegs überlastet ist, ist er unter Umständen gezwungen Pakete zu
+[00:04:48.160 --> 00:04:52.320]  verwerfen, die dann natürlich vom Empfänger auch nicht bestätigt werden können, was den
+[00:04:52.320 --> 00:04:57.680]  Sender veranlasst, das Paket zu wiederholen, aber auch seine Datenrate zu halbieren und
+[00:04:57.680 --> 00:05:04.120]  wenn das gut geht, sie dann langsam, im Falle linear, zu wiederzuerhöhlen, solange bis der
+[00:05:04.120 --> 00:05:06.080]  nächste Paketverlust bemerkt wird.
+[00:05:06.080 --> 00:05:11.600]  Geht eine ganze Paketfolge verloren, spricht dies für einen dickeren Stau und in einem solchen
+[00:05:11.600 --> 00:05:14.840]  Falle würde man zunächst mal wieder mit einem Slow Start beginnen.
+[00:05:14.840 --> 00:05:20.640]  Soweit zu einer groben Beschreibung der Funktionsweise der TCP Stau Kontrolle, in Wirklichkeit ist
+[00:05:20.640 --> 00:05:21.920]  alles noch ein bisschen komplizierter.
+[00:05:22.920 --> 00:05:31.920]  Bevor wir uns nun die Web-Anwendung selbst anschauen, müssen wir zunächst noch ein Problem lösen.
+[00:05:31.920 --> 00:05:39.160]  Bei einer Web-Anfrage wird der Web-Server typischerweise über einen Namen identifiziert.
+[00:05:39.160 --> 00:05:44.160]  Die unterliegende IP-Schicht benötigt aber IP-Adressen zur Identifikation des richtigen
+[00:05:44.160 --> 00:05:45.160]  Empfängersystems.
+[00:05:45.160 --> 00:05:51.880]  Diese Abbildung von Namen auf IP-Adressen wird typischerweise über den Domain Name-Service
+[00:05:51.880 --> 00:05:52.880]  DNS realisiert.
+[00:05:52.880 --> 00:05:59.360]  Unser Sendesystem wird also womöglich erst mal einen DNS-Server kontaktieren müssen,
+[00:05:59.360 --> 00:06:01.680]  um die korrekte IP-Adresse zu erhalten.
+[00:06:01.680 --> 00:06:06.880]  Bei dieser Kommunikation handelt es sich auch wieder um das Zusammenspiel verschiedener
+[00:06:06.880 --> 00:06:07.880]  Protokollschichten.
+[00:06:07.880 --> 00:06:14.200]  Auf der Transportschicht würde hier das deutlich einfacherer UDP zum Einsatz kommen, darunter
+[00:06:14.200 --> 00:06:18.920]  weiterhin IP und ein Subnetz-Protokoll wie zum Beispiel das Internet.
+[00:06:18.920 --> 00:06:23.000]  Von dieser Kommunikation schauen wir uns jetzt aber nur das eigentliche DNS-Protokoll,
+[00:06:23.000 --> 00:06:24.000]  also die Anwendung an.
+[00:06:24.000 --> 00:06:31.560]  Dabei handelt es sich um eine kleinen Server-Anwendung.
+[00:06:31.560 --> 00:06:35.960]  Die Kleins werden auch NameResolver genannt, die Server-Nameserver.
+[00:06:35.960 --> 00:06:39.120]  Das Protokoll zwischen ihnen heißt auch DNS-Protokoll.
+[00:06:39.120 --> 00:06:45.320]  Die Name-Server verwalten einen hierarchisch aufgebauten verteilten Datenbestand, insbesondere
+[00:06:45.320 --> 00:06:48.280]  eben die Abbildung von Nomain-Namen auf IP-Adressen.
+[00:06:48.280 --> 00:06:51.960]  Es können aber auch noch andere Informationen abgelegt werden.
+[00:06:51.960 --> 00:06:57.400]  Zwischen den Name-Servern gibt es Verweise, da nicht alle Name-Server alle Informationen
+[00:06:57.400 --> 00:06:58.400]  vorhalten.
+[00:06:58.400 --> 00:07:03.680]  Bei Anfragen, die an den quasi falschen Name-Server gestellt worden sind, kann dieser entweder
+[00:07:03.680 --> 00:07:08.080]  in sogenanntes Chaining betreiben, also die Anfrage selber weiterleiten an den korrekten
+[00:07:08.080 --> 00:07:13.200]  Server oder ein sogenanntes Referral, die Anfrage zurückweisen mit dem Hinweis auf
+[00:07:13.200 --> 00:07:14.200]  den korrekten Server.
+[00:07:14.200 --> 00:07:20.080]  Die oberste Ebene des hierarchischen Namensraums ist vorgegeben, die sogenannten Top-Level-Domains.
+[00:07:20.080 --> 00:07:25.840]  Die weitere Unterstruktur kann von der jeweiligen Organisation bestimmt werden, die die jeweilige
+[00:07:25.840 --> 00:07:27.360]  Top-Level-Domain verwaltet.
+[00:07:27.360 --> 00:07:36.800]  Die Top-Level-Domains werden von der sogenannten ICANN, der Internet Corporation for Assigned
+[00:07:36.800 --> 00:07:43.160]  Names and Numbers, verwaltet und bestehen einerseits aus zwei buchstabigen Länder kennzeichnen
+[00:07:43.160 --> 00:07:46.800]  und mehrbuchstabigen sonstigen Bezeichnern.
+[00:07:46.800 --> 00:07:51.480]  Klassische davon sind zum Beispiel.net oder.com, aber es gibt mittlerweile sehr viele andere.
+[00:07:51.480 --> 00:08:02.160]  Das Nachrichtenformat des DNS-Protokolls hat den hier angedeuteten Aufbau.
+[00:08:02.160 --> 00:08:08.080]  In den ersten 32 Bits stehen einige Steuerinformationen, zum Beispiel handelt es sich um eine Anfrage
+[00:08:08.080 --> 00:08:13.000]  oder eine Antwort, ist die Antwort positiv oder eine Fehlermeldung und noch einiges mehr.
+[00:08:13.000 --> 00:08:16.800]  In einer Anfrage können eine oder mehrere Fragen gestellt werden.
+[00:08:16.800 --> 00:08:21.920]  Jeder dieser Fragen besteht aus einem Domain nehmen, für den weitere Informationen erfragt
+[00:08:21.920 --> 00:08:27.240]  werden und eine Angabe, was man nun eigentlich darüber wissen möchte, der sogenannte Query-Type.
+[00:08:27.240 --> 00:08:34.360]  Vor diesen Fragen gibt es ein Feld, das angibt, wie viele Fragen in dieser Nachricht enthalten sind.
+[00:08:34.360 --> 00:08:44.760]  In einer Antwortnachricht werden die zuhörigen Fragen nochmal wiederholt und mit entsprechenden
+[00:08:44.760 --> 00:08:46.000]  Antworten versehen.
+[00:08:46.000 --> 00:08:51.560]  Auch die Antworten sagen nochmal auf welchen Domänen sie sich beziehen und was jetzt eigentlich
+[00:08:51.560 --> 00:08:52.640]  beantwortet wird.
+[00:08:52.640 --> 00:08:58.360]  Enthalten außerdem ein Time-to-Liv-Feld, um eine Gültigkeitsdauer zu identifizieren und
+[00:08:58.360 --> 00:09:03.360]  die eigentlichen Antwortdaten mit einer Längenangabe vorweg.
+[00:09:03.360 --> 00:09:09.000]  Zusätzliche Abschnitte der Antwortnachricht können noch angeben, wer für diese Antwort
+[00:09:09.000 --> 00:09:13.800]  verantwortlich ist und eventuell auch noch zusätzliche Informationen liefern, die vielleicht
+[00:09:13.800 --> 00:09:17.480]  ebenfalls interessant sein könnte im Kontext der Anfrage.
+[00:09:17.480 --> 00:09:24.480]  Aufgrund der Time-to-Liv-Angabe können nun die DNS-Clients entscheiden, wie lange sie
+[00:09:24.480 --> 00:09:28.280]  diese Antworten nutzen dürfen, wann sie also veraltet sind.
+[00:09:28.280 --> 00:09:36.960]  Auf dieser Folie sind einige typische Query-Types angegeben.
+[00:09:36.960 --> 00:09:42.760]  Die wichtigsten davon sind die Frage nach einer IPv4 oder IPv6-Adresse.
+[00:09:42.760 --> 00:09:49.600]  Und hier noch die Verständnisfragen zu Teil 3.
+[00:09:49.920 --> 00:09:51.920]  *Geräusch*

@@ -1,0 +1,252 @@
+﻿[00:00:00.000 --> 00:00:07.640]  Die bekannteste und auch vielseitigste Form von Kommunikationskanälen in Unix wird jedoch
+[00:00:07.640 --> 00:00:09.140]  durch Sockets bereitgestellt.
+[00:00:09.140 --> 00:00:20.680]  Denn auch Named Pipes haben ihre Beschränkungen, da sie ja nur für unidirektionaler Kommunikation
+[00:00:20.680 --> 00:00:25.480]  gedacht sind, auch nur sequenzielle Beidströme zu übertragen gestatten und auch nicht über
+[00:00:25.480 --> 00:00:27.320]  Systemgrenzen hinweg funktionieren.
+[00:00:27.320 --> 00:00:32.880]  Dies ist bei Sockets anders, jemals können jetzt also auch bidirektionaler Kommunikationsvorgänge
+[00:00:32.880 --> 00:00:36.840]  unterstützt werden, wobei beide Richtungen zueinander synchronisiert sind.
+[00:00:36.840 --> 00:00:41.920]  Es können auch andere Kommunikationsformen verwendet werden als nur sequenzielle Beidströme
+[00:00:41.920 --> 00:00:46.480]  und dies kann man zwischen Prozessen oder Threads innerhalb eines Systems tun, als auch
+[00:00:46.480 --> 00:00:47.840]  über Systemgrenzen hinweg.
+[00:00:47.840 --> 00:00:55.880]  Sockets gibt es in verschiedenen Varianten.
+[00:00:55.880 --> 00:01:02.240]  Die beiden bekanntesten Varianten sind einerseits Stream Sockets und andererseits Datagram
+[00:01:02.240 --> 00:01:03.240]  Sockets.
+[00:01:03.240 --> 00:01:08.520]  Stream Sockets haben die Eigenschaften einer bidirektionalen Pip, es geht also weiterhin
+[00:01:08.520 --> 00:01:13.160]  um einen Weidstrohn, es geht weiterhin um eine sequenzielle Übertragung der Informationen.
+[00:01:13.160 --> 00:01:17.480]  Die Kommunikation ist zuverlässig, d.h. die Informationen kommen komplett und korrekt
+[00:01:17.480 --> 00:01:22.720]  an und bevor die eigentlichen Informationen fließen, wird zunächst eine Kommunikationsbeziehung
+[00:01:22.720 --> 00:01:26.040]  aufgebaut, das ganze nennt man auch verbindungsorientiert.
+[00:01:26.040 --> 00:01:32.240]  In diesem Sinne haben Stream Sockets Kommunikationsvorgänger ganz eh nicht ihr Eigenschaften wie ein Telefongespräch.
+[00:01:32.240 --> 00:01:37.120]  Für diejenigen, die sie schon ein bisschen mit Rechnennetzen auskennen, eine Stream Sockets
+[00:01:37.120 --> 00:01:41.520]  Kommunikation wird typischerweise über ein Kommunikationsverfahren durchgeführt, das
+[00:01:41.520 --> 00:01:42.520]  TCP heißt.
+[00:01:42.520 --> 00:01:51.560]  Demgegenüber gibt es die Datagram Sockets Kommunikation.
+[00:01:51.560 --> 00:01:54.520]  Hier behandelt es sich eher um eine Paketübergabe.
+[00:01:54.520 --> 00:02:00.400]  Unsere Informationen werden in Form von Einheiten die Pakete genannt werden übertragen.
+[00:02:00.400 --> 00:02:06.040]  Diese haben einen Anfang und einen Ende, sind also klar abgegrenzt und können in beliebiger
+[00:02:06.040 --> 00:02:08.120]  Reihenfolge beim Empfänger eintreffen.
+[00:02:08.120 --> 00:02:12.840]  Die Kommunikation ist unter Umständen unzuverlässig, es kann also Verluste, Duplikate oder auch
+[00:02:12.840 --> 00:02:15.280]  kaputtgegangene Pakete geben.
+[00:02:15.280 --> 00:02:20.240]  Es erfolgt vor der eigentlichen Informationsübergabe auch keinen Verbindungsaufbau.
+[00:02:20.240 --> 00:02:22.960]  Eine solche Kommunikation nennt man auch Verbindungslos.
+[00:02:22.960 --> 00:02:28.920]  Mit diesen Eigenschaften erinnert die Datagram Socket Kommunikation eher an eine Zustellung
+[00:02:28.920 --> 00:02:31.800]  von Briefen oder Paketen der gelben Post.
+[00:02:31.800 --> 00:02:36.240]  Wenn man von möglichen Duplikaten mal absieht, die gibt es ja in der Papierpost typischerweise
+[00:02:36.240 --> 00:02:37.240]  nicht.
+[00:02:37.240 --> 00:02:41.560]  Für diejenigen, die sich mit Rechnennetzen schon ein bisschen auskennen, eine Datagram
+[00:02:41.560 --> 00:02:46.200]  Socket Kommunikation wird typischerweise über ein Kommunikationsverfahren realisiert, das
+[00:02:46.200 --> 00:02:47.040]  UDP heißt.
+[00:02:47.040 --> 00:02:56.720]  In dem kurzen Verblick in diesem Kurs werden wir uns im Folgenden allerdings nur noch mit
+[00:02:56.720 --> 00:02:58.560]  den Stream Sockets näher beschäftigen.
+[00:02:58.560 --> 00:03:11.440]  Der Begriff der Sockets repräsentiert in dieser Kommunikationsform die Kommunikationsendpunkte
+[00:03:11.440 --> 00:03:13.680]  beim Sender und beim Empfänger System.
+[00:03:13.680 --> 00:03:18.960]  Hier werden also Endpunkte benannt und nicht die Kommunikationskanäle dazwischen.
+[00:03:18.960 --> 00:03:23.800]  Bei den Sockets gibt es zwei Formen wie die Adressen der Kommunikationspartner aufgebaut
+[00:03:23.800 --> 00:03:24.800]  sein können.
+[00:03:24.800 --> 00:03:30.280]  Eine Systeminterne Form und eine Systemübergreifende Form, die allerdings auch intern verwendet
+[00:03:30.280 --> 00:03:31.280]  werden kann.
+[00:03:31.280 --> 00:03:36.640]  Systeminterne kann Sockets einfacher Teilnahmen erhalten, ganz ähnlich wie schon die nehmt
+[00:03:36.640 --> 00:03:37.640]  Pipes.
+[00:03:37.640 --> 00:03:43.120]  So könnte man zum Beispiel unter /dev/printer den Socket des Druckers Bulas erreichen.
+[00:03:43.120 --> 00:03:48.520]  Diese Form der Adressen, sogenannte Adressfamilie, heißt auch AF/UNIX.
+[00:03:48.520 --> 00:03:57.040]  Demgegenüber steht die zweite Form von Adressen.
+[00:03:57.040 --> 00:04:02.360]  Diese kann man auch Systemübergreifend verwenden, da sie eben nicht auf System lokale Dateinamen
+[00:04:02.360 --> 00:04:05.720]  setzt, sondern auf die sogenannten Internetadressen.
+[00:04:05.720 --> 00:04:09.720]  Entsprechend heißt dieser Adressfamilie auch AF/INET.
+[00:04:09.720 --> 00:04:12.200]  Adressen dieser Art bestehen aus zwei Teilen.
+[00:04:12.200 --> 00:04:17.400]  Erstens der Adresse des Rechners, in dem sich der Prozess befindet, mit dem da kommuniziert
+[00:04:17.400 --> 00:04:21.280]  werden soll, dabei handelt es sich um eine sogenannte IP-Adresse.
+[00:04:21.280 --> 00:04:25.560]  Klassisch haben diese IP-Adressen eine Länge von 32 Bit.
+[00:04:25.560 --> 00:04:30.800]  Menschen schreiben sie normalerweise so auf, dass jedes Bit als Dezimalzahl angegeben wird
+[00:04:30.800 --> 00:04:33.520]  mit einem Punkt zwischen diesen einzelnen Komponenten.
+[00:04:33.520 --> 00:04:38.120]  In den verwendeten Kommunikationsverfahren ist es aber einfach eine 32-Bit Nummer.
+[00:04:38.120 --> 00:04:43.760]  Diese spannt im Prinzip einen weltweiten Nummernaum auf, wobei jede Adresse nochmal in einen
+[00:04:43.760 --> 00:04:47.840]  Netzteil und einen Rechner, sprich HOS-Teil unterteilt ist.
+[00:04:47.840 --> 00:04:52.680]  Auf diese Weise können auch Rechner interessiert werden, die sich in einem ganz anderen Netz
+[00:04:52.680 --> 00:04:55.640]  befinden als die Netz des Sendersystems.
+[00:04:55.640 --> 00:05:03.160]  Schon seit etlichen Jahren werden die Adressen der ursprünglichen IP-Version 4 sehr knapp,
+[00:05:03.160 --> 00:05:09.400]  weswegen man im Rahmen der weiterentwickelten Version 6 auf einen Nummernraum gewechselt
+[00:05:09.400 --> 00:05:12.240]  hat, der 128-Bettlange-Adressen vorsieht.
+[00:05:12.240 --> 00:05:22.320]  Mit den IP-Adressen hat man zunächst mal nur den Rechner adressiert, mit dem man kommunizieren
+[00:05:22.320 --> 00:05:28.680]  will, aber noch nicht den Anwendungsprozess, also den eigentlichen Kommunikationspartner.
+[00:05:28.680 --> 00:05:33.500]  Daher haben die Adressen der Adressfamilie AF1-Het noch einen zweiten Teil, nämlich eine
+[00:05:33.500 --> 00:05:38.560]  Benennung des Sockets in dem Empfängersystem, also des Kommunikationsendpunkts, hinter
+[00:05:38.560 --> 00:05:42.920]  dem sich dann der eigentliche Prozess befindet, der die Informationen bekommen soll.
+[00:05:42.920 --> 00:05:48.040]  Hier behandelt es sich um eine sogenannte 16-Bit Port-Nummer, wobei einige dieser Nummern
+[00:05:48.040 --> 00:05:54.640]  eine vordefinierte Bedeutung haben, weil damit ausgesagt wird, welcher Typus von Anwendung
+[00:05:54.640 --> 00:05:57.400]  in dem Empfängersystem angesprochen werden soll.
+[00:05:57.400 --> 00:06:02.800]  Geht es zum Beispiel um eine Web-Anfrage, würde man möglicherweise die Port-Nummer 80 bzw.
+[00:06:02.800 --> 00:06:07.560]  443 verwenden, abhängig davon, ob die Kommunikation verschlüsselt werden soll.
+[00:06:07.560 --> 00:06:12.800]  Wenn man eine Mail verschicken, wird der entsprechende Mail-Server im Empfängersystem unter Port-Nummer
+[00:06:12.800 --> 00:06:14.760]  25 bekannt sein.
+[00:06:14.760 --> 00:06:21.560]  Wenn man sich per SSH in einem entfernten Rechner einloggen, wird die Port-Nummer 22 verwendet.
+[00:06:21.560 --> 00:06:26.920]  Mit dem System auf Hof beint kann man nun eine Mesocket-DIIP-Adresse dieses Systems und
+[00:06:26.920 --> 00:06:28.400]  eine Port-Nummer zuweisen.
+[00:06:28.400 --> 00:06:32.280]  Wenn dann später eine Verbindung zu diesem Socket aufgebaut werden soll, kann man diese
+[00:06:32.280 --> 00:06:36.800]  entsprechende Adresse mitschicken, um den Empfänger zu identifizieren.
+[00:06:36.800 --> 00:06:41.440]  In solchen Verbindungsaufbau würde man mit dem System auf Hof Connect anstoßen.
+[00:06:41.440 --> 00:06:45.920]  Auf die Systemaufrufe zur Erzeugung und Nutzung von Sockets werden wir später noch mal etwas
+[00:06:45.920 --> 00:06:46.920]  genauer zurückkommen.
+[00:06:46.920 --> 00:06:55.400]  An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+[00:06:55.400 --> 00:07:01.120]  Hier schauen wir uns zwar nur die Stream Sockets etwas genauer an, trotzdem ist es eine interessante
+[00:07:01.120 --> 00:07:06.640]  Frage, wie sich eigentlich Stream Sockets und Data Scram Sockets hinsichtlich der Adressierung
+[00:07:06.640 --> 00:07:08.760]  der Kommunikationspartner unterscheiden.
+[00:07:08.760 --> 00:07:13.880]  Einen ähnlichen Unterschied findet man übrigens auch beim Telefongespräch im Vergleich zur
+[00:07:13.880 --> 00:07:14.880]  Paketpost.
+[00:07:14.880 --> 00:07:25.240]  Bevor wir uns einen Kommunikationsablauf auf der Basis von Sockets etwas genauer anschauen,
+[00:07:25.240 --> 00:07:31.200]  hier jetzt erst einmal ein Bildchen, das andeutet, wie eine Socket-Kommunikation Unix-Intern
+[00:07:31.200 --> 00:07:32.200]  gehandelt wird.
+[00:07:32.200 --> 00:07:37.000]  Dabei geht unser erstes Beispiel von einer System-Intern-Kommunikation aus.
+[00:07:37.000 --> 00:07:41.680]  Auf der nächsten Folie werden wir dann auch eine System-Übergreifende Kommunikation betrachten.
+[00:07:41.680 --> 00:07:48.960]  Wie schon bei Pipes und auch den Pfeifus wird der eigentliche Zugriff auf die Sockets analog
+[00:07:48.960 --> 00:07:51.160]  zu dem Zugriff auf Dateien gehandelt.
+[00:07:51.160 --> 00:07:56.000]  Das heißt, auch hier kann mit dem Write-System auf Ruf auf einen Socket geschrieben werden
+[00:07:56.000 --> 00:08:00.320]  bzw. mit dem Read-System auf Ruf aus einem Socket gelesen werden.
+[00:08:00.320 --> 00:08:05.080]  Wie beim Zugriff auf Dateien, indiziert der erste Parameter dieser Aufrufe.
+[00:08:05.080 --> 00:08:08.520]  Einen Eintrag in der Prozesseigenen-Descriptor-Tabelle.
+[00:08:08.520 --> 00:08:12.600]  Auch wenn dieser Parameter jetzt Socket-Descriptor genannt wird und nicht Falldeskriptor, ist
+[00:08:12.600 --> 00:08:14.280]  das immer noch das gleiche Konzept.
+[00:08:14.280 --> 00:08:19.400]  Der Eintrag in der Descriptor-Tabelle verweist auch weiterhin auf einen Eintrag in der File-Tabelle.
+[00:08:19.400 --> 00:08:23.320]  Auch das unterscheidet sich also erst mal von dem Dateizugriff nicht.
+[00:08:23.320 --> 00:08:28.440]  Allerdings verweist der Eintrag in der File-Tabelle dann tatsächlich auf die Socket-Datenstruktur
+[00:08:28.440 --> 00:08:29.440]  im Kern.
+[00:08:29.440 --> 00:08:34.040]  Wir haben es hier also nicht auch noch mit einer Tabelle von INCO-Einholds zu tun.
+[00:08:34.040 --> 00:08:36.560]  Sockets sind ja Kommunikationsendpunkte.
+[00:08:36.560 --> 00:08:42.200]  Also gibt es für beide Kommunikationspartner eine eigene Socket-Datenstruktur im Kern.
+[00:08:42.200 --> 00:08:44.720]  Beide haben einen eindeutigen Bezeichner.
+[00:08:44.720 --> 00:08:50.200]  Da wir es in diesem Beispiel mit einer Systemintern-Kommunikation zu tun haben, kann dieser Bezeichner
+[00:08:50.200 --> 00:08:55.800]  entweder ein Dateiname sein oder ein paar von IP-Adresse und Portnummer.
+[00:08:55.800 --> 00:09:01.680]  Wenn nun Prozess A ein Write absetzt, wird über den Descriptor-Tabelle-Eintrag und den
+[00:09:01.680 --> 00:09:08.600]  File-Tabelle-Eintrag auf den Socket von Prozess A zugegriffen und in den entsprechenden Schreibauftrag
+[00:09:08.600 --> 00:09:09.600]  dort abgesetzt.
+[00:09:09.600 --> 00:09:15.520]  Dieser wird praktisch sofort weitergeleitet an den Socket von Prozess B über das sogenannte
+[00:09:15.520 --> 00:09:20.040]  Loopback-Interface, denn hier haben wir es ja gar nicht mit einem echten Rechnernetz
+[00:09:20.040 --> 00:09:21.040]  zu tun.
+[00:09:21.040 --> 00:09:26.520]  Mit anderen Worten, der Schreibauftrag von A kann sofort umgesetzt werden und führt dazu,
+[00:09:26.520 --> 00:09:31.280]  dass eine weitere Nachricht in der Empfangswarteschlange von Socket B landet.
+[00:09:31.280 --> 00:09:37.280]  Uft Prozess B nun als ein Read-Off greift er über die Descriptor-Tabelle und die File-Tabelle
+[00:09:37.280 --> 00:09:41.080]  auf diesen Socket zu und kann die empfangene Nachricht entgegennehmen.
+[00:09:41.080 --> 00:09:51.480]  Im Grunde läuft eine systemübergreifende Kommunikation gar nicht viel anders ab, nur
+[00:09:51.480 --> 00:09:55.720]  dass wir es jetzt mit zwei getrennten Rechnern X und Y zu tun haben.
+[00:09:55.720 --> 00:09:59.840]  Prozess A läuft auf Rechner X, Prozess B auf Rechner Y.
+[00:09:59.840 --> 00:10:06.320]  A setzt erneut einen Schreibauftrag in seinen Socket ab, über den Eintrag in der Descriptor-Tabelle
+[00:10:06.320 --> 00:10:11.840]  und der Systemintern-File-Tabelle wird jetzt auf diesen Socket zugegriffen und dieser Auftrag
+[00:10:11.840 --> 00:10:12.840]  dort abgelegt.
+[00:10:12.840 --> 00:10:17.840]  Nun muss allerdings eine Kommunikations-Schnittstelle bedient werden, zum Beispiel über einen
+[00:10:17.840 --> 00:10:20.720]  Ethernet-Controller oder einen WLAN-Controller.
+[00:10:20.720 --> 00:10:26.260]  Sobald dieser bereit ist, eine weitere Nachricht entgegenzunehmen, kann dieser Auftrag im
+[00:10:26.260 --> 00:10:31.280]  Controller abgesetzt werden und dieser kümmert sich darum, diese Information dann auf den
+[00:10:31.280 --> 00:10:33.560]  eigentlichen Kommunikationskanal zu schicken.
+[00:10:33.560 --> 00:10:40.800]  Dort wird die Nachricht von dem Controller des Rechners Y entgegengenommen und entlang
+[00:10:40.800 --> 00:10:46.560]  der Informationen, die da drinstehen, in den Socket von Prozess B eingetragen.
+[00:10:46.560 --> 00:10:53.840]  Sobald dieser nun seinen Leserauftrag absetzt, greift er über Descriptor-Tabelle und File-Tabelle
+[00:10:53.840 --> 00:10:56.800]  auf diesen Socket zu und entnimmt dort die Nachricht.
+[00:10:56.800 --> 00:11:07.360]  Schauen wir uns nun noch die Systemaufrufe für die Stream Sockets etwas genauer an.
+[00:11:07.360 --> 00:11:12.800]  So eine Socket-Datenstruktur im Betriebssystem Kern kann man durch Aufruf des Systemaufrufs
+[00:11:12.800 --> 00:11:14.800]  Socket erzeugen lassen.
+[00:11:14.800 --> 00:11:16.880]  Socket hat drei Parameter.
+[00:11:16.880 --> 00:11:21.520]  Man muss angeben, zu welcher Adressfamilie, die ja Bezeichner dieses Sockets dann gehören
+[00:11:21.520 --> 00:11:22.520]  soll.
+[00:11:22.520 --> 00:11:24.080]  Hier in unserem Beispiel mal wieder AF1et.
+[00:11:24.080 --> 00:11:28.000]  Man muss angeben, was für ein Typ von Socket das sich handeln soll.
+[00:11:28.000 --> 00:11:32.800]  In unserem Beispiel jetzt ein Stream Socket, im Gegensatz zum Datagram Socket.
+[00:11:32.800 --> 00:11:37.560]  Und man muss angeben, mit welchem Übertragungsverfahren hinterher gearbeitet werden soll.
+[00:11:37.560 --> 00:11:39.680]  In unserem Beispiel ist der Wert 0.
+[00:11:39.680 --> 00:11:46.000]  Sobald ich mehr als Initiator einer Verbindung einen solchen eigenen Socket für diese Verbindung
+[00:11:46.000 --> 00:11:50.240]  besorgt habe und außerdem auch noch weiß, wen ich eigentlich adressieren will, kann
+[00:11:50.240 --> 00:11:54.960]  ich nun mit dem Connect-Systemaufruf einen solchen Verbindungsaufbauwunsch absetzen.
+[00:11:54.960 --> 00:11:58.600]  Das sieht so ein taktisch ein bisschen anders aus als ein Open.
+[00:11:58.600 --> 00:12:03.400]  Es führt aber letztlich auch dazu, dass ich danach eben auf dieser Kommunikationsbeziehung
+[00:12:03.400 --> 00:12:07.600]  Read and Write absetzen kann, so ähnlich wie ich nach einem Open eben auf die Datei mit
+[00:12:07.600 --> 00:12:09.120]  Read and Write zugreifen kann.
+[00:12:09.120 --> 00:12:16.000]  Da ich den Socket des Kryptom meines eigenen Sockets bereits als Rückgabewert des Systemaufrufs
+[00:12:16.000 --> 00:12:20.200]  Sockets erhalten habe, kann ich diesen nun als ersten Parameter in dem Connect angeben.
+[00:12:20.200 --> 00:12:24.440]  Um zu sagen, dieser Verbindungsaufbauwunsch soll von diesem Socket ausgehen.
+[00:12:24.440 --> 00:12:30.560]  Des Weiteren gebe ich zwei weitere Parameter an, nämlich die Adresse des Kommunikationspartners,
+[00:12:30.560 --> 00:12:35.160]  die in unserem Beispiel mal wieder aus einer IP-Adresse und einer Portnummer bestehen sollen.
+[00:12:35.160 --> 00:12:39.040]  Da die Adressangaben unterschiedlich lang sein können, gibt es auch noch einen längen
+[00:12:39.040 --> 00:12:40.040]  Feld.
+[00:12:40.040 --> 00:12:47.040]  Read and Write sind, wie schon im vorigen Beispiel gezeigt, vom Aufbau sehr ähnlich zu den entsprechenden
+[00:12:47.040 --> 00:12:48.760]  Systemaufrufen bei Dateien.
+[00:12:48.760 --> 00:12:54.680]  Ein Deskriptor, ein Puffer, dessen Inhalt geschrieben werden soll bzw. in den hinein
+[00:12:54.680 --> 00:13:00.320]  gelesen werden soll und eine Längenangabe und als Rückgabewert die Anzahl an Bytes,
+[00:13:00.320 --> 00:13:02.480]  die jetzt wirklich geschrieben oder gelesen wurde.
+[00:13:02.480 --> 00:13:06.000]  Und mit dem Systemaufruf Close kann ich die Verbindung wieder schließen.
+[00:13:06.000 --> 00:13:08.320]  Dies geschieht automatisch beim Programmende.
+[00:13:08.320 --> 00:13:18.680]  Hier also nochmal der Hinweis darauf, dass diese Schnittstelle eigentlich ziemlich kompatibel
+[00:13:18.680 --> 00:13:23.440]  ist mit der generischen Systemaufruf-Schnittstelle zum Dateigräte und Pipezugriff.
+[00:13:23.440 --> 00:13:28.200]  Das ist aus einem Programm heraus relativ egal, ob ich gerade auf eine Dateischreibe,
+[00:13:28.200 --> 00:13:32.840]  ein Gerätschreibe oder eine Pipe oder vielleicht eben in so einem Kommunikationskanal auf der
+[00:13:32.840 --> 00:13:33.960]  Basis von Sockets.
+[00:13:33.960 --> 00:13:46.920]  Nachdem wir uns auf der vorigen Folie die Systemaufrufe angeschaut haben, die der initiierende
+[00:13:46.920 --> 00:13:52.080]  Kommunikationspartner nutzt, betrachten wir nun mal eine Kommunikation zwischen beiden
+[00:13:52.080 --> 00:13:53.560]  Partnerin etwas genauer.
+[00:13:53.560 --> 00:13:58.280]  Dabei werden wir auf der passiven Seite tatsächlich auch noch ein paar weitere Systemaufrufe kennenlernen.
+[00:13:58.280 --> 00:14:03.520]  Um den Ablauf etwas anschaulicher zu machen, werde ich bei den einzelnen Schritten einen
+[00:14:03.520 --> 00:14:07.240]  Vergleich zu einem Telefonieszenario ziehen.
+[00:14:07.240 --> 00:14:14.240]  Zunächst verwenden beide Seiten den Systemaufruf Socket um sich überhaupt erst mal eine lokale
+[00:14:14.240 --> 00:14:19.000]  Socket-Datenstruktur im Betriebssystem Kern zu besorgen, über die dann hinterher die Kommunikation
+[00:14:19.000 --> 00:14:20.000]  ablaufen soll.
+[00:14:20.000 --> 00:14:25.320]  In unserem Beispiel wird weiterhin die Adressfamilie Einheit verwendet und es wird auch weiterhin
+[00:14:25.320 --> 00:14:28.440]  auf der Basis von Stream Sockets kommuniziert.
+[00:14:28.440 --> 00:14:34.120]  Verglichen mit unserem Telefonieszenario haben sich sozusagen beide Kommunikationspartner
+[00:14:34.120 --> 00:14:36.360]  einen Telefon gekauft.
+[00:14:36.360 --> 00:14:40.560]  B ruft nun als nächstes den Bind-Systemaufruf auf.
+[00:14:40.560 --> 00:14:47.880]  Damit bindet er diesen Socket, den er uns gerade besorgt hat, an eine Adresse, also eine Kombination
+[00:14:47.880 --> 00:14:52.440]  aus IP-Adresse dieses Rechners und einer Reportnummer.
+[00:14:52.440 --> 00:14:58.240]  Bezogen auf das Telefonieszenario hat er gewissermaßen einen Vertrag mit einer Telefoniegesellschaft
+[00:14:58.240 --> 00:15:03.480]  geschlossen und eine Telefonnummer bekommen, auf der er dann später angerufen werden kann.
+[00:15:03.480 --> 00:15:09.000]  Danach ruft er den Systemaufruf Listen auf, weiterhin unter Angabe dieses Sockets, mit
+[00:15:09.000 --> 00:15:15.080]  der Angabe einer Nummer, die sagt, wie viele Verbindungsaufbohrwünsche gleichzeitig verhaltet
+[00:15:15.080 --> 00:15:16.360]  werden können.
+[00:15:16.360 --> 00:15:22.080]  Bezogen auf unser Telefonieszenario ist das in etwa vergleichbar mit einem Callcenter,
+[00:15:22.080 --> 00:15:26.880]  wobei Anrufe dann gerne mal in einer Warteschleife landen, bis eine gewisse Anzahl von solchen
+[00:15:26.880 --> 00:15:28.800]  Warteplätzen gibt.
+[00:15:28.800 --> 00:15:35.400]  Danach ruft B den Systemaufruf Accept auf, damit stöpselt er gewissermaßen sein Telefon
+[00:15:35.400 --> 00:15:38.000]  nun in die Dose und wartet auf Anrufe.
+[00:15:38.000 --> 00:15:48.800]  In der Zwischenzeit hat A den Connect Systemaufruf abgesetzt.
+[00:15:48.800 --> 00:15:55.720]  Er hatte sich irgendwo her, die IP-Adresse und Portnummer von SDB besorgt und kann diese
+[00:15:55.720 --> 00:16:00.400]  nun in dem Verbindungsaufbauwunsch angeben, um zu sagen, wie er eigentlich erreichen will.
+[00:16:00.400 --> 00:16:07.000]  Betriebssystem intern wird nun eine Aufbaunachricht aufgesetzt, unter Angabe von IP-Adresse und
+[00:16:07.000 --> 00:16:12.880]  Portnummer des Sendes Sockets und natürlich auch IP-Adresse und Portnummer des Empfangs
+[00:16:12.880 --> 00:16:13.880]  Sockets.
+[00:16:13.880 --> 00:16:19.600]  Der Connect Systemaufruf blockiert, solange bis vom Kommunikationspartner eine Antwortnachricht
+[00:16:19.600 --> 00:16:20.600]  zurückkam.
+[00:16:20.600 --> 00:16:24.720]  Dies fühlt sich also an wie eine synchrone Kommunikation an dieser Stelle, ist einmal
+[00:16:24.720 --> 00:16:26.720]  wieder nur zwei Asynchronennachrichten.
+[00:16:26.720 --> 00:16:31.440]  B war ja immer noch im Wartezustand im Systemaufruf Accept.
+[00:16:31.440 --> 00:16:36.440]  Der Empfang in einer solchen Aufbaunachricht sorgt nun dafür, dass B aufgeweckt wird und
+[00:16:36.440 --> 00:16:38.240]  die Nachricht entgegennehmen kann.
+[00:16:38.240 --> 00:16:40.160]  Hier passiert nun etwas Seltsames.
+[00:16:40.160 --> 00:16:45.880]  In diesem Accept wird ein neuer Socket erzeugt, also ein neuer Kommunikationsendpunkt, dessen
+[00:16:45.880 --> 00:16:50.400]  Deskriptornummer dem aufrufenden Prozess B als Rückabewert zurückgegeben wird.
+[00:16:50.400 --> 00:16:55.280]  Über diesen neuen Socketdeskriptor wird nun die weitere Kommunikation ablaufen innerhalb
+[00:16:55.280 --> 00:17:01.040]  dieser Verbindung, während der original Socketdeskriptor und der entsprechende Socket dahinter für weitere
+[00:17:01.040 --> 00:17:04.400]  potenzielle Verbindungsaufwoffenschild zur Verfügung stehen.
+[00:17:04.400 --> 00:17:08.640]  Bezogen auf unser Telefonies-Szenario wird diese Verbindung also gewissermaßen einem
+[00:17:08.640 --> 00:17:11.200]  eigenen Sachbearbeiter übergeben.
+[00:17:11.200 --> 00:17:17.640]  Ein weiterer Rückgabeparameter des Accepts ist die Adresse, also IP-Adresse und Portnummer
+[00:17:17.640 --> 00:17:22.680]  des Quellsockets, damit das Empfängersystem weiß, wer da eigentlich jetzt eine Verbindung
+[00:17:22.680 --> 00:17:23.680]  versucht aufzubauen.
+[00:17:23.680 --> 00:17:29.480]  Nachdem B nun all diese Informationen erhalten hat, wird er sich möglicherweise fragen, was
+[00:17:29.480 --> 00:17:33.600]  denn Arn nun eigentlich von ihm will, also vielleicht einen Read-System auf Ruf auf
+[00:17:33.600 --> 00:17:38.920]  diesem neuen Socket absetzen und damit auf eine weitere Nachricht warten, deren Inhalt
+[00:17:38.920 --> 00:17:43.080]  dann in dem beim Read angegebenen Pufferbereich landen würde.
+[00:17:43.080 --> 00:17:53.600]  Sobald Arn nun die Bestätigungsnachricht für seinen Verbindungsaufbau bekommen hat und
+[00:17:53.600 --> 00:17:58.160]  damit aus seinem Wartezustand wieder erlöst ist, wird er möglicherweise eine solche weitere
+[00:17:58.160 --> 00:18:02.640]  Nachricht aufsetzen über einen Write-System auf Ruf und dem B vielleicht irgendeinen Auftrag
+[00:18:02.640 --> 00:18:03.640]  damit geben.
+[00:18:03.640 --> 00:18:08.160]  Da er in unserem Beispiel auch eine Antwort von B erwartet, geht er danach mit Read wieder
+[00:18:08.160 --> 00:18:11.760]  in einen Wartezustand auf genau diese Antwort hin.
+[00:18:11.760 --> 00:18:17.840]  Durch das Empfangen der Nachricht von A wird B nun wieder aus dem Wartezustand des Reads
+[00:18:17.840 --> 00:18:22.280]  erlöst, bekommt nun seine Daten, kann sie vielleicht irgendwie weiter verarbeiten und
+[00:18:22.280 --> 00:18:26.760]  wird dann möglicherweise ein Write absetzen, um die Anfrage zu beantworten.
+[00:18:26.760 --> 00:18:30.840]  Dann wartet er in einem weiteren Read auf weitere potenzielle Aufträge.
+[00:18:30.840 --> 00:18:41.320]  A hat allerdings gar keinen weiteren Auftrag für ihn, setzt jetzt nur noch den Close-System
+[00:18:41.320 --> 00:18:45.720]  auf Ruf ab, was zu einer Nachricht führt, die die Verbindung wieder abbaut.
+[00:18:45.720 --> 00:18:50.400]  Diese Information bekommt jetzt natürlich auch B und er kann nun den für diese Verbindung
+[00:18:50.400 --> 00:18:52.360]  geschaffenen Socket wieder schließen.
+[00:18:52.360 --> 00:18:57.520]  Der ursprüngliche Socket, der über SDB als Deskriptonummer angesprochen wird, bleibt
+[00:18:57.520 --> 00:19:01.240]  aber weiterhin offen, um neue Verbindungsaufbauwünsche entgegenzunehmen.
+[00:19:01.240 --> 00:19:09.600]  Und hier nun noch die Verständnisfragen zu Teil 3.
+[00:19:09.920 --> 00:19:13.160]  *Geräusch*

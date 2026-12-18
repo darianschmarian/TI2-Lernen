@@ -1,0 +1,45 @@
+T I 2 Podcast, Einleitung: Ein Überblick über das ganze Modul.
+
+Willkommen zum T I 2 Podcast. In dieser ersten Folge bekommst du einen Überblick über das Modul Technische Informatik 2. Du erfährst, worum es insgesamt geht, wie die Themen zusammenhängen und welche Themen in der mündlichen Prüfung besonders häufig drankommen. Die Details hörst du dann in den einzelnen Folgen.
+
+Worum geht es in T I 2?
+
+Im Kern geht es um eine Frage: Wie schafft es ein Rechner, viele Programme gleichzeitig, sicher und effizient laufen zu lassen, und wie reden Rechner miteinander? Das Modul hat dafür drei große Blöcke. Erstens Betriebssysteme, am Beispiel Unix. Zweitens Nebenläufigkeit, also was passiert, wenn mehrere Prozesse oder Threads gleichzeitig auf dieselben Daten zugreifen. Und drittens Rechnernetze und Sicherheit.
+
+Block eins: Betriebssysteme.
+
+Das Betriebssystem ist die hardwarenahe Software zwischen den Anwendungen und der Hardware. Es hat vier Aufgaben: Es bietet eine einfache, geräteunabhängige Schnittstelle, die Systemaufrufe. Es speichert Daten dauerhaft im Dateisystem. Es verwaltet die Betriebsmittel, also CPU, Speicher und Geräte, zwischen vielen Programmen und Nutzern. Und es schützt die Programme voreinander.
+
+Der wichtigste Begriff in diesem Block ist der Prozess. Ein Prozess ist ein Programm in Ausführung, also eine Einheit, die der Kern verwaltet, mit eigenem Adressraum, eigenem Zustand und eigenem Kontrollfaden. Der Kern merkt sich alles über einen Prozess in einem Prozesskontrollblock. Ein Prozess ist immer in einem von wenigen Zuständen: rechnend, rechenbereit oder blockiert, also wartend auf ein Ereignis. Dazu kommen Zustände wie neu erzeugt oder Zombie. Wichtig ist, warum ein Prozess von einem Zustand in den anderen wechselt, zum Beispiel weil er auf die Platte wartet oder weil seine Zeitscheibe abgelaufen ist. Unter Unix entsteht ein neuer Prozess mit fork, er lädt ein neues Programm mit exec, und der Elternprozess wartet mit wait auf sein Ende. Wenn der Kern zwischen Prozessen umschaltet, läuft immer Betriebssystem-Code im Kernel-Mode. Dorthin gelangt man über Traps, also Systemaufrufe, oder über Interrupts von Geräten.
+
+Das zweite große Thema im Betriebssystem-Block ist der Speicher. Jeder Prozess sieht seinen eigenen virtuellen Adressraum. Beim Paging wird dieser Adressraum in gleich große Seiten, die Pages, geteilt und der Hauptspeicher in gleich große Kacheln, die Page Frames. Die Seitentabelle sagt für jede Seite, in welcher Kachel sie liegt. Eine virtuelle Adresse besteht aus Seitennummer und Offset. Die Seitennummer ist der Index in die Seitentabelle, dort steht die Kachelnummer, und der Offset wird einfach übernommen. Diese Adressberechnung solltest du an einem kleinen Zahlenbeispiel vorrechnen können. Liegt eine Seite nicht im Hauptspeicher, gibt es einen Page Fault: Der Kern holt die Seite von der Platte, verdrängt eventuell eine andere Seite, trägt die neue in die Tabelle ein und lässt den Befehl erneut ausführen. Welche Seite verdrängt wird, entscheiden Verfahren wie FIFO, LRU oder der Clock-Algorithmus.
+
+Dazu kommen das Dateisystem mit Inodes und Verzeichnissen, die Platte und die SSD sowie Gerätetreiber. Ein Klassiker ist hier die Frage nach dem Unterschied zwischen Festplatte und SSD. Die Festplatte hat mechanische Bewegung, also Suchzeit und Drehwartezeit. Die SSD hat keine Mechanik, kann aber nur ganze Blöcke löschen und nutzt sich bei vielen Schreibvorgängen ab.
+
+Block zwei: Nebenläufigkeit.
+
+Dieser Block ist für die Prüfung besonders wichtig. Wenn mehrere Prozesse oder Threads auf gemeinsame Daten zugreifen, kann es zu Wettlaufsituationen kommen. Das Ergebnis hängt dann davon ab, wer zuerst dran ist. Der Codebereich, in dem auf die gemeinsamen Daten zugegriffen wird, heißt kritischer Abschnitt. In ihm darf immer nur einer gleichzeitig sein, das nennt man gegenseitigen Ausschluss.
+
+Die Werkzeuge dafür bauen aufeinander auf. Ein Lock, oder Mutex, schützt einen kritischen Abschnitt: lock am Anfang, unlock am Ende. Dabei musst du drei Dinge sagen können: Alles Kritische muss vollständig zwischen lock und unlock stehen, das Mutex-Objekt muss für alle Beteiligten dasselbe sein, und der Abschnitt muss auch dann wieder verlassen werden, wenn eine Bedingung nicht erfüllt ist. Ein Semaphor ist ein Zähler mit den Operationen P und V. P zählt herunter oder blockiert bei null, V zählt hoch oder weckt einen Wartenden auf. Mit dem Startwert drückst du aus, was der Semaphor bedeutet: Eins steht für einen kritischen Abschnitt, null für eine Synchronisation, N für N gleichartige Betriebsmittel.
+
+Das wichtigste Beispiel ist das Erzeuger-Verbraucher-Problem mit begrenztem Puffer. Du brauchst drei Semaphore: einen Mutex mit Startwert eins für den Pufferzugriff, einen Semaphor für die freien Plätze mit Startwert N und einen für die vorhandenen Produkte mit Startwert null. Achte auf die Reihenfolge: Erst wartest du auf einen Platz oder ein Produkt, danach nimmst du den Mutex, sonst droht ein Deadlock. Dieses Beispiel solltest du skizzieren und Zeile für Zeile erklären können.
+
+Weitere Themen in diesem Block sind Threads, Monitore, Nachrichtenaustausch mit C S P und die Kommunikation zwischen Prozessen in Unix, also Pipes, FIFOs und Sockets. Außerdem gibt es Petrinetze. Ein Petrinetz besteht aus Stellen, Transitionen und Marken. In der Prüfung kam bereits die Aufgabe dran, einen kritischen Abschnitt als Petrinetz zu modellieren: Eine gemeinsame Stelle mit einer Marke ist das Schloss, und nur wer diese Marke nimmt, darf in den Abschnitt.
+
+Block drei: Rechnernetze und Sicherheit.
+
+Hier geht es um Topologien, das Schichtenmodell der Protokolle, IP, TCP, DNS und das Web. Ein häufiges Prüfungsthema ist der Aufbau einer URL: das Schema, zum Beispiel h t t p s, dann der Rechnername, der per DNS in eine IP-Adresse übersetzt wird, eventuell ein Port, dann der Pfad auf dem Server und eventuell Parameter. Du solltest auch erklären können, was passiert, wenn man eine URL im Browser aufruft: DNS-Auflösung, TCP-Verbindung, HTTP-Anfrage und Antwort.
+
+Im Sicherheitsteil geht es um symmetrische und asymmetrische Verschlüsselung, digitale Signaturen und Zertifikate. Auch das kam schon in der Prüfung dran, zum Beispiel mit der Frage, wie man eine sichere E-Mail verschickt. Die Kurzantwort: Mit dem öffentlichen Schlüssel des Empfängers verschlüsseln, mit dem eigenen privaten Schlüssel signieren und beim Zertifikat prüfen, ob es noch gültig ist und ob man der Zertifizierungsstelle vertraut.
+
+Wie läuft die Prüfung ab?
+
+Die Prüfung ist ein Fachgespräch von etwa fünfzehn bis zwanzig Minuten. Der Prüfer will vor allem sehen, ob du die Zusammenhänge verstanden hast und Dinge in eigenen Worten erklären kannst. Oft beginnt das Gespräch mit einer offenen Frage, etwa: Was ist ein Prozess? Danach geht es tiefer, zum Beispiel zu den Zuständen, zum Paging oder zur Nebenläufigkeit. Du darfst und solltest skizzieren, etwa eine Seitentabelle, Erzeuger und Verbraucher oder ein Petrinetz. Wenn du einmal nicht weiterweißt, sag ehrlich, was du weißt, und denk laut nach. Das ist besser als zu schweigen.
+
+Deine Schwerpunkte für die Vorbereitung.
+
+Zum Schluss die Themen, die laut Prüfungsberichten am häufigsten drankommen. Erstens der Prozess: Begriff, Zustände, Übergänge und fork, exec, wait. Zweitens Paging mit Adressberechnung und dem Ablauf bei einem Page Fault. Drittens kritischer Abschnitt, Mutex und Semaphore, vor allem Erzeuger und Verbraucher. Viertens das Petrinetz zum kritischen Abschnitt. Fünftens der Aufbau einer URL und was beim Aufruf passiert. Und sechstens die sichere E-Mail sowie der Unterschied zwischen SSD und Festplatte.
+
+In den folgenden Folgen gehen wir die Themen der Reihe nach durch. Die Prüfungsschwerpunkte findest du vor allem in den Folgen 6 bis 10, 14, 16, 17, 19, 22 und 23. Folge 24 enthält das Antwort-Skript zum letzten Durchhören vor der Prüfung. Viel Erfolg beim Lernen!
+
+Ende der Einleitung.

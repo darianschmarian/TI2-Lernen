@@ -44,6 +44,7 @@ Nicht prüfungsrelevant: Geschichte der Betriebssysteme.
 - **04_Vorlesungstranskripte/**: alle Vorlesungsvideos nach Themen zusammengefasst (57 S.) und eine kürzere Fassung mit Stellen, wo der Dozent „kommt gern in der Prüfung“ sagt.
 - **Darian/**: meine persönlichen Lernzettel (Lernplan, Antwort-Skript, Probegespräche, Bootcamp Tag 2/3 …). Enthalten Hinweise auf mein Übungsfeedback, der Stoff ist aber für alle nützlich, vor allem die Probegespräche.
 - **05_Podcast/**: 17 kurze MP3-Folgen zu den Prüfungsthemen, dazu das Skript der langen Einschlaf-Folge.
+- **TI2_Ordner/**: Darians kompletter TI2-Ordner vom PC (Vorlesungsfolien, Transkripte, Übungen, Podcast inkl. langer Einschlaf-Folgen). Videos über 100 MB fehlen, siehe AUSGELASSEN.md.
 
 ## Mit Claude lernen
 

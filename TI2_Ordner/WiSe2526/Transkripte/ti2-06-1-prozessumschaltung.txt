@@ -1,0 +1,102 @@
+In diesem Folienstapel geht es um mehrere Aspekte der Prozessverwaltung in Unix.
+Hier nochmal der gesamte Überblick über die verschiedenen Aspekte der Prozessverwaltung.
+Diesmal geht es also um den grundsätzlichen Mechanismus zur Prozessumschaltung,
+um verschiedene Scheduling-Verfahren, das Konzept von Sleep und Wakeup
+und um die Unix-Datenstrukturen zur Prozessverwaltung.
+Beginnen wir mit dem grundsätzlichen Verfahren zur Prozessumschaltung.
+Wie bereits mehrfach erwähnt, ist ein Prozess, ein Programm in Ausführung.
+Mehrere Prozesse können in einem Unix-System gleichzeitig aktiv sein
+und sich die vorhandenen Betriebsmittel teilen.
+Dabei kann es sich zum Beispiel um Ein- und Ausgabegeräte handeln,
+aber auch um Ein- oder mehrere Prozessoren, also CPUs.
+Sofern es sich um ein Einprozessorsystem handelt,
+was wir im folgenden Vereinfachten erstmal annehmen wollen,
+kann offensichtlich zu einem Zeitpunkt nur ein Prozess relativ aktiv in Ausführung sein.
+Das kann man sich wie in diesem Bild angedeutet als so eine Art Schalter vorstellen.
+Die eine vorhandene CPU kann hin- und hergeschaltet werden zwischen den verschiedenen
+im grundsatzaktiven Prozessen.
+An dieser Stelle stellt sich die Frage, was es für Gründe geben kann
+für eine solche Prozessumschaltung oder eben CPU-Abgabe zu einem anderen Prozess hin.
+Einige Gründe davon sind ziemlich naheliegend.
+Zum Beispiel könnte der Prozess sein Programm abgearbeitet haben.
+Er ist also fertig und braucht die CPU einfach nicht mehr.
+Oder alternativ soll er abgebrochen werden,
+weil zum Beispiel der Nutzer ein Control-C eingetippt hat an seiner Tastatur
+und dem Prozess einzig innt zugeschickt worden ist,
+oder weil er auf einen Fehlertrepp wie zum Beispiel Division durch Null gelaufen ist.
+Auch in diesem Fall ist die CPU jetzt nicht mehr für diesen Prozess erforderlich.
+Eine weitere Alternative könnte sein, dass der Prozess einzig stopp bekommen hat,
+also inaktiviert wird, pausiert wird, also die CPU erst einmal abgeben wird.
+Sollte er später ein sick continue bekommen,
+wird er allerdings wieder mit Spielen rennen um die CPU.
+Dann kann es natürlich auch noch sein,
+dass der Prozess im Moment nicht weiterlaufen kann, weil er gerade auf etwas wartet.
+Zum Beispiel könnte ein Shell-Prozess auf die nächste Kommando-Eingabe warten
+und solange einfach nichts zu tun haben.
+In diesem Fall legt er sich schlafen, so nennt man das tatsächlich in Unix,
+ruft also ein System Aufruf namens Sleep-Off.
+Aufgewägt wird er dann wieder, sobald das Ereignis auf das er wartet, eingetreten ist.
+Auch in diesem Fall macht es natürlich keinen Sinn, dass die CPU mitwartet,
+sondern sie wird solange einem anderen Prozess gegeben.
+Es gibt allerdings auch noch einen anderen Grund für eine Prozessumschaltung.
+Mehrere im Grundsatz aktive Prozesse, was man in Unix übrigens lauffähige Prozesse nennt,
+könnten um die CPU konkurrieren.
+Und der gerade laufende Prozess hat vielleicht die CPU jetzt schon eine ganze Weile bekommen,
+während andere Prozesse und deren Nutzer schon eine Weile darauf warten, dass es irgendwie weitergeht.
+So ein Verhalten würde ein schlechtes Antwortzeitverhalten bei interaktiven Anwendungen bedeuten.
+Deshalb versucht man normalerweise, eine gerechtere Nutzung der CPU hinzukriegen.
+Was letztlich dazu führt, dass der gerade laufende Prozess die CPU quasi freiwillig abgibt,
+obwohl er eigentlich gerade auch noch mehr zu tun hätte, also nicht auf irgendein Ereignis gerade warten musste.
+Diesen Vorgang nennt man auch Preemption auf Deutsch.
+Diese freiwillige Abgabe erfolgt häufig nach Ablauf einer gewissen Zeitscheibe,
+die eine gewisse Anzahl von Clock Ticks X jetzt hier lang ist.
+Das heißt, im Kontext einer Clock Interrupt-Behandlung würde man prüfen, ob wieder diese X Clock Ticks vergangen sind
+und würde dann eben entsprechend einer solchen CPU-Abgabe anstoßen.
+Insgesamt wird der Prozesswechsel in Unix sogar drei Schichten realisiert.
+Ganz unten gibt es die Funktion Resume, die für die eigentliche Kontextumschaltung zwischen den Prozessen zuständig ist.
+Auf der mittleren Schicht muss entschieden werden, an wen nun eigentlich die CPU abgegeben werden soll,
+welcher Prozess jetzt also als nächstes dran sein soll.
+Dies geschieht in der Funktion Switch.
+Von Switch gibt es zwei Varianten.
+Das eigentliche Switch wird aufgerufen, wann immer der abgebende Prozess nicht länger lauffähig ist.
+Also ganz offensichtlich bei einem Prozessende oder Prozessabbruch,
+aber auch, wenn er gerade auf ein Ereignis wartet und deshalb die Funktionslieb aufgerufen hatte.
+Die zweite Variante heißt Q-Switch und wird aufgerufen, wenn der Prozess den Prozess abgibt,
+weil er zwar eigentlich noch lauffähig ist, aber jetzt erst einmal jemand anders vorlassen möchte.
+Also im Falle einer Präemption.
+In diesem Fall konkurriert dieser Prozess eben sehr wohl noch länger um die CPU,
+bleibt also sozusagen in der Menge der für den Prozessor infragekommenden Prozesse enthalten.
+Auf der obersten Ebene geht es nur um das kontrollierte Warten.
+Was immer erforderlich ist, wenn der laufende Prozess auf ein Ereignis wartet und deshalb eben die CPU im Moment nicht benötigt.
+Dies geschieht durch den Aufruf von Sleep.
+Ein besonderer Typ von kontrollierten Warten ist auch der Empfang eines Stoppsignals,
+woraufhin der Prozess in einen inaktiven Zustand übergeht, der aber in Unix anders verwaltet wird als der Sleep-Zustand.
+Im Folgenden wollen wir uns diese drei Schichten etwas genauer anschauen.
+Beginnen wir erstmal mit der untersten Ebene der eigentlichen Kontextumschaltung durch die Funktion Resume.
+Die Aufgabe von Resume besteht darin, den laufenden Prozess zu inaktivieren
+und dafür einen anderen Prozess an der Stelle fortzuführen, an der er das letzte Mal unterbrochen wurde.
+Ganz ähnlich wie bei einem normalen Prozeduraufruf,
+muss also offensichtlich erst einmal der aktuelle Zustand des zu unterbrechenden Prozesses gerettet werden,
+dann in den anderen Prozess gesprungen werden und bei der nächsten Unterbrechung entsprechend dessen aktueller Zustand gerettet werden
+und der ausgewählte andere Prozess an der Stelle fortgeführt werden, an der er das letzte Mal unterbrochen worden ist.
+Wie in dem Bildchen bezogen auf zwei Prozesse angedeutet ist.
+Anders als bei einem normalen Prozeduraufruf, würde hier also möglicherweise immer wieder hin- und hergesprungen werden,
+zwischen diesen Prozessen, wie in den beiden Bildchen visualisiert.
+Die Aufgaben von Resume bestehen nun darin, den Kontext des zu unterbrechenden Prozesses erst mal zu retten,
+das wiederherstellen des aktuellen Kontext das fortzuführenen Prozess zu veranlassen.
+Dazu muss Resume als Parameter mitgeteilt werden, um welchen Prozess es sich handelt, der jetzt fortgeführt werden soll.
+Die eigentliche Umschaltung erfolgt sehr hartwärner auf der Basis spezieller Maschineninstruktionen
+und sollte auch möglichst schnell vonstatten gehen, um möglichst wenig Verzögerung dabei zu produzieren.
+Kommen wir nun zu der mittleren Teilschicht, der Entscheidung, welcher Prozess nun eigentlich fortgeführt werden soll.
+Dies erfolgt, wie gesagt, in den Funktionen Q-Switch und Switch.
+Bei Q-Switch wird der laufende Prozess noch immer als lauffähig markiert.
+UNIX verwaltet dazu eine Datenstruktur, die Run-Q genannt wird und in der sich alle derzeit lauffähigen Prozesse befinden.
+Das heißt, der bei Switch bzw. Q-Switch ausgewählte Prozess befindet sich eben einfach in dieser Run-Q aus.
+Dieser Menge an Prozessen wird gewählt.
+Welcher es tatsächlich ist, wird entschieden anhand einer Scheduling-Strategie, die allerdings in UNIX von dem eigentlichen Switch entkoppelt ist.
+Das heißt, zu dem Zeitpunkt des Aufrufs von Switch steht dieser Prozess eigentlich schon fest.
+Er muss nur entsprechend noch aus der Run-Q ausgelesen werden.
+Sobald dies geschehen ist, wird dann eben Resume aufgerufen, um die eigentliche Kontextumschaltung vorzunehmen.
+Bleibt also die Frage, wie eigentlich diese Scheduling-Strategie funktioniert.
+Das werden wir uns im nächsten Teil anschauen.
+Soweit zu dem grundsätzlichen Verfahren zur Prozessumschaltung.

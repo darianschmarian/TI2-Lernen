@@ -1,0 +1,111 @@
+﻿[00:00:00.000 --> 00:00:05.520]  In diesem Teil wollen wir uns mit sogenannten Traps beschäftigen.
+[00:00:05.520 --> 00:00:16.200]  Bei einem Systemaufruf muss offensichtlich Betriebssystemcode angesprungen werden, das heißt die normale
+[00:00:16.200 --> 00:00:20.080]  Abarbeitung unseres Anwendungsprogramms wird an dieser Stelle erst einmal ausgesetzt.
+[00:00:20.080 --> 00:00:25.880]  Sobald die jeweilige Aufgabe dann erledigt ist, springt man wieder an die Aufrufstelle zurück.
+[00:00:25.880 --> 00:00:32.080]  Diese Ablauf ist in dem Bild angedeutet. In grün ist der Ablauf des Anwendungsprogramms
+[00:00:32.080 --> 00:00:39.040]  angedeutet. In blau der entsprechende Systemaufruf. Der Sprung in dem Betriebssystemkern erfolgt
+[00:00:39.040 --> 00:00:45.200]  hier aus Prozessinternen Gründen. Im Falle des Systemaufrufs ist das sogar ein gewolter Sprung,
+[00:00:45.200 --> 00:00:49.880]  da steht wirklich im Programmcode so drin. Die Aktivierung des Betriebssystemkerns aus
+[00:00:49.880 --> 00:00:55.840]  Prozessinternen Gründen heraus nennt man auch einen Trap. Im Falle des Systemaufrufs die sogenannte
+[00:00:55.840 --> 00:01:02.120]  Trap Instruktion, weil dieser Sprung im Code des Anwendungsprogramms verankert ist. In anderen
+[00:01:02.120 --> 00:01:07.200]  Kontexten werden die Traps manchmal auch als Softwareinterrupts bezeichnet. Diesen Begriff
+[00:01:07.200 --> 00:01:11.600]  wollen wir allerdings für ein anderes Konzept verwenden. Daher werde ich weiterhin den Begriff
+[00:01:11.600 --> 00:01:12.760]  Trap verwenden.
+[00:01:12.760 --> 00:01:22.840]  Es gibt eine ganze Reihe weiterer Gründe, weshalb die normale Abarbeitung des Anwendungsprogramms
+[00:01:22.840 --> 00:01:28.520]  erst mal ausgesetzt wird und die auch aus Prozessinternen Gründen solche Traps auslösen.
+[00:01:28.520 --> 00:01:34.840]  Diese sind allerdings meist ungewollt und stellen oft auch eine Fehler-Situation dar. Bekannte
+[00:01:34.840 --> 00:01:40.120]  Beispiele sind eine Division durch Null oder auch der Zugriff auf eine illegale Adresse aus
+[00:01:40.120 --> 00:01:45.920]  dem Anwendungsprogramm heraus. Solche Fehler-Situationen führen zunächst mal zu einem Trap und damit
+[00:01:45.920 --> 00:01:51.480]  zu einem Sprung ins Betriebssystem hinein. Dort wird das fehlerhafte Programm dann in der Regel
+[00:01:51.480 --> 00:01:56.920]  abgebrochen. Anders sieht es bei dem Trap aus der PageFold genannt hat und der dann ausgelöst wird,
+[00:01:56.920 --> 00:02:01.600]  wenn der Prozess versucht auf Informationen zuzugreifen, die gerade nicht im Hauptspeicher stehen.
+[00:02:01.600 --> 00:02:06.640]  Auch in diesem Fall muss zunächst das Betriebssystem aktiviert werden und die entsprechenden Informationen
+[00:02:06.640 --> 00:02:11.240]  müssen nachgeladen werden. Danach kann das Programm aber ganz normal weiterarbeiten.
+[00:02:11.240 --> 00:02:15.400]  Dieser Trap spielt also bei der Speicherverwaltung eine Rolle im Thema,
+[00:02:15.400 --> 00:02:20.920]  zu dem wir später noch mal kommen werden. Diese vier Beispiele zeigen, dass Traps ganz unterschiedliche
+[00:02:20.920 --> 00:02:25.760]  Ursachen und auch Auswirkungen haben können, aber sie führen alle gleichermaßen erst mal zum
+[00:02:25.760 --> 00:02:35.320]  Betreten des Kerns. Bevor wir uns anschauen, wie dieser Sprung in den Betriebssystemkern eigentlich
+[00:02:35.320 --> 00:02:41.320]  vonstatten geht, schauen wir uns zunächst mal den Ablauf eines normalen Prozeduraufrufs innerhalb
+[00:02:41.320 --> 00:02:47.200]  des eigenen Prozessadressraums an. Auch eine normale Prozedur führt hier dazu, dass die
+[00:02:47.200 --> 00:02:53.400]  Abarbeitung des sequentiellen Programmkurs an dieser Stelle unterbrochen wird. An einer
+[00:02:53.400 --> 00:02:59.160]  andere Stelle des Kurzgesprungen wird dort diese Prozedur dann ausgeführt wird und hinterher wieder
+[00:02:59.160 --> 00:03:05.480]  an die Aufrufstelle zurückgesprungen wird. Zum Aufrufzeitpunkt sei der Stack bereits mit einer
+[00:03:05.480 --> 00:03:10.760]  gewissen Menge von Informationen gefüllt, die an dieser Stelle nicht weiter relevant sind und deshalb
+[00:03:10.760 --> 00:03:19.320]  hier als Grünag-Balken nur angedeutet sind. Der Stack-Pointer sp auf das aktuelle Ende dieses Bereichs.
+[00:03:19.320 --> 00:03:27.920]  Um der Prozedur die erforderlichen Parameter zu übergeben,
+[00:03:27.920 --> 00:03:32.320]  können Sie vor dem Aufruf erstmal auf den Stack geschrieben werden. Alternativ kann man
+[00:03:32.320 --> 00:03:37.560]  Sie natürlich auch in Registern ablegen. In unserem Beispiel seien es zwei Parameter und
+[00:03:37.560 --> 00:03:40.520]  der Stack-Pointer verschiebt sich entsprechend um zwei Positionen.
+[00:03:40.520 --> 00:03:50.960]  Als nächstes wird der aktuelle Kontext auf den Stack gerettet, also mindestens der aktuelle
+[00:03:50.960 --> 00:03:55.680]  Wert des Program-Counters, um hinterher wieder dahin zurückspringen zu können, gegebenenfalls werden
+[00:03:55.680 --> 00:04:01.040]  auch noch Register gerettet. Im Bildchen ist jetzt nur der Program-Counter und der Stack-Pointer
+[00:04:01.040 --> 00:04:06.120]  verschiebt sich erneut. Dann wird der aktuelle Kontext verlassen und die Prozedur angesprungen.
+[00:04:06.120 --> 00:04:15.280]  Möglicherweise werden in dieser Prozedur lokale Variablen verwendet, die könnte man jetzt ebenfalls
+[00:04:15.280 --> 00:04:20.880]  auf den Stack schreiben oder alternativ wieder in Register. In unserem Beispiel seien es zwei
+[00:04:20.880 --> 00:04:26.360]  lokale Variablen, die auf den Stack landen. Anschließend wird der eigentliche Code dieser
+[00:04:26.360 --> 00:04:36.040]  Prozedur ausgeführt. Am Ende womöglich ein Rückabewert ermittelt, der häufig in einem
+[00:04:36.040 --> 00:04:40.560]  bestimmten Register landet und dann muss vor dem Rücksprung noch der Stack wieder aufgeräumt
+[00:04:40.560 --> 00:04:45.640]  werden, also die lokalen Variablen werden wieder entfernt, indem der Stack-Pointer entsprechend
+[00:04:45.640 --> 00:04:54.520]  nach oben verschoben wird. Anschließend kehrt man an die Aufrufstelle zurück, in dem
+[00:04:54.520 --> 00:04:59.600]  die Rücksprung Adessa auf dem Stack wieder in den PC in den Program-Counter geladen wird.
+[00:04:59.600 --> 00:05:10.000]  Der Stack-Pointer verschiebt sich erneut nach oben. Nun müssen abschließend noch die Parameterwerte
+[00:05:10.000 --> 00:05:14.720]  vom Stack entfernt werden und dann kann der hier in grün angedeutete Programmcode einfach
+[00:05:14.720 --> 00:05:24.000]  weiter ausgeführt werden. Soweit also der Ablauf eines ganz normalen Prozeduraufrufs
+[00:05:24.000 --> 00:05:29.280]  innerhalb des Adressraums eines Anwendungsprozesses. Bleibt die Frage, was jetzt eigentlich bei
+[00:05:29.280 --> 00:05:34.920]  einem System auf Ruf anders ist. Letztlich müssen wir dabei einen gewollten Trap auslösen
+[00:05:34.920 --> 00:05:39.840]  und in den Kernelmodum schalten. Diesen Ablauf wollen wir anhand eines Beispielsystems auf
+[00:05:39.840 --> 00:05:45.200]  Rufs mal etwas näher betrachten. Dieses Beispiel wird ein Write-System auf Ruf sein. Wie wir in
+[00:05:45.200 --> 00:05:49.480]  einem späteren Termin noch sehen werden, hat das Write drei Parameter, die wir jetzt also
+[00:05:49.480 --> 00:05:55.520]  auch hier mit berücksichtigen müssen. Ein Fall des Crypto-FD, der praktisch die Datei identifiziert
+[00:05:55.520 --> 00:06:00.720]  in die geschrieben werden soll. Eine Adresse im Nutzeradressraum namens BUFF, wo die Informationen
+[00:06:00.720 --> 00:06:05.320]  stehen, die jetzt in die Datei geschrieben werden sollen und eine Lenkenangabe, wie viel Bytes
+[00:06:05.320 --> 00:06:06.400]  geschrieben werden sollen.
+[00:06:06.400 --> 00:06:16.320]  Wie in Folienstapel 4 schon mal kurz erwähnt ist das Write selber erstmal eine Bibliotheksroutine.
+[00:06:16.320 --> 00:06:22.120]  Die Bibliothek ist an das Anwendungsprogramm angebunden worden und entsprechend handelt es sich also
+[00:06:22.120 --> 00:06:27.240]  hier erstmal um einen ganz normalen Prozeduraufruf innerhalb des Adressraums des Prozesses. Die
+[00:06:27.240 --> 00:06:33.840]  Besonderheiten beginnen also erst in der Write-Prozedur selber, also innerhalb der Bibliothek. In einem
+[00:06:33.840 --> 00:06:38.520]  ersten Schritt werden die drei Parameter des Systemaufrufs auf den Stack geschrieben,
+[00:06:38.520 --> 00:06:43.360]  gefolgt von einer Systemaufrufnummer, die nochmal deutlich macht, um welchen Systemaufruf
+[00:06:43.360 --> 00:06:49.040]  es eigentlich gerade geht. Diesen Beispiel also Write, was den Nummer 4 bekommen hat. Da wir
+[00:06:49.040 --> 00:06:54.400]  gleich in den Kernadressraum springen werden, sei hier noch erwähnt, dass das Schreiben
+[00:06:54.400 --> 00:06:58.640]  dieser Informationen auf den Stack natürlich im Moment noch den User Stack betrifft, denn
+[00:06:58.640 --> 00:07:00.960]  wir sind ja noch gar nicht in den Kernadressraum geschwungen.
+[00:07:00.960 --> 00:07:11.680]  Nach diesen Vorarbeiten wird nun die Treppinstruktion ausgelöst, also ein gewollter Trepp, der die
+[00:07:11.680 --> 00:07:18.000]  Nummer 0 trägt. Dies geschieht hart wer basiert. Dabei wird in den Kernel-Mode umgeschaltet, es
+[00:07:18.000 --> 00:07:22.880]  wird der Wert des Program-Counters und des Program-Status-Worts auf den Kernel-Stack geschrieben.
+[00:07:22.880 --> 00:07:29.760]  Da Trepp 0 ausgelöst wurde, wird der Eintrag 0 einer Kernintern-Datenstruktur namens Trepp-Tabelle
+[00:07:29.760 --> 00:07:36.400]  ausgelesen, in der für jeden Trepp-Typ ein entsprechender Verweis auf die entsprechende
+[00:07:36.400 --> 00:07:42.320]  Kerninterne Behandlungsroutine enthalten ist. Trepp 0 führt auf diese Weise also zum System
+[00:07:42.320 --> 00:07:48.320]  Aufrufcode. Wenn ein anderer Trepp ausgelöst worden wäre, wäre ein anderer Eintrag innerhalb
+[00:07:48.320 --> 00:07:53.200]  dieser Tabelle indiziert worden und entsprechend ein anderer Trepp-Händer für einen anderen
+[00:07:53.200 --> 00:08:01.760]  Typ von Trepp ausgewählt worden. Nach dem ausgelesen des zuständigen Eintrags
+[00:08:01.760 --> 00:08:06.640]  der Trepp-Tabelle befinden wir uns also nun am Anfang der globalen System-Offruf-Routine
+[00:08:06.640 --> 00:08:13.200]  innerhalb des Betriebssystems Kerns. Nachdem schon Program-Status-Wort und Program-Counter auf
+[00:08:13.200 --> 00:08:19.200]  den Kernel-Stack geschrieben worden sind, wird dieser nun um den aktuellen Wert des User-Stack-Pointers
+[00:08:19.200 --> 00:08:25.200]  und um aktuelle Register-Werte ergänzt, um den Aufruf-Kontext zu retten und nach Ausführung
+[00:08:25.200 --> 00:08:29.200]  der Routine halt auch wieder herstellen zu können. Wir nehmen hier mal vereinfacht an,
+[00:08:29.200 --> 00:08:33.600]  es gäbe nur sechs Register, das wird in einem realen System natürlich nicht so sein.
+[00:08:33.600 --> 00:08:43.760]  Um der Kernintern-Routine für write ihre Parameter-Werte übergeben zu können,
+[00:08:43.760 --> 00:08:47.680]  werden diese vom User-Stack auf den Kernel-Stack nochmal kopiert.
+[00:08:47.680 --> 00:08:53.040]  Noch mal zur Erinnerung, das waren die drei Werte FileDescriptor, Buffer und Length.
+[00:08:53.040 --> 00:08:57.680]  Dann kann die eigentliche Behandlungs-Routine unserer System-Offrufs aufgerufen werden,
+[00:08:57.680 --> 00:09:01.680]  also das Write. Dass es sich bei dem System-Offruf um ein Write handelt,
+[00:09:01.680 --> 00:09:05.200]  hatten wir ja ganz am Anfang mal auf den User-Stack geschrieben.
+[00:09:05.200 --> 00:09:10.720]  Nachdem nun endlich die richtige Prozedur aufgerufen worden ist, kann die eigentliche Arbeit beginnen.
+[00:09:15.280 --> 00:09:20.080]  Nachdem der eigentliche Schreibvorgang nun beendet ist, wird ein Rückgabewert in ein bestimmtes
+[00:09:20.080 --> 00:09:25.360]  Register geschrieben. Dieser Wert besagt, wie viele bytes jetzt tatsächlich geschrieben worden sind.
+[00:09:25.360 --> 00:09:31.280]  Dann muss zunächst der Kernel-Stack wieder aufgeräumt werden. Die Parameter des System-Offrufs
+[00:09:31.280 --> 00:09:34.160]  und auch die geretteten Register-Werte werden also wieder entfernt.
+[00:09:34.160 --> 00:09:44.160]  Auf der Basis des gespeicherten Program-Counter-Werts wird wieder zurückgesprungen in die Bibliotheks-Routine
+[00:09:44.160 --> 00:09:50.720]  Write. Dabei wird wieder zurück in den User-Mode geschaltet. Wir sind also wieder in dem Prozessadressraum.
+[00:09:50.720 --> 00:09:55.920]  Dort wird dann noch der User-Stack aufgeräumt und dann zurück ins Anwendungsprogramm gesprungen.
+[00:09:55.920 --> 00:10:05.360]  Wie wir in einem späteren Termin noch sehen werden, beschreibt das bisher gesagt nur einen
+[00:10:05.360 --> 00:10:10.720]  der möglichen Abläufe. Nach Beendigung der eigentlichen Arbeit und vor dem Rücksprung
+[00:10:10.720 --> 00:10:17.360]  kann es noch zwei andere Schritte geben. Einerseits eine Prozessumschaltung zu einem anderen Prozess
+[00:10:17.360 --> 00:10:21.760]  hin. Es kann also sein, dass an dieser Stelle dieser Prozess jetzt erst mal die CPU verliert
+[00:10:21.760 --> 00:10:26.720]  und das später wiederbekommt. Hat er die CPU behalten oder eben auch jetzt wiederbekommen
+[00:10:26.720 --> 00:10:32.240]  an dieser Stelle. Es steht ein Signal für diesen Prozess an, dann wird zunächst eine Signalbehandlung
+[00:10:32.240 --> 00:10:37.600]  realisiert. Je nach Typ von Signal kann das sogar dazu führen, dass der Prozess an dieser Stelle
+[00:10:37.600 --> 00:10:41.840]  terminiert wird und alle weiteren hier angegebenen Schritte dann gar nicht mehr erfolgen.
+[00:10:41.840 --> 00:10:48.320]  Dies beschließt den Teil über Trepps.
+[00:10:48.800 --> 00:10:51.040]  [Musik]

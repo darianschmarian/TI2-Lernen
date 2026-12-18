@@ -1,0 +1,74 @@
+T I 2 Podcast, Folge 7: Prozessumschaltung und Scheduling (Stapel 6).
+
+
+Gründe für eine Prozessumschaltung.
+
+1. Prozess ist fertig (exit) oder wird abgebrochen (Ctrl-C , also SIGINT, Fehlertrap wie Division durch 0).
+2. Prozess wird gestoppt (SIGSTOP / Ctrl-Z).
+3. Prozess muss warten (sleep, zum Beispiel Shell wartet auf Tastatureingabe). Die CPU soll nicht „mitwarten“.
+4. Preemption: Prozess könnte weiterlaufen, aber andere warten schon lange , also er gibt nach Ablauf der Zeitscheibe ab. Grund: gutes Antwortzeitverhalten für interaktive Programme, gerechte CPU-Verteilung.
+
+Drei Schichten des Prozesswechsels in Unix.
+
+unten resume: die eigentliche Kontextumschaltung: Kontext (Register, Befehlszähler, Stackpointer) des alten Prozesses sichern, den des neuen laden und dort weitermachen, wo er zuletzt unterbrochen wurde. Hardwarenah, muss schnell sein.
+Mitte switch / qswitch: wer kommt dran? Der Prozess wird aus der Run Queue genommen (die Auswahl hat die Scheduling-Strategie schon vorher getroffen).
+switch: abgebender Prozess ist nicht mehr lauffähig (exit, sleep).
+qswitch: abgebender Prozess ist noch lauffähig (Preemption), bleibt in der Run Queue.
+oben sleep / wakeup: kontrolliertes Warten auf ein Ereignis.
+Dozent betont: Umschaltung bedeutet immer, dass Betriebssystem-Code läuft, also Wechsel in den Kernel-Mode (durch Interrupt oder Trap).
+
+Scheduling-Verfahren.
+
+Auftragsorientiert (eher für Batch-Systeme):
+FIFO: wie Supermarktkasse; einfach, aber kurze Aufträge warten ewig hinter langen.
+Shortest Job Next: kurze zuerst; mehr zufriedene „Kunden“, aber lange Jobs können verhungern.
+Zeitscheibenorientiert (für interaktive Systeme):
+Round Robin: Prozesse „im Kreis“, jeder max. q Sekunden, dann hinten wieder anstellen. Run Queue A,B,C,D , also nach A: B,C,D,A.
+Größe von q: zu klein , also zu viel Zeit für Umschaltungen (Overhead); zu groß , also schlechte Antwortzeiten. Hängt von der Zahl lauffähiger Prozesse ab.
+Problem: Behandelt alle gleich. E oder A-intensive Prozesse nutzen ihre Zeitscheibe kaum und blockieren eventuell Geräte , also sollten höhere Priorität haben; Backups oder Statistik eher niedrigere.
+Prioritäten: statische Prioritäten allein , also Verhungern. Deshalb statisch plus dynamisch kombinieren.
+
+Unix-Scheduling (sollte man an einem Beispiel erklären können).
+
+nice-Wert gleich Basispriorität, Default 0. Positiv gleich schlechter, negativ gleich besser (negativ nur für Admin).
+CPU-Konto: verbrauchte CPU-Zeit wird aufgeschlagen und regelmäßig halbiert (Altern), damit langlebige Prozesse nicht dauerhaft benachteiligt sind.
+Effektive Priorität gleich CPU-Konto plus nice. Kleiner Wert gleich bessere Priorität.
+Beispiel aus der Vorlesung: A nice 0, B nice 60, beide 100 Prozent CPU-hungrig.
+Nach Scheibe 1 (A lief): A gleich (0+100)/2 gleich 50 , also 50; B gleich 0 plus 60 gleich 60 , also A läuft wieder.
+Nach Scheibe 2: A gleich (50+100)/2 gleich 75; B gleich 60 , also B läuft.
+Nach Scheibe 3: A gleich 75/2 gleich 37,5; B gleich (0+100)/2 plus 60 gleich 110 , also A.
+Nach Scheibe 4: A gleich (37,5+100)/2 gleich 68,75; B gleich 50/2 plus 60 gleich 85 , also A.
+, also A bekommt etwa doppelt so oft die CPU.
+Wer schlafen gegangen ist (zum Beispiel auf ein Gerät wartet, das er belegt), kann beim sleep eine bessere Aufweck-Priorität angeben, damit er das Betriebsmittel schnell wieder freigibt.
+
+Sleep oder Wakeup und Datenstrukturen.
+
+sleep(wchan, prio): wartet auf einen Waiting Channel (eine 32-Bit-Zahl, zum Beispiel Geräteadresse), kommt in die Sleep Queue.
+wakeup(wchan): weckt alle Prozesse auf diesem Channel , also Run Queue.
+Sleep Queue als Hash über den wchan, Run Queue als Array von Listen nach Prioritätsgruppen, damit man nicht immer die ganze Liste durchsuchen muss (ein Array mit 2³ hoch 2 Einträgen ginge nicht).
+
+Prüferfrage.
+
+„Was ist der Unterschied zwischen sleep und stopped?“.
+Sleep ist kontrolliertes Warten auf ein Ereignis: der Prozess selbst kann gerade nicht weiter, und sobald das Ereignis eintritt, wird er automatisch per wakeup wieder lauffähig. Stopped ist ein Zustand, in den der Prozess von außen durch ein Signal (SIGSTOP, Ctrl-Z) versetzt wird; er bleibt dort, bis jemand SIGCONT schickt (zum Beispiel fg oder bg in der Shell).
+
+Datenstrukturen der Prozessverwaltung: proc- und user-Struktur (Stapel 6.4).
+
+Was Unix über einen Prozess wissen muss:
+PID, PPID, UID.
+Zustand und Wartekanal (wait channel).
+Verweise auf Vater- und Geschwisterprozesse und die Verkettung in Run- und Sleep-Queue.
+Kennzeichen für Zombie, freien Eintrag, Systemprozess und „muss im Speicher bleiben“.
+die Scheduling-Werte nice, CPU-Konto und Priorität.
+Signale: anstehende, ignorierte und wie sie behandelt werden.
+Speicherverwaltungsinfo und Quotas.
+Zugriffsrechte und umask, offene Dateien (Deskriptortabelle), aktuelles Verzeichnis.
+Platz zum Retten des Prozesszustands.
+Der Trick ist die Aufteilung nach „wer braucht es wann“:
+proc-Struktur: Alles, was für alle Prozesse immer verfügbar sein muss, zum Beispiel die Priorität für die Scheduling-Entscheidung, der Wartekanal für das Wakeup und anstehende Signale, damit jeder sie ablegen kann. Die proc-Strukturen stehen in der proc-Tabelle, die über die PID indiziert ist. Freie Einträge sind verkettet, damit fork schnell einen findet.
+user-Struktur: Was nur für den gerade laufenden Prozess gebraucht wird, zum Beispiel Dateirechte, offene Dateien, aktuelles Verzeichnis und der gerettete Zustand. Sie liegt zusammen mit dem Kernel-Stack in der u-Area des Prozesses im Kernadressraum und verweist auf die proc-Struktur zurück.
+Run-Queue und Sleep-Queue sind Arrays von verketteten Listen von proc-Einträgen.
+Grenzfall Signale: Das Vermerken muss in die proc-Struktur, die Behandlung ist erst relevant, wenn der Prozess läuft.
+Prüferfrage: „Warum gibt es proc- und user-Struktur und nicht nur eine?“ Die proc-Informationen braucht der Kern jederzeit für alle Prozesse, also müssen sie immer im Speicher liegen. Die user-Informationen braucht er nur für den laufenden Prozess. So bleibt der ständig belegte Teil klein.
+
+Ende der Folge.

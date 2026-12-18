@@ -1,0 +1,121 @@
+Nachdem wir uns im letzten Teil mit der Prozessinternenspeicherverwaltung beschäftigt haben, soll es nun um die Abbildung des virtuellen
+Adressraums eines Prozesses auf den Hauptspeicher gehen.
+Die bisher vorgestellten Algorithmen zur Speicherverwaltung bezogen sich ja auf die Prozessinternenspeicherverwaltung,
+also auf Code, der innerhalb des Textsegmentes des betreffenden Prozesses zu finden ist und auf Teilen des Datensegmentes dieses Prozesses arbeitet.
+Das Betriebssystem war nur insofern involviert, dass dann, wenn nicht genug Speicher vorhanden war, durch ein Breaksystemaufruf ein weiterer Adressbereich vom Betriebssystem erfragt werden konnte.
+In unseren Betrachtungen der Abbildung des virtuellen Adressraums auf den Hauptspeicher beginnen wir zunächst mit einem historischen Abriss.
+Die einfachste Form einer solchen Abbildung ist natürlich eine 1 zu 1 Abbildung, also eine direkte Verwendung von Hauptspeicheradressen innerhalb des Adressraums des Prozesses.
+Allerdings hat dieser Ansatz zwei ziemlich offensichtliche, potenzielle Probleme.
+Zum einen war Hauptspeicher schon immer ziemlich teuer und deshalb oft zu klein, um einen ganzen Prozessadressraum auch wirklich sicher aufnehmen zu können.
+Zum anderen gibt es natürlich noch den Mehrprozessbetrieb, bei dem zwischen verschiedenen aktiven Prozessen hin und her geschaltet wird auf der Basis eines Schedulingverfahrens,
+sodass es sich anbieten würde, die Prozessadressrauben von mehreren dieser Prozesse gleichzeitig im Hauptspeicher halten zu können.
+Was Problem 1 natürlich noch kritischer macht.
+Schauen wir uns zunächst klassische Lösungsansätze für diese beiden Probleme an.
+Ein sehr früher Ansatz für Problem Nummer 1 war ein sogenannte Overlace, die es seit etwa 1660 gibt.
+Wenn der Prozessadressraum zu groß war, um wirklich komplett in den Hauptspeicher zu passen, konnte der Programmierer bestimmen,
+welche Programmstücke dieselben Adressen bekommen sollten, also gewissermaßen eine Art manuelle Speicherverwaltung betreiben.
+Umgesetzt wurde das in der Regel dadurch, dass die Programme aus mehreren Phasen bestanden, die strengen sequenziell durchlaufen wurden.
+Ganz früher im Form von verschiedenen Lochkartenstabeln.
+Das Paradebeispiel eines solchen Programms war typischerweise Compiler, die deutlich größer waren, als die damaligen Größen von Hauptspeicheres zugelassen haben.
+Funktionieren tut das ganze Prinzip natürlich nur dann, wenn man verschiedene Artige Speichermedien bereitstellt.
+Es ist also eine Art von Hintergrundspeicher gibt, der deutlich größer ist und die Informationen aufnimmt, für die im Hauptspeicher kein Platz ist.
+Bei den Lochkartenstabeln waren das letztlich die Lochkarten selber.
+Eine heutige Speicherhierarchie würde neben dem Hauptspeicher eben auch noch einen Massenspeicher vorsehen.
+Schauen wir uns das Konzept einer solchen Speicherhierarchie etwas genauer an,
+damit die CPU den Code abarbeiten kann und Zugriff auf die Datenobjekte bekommt, müssen diese Informationen im Hauptspeicher vorhanden sein.
+Da diese aber in der Regel zu klein und zu teuer ist, um alle Informationen von allen potentiellen Prozessen gleichzeitig aufnehmen zu können,
+geschieht die langfristige Ablage typischerweise auf einem Hintergrundspeicher in der Regel eine Art von Platte.
+Das ermöglicht es, nur die aktuell wichtigen Informationen im Hauptspeicher zu halten und den Rest trotzdem zugreifbar zu haben.
+Um ein Gefühl für Größenordnung zu bekommen, hier ein paar technische Daten zu platten und auch Hauptspeicher.
+So eine klassische Festplatte hat typischerweise eine Zugriffszeit von 10 Millisekunden für einen Block, wobei so ein Block zwischen 512 bytes und 4096 bytes groß ist.
+Verglichen mit dem Hauptspeicher ist dieser Zugriffszeit sehr langsam.
+Dieser hat eher eine Zugriffszeit von vielleicht n mal 10 Nanosekunden pro 4 bis 100 bytes, je nach Organisation.
+Es lohnt sich also, die Informationen, die man zeitnah braucht, im Hauptspeicher zu halten, da der Zugriff auf diesen vielleicht ungefähr um den Faktor 300 schneller ist.
+Auf der anderen Seite bekommt man für ungefähr 20 Euro ein Terabyte Plattenplatz, während man ungefähr 4 Euro für ein Gigabyte Hauptspeicherplatz bezahlen muss.
+Was dazu führt, dass man sich bei einer Platte vielleicht 12 Terabyte gönnt, während ein typischer Hauptspeicher heute noch irgendwo zwischen 8 und 64 Gigabytes groß ist.
+Mittlerweile gibt es noch ein Speicher im Medium, das gewisserweise dazwischen liegt, nämlich die Solid State Disk SSD.
+Sie hat eine Zugriffszeit von weniger als einer Millisekunde, ist deutlich schneller als eine reguläre Festplatte, aber auch andererseits deutlich langsamer als der Hauptspeicher,
+ist aber natürlich auch teurer als eine reguläre Festplatte, ungefähr 100 Euro müsste man für ein Terabyte bezahlen.
+Genau genommen besteht unsere Speicherherarchie noch aus einer weiteren Stufe, unterhalb des Hauptspeichers.
+Der direkte CPU-Zugriff erfolgt nämlich in der Regel auf einen Cash, der sich aus dem Hauptspeicher bedient und die wirklich gerade aktuell wichtigen Informationen enthält.
+Dieser ist noch deutlich schneller, andererseits aber auch deutlich teurer und entsprechend auch deutlich kleiner als der Hauptspeicher.
+Cashes gibt es dann gerne nochmal in drei verschiedenen Stufen. Level 1, 2, 3 Cash, die sind typischerweise in die CPU integriert,
+sodass man auch keine wirklichen Preise allein für den Cash benennen kann.
+Der Cash-Zugriff wird uns in diesem Semester praktisch nicht beschäftigen, weil dieser Zugriff, also dieser Abbildung von Hauptspeicher auf Cash typischerweise hardware unterstützt, erfolgt
+und deshalb keine Betriebssystemaktivitäten nach sich zieht. Bei einem Betriebssystemekurs wie diesen spielt dieser Aspekt also keine weitere Rolle.
+Nun sind in dieser Tabelle eine ganze Reihe von Größeneinheiten verwendet worden, Terabyte, Gigabytes, Carbytes.
+Dabei stellt sich die Frage, was es damit eigentlich auf sich hat.
+Deshalb erfolgt an dieser Stelle ein kleiner Exkurs zum Thema Maßeinheiten.
+Speichergrößen werden gerne in zweier Potenzen von bytes angegeben.
+Ein Carbyte ist in diesem Sinne zwei hoch 10 bytes groß, also 1024 bytes.
+Was etwas anderes ist als 10 hoch 3, was man einen Kilo byte nennen würde.
+Bei dieser Größenangabe hat sich schon sehr frühzeitig ein anderer Begriff durchgesetzt für die Größenangaben in zweier Potenzen und die Größenangaben in 10er Potenzen.
+Das große Car eben für die 2er Potenzen, das kleine Car für die 10er Potenzen.
+Etwas unübersichtlicher ist es bei den anderen Größenordnungen.
+Das große M für Mega wurde zeitweise sowohl für die 2er Potenzen als auch für die 10er Potenzen genutzt.
+Im einen Fall handelt es sich um 2 hoch 20 bytes, also etwas mehr als eine Million, nämlich eine Million 48.576.
+Im anderen Fall handelt es sich um 10 hoch 6 bytes, also wirklich genau eine Million.
+Ein ähnliches Durcheinander gab es auch bei der Bezeichnung Giga, also groß G abgekürzt,
+was sowohl für 2 hoch 30 als auch für 10 hoch 9 stehen kann, was auch definitiv unterschiedliche Mengen sind.
+Man stellt sich diese Zahlen nur mal in Euro vor, dann ist es ziemlich offensichtlich,
+dass knapp 74 Millionen mehr oder weniger durchaus einen Unterschied macht.
+In der Vergangenheit wurde auch unter Umständen mit einer Mischung von diesen Einheiten gearbeitet.
+Es konnte also sein, dass ein Giga weder für 2 hoch 30 noch für 10 hoch 9 stand, sondern irgendetwas dazwischen.
+Um zu zeigen, dass das nicht nur ein theoretisches Problem ist, hier ein paar Beispiele für die Nutzung dieser Maßeinheiten.
+Hauptspeicher wird eigentlich immer in 2er Potenzen gemessen.
+Wenn dort das große G verwendet wird, steht es also für 2 hoch 30.
+Platten hingegen werden typischerweise in 10er Potenzen gemessen, wenn dort das große T verwendet wird, steht es normalerweise für 10 hoch 12.
+Bei den guten alten Disketten früher gab es tatsächlich auch Mischformen.
+Übertragungsraten in der Welt der Rechnernetze werden ebenfalls in 10er Potenzen angegeben.
+Ein Gigabit pro Sekunde sind also 10 hoch 9 Bits pro Sekunde und nicht 2 hoch 30 Bits pro Sekunde.
+Um diese Sprachverwirrung zu vermeiden, sollte man also nicht das große M für Mega sowohl für 2 hoch 20 als auch für 10 hoch 6 verwenden
+und natürlich auch nicht das große G für Giga sowohl für 2 hoch 30 als auch für 10 hoch 9 verwenden.
+Glücklicherweise gibt es bereits seit etlichen Jahren einen Terminologie-Standard der IEEE 60.027-2-Emmendment 2,
+später über Norm von der ISC, der International Electrotechnical Commission, standard 80.000 Teil 13.
+Dieser besagt, dass man für die 2er Potenzen einen anderen Begriff verwenden sollte als Kilo oder Mega oder Giga oder Tera,
+und zwar Kilo-Binary oder abgekürzt Kibi oder Kie, Mega-Binary, Maybe oder Mi, Gigabinary, Kibi oder Gie und Tera-Binary, Tibi oder Tee.
+Im Übrigen wird die Einheit beid, typischerweise als Groß B abgekürzt, also gar nicht ausgeschrieben.
+Wenn wir nun also wieder zu unserer Tabelle zurückkommen, können wir dieses neue Wissen gleich anwenden.
+Die bisher in der Tabelle verwendeten Einheiten waren also zum Teil incorrect angegeben.
+Die Platte und die SSD werden in Tera-Bite gemessen, der Hauptspeicher in Gibi-Bite und der Cash in Gibi-Bite.
+Nachdem wir nur ein gewisses Gefühl für so eine Speicherhierarchie bekommen haben, stellt sich die Frage, wie man diese nun eigentlich optimal nutzen kann.
+Man sagt, dass etwa 85-95% aller Zugriffe der CPU auf den Speicher direkt aus einem der Cash-Levels bedient werden sollten.
+Mehr als 99,99% der Zugriffe sollten über Cash oder Hauptspeicher erfolgen, was dann wiederum bedeutet, dass weniger als 0,01% der Zugriffe über die Platte laufen müssen.
+Das ist sicherlich ein heeres Ziel, die Frage ist, wie man das erzielen kann.
+Wobei ich die Angabe in der ersten Zeile ausgegraut habe, da dies ja unabhängig von Betriebssystemaktivitäten ist, sondern hartwerttechnisch gelöst wird.
+Relativ offensichtlich ist, dass nur die laufenden und lauffähigen Prozesse im Hauptspeicher vertreten sein sollten, weil zwischen denen ja das Scheduling eine Umschaltung realisiert.
+Und das sollte natürlich möglichst schnell gehen, sodass also bei so einer Umschaltung jetzt nicht erst noch ganz viel von der Platte nachgeladen werden muss.
+Da der Hauptspeicher aber normalerweise zu klein ist, um die kompletten Adressräume von mehreren Prozessen komplett aufnehmen zu können, kommt noch ein zweiter Aspekt zum Tragen, nämlich das sogenannte Lokalitätsprinzip der Prozesse.
+Was hat das nun damit auf sich?
+Die meisten realen Programme springen nicht wild hin und her in ihrem Kot, sondern sie arbeiten Kotstücke im Prinzip sequenziell ab.
+Dabei bleiben sie lange auch mal in kleinen Schleifen hängen, wechseln aber natürlich hin und wieder auch in einen neuen Kontext.
+Durch das Anspringen von irgendwelchen Prozeduren, aber vielleicht auch durch verschiedene Module, aus denen dieses Programm zusammengesetzt ist, die möglicherweise verschiedenen Phasen der Abarbeitung des Programms entsprechen.
+Die CPU greift aber natürlich nicht nur auf das Textsegment zu, um den Programm Kot abzuarbeiten, sondern greift auch auf Datenobjekte und das Stacksegment zu.
+Aber auch bezogen auf das Datensegment und das Stacksegment wird in einem bestimmten Zeitintervall der Abarbeitung oft nur ein kleiner Teil benötigt.
+Das heißt, innerhalb eines bestimmten Zeitintervalls wird häufig nur eine kleine Teilmenge der gesamte Information in dem Adressraum dieses Prozesses benutzt.
+Diese Informationen sollten sich dann derzeit im Hauptspeicher befinden, um einen Plattenzugriff möglichst zu vermeiden.
+Und diese Informationen werden auch als das aktuelle Working Set dieses Prozesses bezeichnet.
+Im Laufe der Abarbeitung des Programms ändert sich dieses Working Set natürlich von Zeit zu Zeit.
+Dann sind entsprechende Plattenzugriffe natürlich unabdingbar.
+Bisher haben wir uns bei unseren Ausführungen auf den Aspekt 1 bezogen, also die Tatsache, dass der Hauptspeicher vermutlich zu teuer und zu klein ist, um alle Informationen aufzunehmen, die in der Zukunft der aktuell aktiven Prozesse mal relevant sein könnten.
+Kommen wir nun noch zu dem zweiten Aspekt, dass ein Mehrprozessbetrieb und ein schnelles Umschalten zwischen diesen Prozessen es auch erforderlich macht, gleichzeitig mehrere Prozessadressräume im Hauptspeicher zu halten.
+Die klassische Form davon hieß Relocation und gibt es seit ungefähr 1970.
+Mittlerweile ist dieses Prinzip deutlich verfeinert worden, wie wir im nächsten Foliental noch sehen werden.
+Doch zunächst mal zu dem klassischen Relocation-Modell.
+Hier gehen wir jetzt mal davon aus, dass unsere Prozessadressräume sehr klein sind, so dass tatsächlich mehrere davon gleichzeitig in den Hauptspeicher komplett reinpassen würden.
+Es gab in der Vergangenheit ja schließlich nicht nur Compiler-Programme, sondern zum Beispiel auch kleine Übungsaufgaben in einem Universitätsbetrieb, wo ein solches Vorgehen ja durchaus realisierbar war.
+Vereinfachtend stellen wir uns diese Prozessadressräume jedoch weiterhin bestehend aus einem Textsegment, einem Datensegment und einem Textsegment vor, gegebenenfalls mit einem Bereich von Adressen dazwischen, der gerade nicht in Nutzung ist.
+Hier weiterhin schraffiert angedeutet.
+Insgesamt sei der damit überdeckte Adressraum jedoch deutlich kleiner als 2 hoch 32 bytes.
+Das heißt, die Adressen hier wären eben keine 32-Bit-Lang, sondern vielleicht nur 16-Bit.
+Unsere Prozessadressräume würden halt weiterhin bei Adresse 0 beginnen, aber beim Laden in den Hauptspeicher in der Regel nicht bei Adresse 0 landen, wie in diesem Bildchen angedeutet.
+Was man jetzt benötigt, ist ein sogenanntes Basisregister, das die tatsächliche initiale Hauptspeicheradresse enthält und ein Mechanismus der alle im Programm verwendeten Adressen immer um den Wert dieses Basisregisters erhöht, bevor der tatsächliche Speicherzugriff stattfindet.
+Würde der Adressraum von Prozess A nun bei Position 500 geladen worden sein, so müssten eben alle Speicherzugriffe um diese Zahl 500 erhöht werden.
+Bei einer Prozessumschaltung hin zu Prozess B müsste nur der Wert des Basisregisters ausgetauscht werden, um nun die Anfangsadresse des Prozesses B im Hauptspeicher als Basis zu verwenden.
+Das Basisregister reicht noch nicht aus, um den Adressraum eines Prozesses gegen die anderen Adressräume der anderen Prozesse abzugrenzen, d.h. die Adressräume der Prozesse gegeneinander zu schützen.
+Dazu benötigt man in diesem Collocation-Modell noch ein sogenanntes Grenzregister, was letztlich die Größe des Adressraums angibt.
+Versuchte Speicherzugriffe jenseits dieses Bereichs werden als ungültig angesehen. Es wird also sichergestellt, dass alle Sprünge und alle Datenzugriffe innerhalb dieses Adressraums verbleiben.
+Eine Hauptspeicherverwaltung auf der Basis des Relocation-Modells hat alle Probleme der externen Fragmentierung, da die Prozessadressräume unterschiedlich lang sein könnten und bei der Erzeugung eines neuen Prozesses ein freier Bereich im Hauptspeicher gefunden werden muss, der hinreichend groß ist.
+Bei der Termination eines Prozesses wird ein solcher Bereich wieder freigegeben werden, sodass der Hauptspeicher immer weiter zerstüttelt wird.
+Auch hier kann man natürlich wieder über Verschmelzungsvorgänge mit benachbarten Bereichen nachdenken.
+Und hier noch die Verständnisfragen zu diesem Teil.

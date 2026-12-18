@@ -1,0 +1,81 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem letzten Teil werden wir nun noch den Unix System auf Huf "Select" kennenlernen.
+[00:00:07.000 --> 00:00:19.000]  Auch im Unix Kontext kann das natürlich vorkommen, dass ein Prozess mehrere Kommunikationsbeziehungen verwaltet
+[00:00:19.000 --> 00:00:23.000]  und daher möglicherweise auf mehrere potentielle Ereignisse warten muss.
+[00:00:23.000 --> 00:00:27.000]  Da er verschiedene Kommunikationsschnittstellen bedient.
+[00:00:27.000 --> 00:00:34.000]  Hier noch ein etwas komplexeres mögliches Szenario.
+[00:00:34.000 --> 00:00:40.000]  Unser Prozess liest vielleicht gelegentlich irgendwelche Informationen von seinem Nutzer von der Tastatur ein,
+[00:00:40.000 --> 00:00:44.000]  betreibt eine Socket-Kommunikation mit einem Prozess im selben System
+[00:00:44.000 --> 00:00:49.000]  und noch eine zweite Socket-Kommunikation mit einem Prozess in einem entfernten System.
+[00:00:49.000 --> 00:00:55.000]  Der Zugriff auf die Sockets und auch die Tastatur erfolgt jedoch entsprechende Einträge in seiner Deskriptort-Tabelle.
+[00:00:55.000 --> 00:01:10.000]  Doch woher soll unser Prozess nun wissen, ob gerade Nachrichten eingegangen sind bzw. der Nutzer auf der Tastatur neue Zeichen geteppt hat?
+[00:01:10.000 --> 00:01:17.000]  Das Entwendungsprogramm könnte natürlich so geschrieben sein, dass diese Deskriptorenreihe um abgefragt werden durch ein entsprechendes Read,
+[00:01:17.000 --> 00:01:24.000]  aber das ist erstens umständlich, verbraucht natürlich auch unnötig Prozessorzeit, wenn ohnehin gerade nichts ansteht
+[00:01:24.000 --> 00:01:27.000]  und im Übrigen ist das Read in der Regel auch blockierend.
+[00:01:27.000 --> 00:01:32.000]  Das heißt, wenn ich einen Read auf Ereignis 1 mache, würde der Prozess erst mal schlafen gelegt
+[00:01:32.000 --> 00:01:35.000]  und ich habe ja keine Gelegenheit mehr nach Ereignis 2 noch zu fragen.
+[00:01:35.000 --> 00:01:38.000]  Ich müsste also mindestens eine Read-Variante verwenden,
+[00:01:38.000 --> 00:01:41.000]  dem Falle das gerade nichts zu lesen ist auf diesem Deskriptor,
+[00:01:41.000 --> 00:01:45.000]  damit ein Fehler in den User-Mod zurückgesprungen wird.
+[00:01:45.000 --> 00:01:49.000]  Ein alternative Ansatz besteht darin, einen Sammelwartepunkt vorzusehen,
+[00:01:49.000 --> 00:01:57.000]  so ähnlich wie wir ihn aus CSP mit den Guarded Commands ja bereits kennen und wie ihn auch Erlang vorsieht.
+[00:01:57.000 --> 00:02:06.000]  Hier zur Erinnerung nochmal die Sonntagsbeispiele aus CSP und Erlang.
+[00:02:06.000 --> 00:02:16.000]  Ein ähnliches Konzept wird in Unix über den System auf "Hof Select" bereitgestellt.
+[00:02:16.000 --> 00:02:20.000]  Alternativ kann man natürlich heutzutage auch einfach mit verschiedenen Threads arbeiten,
+[00:02:20.000 --> 00:02:25.000]  sodass also jeder Thread nur einen einzigen Deskriptor beobachten muss
+[00:02:25.000 --> 00:02:29.000]  und sich dann natürlich auch wieder beruhigt in einem Read darauf schlafen legen kann.
+[00:02:29.000 --> 00:02:41.000]  Der Select-System auf "Hof" hat fünf Parameter, von denen die mittleren drei Bitmasken sind,
+[00:02:41.000 --> 00:02:44.000]  deren Länge über den ersten Parameter bestimmt ist.
+[00:02:44.000 --> 00:02:52.000]  Diese Bitmasken geben an, ob man sich für bestimmte Deskriptoren innerhalb der eigenen Deskriptor-Tabelle gerade interessiert.
+[00:02:52.000 --> 00:02:56.000]  Dabei wird in den drei Bitmasken unterschieden, ob man sich dafür interessiert,
+[00:02:56.000 --> 00:03:02.000]  auf diesem Deskriptor zu lesen, zu schreiben oder eine Ausnahmebedingung angezeigt zu bekommen.
+[00:03:02.000 --> 00:03:10.000]  Die Bitmasken überdecken also in gewisser Weise den Anfang der Deskriptor-Tabelle von Position 0 bis Max fd-1
+[00:03:10.000 --> 00:03:17.000]  und ist ein Bit in dieser Bitmaske gesetzt, dann heißt das so viel wie "Diese entsprechende Deskriptor interessiert mich".
+[00:03:17.000 --> 00:03:21.000]  In der Mitte der Folie ist ein Beispiel angegeben für das Read-Set.
+[00:03:21.000 --> 00:03:28.000]  Diese entsprechende Belegung wird also aussagen, mich interessiert das Lesen von Deskriptor 0, also Standard-Input,
+[00:03:28.000 --> 00:03:35.000]  und von den Deskriptoren 4 und 5, die in diesem Beispiel den Zugriff auf die beiden Socketverbindungen realisieren.
+[00:03:35.000 --> 00:03:43.000]  Der fünfte Parameter ist ein Time-Out-Wert. Wenn nach dieser Wartezeit keins der gewünschten Ereignisse eingetreten ist,
+[00:03:43.000 --> 00:03:46.000]  kommt das Select sozusagen unverrichteter Dinger wieder zurück.
+[00:03:46.000 --> 00:03:49.000]  Und der Prozess kann überlegen, wie er jetzt weiterverfährt.
+[00:03:49.000 --> 00:04:00.000]  Wenn Selecten also mit diesem Parameter aufgerufen worden ist, prüft es, ob irgendwelche Ereignisse,
+[00:04:00.000 --> 00:04:04.000]  für die sich dieser Prozess interessiert, bereits eingetreten sind.
+[00:04:04.000 --> 00:04:10.000]  Andernfalls legt sich der Prozess schlafen bis eins der Ereignisse eintritt oder der Time-Out abläuft.
+[00:04:10.000 --> 00:04:15.000]  Als Rücker-Bewert liefert Select einerseits die Anzahl der eingetretenen Ereignisse,
+[00:04:15.000 --> 00:04:19.000]  aber auch eine aktualisierte Fassung der drei Bit-Basken.
+[00:04:19.000 --> 00:04:27.000]  Die Bit-Position bleibt auf 1, wenn das entsprechende Ereignis eingetreten ist, und wird anderenfalls auf 0 zurückgesetzt.
+[00:04:27.000 --> 00:04:32.000]  Also in unserem Beispiel ist offensichtlich etwas getippt worden auf Standard-Input.
+[00:04:32.000 --> 00:04:38.000]  Und auf der Kommunikationsbeziehung, die zu Descriptor 5 gehört, ist ebenfalls eine Nachricht angekommen.
+[00:04:38.000 --> 00:04:42.000]  Nicht hingegen auf der Kommunikationsbeziehung bei Descriptor 4.
+[00:04:42.000 --> 00:04:51.000]  Schauen wir uns nun noch kurz die Implementierung von Select an.
+[00:04:51.000 --> 00:04:57.000]  Ganz grundsätzlich muss also Unix intern bei einem Aufruf von Select zunächst mal überprüft werden,
+[00:04:57.000 --> 00:05:00.000]  ob eins oder gar mehr der gewünschten Ereignisse bereits vorliegen.
+[00:05:00.000 --> 00:05:03.000]  Hier müssen Sie also in gewisser Weise erst mal sequenziell abfragen.
+[00:05:03.000 --> 00:05:07.000]  Und wenn keine Ereignisse vorliegt, kann sich der Prozess schlafen legen.
+[00:05:07.000 --> 00:05:12.000]  Realisiert worden ist das auf der Basis das sogenannten Core-Dor-Algorithmus.
+[00:05:12.000 --> 00:05:19.000]  Dazu stellen wir uns mal eine Behörde vor, mit sechs Büroräumen, in denen jeweils ein Sachbararbeiter sitzt.
+[00:05:19.000 --> 00:05:24.000]  Dazwischen gibt es einen Core-Dor und es gibt noch eine siebte Person, einen Boden,
+[00:05:24.000 --> 00:05:31.000]  der im Grundsatz in diesem Core-Dor hin und her läuft und Aufträge einsammelt, die von den Sachbararbeitern kommen.
+[00:05:31.000 --> 00:05:34.000]  Und sie irgendwo hin trägt, was ist an dieser Stelle egal.
+[00:05:34.000 --> 00:05:41.000]  Wenn unser Boote nun morgens ins Gebäude kommt, kann er nicht wissen, ob die Sachbararbeiter nun schon einen Auftrag für ihn haben.
+[00:05:41.000 --> 00:05:45.000]  Er wird also an allen Büro-Türen mal vorbeischauen und gucken, ob da was ist.
+[00:05:45.000 --> 00:05:53.000]  Wenn er damit fertig ist und keine Aufträge anlagen, möchte er sich eigentlich gern in seinen Warteraum zurückziehen und aufs Ohr legen.
+[00:05:53.000 --> 00:05:55.000]  Also sleep aufrufen.
+[00:05:55.000 --> 00:05:57.000]  Ein Wecker in dem Raum wird ihn wieder aufwecken.
+[00:05:57.000 --> 00:06:03.000]  Dieser Wecker kann bedient werden von den Sachbararbeitern durch einen entsprechenden Knopf.
+[00:06:03.000 --> 00:06:05.000]  Soweit die Theorie.
+[00:06:05.000 --> 00:06:11.000]  Doch dann gibt es ein kleines Problem.
+[00:06:11.000 --> 00:06:23.000]  In dem Moment, wo der Boote am Ende von dem Core-Dor angekommen ist, aber seinen Warteraum noch nicht betreten hat, könnte es sein, dass eine der Sachbararbeiter den Knopf gedrückt hat und der Wecker bereits klingelt.
+[00:06:23.000 --> 00:06:31.000]  Was unser Boote aber nicht hört, er würde so einfach in den Warteraum gehen, sich hinlegen, also sleep aufrufen und wir hätten ein schönes Lost Waker Problem.
+[00:06:37.000 --> 00:06:43.000]  Im Core-Dor Algorithmus ist das nun so gelöst, dass unsere Sachbararbeiter noch einen zweiten Knopf haben.
+[00:06:43.000 --> 00:06:53.000]  Mit diesem können sie eine Lampe am Ende des Core-Dors anknipsen, so dass der Boote in dem Moment, wo er in der Tür des Warteraums steht, sich nochmal umdrehen kann und die Lampe bereits leuchtet.
+[00:06:53.000 --> 00:06:59.000]  Und wenn ja, dann macht er eine weitere Runde, weil es lohnt sich offensichtlich, es gibt ja einen weiteren Auftrag.
+[00:06:59.000 --> 00:07:01.000]  Wenn nein, dann geht er in diesem Moment in den Warteraum.
+[00:07:01.000 --> 00:07:06.000]  Nun ist er aber auch drin im Warteraum und würde ein Wake-Up dann auch mitkriegen.
+[00:07:06.000 --> 00:07:15.000]  Das Entscheidende ist also, dass unteilbare sich nach der Lampe nochmal umdrehen und dann schlafen gehen, um später vom Wäcker geweckt werden zu können.
+[00:07:15.000 --> 00:07:24.000]  Sobald die Ausführungen zum Unix System auf Roof select.
+[00:07:29.000 --> 00:07:40.000]  In diesem Folienstrapel haben wir zunächst einen kleinen Exkurs in die Welt von Software Transactional Memory, SDM, gemacht und uns dann die Interprozess-Kommunikation in Unix etwas genauer angeschaut.
+[00:07:40.000 --> 00:07:48.000]  Diese kann über einen gemeinsamen Adressraum erfolgen, so dass als Synchronisationsverfahren vielleicht Locks oder Semaphore eingesetzt werden.
+[00:07:48.000 --> 00:07:53.000]  Sie kann über gemeinsame Dateien erfolgen, dann verwendet man Fail Locking.
+[00:07:53.000 --> 00:07:58.000]  Oder man kommuniziert über Nachrichtenkanäle auf der Basis Asynchron Nachrichten Austauschs.
+[00:07:58.000 --> 00:08:05.000]  Dann sind die Synchronisationsverfahren implizit in der Umsetzung dieser Nachrichtenkanäle versteckt.
+[00:08:05.000 --> 00:08:11.000]  Und Unix bietet dazu Pipes, Named Pipes, sogenannte Pfeifus oder auch Sockets an.
+[00:08:11.000 --> 00:08:18.000]  Am Schluss haben wir gesehen, wie man mehrere Kommunikationsbeziehungen gleichzeitig verwalten kann über den System auf Roof select.

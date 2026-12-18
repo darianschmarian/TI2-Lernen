@@ -1,0 +1,33 @@
+T I 2 Podcast, Folge 1: Was ist ein Betriebssystem? Warum Unix? (Stapel 1).
+
+
+Aufgaben eines Betriebssystems.
+
+Anwendungsprogramme müssen auf Hardware (CPU, Hauptspeicher, Platten, Terminal, Drucker, Netz) zugreifen. Deren Schnittstellen sind stark hardwareabhängig. Würde jede Anwendung direkt darauf zugreifen, wäre sie kompliziert und an die konkrete Hardware gebunden. Das Betriebssystem ist hardwarenahe Software dazwischen:
+1. Abstraktion / virtuelle Maschine: geräteunabhängige, vereinfachte Schnittstelle für die Anwendungen; der echte Gerätezugriff wird gekapselt. Gerätesteuerung und -überwachung macht das Betriebssystem selbst.
+2. Langfristige Datenhaltung (Dateisystem).
+3. Betriebsmittelverwaltung im Mehrprogramm-/Mehrbenutzerbetrieb: Hardware den Programmen zuteilen, ohne dass sie sich in die Quere kommen; gegebenenfalls Abrechnung.
+4. Schutz: Programme dürfen nur auf Ressourcen zugreifen, für die sie berechtigt sind.
+Die Komplexität wird dadurch nicht kleiner, sondern ins Betriebssystem verlagert. Vieles Betriebssystem-nahe läuft nicht im Kern, sondern in Dienstprogrammen (Separation of Concerns). Anforderungen: zuverlässig, benutzerfreundlich, wartbar, flexibel, leistungsfähig, bezahlbar.
+
+Geschichte (kurz).
+
+circa 1960: Lochkartenstapel, ein Job nach dem anderen, Programm hat die ganze Hardware exklusiv; kaum Betriebssystem nötig.
+Ab 1960er: Mehrfachstapelbetrieb (Batch): bessere Auslastung teurer Hardware, braucht Verwaltung der CPU-Zeit. Nachteil: keine Interaktion, riesige Antwortzeiten.
+Ab Mitte 60er: Dialogbetrieb / Time-Sharing: viele Nutzer an Terminals teilen sich einen Rechner , also echter Mehrbenutzerbetrieb, Ressourcenverwaltung und Schutz nötig. Erste große Betriebssystem (OS/360, Multics), zu komplex, fehlerhaft.
+Ab Anfang 70er: Unix, deutlich einfacher. 80er: PCs (anfangs ohne Mehrbenutzer).
+Spätere Ergänzungen: Netzwerkbetriebssysteme (Client oder Server), Mehrprozessor-/verteilte Betriebssystem, Echtzeitbetriebssysteme für eingebettete Systeme (Auto, Flugzeug).
+
+Warum Unix als Beispiel?.
+
+Urvater vieler heutiger Betriebssystem (Linux oder Android, macOS oder iOS über BSD plus Mach), universelles Time-Sharing- und Netzwerk-Betriebssystem, herstellerunabhängig, früh in C geschrieben, Quellcode verfügbar, übersichtliche Kernkonzepte. Nachteile: real und nicht perfekt (Sicherheit, keine GUI oder Echtzeit im Original, viele Versionen). Geschichte: Thompson & Ritchie (Bell Labs, circa 1969, PDP-11), 1972/73 in C neu, Zweige System V (AT&T, kommerziell) und BSD (Berkeley: C-Shell, vi), SunOS, viele Herstellervarianten , also Standardisierung der Systemaufrufe durch POSIX; freie BSDs; Linux (eigener Kern mit Unix-Konzepten).
+
+Drei Grundbegriffe.
+
+Prozess gleich Programm in Ausführung, für den Kern eine verwaltete Einheit (Zustand, Daten, Kontrollfaden). Dasselbe Programm kann mehrfach laufen , also verschiedene Prozesse.
+Datei gleich langlebiges Datenobjekt mit eindeutigem Namen, in Verzeichnissen hierarchisch organisiert.
+Kommando-Interpreter (Shell) gleich zeilenorientierte Nutzerschnittstelle: Prompt $, Kommando, Ausgabe, nächster Prompt.
+Prüferfrage: „Wozu braucht man ein Betriebssystem?“.
+Damit Anwendungen nicht selbst mit der hardwareabhängigen Ansteuerung jedes Geräts umgehen müssen: Das Betriebssystem bietet eine einheitliche, abstrakte Schnittstelle (Systemaufrufe), verwaltet die Betriebsmittel zwischen mehreren Programmen und Nutzern, sodass sie sich nicht stören, schützt Ressourcen vor unberechtigtem Zugriff und speichert Daten dauerhaft in einem Dateisystem.
+
+Ende der Folge.

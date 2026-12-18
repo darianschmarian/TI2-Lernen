@@ -1,0 +1,60 @@
+T I 2 Podcast, Folge 13: Geräteverwaltung: Terminals, Controller, Gerätetreiber, Booten (Stapel 13).
+
+
+Zeichengeräte, Terminals, Monitore (13.1).
+
+Unix unterscheidet Blockgeräte (Platte: Blöcke mit Nummer, wahlfreier Zugriff) und Zeichengeräte (Byteströme, rein sequenziell: Tastatur, Monitor, Drucker, Maus).
+Geschichte: Erst gab es schreibende Terminals (Teletypes, TTY), also Schreibmaschinen mit Rechneranschluss, die zeilenweise arbeiteten. Danach kamen Glas-TTYs mit 24 mal 80 Zeichen plus Statuszeile, bei denen Scrollen die Papierrolle ersetzte. Beide nutzten eine serielle Schnittstelle (V.24) mit ASCII und Steuerzeichen wie CR (Wagenrücklauf) und LF (Zeilenvorschub). Daher kommt der Name tty bis heute.
+Heutige Monitore arbeiten mit einer Pixelmatrix, getrennt von der Tastatur. Die Videoschnittstelle hat drei Farbsignale R, G, B. Früher war sie analog (Elektronenstrahl in der Kathodenstrahlröhre), heute digital (LCD oder TFT mit Hintergrundlicht und Farbfiltern). Das Bild wird zeilenweise zum Beispiel 60-mal pro Sekunde aufgefrischt, und zwar aus dem Bildspeicher im Controller. Früher gab es einen Textmodus (25 mal 80 Zeichen plus Attribute), heute einen Grafikmodus (Farbe und Intensität pro Pixel).
+Gerätecontroller:
+Sie enthalten die Ansteuerungslogik, zum Beispiel die Armimpulse bei der Platte oder die Pixelsignale beim Monitor.
+Sie haben Puffer: Blockpuffer, Bildspeicher, oder bei der Tastatur einen UART. Das ist ein Seriell-parallel-Wandler: Das Zeichen kommt seriell herein und geht parallel über den Bus.
+Sie haben einen eigenen Prozessor, der Aufträge unabhängig von der CPU abarbeitet, und Geräteregister.
+
+Systemaufrufe und Gerätetreiber (13.2).
+
+Ziel ist Geräteunabhängigkeit. Geräte werden als Special Files angesprochen, mit derselben Schnittstelle wie Dateien. Deshalb funktioniert E oder A-Umlenkung auch auf Geräte. Es gibt mknod (Gerätedatei anlegen), open (anmelden, eventuell reservieren), close, read und write (nicht jedes Gerät kann beides) sowie ioctl für gerätespezifische Einstellungen.
+open auf einer Gerätedatei läuft wie bei einer normalen Datei: Pfad auflösen, Deskriptor, File-Tabelle, Inode-Tabelle. Aber: Der Inode enthält keine Blocknummern, sondern die Major Number (Gerätetyp) und die Minor Number (welches konkrete Gerät). Die Major Number indiziert die Device Switch Table, und die verweist auf die Funktionen des Gerätetreibers.
+Treibertypen:
+Blockgerätetreiber bieten open, close und strategy (Lesen und Schreiben mit einem Richtungsparameter).
+Zeichengerätetreiber bieten open, close, read, write (getrennt) und ioctl.
+Es gibt einen Treiber pro Gerätetyp, parametrisiert mit der Minor Number.
+Aufbau eines Treibers in zwei Hälften:
+Obere Hälfte (Auftrag): read kommt an. Ist das Gerät belegt, wird der Auftrag in die Auftragswarteschlange gestellt und der Prozess schlafen gelegt, weil read meist blockierend ist.
+Untere Hälfte (Interrupt-Handler): Das Gerät meldet „fertig“. Der Handler holt die Daten aus dem Controllerpuffer in einen Kernpuffer, weckt den wartenden Prozess und gibt den nächsten Auftrag ans Gerät.
+write funktioniert analog. Die Warteschlange enthält dann auch die Daten, und write kann blockierend sein oder nicht.
+Flusskontrolle: Ist die High Watermark erreicht, nimmt der Treiber keine Aufträge mehr an und der Prozess schläft. Bei der Low Watermark weckt der Interrupt-Handler ihn wieder. Das ist im Kern ein Erzeuger oder Verbraucher-Problem!
+Aufgaben eines Treibers zusammengefasst:
+Aufträge hardwareabhängig an den Controller geben.
+Fertigmeldungen (Interrupts) entgegennehmen, Puffer auslesen, Ergebnisse melden.
+Prozess und Gerät über Warteschlangen entkoppeln.
+nach einer Fertigmeldung automatisch den nächsten Auftrag abschicken (nach einer Strategie, nicht unbedingt FCFS).
+Flusskontrolle.
+Programmed I oder O versus DMA:
+Bei Programmed I oder O (typisch für die Tastatur) behält die CPU beziehungsweise der Treiber die Kontrolle. Der Tastaturtreiber besteht fast nur aus der Interrupt-Hälfte, weil Tastendrücke asynchron kommen.
+Bei DMA (Direct Memory Access, typisch für Platten) kopiert der Controller die Daten selbst in den Hauptspeicher. Er muss dafür die Zieladresse kennen, und der Speicher muss verfügbar sein. Erst danach meldet er sich.
+Es gibt Mischformen.
+Terminaltreiber haben zwei Modi:
+Raw: jedes Zeichen sofort und unverändert an den Prozess.
+Cooked: zeilenweise, und der Treiber wertet Sondertasten aus: Backspace, Ctrl-U (Zeile löschen), Zeilenende CR oder LF, Ctrl-S oder Ctrl-Q (Ausgabe anhalten oder fortsetzen), Ctrl-C wird zu SIGINT. Die Cooked-Logik ist geräteunabhängig.
+Eingestellt wird das per ioctl beziehungsweise in der Shell mit stty (stty -a zeigt alles an): Baudrate, Echo (bei Passwörtern aus), Zeilenendekodierung, Flusskontrolle, raw oder cooked, Signaltasten.
+
+Booten und Herunterfahren (13.3).
+
+Booten (beispielhaft, stark versions- und hardwareabhängig):
+1. Beim Einschalten springt die CPU in den Bootstrap-Code im EPROM an fester Adresse.
+2. Dieser fragt den Plattencontroller an. Antwortet keine Platte, wird übers Netz gebootet.
+3. Block 0 (Bootblock) wird geladen. Er enthält ein kleines Programm, das Slash boot und dann den Kern ( Slash vmunix) lädt.
+4. Der Kern initialisiert sich und baut Prozess 0 „von Hand“, also nicht per fork. Prozess 0 erzeugt per fork die Prozesse 1 und 2 und kümmert sich später ums Swapping. Prozess 2 ist der Page-Daemon (Seitenverdrängung).
+5. Prozess 1 gleich init führt Slash etc Slash init aus. Ein Kind arbeitet das Shellskript Slash etc Slash rc ab: Geräte initialisieren, fsck, Dateisysteme mounten, Daemons starten (zum Beispiel lpd, inetd).
+6. Daueraufgaben von init: Zombies verwaister Prozesse einsammeln, also ihre proc-Struktur freigeben, und bestimmte Prozesse bei Bedarf neu starten (respawn). Außerdem macht init einen fork pro Arbeitsplatz, der ein Login bereitstellt. Nach dem Login startet eine Shell, heute eher die grafische Oberfläche.
+Herunterfahren mit shutdown: Ein Signal an init bewirkt, dass es kein Respawn mehr macht, alle Prozesse beendet, sync aufruft (Buffer Cache auf die Platte, siehe delayed write) und dann halt ausführt.
+
+Prüferfragen.
+
+„Wie kommt ein read auf einer Gerätedatei beim richtigen Treiber an?“ Über Deskriptor, File-Tabelle und Inode-Tabelle. Der Inode enthält Major und Minor Number. Die Major Number indiziert die Device Switch Table, dort steht die read-Funktion des Treibers, und die Minor Number wählt das konkrete Gerät.
+„Was macht ein Gerätetreiber?“ Er nimmt Aufträge entgegen, gibt sie an den Controller und behandelt dessen Fertig-Interrupts. Er entkoppelt Prozess und Gerät über Warteschlangen (mit Flusskontrolle) und weckt wartende Prozesse.
+„Was ist der Unterschied zwischen DMA und Programmed I oder O?“ Bei Programmed I oder O transportiert die CPU die Daten. Bei DMA schreibt der Controller selbst in den Speicher, und die CPU wird erst danach per Interrupt informiert.
+„Was macht init?“ Es initialisiert das System über Slash etc Slash rc, startet die Logins, sammelt verwaiste Zombies ein und startet Dienste neu.
+
+Ende der Folge.

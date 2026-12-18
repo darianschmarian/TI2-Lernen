@@ -1,0 +1,136 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Auch in diesem Folienstapel wollen wir uns noch mit der Prozessverwaltung beschäftigen.
+[00:00:07.000 --> 00:00:16.000]  Diesmal geht es um Prozesserzeugung und Termination sowie um einen ersten Überblick
+[00:00:16.000 --> 00:00:21.000]  über das Demenfeld der Nebenläufigkeit und potenzielle Nebenläufigkeitsprobleme.
+[00:00:21.000 --> 00:00:27.000]  Beginnen wir erstmal mit der Prozesserzeugung.
+[00:00:27.000 --> 00:00:36.000]  Da man natürlich nicht im Vorfeld wissen kann, wie viel der Prozesse man in so einem Unix-System benötigt,
+[00:00:36.000 --> 00:00:41.000]  gibt es keine statische Anzahl von Prozessen, sondern die Prozesse werden bei Bedarf erzeugt
+[00:00:41.000 --> 00:00:48.000]  und terminieren dann auch wieder, wenn ihre Aufgabe erledigt ist.
+[00:00:48.000 --> 00:00:52.000]  Die Erzeugung erfolgt aus einem Prozesskontext heraus.
+[00:00:52.000 --> 00:00:55.000]  Der neue Prozess ist dann ein Kindprozess dieses Prozesses.
+[00:00:55.000 --> 00:01:00.000]  Dies geschieht mit dem System auf "Forg", also dem englischen Wort für Gabel,
+[00:01:00.000 --> 00:01:03.000]  und gewisserweise stellt es ja auch eine Gabelung dar.
+[00:01:03.000 --> 00:01:08.000]  Wenn man sich die Zeitachse von oben nach unten vorstellt, hat man zunächst einen Prozess
+[00:01:08.000 --> 00:01:10.000]  und dann gibt es eine Gabelung und danach hat man halt zwei.
+[00:01:10.000 --> 00:01:13.000]  Letztlich entsteht daraus eine Prozessirarchie.
+[00:01:13.000 --> 00:01:18.000]  So könnte zum Beispiel aus einem Shell-Prozess heraus drei Kindprozesse erzeugt werden,
+[00:01:18.000 --> 00:01:21.000]  die möglicherweise weitere Kindprozesse erzeugen.
+[00:01:21.000 --> 00:01:25.000]  Der erste Prozess entsteht beim Buten des Systems.
+[00:01:25.000 --> 00:01:32.000]  Er heißt "Brog0" und ist handgearbeitet, kann natürlich nicht aus einem Forg heraus erzeugt worden sein.
+[00:01:32.000 --> 00:01:39.000]  Die genaue Funktionalität von Forg ist vielleicht erst einmal überraschend.
+[00:01:39.000 --> 00:01:44.000]  Der dabei erzeugte Kindprozess ist nämlich eine logische Kopie des Vaterprozesses.
+[00:01:44.000 --> 00:01:50.000]  Er hat den gleichen Adressraum wie der Vater, also den gleichen Inhalt des Textdaten und Stackssegments,
+[00:01:50.000 --> 00:01:55.000]  die gleichen offenen Dateien, die gleichen Umgebungsvariablen, die gleichen Kommunikationsobjekte,
+[00:01:55.000 --> 00:02:03.000]  wie zum Beispiel Pipes, was eine Verabung von Ressourcen von einem Vaterprozess an seine Kindprozesse ermöglicht.
+[00:02:03.000 --> 00:02:09.000]  Da beide nach dem Forg den gleichen Adressraum haben, durchlaufen sie also das selbe Programm.
+[00:02:09.000 --> 00:02:13.000]  Sie befinden sich auch an derselben Stelle des selben Programms.
+[00:02:17.000 --> 00:02:21.000]  Die beiden unterscheiden sich nur im Rückgabewert von dem Forg.
+[00:02:21.000 --> 00:02:26.000]  Dem Vaterprozess wird die Prozess-ID des Kindprozesses zurückgeliefert.
+[00:02:26.000 --> 00:02:32.000]  Was sehr praktisch ist, denn der Vaterprozess könnte ja mehrere Kindprozesse haben und kann sie auf diese Weise gut auseinanderhalten.
+[00:02:32.000 --> 00:02:35.000]  Der Kindprozess bekommt die Nummer 0 zurückgeliefert.
+[00:02:35.000 --> 00:02:40.000]  Das ist ganz offensichtlich keine Prozess-ID, sondern einfach nur ein Rückgabewert.
+[00:02:40.000 --> 00:02:49.000]  Ein Programm, das Forg aufruft, um einen Kindprozess zu erzeugen, kann nun diese unterschiedlichen Rückgabewerte für eine Fallunterscheidung verwenden.
+[00:02:49.000 --> 00:02:53.000]  Das ist in diesem Programmbeispiel hier mal angedeutet worden.
+[00:02:53.000 --> 00:02:59.000]  Der Rückgabewert von Forg ist in eine lokale Variable PID gespeichert worden und wird hinterher abgefragt.
+[00:02:59.000 --> 00:03:06.000]  Ist dieser Wert 0, dann handelt es sich um das Kind, was in diesem Beispiel dann den Sendeil dieser Fallunterscheidung durchläuft.
+[00:03:06.000 --> 00:03:13.000]  Andernfalls handelt es sich um den Vater, der dann den Elsteil dieser Fallunterscheidung durchläuft.
+[00:03:13.000 --> 00:03:18.000]  Genau genommen gibt es sogar noch einen dritten Fall, nämlich einen Fehlerfall bei einem Rückgabewert von -1.
+[00:03:18.000 --> 00:03:23.000]  Hat sich das Forg nicht funktioniert, das muss man letztlich in einem echten Programm abfangen.
+[00:03:23.000 --> 00:03:33.000]  Man könnte nun natürlich den weiteren Programmverlauf des Kindes in diesem Sendeil unterbringen
+[00:03:33.000 --> 00:03:39.000]  und den weiteren Programmverlauf des Vaters in dem Elsteil, was aber natürlich sehr unpraktisch wäre,
+[00:03:39.000 --> 00:03:46.000]  weil man ja dann den entsprechenden Programmcode von allen Kindprozessen in dem Vaterprogramm integrieren müsste.
+[00:03:46.000 --> 00:03:52.000]  Bezogen auf einen Shell-Prozess als Vaterprozess, müssten also sämtliche möglichen Kommandos,
+[00:03:52.000 --> 00:03:57.000]  die standardmäßig in so einem Unix-System vorhanden sind und die man sich auch selber noch programmiert,
+[00:03:57.000 --> 00:03:59.000]  dann alle irgendwie in diesem Shell-Programm drin sein.
+[00:03:59.000 --> 00:04:02.000]  Das macht deutlich, dass das natürlich nicht funktioniert.
+[00:04:02.000 --> 00:04:05.000]  Dann gibt es noch einen zweiten Systemaufruf, der heißt EXEC.
+[00:04:05.000 --> 00:04:10.000]  Genau genommen ist EXEC das Konzept und der eigentliche Systemaufruf heißt EXEC-VE, aber das ist jetzt eine Feinheit.
+[00:04:10.000 --> 00:04:18.000]  Und bei Aufruf dieses Systemaufrufs wird der Adressraum des Prozesses, der diesen Aufruf getätigt hat,
+[00:04:18.000 --> 00:04:23.000]  ausgetauscht gegen den Adressraum des Programms, das jetzt eigentlich ausgeführt werden soll.
+[00:04:23.000 --> 00:04:28.000]  Es ist also relativ naheliegend, dass in dem Kindteil unserer Fallunterscheidung
+[00:04:28.000 --> 00:04:33.000]  ein solches EXEC aufgerufen wird mit entsprechender Information,
+[00:04:33.000 --> 00:04:35.000]  welches Programm es jetzt nun eigentlich werden soll.
+[00:04:35.000 --> 00:04:41.000]  Diese Aufruf veranlasst das Betriebssystem dazu, dieses Programm jetzt auch tatsächlich zu starten,
+[00:04:41.000 --> 00:04:44.000]  im Kontext des aufrufenden Prozesses.
+[00:04:44.000 --> 00:04:51.000]  Bei Bedarf kann man nach dem Vorg und vor dem EXEC, also im Kindteilen der Fallunterscheidung,
+[00:04:51.000 --> 00:04:53.000]  eine Ein-Ausgabeumlenkung durchführen.
+[00:04:53.000 --> 00:04:59.000]  Das würde zum Beispiel passieren, wenn wir unser Date-Kommando im Shell-Fenster eingegeben haben
+[00:04:59.000 --> 00:05:03.000]  mit einem größer Blar, dann würde der Shell-Prozess ein Vorg aufrufen
+[00:05:03.000 --> 00:05:06.000]  und im Kindteil jetzt die Ein-Ausgabeumlenkung anstoßen,
+[00:05:06.000 --> 00:05:11.000]  sodass Standard-Output eben nicht mehr auf den Bildschirm verweist, sondern auf die Datei Blar.
+[00:05:11.000 --> 00:05:16.000]  Was das eigentliche Programm "Date", was dann hinterher durch das EXEC gestartet wird, gar nicht wissen muss,
+[00:05:16.000 --> 00:05:19.000]  das schreibt einfach ganz normal weiter in Standard-Output.
+[00:05:20.000 --> 00:05:25.000]  Schauen wir uns den Ablauf einer Prozesserzeugung noch mal beispielhaft im Bild an.
+[00:05:25.000 --> 00:05:31.000]  Wir haben hier einen Prozess 4711, der ist ein Shell-Prozess, also in seinem Adressraum
+[00:05:31.000 --> 00:05:35.000]  ist im Textsegment der Code von einem Shell-Programm enthalten.
+[00:05:35.000 --> 00:05:39.000]  Der Prozess ist eine User-Area und natürlich auch ein Eintrag in der Prog-Tabelle.
+[00:05:39.000 --> 00:05:46.000]  Und er führt nach Eingabe an den Prozess,
+[00:05:46.000 --> 00:05:52.000]  und er führt nach Eingabe eines Shell-Kommandos durch den Nutzer dann ein Vorg aus.
+[00:05:52.000 --> 00:05:55.000]  Das ist ein System auf Ruf, also wird der Betriebssystem Kern aktiviert
+[00:05:55.000 --> 00:06:00.000]  und die Kern-Interne-Behandlung von Vorg erzeugt nun einen weiteren Prozess,
+[00:06:00.000 --> 00:06:03.000]  der eine Kopie des Vaterprozesses ist.
+[00:06:03.000 --> 00:06:08.000]  Hier jetzt die Nummer 42 bekommen hat, den gleichen Adressraum hat wie der Vaterprozess.
+[00:06:08.000 --> 00:06:14.000]  Eine Prockstruktur bekommt, die eine weitgehende Kopie der Prockstruktur von 4711 ist
+[00:06:14.000 --> 00:06:20.000]  und natürlich auch eine eigene User-Area bekommt, die ebenfalls eine Kopie der User-Area von 4711 ist.
+[00:06:20.000 --> 00:06:26.000]  Dass die Prockstruktur von 42 keine komplette Kopie von 4711 ist,
+[00:06:26.000 --> 00:06:30.000]  kann man sich deutlich machen, wenn man bedenkt, dass ja dieser Prozess jetzt
+[00:06:30.000 --> 00:06:35.000]  an einer anderen Stelle der Prozessherarchie steht, also einen anderen Vaterprozess hat.
+[00:06:35.000 --> 00:06:40.000]  Vereinfacht nehmen wir an, dass die lokale Variable PID auf dem Stack steht.
+[00:06:40.000 --> 00:06:46.000]  Bei 4711 steht er jetzt halt in der 42 und bei Prozess 42 steht er in der 0.
+[00:06:46.000 --> 00:06:55.000]  Im Kindteil der Fallunterscheidung wird nun in dem Shell-Programm ein EXEC aufgerufen,
+[00:06:55.000 --> 00:06:58.000]  was ja wieder ein System auf Ruf ist.
+[00:06:58.000 --> 00:07:03.000]  Der Kern wird erneut aktiviert und tauscht nun den Adressraum von dem Kindprozess aus.
+[00:07:03.000 --> 00:07:07.000]  Das heißt, das Kind hat hinterher einen Adressraum bestehend aus dem Programm date
+[00:07:07.000 --> 00:07:11.000]  in unserem Beispiel, den entsprechenden Daten und dem Stack-Segment.
+[00:07:11.000 --> 00:07:20.000]  Über die C-Bibliothek werden den Programmen verschiedene EXEC-Varianten zur Verfügung gestellt,
+[00:07:20.000 --> 00:07:26.000]  die letztlich natürlich alle auf den System auf Ruf EXEC abgebildet werden in der Bibliothek.
+[00:07:26.000 --> 00:07:29.000]  Wir schauen uns hier in der Vorlesung nur eine solche Variante an.
+[00:07:29.000 --> 00:07:33.000]  Die heißt EXEC-VP unter zwei Parametern.
+[00:07:33.000 --> 00:07:39.000]  Die erste Parameter ist der Name einer ausführbaren Datei, der zweite ein sogenannte Argumentvektor.
+[00:07:39.000 --> 00:07:43.000]  Auch dafür betrachten wir ein kleines Beispiel aus dem Shell-Kontext.
+[00:07:43.000 --> 00:07:48.000]  Neben wer an unser Nutzer hat das Shell-Kommando CP-Copy eingegeben,
+[00:07:48.000 --> 00:07:55.000]  mit den zwei Parametern HOOHU und BLAR, also der Inhalt der Datei HOOHU soll in die Datei BLAR kopiert werden.
+[00:07:55.000 --> 00:07:58.000]  Dann würde unser Shell-Prozess also zunächst mal wieder das Fog ausführen
+[00:07:58.000 --> 00:08:04.000]  und im Kindteil der Fallunterscheidung, also innerhalb des erzeugten Prozesses,
+[00:08:04.000 --> 00:08:07.000]  würde jetzt das CP-Programm gestartet werden müssen.
+[00:08:07.000 --> 00:08:14.000]  Ein EXEC-VP an dieser Stelle würde den Namen dieses Programmes benennen und wie gesagt diesen Argumentvektor.
+[00:08:14.000 --> 00:08:18.000]  Bei dem Argumentvektor handelt es sich um eine Array,
+[00:08:18.000 --> 00:08:26.000]  das aus Verweisen, also Pointeren, auf die Character Strings der einzelnen Togen dieses Aufrufs verweist.
+[00:08:26.000 --> 00:08:33.000]  Bei den Togen eines Shell-Kommandos handelt es sich um Zeichenfolgen, die durch Leerzeichen getrennt sind.
+[00:08:33.000 --> 00:08:36.000]  Hier also CP, HOOHU und BLAR.
+[00:08:36.000 --> 00:08:41.000]  Dass man den Programm die Argumente HOOHU und BLAR mitgeben muss, ist ziemlich offensichtlich.
+[00:08:41.000 --> 00:08:45.000]  Etwas verwunderlich mag sein, dass auch das CP noch mal als Argument mitgegeben wird.
+[00:08:45.000 --> 00:08:51.000]  Das ermöglicht es im Grundsatz, dass man ein Programm für mehrere Kommandos gemeinsam schreibt,
+[00:08:51.000 --> 00:08:59.000]  weil es vielleicht ganz ähnliche Aufgaben hat und durch die Übergabe des konkreten Kommandos wird noch mal klar, was jetzt wirklich passieren soll.
+[00:08:59.000 --> 00:09:06.000]  Bleibt noch die Frage, was es nun eigentlich mit dem ersten Argument unseres EXEC-VP auf Rufs auf sich hat.
+[00:09:06.000 --> 00:09:15.000]  Bei der Angabe des Namens CP handelt es ja noch nicht um einen kompletten Dateinam,
+[00:09:15.000 --> 00:09:21.000]  also stellt sich die Frage, wo man denn eigentlich jetzt das Programm suchen sollte innerhalb des Dateisystems.
+[00:09:21.000 --> 00:09:27.000]  Die EXEC-Variante EXEC-VP erhält implizit die Umgebungsvariablen des Vaterprozesses
+[00:09:27.000 --> 00:09:35.000]  und dort gibt es typischerweise eine Variable namens PATH, die eine Reihenfolge von Dateipfaden benennt,
+[00:09:35.000 --> 00:09:37.000]  genau genommen von Verzeichnissen.
+[00:09:37.000 --> 00:09:43.000]  Die Implementierung von EXEC-VP durchsucht nun diese Liste von Verzeichnismfaden
+[00:09:43.000 --> 00:09:49.000]  nach einem Eintrag CP und nimmt die erste CP-Datei, die sie dabei finden kann.
+[00:09:49.000 --> 00:09:55.000]  Die Standard-CP-Implementierung würde man normalerweise in einem Verzeichnissen/user-bin vorfinden.
+[00:09:55.000 --> 00:10:02.000]  In der PATH-Variable könnte aber zuvor ein anderes Verzeichnissen gelistet sein, was ebenfalls eine CP-Implementierung enthält.
+[00:10:02.000 --> 00:10:08.000]  So könnte man zum Beispiel auch eine eigene CP-Implementierung auswählen anstelle der Standardvariante.
+[00:10:08.000 --> 00:10:13.000]  Sobald in der Bibliotheksroutine EXEC-VP nun also eine CP-Variante gefunden wurde,
+[00:10:13.000 --> 00:10:20.000]  kann nun der eigentliche EXEC-System auf Ruf abgesetzt werden mit dieser Datei und den Argumenten als Parameter.
+[00:10:20.000 --> 00:10:30.000]  Noch mal als Erinnerung, eine ausführbare Datei, wie man sie jetzt hier in diesem Falle gefunden hätte,
+[00:10:30.000 --> 00:10:36.000]  besteht aus dem übersetzten Programm, zum Beispiel C-Programm, das eventuell auch aus mehreren Teilen zusammengebunden wurde,
+[00:10:36.000 --> 00:10:42.000]  wo es eine Einsprungfunktion namens Main gibt, gegebenenfalls Bibliotheken dazu gebunden worden sind
+[00:10:42.000 --> 00:10:48.000]  und auch ein Laufzeitsystem, wie zum Beispiel unser einfaches CRT0.0 dazu gebunden wurde.
+[00:10:48.000 --> 00:10:52.000]  Es liegt als Datei in einem A.out-Format vor.
+[00:10:52.000 --> 00:10:56.000]  Zum Beispiel in der Variante, die wir uns da angeschaut haben im Folienstapel 4,
+[00:10:56.000 --> 00:11:01.000]  hat an einer wohl definierten Stelle eine Einsprungadresse und das EXEC bewirkt jetzt,
+[00:11:01.000 --> 00:11:06.000]  dass dieses Programm gestartet wird, also die Ansprungadresse noch angesprungen wird.
+[00:11:06.000 --> 00:11:11.000]  Es beginnt in diesem Laufzeitsystem, also zum Beispiel dem CRT0.0.
+[00:11:11.000 --> 00:11:17.000]  In einem ersten Schritt wird der dem EXEC übergebenen Argumentvektor noch aufbereitet,
+[00:11:17.000 --> 00:11:24.000]  denn die Main-Funktion hat tatsächlich Parameter, auch wenn man sie normalerweise irgendwie nicht sieht, beim Programmieren.
+[00:11:24.000 --> 00:11:28.000]  Der erste Parameter ist ein Argument Count, also wie viele Argumente sind es eigentlich.
+[00:11:28.000 --> 00:11:33.000]  Und der zweite ist dann eben wieder so ein Argumentvektor, der diese Argumente zusammenfasst.
+[00:11:33.000 --> 00:11:40.000]  Main wird dann aufgerufen und liefert tatsächlich auch ein Rückgabewert, den man normalerweise nicht so sieht, nämlich einen Statuswert.
+[00:11:40.000 --> 00:11:45.000]  Ist das Programm also komplett abgearbeitet und dieser Statuswert ermittelt worden,
+[00:11:45.000 --> 00:11:52.000]  wird in dem Laufzeitsystem noch ein letzter Systemaufruf gestartet, nämlich ein Exit, unter Angabe dieses Statuswertes.
+[00:11:52.000 --> 00:11:55.000]  Das führt dann zur Termination dieses Prozesses.
+[00:11:55.000 --> 00:11:57.000]  Das schauen wir uns dann im nächsten Teil noch genauer an.
+[00:11:59.000 --> 00:12:03.000]  So weit zur Prozesserzeugung.
+[00:12:03.000 --> 00:12:06.000]  [Musik]

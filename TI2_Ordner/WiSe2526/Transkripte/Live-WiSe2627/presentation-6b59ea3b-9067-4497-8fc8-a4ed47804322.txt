@@ -1,0 +1,1105 @@
+﻿[00:00:00.000 --> 00:00:06.000]  Bisher ging es um Aspekte der Ressourcenverwaltung im Betriebssystem.
+[00:00:06.000 --> 00:00:14.000]  Dazu haben wir begonnen mit dem Prozess Scheduling, wo ja die Rechenzeit auf der CPU gewissermaßen verwaltet wird.
+[00:00:14.000 --> 00:00:18.000]  Dadurch wird das jeder Prozess mal ein wenig Rechenzeit erhält.
+[00:00:18.000 --> 00:00:25.000]  Und anschließend kam die Speicherverwaltung, insbesondere eben auch die Verwaltung des Hauptspeichers,
+[00:00:25.000 --> 00:00:32.000]  das die ja das Betriebssystem zusammen gerne mit Hardwareunterstützung durch die MMO unternimmt
+[00:00:32.000 --> 00:00:36.000]  und wo heute typischerweise das Paging eingesetzt wird.
+[00:00:36.000 --> 00:00:43.000]  Und heute soll es um die dritte große Ressource gehen, nämlich die Persistentendaten auf Massenspeicher.
+[00:00:43.000 --> 00:00:50.000]  Zumindest wenn wir über Datain sprechen, hat man meistens die Persistenz der gespeicherten Daten im Hinterkopf.
+[00:00:50.000 --> 00:00:56.000]  Das muss theoretisch nicht so sein, aber das setzt sich sozusagen jetzt immer implizit so ein bisschen voraus.
+[00:00:56.000 --> 00:01:07.000]  Das Besondere ist eben, das hatten wir ganz zu Anfang auch schon angesprochen, dass Datain langlebige Datenobjekte sind.
+[00:01:07.000 --> 00:01:12.000]  Und das ist eben der große Unterschied zu Daten, zum Beispiel im Hauptspeicher oder im Prozessorigistern.
+[00:01:12.000 --> 00:01:18.000]  Und deswegen werden die im Massen- oder Hintergrundspeicher gerne abgelegt.
+[00:01:18.000 --> 00:01:21.000]  Und das ist eine Festplatte oder eine SSD.
+[00:01:21.000 --> 00:01:26.000]  Mark vielleicht auch mal ein Flashspeicher wie eine SD-Karte sein, zum Beispiel im Smartphone.
+[00:01:26.000 --> 00:01:37.000]  Und grundsätzlich sind das Objekte, die für das Betriebssystem erst mal als Folgen von Bytes angesehen werden, die nicht weiter unterstrukturiert sind.
+[00:01:37.000 --> 00:01:55.000]  Ein Unterschied ist, dass ja zum Beispiel in bestimmten Datenbanksystemen, wo eine tabellenartige Struktur oder eine andere Form von strukturierter Ablage normalerweise verwendet wird, bei Dateisystemen und Betriebssystemen normalerweise nicht.
+[00:01:55.000 --> 00:02:00.000]  Dann ging es auch schon darum, wie man eigentlich Dateien aus nutzenden Sicht wiederfindet.
+[00:02:00.000 --> 00:02:05.000]  Also normalerweise setzen wir voraus, dass es irgendwie einen Dateinnamen gibt.
+[00:02:05.000 --> 00:02:23.000]  Und damit man den ein kleines bisschen besser strukturiert verwalten kann, haben viele Dateisysteme eine Art Verzeichnissstruktur, wie man sich als Baumstruktur vorstellen kann, wo man sich von einem Ort nach in den anderen durchklickt oder eben auf der Kommandozeile durchnavigiert.
+[00:02:23.000 --> 00:02:31.000]  Und dann gab es je nach Dateisystem noch so ein paar besondere Eigenschaften, die sowohl die Verzeichnisse als auch die Dateien besitzen können.
+[00:02:31.000 --> 00:02:39.000]  Also kann es zum Beispiel symbolische Links geben, Querverweise auf andere Dateien oder gar auf Verzeichnisse.
+[00:02:39.000 --> 00:02:54.000]  Und im Fall von Unix-Dateisystemen und im Prinzip auch vom NTFS-Dateisystem unter Windows kann man auch Hartlings erzeugen, die eben direkt auf das selbe Dateiobjekt zeigen.
+[00:02:54.000 --> 00:03:00.000]  Das heißt also, alle Änderungen würden dann eben auch auf dem Objekt vorgenommen werden.
+[00:03:00.000 --> 00:03:07.000]  Und im Gegensatz zu den Symbolik-Links kann es nie einen Hartling geben, dessen Ziel nicht mehr existiert.
+[00:03:07.000 --> 00:03:10.000]  Da würde also Reference-Counting betrieben.
+[00:03:10.000 --> 00:03:21.000]  Und wenn eine Delet-Operation, also zum Beispiel mittels RM unter Linux oder anderen Unix-Daten vorgenommen wird, das Löschender Datei,
+[00:03:21.000 --> 00:03:28.000]  dann wird dieser Reference-Counter heruntergezählt und erst wenn er den Wert null erreicht hat, wird das eigentlich Objekt auch entfernt.
+[00:03:28.000 --> 00:03:31.000]  Und das ist eben bei den Symbolik-Links ein bisschen anders.
+[00:03:31.000 --> 00:03:40.000]  Wenn das Ziel gelöscht wird, dann hängt diese Verknüpfungsdatei gewissermaßen in der Luft und hat ihr Ziel verloren.
+[00:03:40.000 --> 00:03:48.000]  Dann gibt es in modernen Systemen eben auch die Möglichkeit, Rechte zu vergeben, auf den Dateiobjekten selber und auch auf den Verzeichnissen,
+[00:03:48.000 --> 00:03:52.000]  um sie eben sagen, ob lesender oder schreibender Zugriff erlaubt ist.
+[00:03:52.000 --> 00:04:02.000]  Und bei ausführbaren Dateien kann man dann eben auch noch ein Bit setzen, um überhaupt das Ausführen durch Betriebssystemfunktionen auch zu erlauben.
+[00:04:02.000 --> 00:04:07.000]  Die Systemaufruf-Schnittstelle kam auch schon vor mit den typischen Operationen Read on Write.
+[00:04:07.000 --> 00:04:16.000]  Und die Tatsache, dass unter Unix-Systemen alle Geräte auch über diese Dateisystem-Schnittstelle angesprochen werden können,
+[00:04:16.000 --> 00:04:21.000]  was große Vorteile hat, um zum Beispiel die Ein- und Ausgabeumlenkung zu realisieren.
+[00:04:21.000 --> 00:04:29.000]  So, alle diese Dinge, die ich hier genannt habe, müssen in einem Dateisystem in irgendeiner Form repräsentiert werden
+[00:04:29.000 --> 00:04:33.000]  und praktisch beim Design des Dateisystems berücksichtigt werden.
+[00:04:33.000 --> 00:04:40.000]  Also ein sehr einfaches Dateisystem hätte manche dieser Eigenschaften nicht, wenn man sie dann entsprechend nicht dort umsetzt.
+[00:04:40.000 --> 00:04:51.000]  Und insofern ist die heutige Veranstaltung der Blick darin, wie eigentlich ein Dateisystem typischerweise realisiert wird,
+[00:04:51.000 --> 00:04:56.000]  was man dazu, um diese Eigenschaften, die ich gerade genannt habe, zu bekommen,
+[00:04:56.000 --> 00:05:02.000]  dann auf der Verwaltungsebene an Informationen in dem Dateisystem bereitstellen muss.
+[00:05:02.000 --> 00:05:08.000]  Es geht also jetzt einmal um die logische Sicht.
+[00:05:08.000 --> 00:05:12.000]  Wie sieht das Dateisystem auf der Festplatte aus Betriebssystemen?
+[00:05:12.000 --> 00:05:18.000]  Sicht aus und in Ansätzen auch dann darum, wie das wirklich auf dem Datenträger realisiert wird,
+[00:05:18.000 --> 00:05:25.000]  dazu dann beim nächsten Termin etwas mehr und schließlich heute noch ein bisschen zur Systemaufruf-Schnittstelle.
+[00:05:25.000 --> 00:05:29.000]  Und dann gibt es eben im Betriebssystem, das ist das große Fragezeichen hier,
+[00:05:29.000 --> 00:05:34.000]  auch noch Datenstrukturen, die zur Laufzeit gehalten werden müssen,
+[00:05:34.000 --> 00:05:41.000]  weil sie eben nicht immer auf der langsamen Festplatte wieder nachgeladen werden sollen,
+[00:05:41.000 --> 00:05:48.000]  beziehungsweise, weil man bestimmte Informationen überhaupt erstmal braucht, um die Daten auf der Festplatte wiederzufinden.
+[00:05:48.000 --> 00:05:53.000]  Als logische Sicht gibt es also sozusagen auch hier wieder ein Schichtmodell,
+[00:05:53.000 --> 00:05:56.000]  wie in den anderen Abbildungen auch ist die nutzenden Sicht oben.
+[00:05:56.000 --> 00:06:03.000]  Und die technische Realisierung jetzt wirklich als Hardware ganz unten und den Klebstoff dazwischen bildet,
+[00:06:03.000 --> 00:06:11.000]  das Dateisystem, das zwei wesentliche Aufgaben hat, wenn Dateien verwaltet werden sollen,
+[00:06:11.000 --> 00:06:15.000]  nämlich einmal den Dateienhalt so auf der Platte abzulegen,
+[00:06:15.000 --> 00:06:20.000]  dass der Speicher sinnvoll genutzt wird, ähnlich wie wir das beim Paging
+[00:06:20.000 --> 00:06:23.000]  und bei der Freispeicherverwaltung auf dem Hieb auch schon gesehen haben.
+[00:06:23.000 --> 00:06:29.000]  Und dann natürlich diese gesamten Verwaltungsinformationen, die für die eben genannten Aspekte notwendig sind,
+[00:06:29.000 --> 00:06:35.000]  dann auch dort abzulegen, wiederzufinden und gegebenenfalls ändern zu können.
+[00:06:35.000 --> 00:06:41.000]  Um darauf, um diese nutzenden Sicht als Verzeichnisbaum zu realisieren,
+[00:06:41.000 --> 00:06:45.000]  braucht es dann eben auch noch entsprechend eine Repräsentation dafür.
+[00:06:45.000 --> 00:06:48.000]  Dies ist dem Betriebssystem einigermaßen egal,
+[00:06:48.000 --> 00:06:54.000]  das Betriebssystem könnte natürlich auch mit relativ unstrukturierten Dateinamen umgehen.
+[00:06:54.000 --> 00:06:58.000]  Das ist also quasi ein Service für Anwendungsprogramme,
+[00:06:58.000 --> 00:07:01.000]  dass sie dann eben strukturierte Namen verwenden können.
+[00:07:01.000 --> 00:07:07.000]  Und dann gibt es bestimmte Verwaltungsinformationen, die unter der Haube notwendig sind,
+[00:07:07.000 --> 00:07:15.000]  etwa die Unterscheidung von Blöcken, die Datenträger sind wie früher schon mal erwähnt,
+[00:07:15.000 --> 00:07:18.000]  die sind ja normalerweise blockorientierte Geräte.
+[00:07:18.000 --> 00:07:20.000]  Und da gibt es natürlich dann auch zu unterscheiden,
+[00:07:20.000 --> 00:07:23.000]  ist ein Block von einer bestimmten Datei bereits belegt
+[00:07:23.000 --> 00:07:27.000]  oder handelt es sich um einen freien Block, der immer dann verwendet werden kann,
+[00:07:27.000 --> 00:07:32.000]  wenn eine Datei zum Beispiel in der Länge wächst und weitere Blöcke benötigt werden
+[00:07:32.000 --> 00:07:37.000]  oder wenn eine Datei komplett neu angelegt wird.
+[00:07:37.000 --> 00:07:41.000]  Wie erwähnt sind Dateien, also erstmal Folgen von Beitz.
+[00:07:41.000 --> 00:07:45.000]  Die einzige Struktur, die sozusagen vorhanden ist, ist die Tatsache,
+[00:07:45.000 --> 00:07:50.000]  dass diese Beitz kontinuierlich hintereinander abgelegt sind,
+[00:07:50.000 --> 00:07:54.000]  dass man in derselben Reihenfolge, wenn man von vorne beginnt zu lesen,
+[00:07:54.000 --> 00:07:57.000]  wieder einlesen kann, wie sie reingeschrieben worden sind.
+[00:07:57.000 --> 00:08:00.000]  Das ist natürlich auch schon eine sehr nützliche Eigenschaft.
+[00:08:00.000 --> 00:08:06.000]  Und diese müssen jetzt irgendwie auf diesem blockorientierten Datenträger abgebildet werden.
+[00:08:06.000 --> 00:08:10.000]  Also logisch gesehen hätten wir einfach eine Folge von Blöcken
+[00:08:10.000 --> 00:08:15.000]  und die Dateien müssen da irgendwie reingefüllt werden.
+[00:08:15.000 --> 00:08:19.000]  Und dann gibt es eben noch letztendlich die physische Sicht auf das Medium.
+[00:08:19.000 --> 00:08:25.000]  Hier ist jetzt angedeutet eine typische magnetisch arbeitende Festplatte,
+[00:08:25.000 --> 00:08:33.000]  die die sogenannte Hard Disk Drives würde man heute als Abkürzung HDD bezeichnen,
+[00:08:33.000 --> 00:08:39.000]  die einzelne Spuren haben, wie das auch zum Beispiel bei DVDs oder CD-ROMs der Fall ist,
+[00:08:39.000 --> 00:08:42.000]  und da wird dann sektorweise draufgeschrieben.
+[00:08:42.000 --> 00:08:45.000]  Typischerweise sind die Sektoren 512 Beitz lang.
+[00:08:45.000 --> 00:08:51.000]  Das heißt, bei dieser Abbildung findet auch noch eine Abbildung von der logischen Blockgröße,
+[00:08:51.000 --> 00:08:58.000]  die ganz oft 4 Kibie Beidt, also 4096 Beids, ist auf eben diese Folge von Sektoren statt.
+[00:08:58.000 --> 00:09:04.000]  Das kann im Betriebssystem passieren, das kann aber auch in der Hardware der Festplatte selber geschehen.
+[00:09:04.000 --> 00:09:09.000]  Das ist letztendlich von Modell zu Modell unterschiedlich.
+[00:09:09.000 --> 00:09:13.000]  Und die wichtige Aufgabe, die das Betriebssystem jetzt übernimmt,
+[00:09:13.000 --> 00:09:18.000]  ist, den Inhalt so geschickt auf diesen Datenträger zu verteilen,
+[00:09:18.000 --> 00:09:25.000]  dass er möglichst effizient wieder auffindbar ist und dann auch effizient wieder ausgelesen werden kann.
+[00:09:25.000 --> 00:09:30.000]  Und im ersten Schritt, wenn man überlegt, wie könnte man das machen,
+[00:09:30.000 --> 00:09:34.000]  kann man natürlich den einfachsten Weg nehmen.
+[00:09:34.000 --> 00:09:42.000]  Man sucht einen zusammenhängenden, freien Bereich, der groß genug ist, um diese Daten am Stück unterzubringen.
+[00:09:42.000 --> 00:09:44.000]  Das sollte euch bekannt vorkommen.
+[00:09:44.000 --> 00:09:48.000]  Das war der First Fit Algorithmus bei der Speicherverwaltung für den Hieb.
+[00:09:48.000 --> 00:09:52.000]  Also dann würde man auf den ganzen Plattenblöcken, die es gibt,
+[00:09:52.000 --> 00:09:56.000]  einen Bereich identifizieren, der lang genug ist, in diesem Fall drei Blöcke,
+[00:09:56.000 --> 00:09:59.000]  damit die Daten dort hineinpasst.
+[00:09:59.000 --> 00:10:04.000]  Sinnvollerweise werden die innerhalb eines Blocks natürlich in der richtigen Reihenfolge abgelegt.
+[00:10:04.000 --> 00:10:12.000]  Und in diesem Beispiel würden die Blöcke in der logischen Reihenfolge dieser Daten dann auch hintereinander folgen.
+[00:10:12.000 --> 00:10:18.000]  Und daraus ergibt sich, dass der letzte Block unter Umständen nicht ganz gefüllt ist,
+[00:10:18.000 --> 00:10:24.000]  wenn diese Datei in ihrer Länge eben kein Vielfaches von 4096 war.
+[00:10:24.000 --> 00:10:29.000]  Und da hätten wir dann eben auch wieder ein wenig interne Fragmentierung.
+[00:10:29.000 --> 00:10:33.000]  Und wenn ihr euch erinnert an die Arbeitsweise von First Fit,
+[00:10:33.000 --> 00:10:37.000]  wird es über die Zeit natürlich auch externe Fragmentierung geben.
+[00:10:37.000 --> 00:10:47.000]  Das heißt also, diese typischen Probleme der Freispeicherverwaltung hat man jetzt eben bei der Verwaltung von Plattenplatz eben genauso.
+[00:10:47.000 --> 00:10:54.000]  Man hat noch ein weiteres Problem, nämlich wenn man jetzt optimal vorgehen würde
+[00:10:54.000 --> 00:11:00.000]  und die nächste Datei in den nächsten Block nach First Fit anlegen würde,
+[00:11:00.000 --> 00:11:06.000]  dann bekommt man ja ein kleines Problem, sobald die davor liegende Datei
+[00:11:06.000 --> 00:11:10.000]  über ihre jetzige Anzahl an Blöcken hinaus wächst,
+[00:11:10.000 --> 00:11:14.000]  weil zum Beispiel Daten im Editor hinten angefügt werden.
+[00:11:14.000 --> 00:11:18.000]  Und das würde bedeuten, wenn man das Beispiel zu Ende denkt,
+[00:11:18.000 --> 00:11:23.000]  dass in dem Moment diese ganzen Blöcke in einen anderen Bereich kopiert werden müssten,
+[00:11:23.000 --> 00:11:27.000]  der dann eben um mindestens einen Block länger ist.
+[00:11:27.000 --> 00:11:29.000]  Das ist also denkbar ineffizient.
+[00:11:29.000 --> 00:11:34.000]  Das ist tatsächlich das, was um zurückzugehen auf die Hiebspeicherverwaltung,
+[00:11:34.000 --> 00:11:39.000]  was bei Melloc passieren kann,
+[00:11:39.000 --> 00:11:46.000]  bzw. wenn man versucht irgendwie eine Datenstruktur zu implementieren,
+[00:11:46.000 --> 00:11:49.000]  zum Beispiel Stringen, die es in C so nicht gibt.
+[00:11:49.000 --> 00:11:55.000]  Und der String wird zu lang übergeden vorher bereitgestellten Bereich hinaus.
+[00:11:55.000 --> 00:12:00.000]  Dann wird man anfangen wirklich, einen neuen Block anzulegen und umzukopieren.
+[00:12:00.000 --> 00:12:07.000]  Was aber im Hauptspeicher zwar eine vergleichsweise treuere Apparition ist, die man vermeiden möchte,
+[00:12:07.000 --> 00:12:11.000]  aber bei Weitem nicht so treuer, wie das auf dem Massenspeicher ist.
+[00:12:11.000 --> 00:12:17.000]  Und deswegen wird man dort normalerweise diesen Mechanismus nicht haben wollen.
+[00:12:17.000 --> 00:12:22.000]  Die einzige Ausnahme ist, dass das auf SSDs aus anderen Gründen manchmal gewollt ist,
+[00:12:22.000 --> 00:12:26.000]  Blöcke umzukopieren. Aber dazu kommen wir dann nächste Woche.
+[00:12:26.000 --> 00:12:30.000]  Also First Fit ist nicht so geeignet.
+[00:12:30.000 --> 00:12:34.000]  Versuchen wir das doch einfach mal Blockweise zu machen.
+[00:12:34.000 --> 00:12:37.000]  Also das erste ist natürlich immer das Aufteilen in Datenblöcke.
+[00:12:37.000 --> 00:12:41.000]  Das haben wir letztendlich vorher bei First Fit auch machen müssen.
+[00:12:41.000 --> 00:12:47.000]  Und würde jetzt anders als bei First Fit darauf verzichten,
+[00:12:47.000 --> 00:12:53.000]  diese Blöcke unbedingt aufeinander folgend auf dem Datenspeicher abzulegen,
+[00:12:53.000 --> 00:12:58.000]  sondern ähnlich wie das beim Paging war, überlegt man sich einfach eine Abbildung.
+[00:12:58.000 --> 00:13:04.000]  Und sagt, wenn die Blockstruktur, in die diese Datei jetzt, also das Rastein,
+[00:13:04.000 --> 00:13:08.000]  in die die Datei aufgeteilt ist, genauso ist wie die Größe der Plattenblöcke,
+[00:13:08.000 --> 00:13:12.000]  dann hat man natürlich ohne externe Fragmentierung über die Möglichkeit,
+[00:13:12.000 --> 00:13:14.000]  irgendeinen freien Block zu verwenden.
+[00:13:14.000 --> 00:13:18.000]  Und das ist auch letztendlich das, worauf die modernen Dateisysteme dann abzielen.
+[00:13:18.000 --> 00:13:24.000]  Und das passt natürlich sehr gut zu den Mechanismen, die wir aus dem Paging auch schon verstanden haben.
+[00:13:24.000 --> 00:13:31.000]  Und was eben auch bedeutet, dass es sinnvoll sein kann, die Blockstruktur für die Dateien
+[00:13:31.000 --> 00:13:35.000]  genauso groß zu wählen wie für die Pages im Betriebssystem.
+[00:13:35.000 --> 00:13:39.000]  Das macht nicht in jedem Anwendungsfall Sinn, aber auf vielen Systemen werdet ihr da sehen.
+[00:13:39.000 --> 00:13:45.000]  Und deswegen hat man ganz gerne vier Kibie-weit große Plattenblöcke im logischen,
+[00:13:45.000 --> 00:13:52.000]  also in der logischen Dateisysteme Sicht, und eben auch vier Kibie-weit große Pages im Hauptspeicher.
+[00:13:52.000 --> 00:13:54.000]  Das passt sehr gut zusammen.
+[00:13:54.000 --> 00:14:00.000]  So, und wie beim Paging auch, lässt sich dann natürlich relativ leicht die,
+[00:14:00.000 --> 00:14:06.000]  sozusagen der zugehörige Block zu jeder Beidadresse in der Datei berechnen.
+[00:14:06.000 --> 00:14:13.000]  Wenn man ja, wenn man durch die Größe der Blöcke teilt, dann bekommt man ja die Blocknummer heraus.
+[00:14:13.000 --> 00:14:16.000]  Das heißt, also dann hat man den ersten Teil.
+[00:14:16.000 --> 00:14:20.000]  Und der Offset ist wie beim Paging auch der Divisionsrest.
+[00:14:20.000 --> 00:14:23.000]  Das heißt auch hier wieder eine sehr einfache Operation.
+[00:14:23.000 --> 00:14:30.000]  Und passt sehr gut zu dem, was bisher beim Betriebssystem Design so übernügend gelaufen ist.
+[00:14:30.000 --> 00:14:35.000]  So weiterhin kann es natürlich im letzten Block interne Fragmentierung geben.
+[00:14:35.000 --> 00:14:37.000]  Also der muss ja nicht komplett gefüllt sein.
+[00:14:37.000 --> 00:14:44.000]  Wie beim Paging auch, nehmen wir das in Kauf, um die Verwaltung hier etwas effizienter machen zu können
+[00:14:44.000 --> 00:14:48.000]  und vor allen Dingen keine externe Fragmentierung zu bekommen.
+[00:14:50.000 --> 00:14:56.000]  Der Vorteil ist, wenn eine Datei neu angelegt wird oder eine bestehende Datei wächst,
+[00:14:56.000 --> 00:15:02.000]  dann kann man einfach aus der Liste freier Blöcke, die man offensichtlich auch in diesem Fall mitführen muss,
+[00:15:02.000 --> 00:15:08.000]  einfach einen neuen Plattenblock entnehmen und zuweisen und dann letztendlich in diese Abbildungstabelle,
+[00:15:08.000 --> 00:15:14.000]  die es hier zwischengeben muss, die hier durch die roten Pfeile angedeutet ist, dann hinzuzufügen.
+[00:15:14.000 --> 00:15:19.000]  Und wenn eine Datei kleiner wird, wenn also Blöcke nicht mehr benötigt werden,
+[00:15:19.000 --> 00:15:24.000]  typischerweise vom Ende der Datei, dann können diese Blöcke wieder freigegeben werden
+[00:15:24.000 --> 00:15:30.000]  und dem als in die Liste der freien Plattenblöcke wieder verfügbar gemacht werden
+[00:15:30.000 --> 00:15:34.000]  und die fliegen dann einfach aus der Abbildung hier heraus.
+[00:15:34.000 --> 00:15:40.000]  So das einzige Problem ist eben, um die entsprechenden Bytes in der Datei zu finden,
+[00:15:40.000 --> 00:15:45.000]  muss diese Berechnung durchgeführt werden, die erstmal ein bisschen komplizierter ist,
+[00:15:45.000 --> 00:15:53.000]  aber da es eben eine sehr einfache Berechnung ist, die auf der Bittebene durch Bitschifting relativ gut realisiert werden kann,
+[00:15:53.000 --> 00:15:55.000]  ist das nicht besonders schwierig.
+[00:15:55.000 --> 00:16:02.000]  So die Freispeicherliste kann man jetzt als verkettete Liste grundsätzlich realisieren.
+[00:16:02.000 --> 00:16:09.000]  Ähnlich war das beim Paging ja auch der Fall, wo praktisch man dann in gleichters das FIFO
+[00:16:09.000 --> 00:16:13.000]  mit abgebildet hat.
+[00:16:13.000 --> 00:16:17.000]  Ich bin schon bei der Freispeicherliste, hier geht es tatsächlich darum,
+[00:16:17.000 --> 00:16:21.000]  die einzelne Blöcke untereinander zu finden, also die Abbildung,
+[00:16:21.000 --> 00:16:24.000]  wie man eigentlich von einem Block zum nächsten kommt.
+[00:16:24.000 --> 00:16:29.000]  Und da ist es aber relativ klar, dass man das nicht als verkettete Liste machen wird.
+[00:16:29.000 --> 00:16:37.000]  Das FED-Datei-System, das man manchmal auf USB-Sticks hat, wenn man sie im Laden kauft,
+[00:16:37.000 --> 00:16:44.000]  das arbeitet tatsächlich so, dass man eben allerdings nicht in den Blöcken die Verkettung hat,
+[00:16:44.000 --> 00:16:49.000]  sondern dass man eine separate Tabelle hat, die als verkettete Liste angelegt ist.
+[00:16:49.000 --> 00:16:55.000]  Deswegen heißt sie auch File Allocation Table, kurz FED, hat eben den Nachteil,
+[00:16:55.000 --> 00:16:59.000]  das um einen Block zu finden, man sequenziell durch diese Liste durchgehen muss,
+[00:16:59.000 --> 00:17:04.000]  was bei großen Dateien natürlich dann schon wieder ein bisschen Zeit kostet,
+[00:17:04.000 --> 00:17:09.000]  denn diese Datenstruktur, je nach Größe, liegt natürlich nicht komplett im Hauptspeicher,
+[00:17:09.000 --> 00:17:14.000]  sondern muss dann eben vielleicht auch von der Festplatte nachgeladen werden.
+[00:17:14.000 --> 00:17:20.000]  Das heißt also, der wahlfreie Zugriff, um an bestimmten Stellen Daten zu lesen oder zu schreiben,
+[00:17:20.000 --> 00:17:26.000]  dauert dann eigentlich zu lange und deswegen wird das Verfahren wirklich über eine Zuordnungstabelle,
+[00:17:26.000 --> 00:17:31.000]  wie die Paging-Tabelle, das für den Hauptspeicher gemacht hat, realisiert.
+[00:17:31.000 --> 00:17:36.000]  Nur dass diese Zuordnungstabelle ein bisschen andere Informationen enthält.
+[00:17:36.000 --> 00:17:43.000]  Anhand der Tabelle kann man dann aber eben die entsprechenden Verweise beliebig auf die jeweiligen Plattenblöcke legen.
+[00:17:43.000 --> 00:17:50.000]  Das bedeutet, über die eben genannte Formel kann man durch ganz zahl Division,
+[00:17:50.000 --> 00:17:54.000]  durch Teilen der Blockgröße aus einer Beidadresse in der Datei,
+[00:17:54.000 --> 00:17:58.000]  was dann ja letztendlich unsere virtuelle Adresse gewissermaßen ist,
+[00:17:58.000 --> 00:18:02.000]  sehr leicht die Blocknummer identifizieren.
+[00:18:02.000 --> 00:18:06.000]  Und die Blocknummer wiederum ist dann der Index in diese Tabelle.
+[00:18:06.000 --> 00:18:10.000]  Und darüber lässt sich dann über den Verweis, der da drin steht,
+[00:18:10.000 --> 00:18:13.000]  die Nummer des echten Plattenblocks finden.
+[00:18:13.000 --> 00:18:16.000]  Und dann wird eben die Festplatte instruiert,
+[00:18:16.000 --> 00:18:22.000]  den physischen Plattenblock mit der betreffenden Nummer beziehungsweise die Sektoren,
+[00:18:22.000 --> 00:18:27.000]  aus denen der besteht, dann einzulesen.
+[00:18:27.000 --> 00:18:32.000]  Das ist im Prinzip sehr angenehm, hat allerdings einen kleinen Nachteil,
+[00:18:32.000 --> 00:18:35.000]  nämlich die Größe dieser Tabelle.
+[00:18:35.000 --> 00:18:38.000]  Das hatte ich beim Thema Paging schon angesprochen,
+[00:18:38.000 --> 00:18:44.000]  je nachdem, wie groß der adressierbare Speicherbereich ist,
+[00:18:44.000 --> 00:18:49.000]  also im Fall von 64-Bit-Architekturen eben 2 hoch 64 Beids.
+[00:18:49.000 --> 00:18:51.000]  Das teilen wir durch die Blockgröße.
+[00:18:51.000 --> 00:18:59.000]  Die Blockgröße ist ja 2 hoch 12, das heißt, wir kriegen immerhin rein theoretisch 2 hoch 52 Adressen.
+[00:18:59.000 --> 00:19:05.000]  Und entsprechend lang wäre die Tabelle, jeder Adresse hat dann natürlich auch wieder mehrere Beids.
+[00:19:05.000 --> 00:19:12.000]  Das ist also ein Problem, diese Tabellen komplett im Hauptspeicher unterzubringen.
+[00:19:12.000 --> 00:19:16.000]  Beim Paging war das Problem, dass jeder Prozess seine eigene Tabelle braucht.
+[00:19:16.000 --> 00:19:21.000]  Das haben wir im Dateisystem nicht so in dem Maße, weil ja diese Plattenblöcke
+[00:19:21.000 --> 00:19:26.000]  nur einmal in dem Dateisystem und damit auch letztendlich auf dem Datenträger vorhanden sind.
+[00:19:26.000 --> 00:19:28.000]  Das heißt, einmal diese Tabelle.
+[00:19:28.000 --> 00:19:35.000]  Aber die Datenträger sind erheblich größer, als wir normalerweise Gigabyte im Hauptspeicher haben.
+[00:19:35.000 --> 00:19:45.000]  Also wenn ihr mal schaut, fest Plattengröße, Größenhäutel gehen oft bei einem Tera-Bite los, also 1024 Gigabyte.
+[00:19:45.000 --> 00:19:52.000]  Und das bedeutet natürlich schon, dass diese Tabelle eine signifikante Größe hatte
+[00:19:52.000 --> 00:20:04.000]  und letztendlich komplett vorhanden sein muss, da ja alle Plattenblöcke wirklich dort adressierbar gemacht werden müssen über diese Tabelle.
+[00:20:04.000 --> 00:20:09.000]  Das heißt, man hat entweder eine dynamisch wachsende und schrumpfende Tabelle
+[00:20:09.000 --> 00:20:12.000]  oder man muss sie einmal komplett anlegen.
+[00:20:12.000 --> 00:20:18.000]  Das heißt also, da ist die Frage, wie jetzt eigentlich für große Datenträger
+[00:20:18.000 --> 00:20:23.000]  eine sinnvolle Variante für diese Blockindizierung realisiert wird.
+[00:20:23.000 --> 00:20:29.000]  Und das werde ich auch gleich im Detail noch ein bisschen genauer anschauen.
+[00:20:29.000 --> 00:20:34.000]  Wird eben heute so ein bisschen gemischt typischerweise.
+[00:20:34.000 --> 00:20:40.000]  Also man hat Aspekte verketterter Listen und dann eben diese Indizierung über eine Tabelle.
+[00:20:40.000 --> 00:20:45.000]  Und wenn man das geschickt macht, dann kann man eben so ein bisschen optimieren für kleine und große Dateien.
+[00:20:45.000 --> 00:20:52.000]  Aber wie das geht, kommt gleich weil nämlich dazu die Verwaltungsinformationen für Dateien benötigt werden.
+[00:20:52.000 --> 00:21:00.000]  Jetzt ja in der Sicht von vorhin als zweite Aufgabe für die Verwaltung beim Dateisystem zu sehen ist.
+[00:21:00.000 --> 00:21:06.000]  Und das möchte ich am Beispiel des UNIX V7-Dateisystems euch anschauen.
+[00:21:06.000 --> 00:21:15.000]  Ganz zu Anfang hatte ich mal eine Folie aufgelegt über die Geschichte letztendlich der UNIX-artigen Betriebssysteme.
+[00:21:15.000 --> 00:21:21.000]  Da das die ersten Betriebssysteme waren, haben die natürlich auch so ein bisschen die Wurzeln für andere Betriebssysteme.
+[00:21:21.000 --> 00:21:28.000]  Insbesondere MacOS gelegt, aber eben auch für Windows.
+[00:21:28.000 --> 00:21:35.000]  Vorher war es dann ja DOS, wo viele Erkenntnisse aus der Betriebssystementwicklung dann eben auch eingeflossen sind.
+[00:21:35.000 --> 00:21:45.000]  Und unter anderem Smartphones, zum Beispiel Android basiert, haben ja letztendlich ein Linux auf ihren Systemen, die auch diese Wurzeln haben.
+[00:21:45.000 --> 00:21:49.000]  Und das merkt man bei Dateisystemen sehr stark.
+[00:21:49.000 --> 00:22:00.000]  Sehr viele Dateisysteme, die eben nicht für spezielle Zwecke designt worden sind, haben einen Aufbau, der genau von den UNIX V7-Dateisystemen abgeleitet ist.
+[00:22:00.000 --> 00:22:10.000]  Also Beispiele, der für wären X2 oder X4, die als Default-Installation bei vielen Nennungsdistributionen verwendet wird.
+[00:22:10.000 --> 00:22:14.000]  Das heißt, also wir können praktisch das ja eins zu eins abbilden.
+[00:22:14.000 --> 00:22:23.000]  Der einzige Unterschied ist, moderne Dateisysteme haben an vielen Stellen Optimierung, die jetzt hier in dieser Gruppe über Sicht noch keine Rolle spielen.
+[00:22:23.000 --> 00:22:38.000]  So, ganz klar, der Dateienhalt auch in dem Dateisystem ist natürlich als Beitfolge, die in Blöcke aufgeteilt sind, aufgefasst.
+[00:22:38.000 --> 00:22:49.000]  Das heißt, also eine Datei besitzt schon mal, um die Nutzdaten unterzubringen, die Anzahl an Blöcken, die rechnerisch notwendig ist, damit diese Daten dort untergebracht werden können.
+[00:22:49.000 --> 00:22:54.000]  Normalerweise nicht mehr als das, weil das wäre ja Verschwendung.
+[00:22:54.000 --> 00:23:10.000]  Und dann gibt es noch eine zusätzliche spezielle Datenstruktur, den sogenannten INode oder Index-Node, also einen Knoten, der zu einer Datei die Verwaltungsinformationen trägt.
+[00:23:10.000 --> 00:23:21.000]  Das bedeutet, jede Datei auf dem Datenträger, der also Teil dieses Dateisystems ist, besitzt genau einen INode, nicht mehr und nicht weniger.
+[00:23:21.000 --> 00:23:26.000]  Und ich hatte vorhin über HardLinks gesprochen.
+[00:23:26.000 --> 00:23:32.000]  Ein HardLink ist im Prinzip ein anderer Name, der auf diesen INode verweist.
+[00:23:32.000 --> 00:23:36.000]  Also jede Datei wird über ihren INode eindeutig repräsentiert.
+[00:23:36.000 --> 00:23:42.000]  Und HardLinks bedeutet nur mehrere Verweise auf denselben Einode.
+[00:23:42.000 --> 00:23:47.000]  Da vielleicht gleich dann die Abgrenzung zu den Symbolik-Links.
+[00:23:47.000 --> 00:23:55.000]  Ein Symbolik-Link in diesem Modell ist eine eigenständige Datei, die einen eigenen Einode hat.
+[00:23:55.000 --> 00:24:01.000]  Und dieser Einode hat eben, trägt die Informationen, dass das ein Symbolik-Link ist, eine Verknüpfungsdatei.
+[00:24:01.000 --> 00:24:07.000]  Und deswegen wird der Inhalt dieser Datei eben als Fahrtname für das eigentliche Ziel interpretiert.
+[00:24:07.000 --> 00:24:14.000]  Und über diesen Fahrtnamen kann die Einotnummer und damit letztendlich auch der Einot dieses Ziels erkannt werden.
+[00:24:14.000 --> 00:24:17.000]  Und deswegen kann das Ziel verschwinden.
+[00:24:17.000 --> 00:24:21.000]  Und es gibt diesen Symbolik-Link immer noch, weil er eben seine eigenständige Datei ist.
+[00:24:21.000 --> 00:24:33.000]  So, die Verwaltungsinformationen sind letztendlich eine Identifikation dieses Einots selber.
+[00:24:33.000 --> 00:24:39.000]  Und die muss man letztendlich gar nicht explizit speichern, vor allen Dingen nicht im Einot.
+[00:24:39.000 --> 00:24:43.000]  Denn dann müsste man ja den Einot finden, bevor man überhaupt seinen Bezeichnern kennt.
+[00:24:43.000 --> 00:24:45.000]  Das ergibt keinen Sinn.
+[00:24:45.000 --> 00:24:54.000]  Wenn man das in einer Tabelle organisiert, dann kann man einfach den Index in diese Tabelle als Einotnummer auffassen.
+[00:24:54.000 --> 00:25:06.000]  Das heißt, also in der Tabelle findet man in einem bestimmten Feld dann jeweils den Einot, der über die Nummer dieses Eintrags identifiziert wird.
+[00:25:06.000 --> 00:25:12.000]  So, und die Verwaltungsinformationen, die kamen heute schon vor.
+[00:25:12.000 --> 00:25:16.000]  Also zum Beispiel die Anzahl der Hardlings, also wie viele Namen zeigen auf diesen Einot.
+[00:25:16.000 --> 00:25:20.000]  Das ist der Reference-Counter, von dem ich gesprochen habe.
+[00:25:20.000 --> 00:25:26.000]  Den Dateitypaussicht des Betriebssystems bzw. des Dateisystems.
+[00:25:26.000 --> 00:25:31.000]  Ich hatte ja gesagt, das Betriebssystem fasst eine Datei einfach als Folge von bytes auf.
+[00:25:31.000 --> 00:25:37.000]  Das heißt also, was Anwendungsprogramme mit dieser Datei oder mit dieser byte Folge machen,
+[00:25:37.000 --> 00:25:40.000]  das ist für das Betriebssystem komplett unerheblich.
+[00:25:40.000 --> 00:25:46.000]  Es gibt dann Konventionen, mit denen Hilfsprogramme herausfinden können,
+[00:25:46.000 --> 00:25:51.000]  ob möglicherweise in dieser byte Folge eine interne Struktur vorhanden ist,
+[00:25:51.000 --> 00:25:55.000]  die zum Beispiel daraus, die man als PDF-Dokument interpretieren kann,
+[00:25:55.000 --> 00:26:00.000]  oder als Wirtdokument oder als gespeicherte E-Mail, als ausführbares Programm.
+[00:26:00.000 --> 00:26:04.000]  Das alles ist dem Dateisystem völlig egal.
+[00:26:04.000 --> 00:26:08.000]  Wenn hier also Dataytyp steht, dann ist damit zum Beispiel gemeint,
+[00:26:08.000 --> 00:26:13.000]  ist das eine reguläre Datei, wie ich sie gerade beschrieben habe, eine Folge von bytes.
+[00:26:13.000 --> 00:26:18.000]  Ist das zum Beispiel so eine Verknüpfungsdatei, der Symbolik link.
+[00:26:18.000 --> 00:26:24.000]  Das würde hier als Dateityp vermerkt werden, dass der Inhalt eben als Verknüpfung zu interpretieren ist.
+[00:26:24.000 --> 00:26:29.000]  Und die ganzen Gerätedateien müssten auf dieser Art repräsentiert werden,
+[00:26:29.000 --> 00:26:33.000]  denn wenn ein Gerät als Datei im Dateisystem auftauchen soll,
+[00:26:33.000 --> 00:26:38.000]  dann braucht es natürlich auch diese Verwaltungsinformationen, einschließlich der Information darüber,
+[00:26:38.000 --> 00:26:41.000]  was für ein Gerätetyp das ist.
+[00:26:41.000 --> 00:26:47.000]  Und in einer der früheren Sitzungen hatte ich euch kurz den Output mit LS gezeigt,
+[00:26:47.000 --> 00:26:50.000]  oder LS-L, wenn man es genau nimmt.
+[00:26:50.000 --> 00:26:55.000]  Darüber konnte man dann eben auch abgekürzt den Dateityp sehen für Geräte.
+[00:26:55.000 --> 00:27:01.000]  Da stand dann ein kleines S für ein Zockelt oder ein kleines P für ein Named Pipe und so weiter.
+[00:27:01.000 --> 00:27:04.000]  Und eben auch ein D für Verzeichnisse.
+[00:27:04.000 --> 00:27:09.000]  Denn so viel vorweg Verzeichnisse werden auf genau diese Art repräsentiert,
+[00:27:09.000 --> 00:27:11.000]  also auch wieder über die Einots.
+[00:27:11.000 --> 00:27:18.000]  Und dann steht da als Dateityp, dass die Nutzdaten, die hier für diese Datei verwendet werden,
+[00:27:18.000 --> 00:27:23.000]  als Verzeichnismformation interpretiert werden müssen.
+[00:27:23.000 --> 00:27:34.000]  So dann eben numerische Angaben für die Identifikation der Eigentümer dieser Datei und der Gruppe.
+[00:27:34.000 --> 00:27:40.000]  Und die Zugriffsrechte eben als diese Matrix aus neuen Permission Bits.
+[00:27:40.000 --> 00:27:50.000]  Einmal die Bits RWX, also Lesenschreiben ausführen, für genau diesen Nutzer.
+[00:27:50.000 --> 00:27:52.000]  Dann drei Stück für diese Gruppe.
+[00:27:52.000 --> 00:27:55.000]  Und dann die drei weiteren für diejenigen, die hier nicht genannt sind,
+[00:27:55.000 --> 00:28:00.000]  also in keiner dieser beiden Kategorien Fallen.
+[00:28:00.000 --> 00:28:09.000]  Und wie schon gesagt, als es um Prozesse ging, ein Prozess wird ja unter einer bestimmten User-ID gestartet
+[00:28:09.000 --> 00:28:17.000]  und hat letztendlich dann auch eine Information, in welcher GruppenID dieser Prozess gerade läuft.
+[00:28:17.000 --> 00:28:24.000]  Und diese beiden Angaben werden beim Zugriff auf eine Datei gegen das, was hier im Einot steht, abgeglichen.
+[00:28:24.000 --> 00:28:27.000]  Also dann wird nachgeschaut, ah, es ist dieselbe User-ID.
+[00:28:27.000 --> 00:28:32.000]  Dann sind es die ersten drei Zugriffs-Bits, die die Zugriffsrechte markieren
+[00:28:32.000 --> 00:28:38.000]  und je nach Operation Lesenschreiben ausführen, dann diese Operation erlaubt wird oder nicht.
+[00:28:38.000 --> 00:28:46.000]  Wenn die User-ID nicht übereinstimmt, der Prozess User aber in der Gruppe ist,
+[00:28:46.000 --> 00:28:56.000]  zu der diese Datei gehört, dann würde eben die zweite Domäne verwendet werden.
+[00:28:56.000 --> 00:29:02.000]  Und wenn das nicht der Fall ist, der dritte, also an der Stelle, findet dann der Zugriffsschutz statt.
+[00:29:02.000 --> 00:29:10.000]  So darüber hinaus ein Verwaltungsinformationen im Datei-System natürlich zu jeder Datei, die Anzahl der Bytes.
+[00:29:10.000 --> 00:29:15.000]  Denn, ich hatte vorhin schon gesagt, wenn wir sie in Blöcke einteilen
+[00:29:15.000 --> 00:29:21.000]  und der letzte Block ist nicht komplett gefüllt, dann muss natürlich das Datei-System auch die Information tragen,
+[00:29:21.000 --> 00:29:25.000]  wie viele Bytes in diesem letzten Block benutzt worden sind.
+[00:29:25.000 --> 00:29:31.000]  Und darüber hinaus, wenn man die gesamte Anzahl der Bytes speichert, kann man eben auch sehr schnell feststellen,
+[00:29:31.000 --> 00:29:41.000]  wie viele Blöcke von dieser Datei überhaupt in Benutzung sind, indem man eben einfach die Ganzzahl, die Vision plus eins letztendlich dann durchführt,
+[00:29:41.000 --> 00:29:43.000]  um die Anzahl der Blöcke zu bekommen.
+[00:29:43.000 --> 00:29:47.000]  Das hilft auch bei der blockweisen Verwaltung der benutzten Knoten.
+[00:29:47.000 --> 00:29:52.000]  Ich hatte eben diese Tabelle gezeigt, diese Zuordnungstabelle.
+[00:29:52.000 --> 00:30:01.000]  Bei einer fixen Größe, wenn man die Anzahl der Bytes der Datei kennt, dann weiß man, wie viele Einträge von Null angezählt überhaupt belegt sind
+[00:30:01.000 --> 00:30:07.000]  und könnte dann, wenn ein neuer Block benötigt wird, einfach auf den nächsten freien Eintrag springen.
+[00:30:11.000 --> 00:30:16.000]  So, und dann gibt es noch so ein paar Informationen, die aus nutzenden Sicht vielleicht ganz interessant sind,
+[00:30:16.000 --> 00:30:19.000]  die jetzt für das Betriebssystem keine besondere Rolle spielen.
+[00:30:19.000 --> 00:30:27.000]  Zum Beispiel, wann diese Datei zuletzt gelesen oder geschrieben worden ist, dann wann sie zuletzt geändert worden ist
+[00:30:27.000 --> 00:30:34.000]  und normalerweise gibt es noch einen dritten Zeitstempel, der sagt, wann sie zum ersten Mal überhaupt erzeugt worden ist.
+[00:30:34.000 --> 00:30:41.000]  Das ist von Dateisystem zu Dateisystem unterschiedlich, aber bei UNIX-artigen Systemen kann man sich darauf verlassen,
+[00:30:41.000 --> 00:30:44.000]  dass diese drei unterschiedlichen Zeitstempel existieren.
+[00:30:44.000 --> 00:30:55.000]  So, hier nochmal die Übersicht, wenn ich jetzt LS-L aufrufe, dann gibt es ein Dateinamen.
+[00:30:55.000 --> 00:31:02.000]  Ein dieser drei Zeitstempel, das ist normalerweise per Default, der hier angezeigt wird, derjenige der letzten Enderung,
+[00:31:02.000 --> 00:31:06.000]  weil das das Interessanteste ist bei den meisten Dateilistings.
+[00:31:06.000 --> 00:31:12.000]  Mit entsprechenden Optionen für LS könnte man eben auch sich andere Zeitstempel dort anzeigen lassen.
+[00:31:12.000 --> 00:31:15.000]  Dann die Größe in Beiz.
+[00:31:15.000 --> 00:31:23.000]  User und Gruppe werden normalerweise bei dieser Ausgabe in die symbolischen Namen übersetzt.
+[00:31:23.000 --> 00:31:32.000]  Da gibt es einfach eine Tabelle, die vom Betriebssystem letztendlich oder von Hilfspfunktionen zum Anlegen neuer Nutzener, neuer Gruppen gepflegt wird,
+[00:31:32.000 --> 00:31:37.000]  wo einfach diese Abbildung drin steht, UserID numerisch auf den entsprechenden Namen.
+[00:31:37.000 --> 00:31:44.000]  Und wenn User nicht mehr existieren, dann würde hier tatsächlich eine Zahl ausgegeben werden, nämlich dann die UserID.
+[00:31:44.000 --> 00:31:47.000]  Dann den Reference-Counter.
+[00:31:47.000 --> 00:31:51.000]  Da werdet eben oft nach eins, manchmal eben wie hier gesehen eine zwei finden,
+[00:31:51.000 --> 00:31:54.000]  die vermischen Bits nach links und dann die Art.
+[00:31:54.000 --> 00:31:58.000]  In diesem Fall ein Minuszeichen, um zu zeigen, das ist eine reguläre Datei.
+[00:31:58.000 --> 00:32:04.000]  Und ihr seht eben an den Zugriffstrechten auch, hier gibt es dann eine Datei mit irgendeinem Passwort drin oder so,
+[00:32:04.000 --> 00:32:08.000]  die eben nur von dieser Nutzerin verwendet werden soll.
+[00:32:08.000 --> 00:32:17.000]  So, ganz wichtig ist, dass diese Dateinamensinformation nicht in dem Einot zu der Datei selber gespeichert ist.
+[00:32:17.000 --> 00:32:23.000]  Also, gerade diese Information, blar oder geheim, steht nicht in dem betreffenden Einot.
+[00:32:23.000 --> 00:32:26.000]  Und zwar aus dem ganz einfachen Grund.
+[00:32:26.000 --> 00:32:29.000]  Man möchte ja den Einot anhand des Dateinamens finden.
+[00:32:29.000 --> 00:32:33.000]  Und wenn man diese Information an der Stelle unterbringen würde,
+[00:32:33.000 --> 00:32:38.000]  dann muss man ihn ja gefunden haben, bevor man sehen kann, ob er überhaupt diesen Dateinamen trägt.
+[00:32:38.000 --> 00:32:41.000]  Das ergibt aus Implementierungssicht keinen Sinn.
+[00:32:41.000 --> 00:32:47.000]  Deswegen muss die Zuordnung, Name, Einot an anderer Stelle im Datei-System stehen.
+[00:32:47.000 --> 00:32:52.000]  Und dazu gibt es, wie eben schon angedeutet, die Einots vom Typ Verzeichnis.
+[00:32:52.000 --> 00:32:58.000]  Und da würde dann eine Zuordnungstabelle für die jeweiligen Verzeichnisseinträge drin stehen.
+[00:32:58.000 --> 00:33:02.000]  So, und nicht zu vergessen, eine weitere wichtige Information,
+[00:33:02.000 --> 00:33:06.000]  die eben letztendlich in dem Direkturielistik von eben auch nicht vorkam,
+[00:33:06.000 --> 00:33:10.000]  die aber aus Betriebssystemen Sicht sehr wichtig ist.
+[00:33:10.000 --> 00:33:15.000]  Wo liegen denn eigentlich die Blöcke mit den Nutzdaten, über die wir vorher gesprochen haben,
+[00:33:15.000 --> 00:33:17.000]  die zu dieser Datei gehören?
+[00:33:17.000 --> 00:33:23.000]  Die müssen natürlich auch über diese Zuweisungstabelle an irgendeiner Stelle gespeichert werden.
+[00:33:23.000 --> 00:33:27.000]  Und diese Stelle ist eben der Einot selber.
+[00:33:27.000 --> 00:33:33.000]  Das heißt, um auf Beiz in einer Datei zugreifen zu können,
+[00:33:33.000 --> 00:33:35.000]  muss der Einot gefunden werden.
+[00:33:35.000 --> 00:33:40.000]  Und in dem Einot dann geschaut werden in dieser Verweistabelle,
+[00:33:40.000 --> 00:33:44.000]  auf welchem Plattenblock befindet sich das betreffende Beid,
+[00:33:44.000 --> 00:33:46.000]  auch da eben wieder über diese Umrechnungsfunktion.
+[00:33:46.000 --> 00:33:50.000]  Und dann kann der entsprechende Plattenblock von dem Datenträger angefordert werden,
+[00:33:50.000 --> 00:33:54.000]  oder befindet sich bereits im Kälsch des Betriebssystems
+[00:33:54.000 --> 00:33:58.000]  und ausgelesen und bei Bedarf auch verändert werden.
+[00:33:58.000 --> 00:34:03.000]  So, nun hatte ich gesagt, diese Zuordnungstabelle mit den Verweisen
+[00:34:03.000 --> 00:34:05.000]  kann ja relativ lang werden.
+[00:34:05.000 --> 00:34:09.000]  Und das ist ein großes Problem für so eine Datenstruktur.
+[00:34:09.000 --> 00:34:14.000]  Und die Frage ist, wie bringt man die jetzt eigentlich effizient in dem Einot unter?
+[00:34:14.000 --> 00:34:18.000]  Und da hat man sich folgendermaßen überlegt,
+[00:34:18.000 --> 00:34:20.000]  als dieses Dateisystem entwickelt worden ist.
+[00:34:20.000 --> 00:34:24.000]  Und wie gesagt, moderne Dateisysteme machen es im Prinzip ganz ähnlich.
+[00:34:24.000 --> 00:34:32.000]  Man sagt, bei kleinen Dateien, da könnte man doch wirklich eine lineare Liste haben.
+[00:34:33.000 --> 00:34:36.000]  Und da hat man festgestellt, zu der Zeit, als das entwickelt worden sind,
+[00:34:36.000 --> 00:34:40.000]  waren 40.960 Beids schon eine Menge.
+[00:34:40.000 --> 00:34:45.000]  Und dann kann man sagen, wenn man zehn direkte Verweise hat,
+[00:34:45.000 --> 00:34:48.000]  dann kann man die allermeisten Programme, die in Nutzung sind,
+[00:34:48.000 --> 00:34:52.000]  sehr gut mit diesen zehn Verweisen verwalten.
+[00:34:52.000 --> 00:34:55.000]  Und zu der Zeit waren Verweise drei Beids groß.
+[00:34:55.000 --> 00:34:59.000]  Heute ist es aus rein praktischen Gründen eher vier Beids.
+[00:34:59.000 --> 00:35:09.000]  Dann kann man eben sehr gut sagen, 40 Beids werden einfach dafür in dem Einot reserviert,
+[00:35:09.000 --> 00:35:11.000]  um diese Verweise zu tragen.
+[00:35:11.000 --> 00:35:18.000]  Das heißt, also diese ersten zehn Einträge dieser Tabelle haben dann eben einfach direkte Verweise auf Datenblöcke.
+[00:35:18.000 --> 00:35:24.000]  Und über die Größenangabe, darüber, dass das ja die Dateigröße im Einot auch gespeichert ist,
+[00:35:24.000 --> 00:35:30.000]  ist dann auch von vornherein klar, wie viele dieser Einträge überhaupt valide Informationen tragen.
+[00:35:30.000 --> 00:35:34.000]  Anders als beim Paging braucht man jetzt also kein Valid-Bit,
+[00:35:34.000 --> 00:35:38.000]  sondern es lässt sich ausrechnen über Dateigröße.
+[00:35:38.000 --> 00:35:44.000]  So, und wenn eine Datei wächst und es sind noch nicht alle zehn dieser Einträge belegt,
+[00:35:44.000 --> 00:35:48.000]  dann kann man eben einfach den Nächsten dafür benutzen.
+[00:35:48.000 --> 00:35:50.000]  Das stellt überhaupt kein Problem dar.
+[00:35:52.000 --> 00:35:54.000]  So, vorweg.
+[00:35:54.000 --> 00:35:59.000]  heutige Dateisysteme haben Optimierungen, die zum Beispiel sagen,
+[00:35:59.000 --> 00:36:06.000]  dass für eine Datei, die nur wenige Beids enthält, ein Beid oder fünf oder zehn,
+[00:36:06.000 --> 00:36:11.000]  man jetzt eigentlich auch den Bereich, den man hier am Einot hinten dran hat,
+[00:36:11.000 --> 00:36:14.000]  einfach direkt dafür nutzen könnte, die Nutzdaten da reinzuschreiben.
+[00:36:14.000 --> 00:36:17.000]  Das gibt es auch als weitere Optimierung,
+[00:36:17.000 --> 00:36:22.000]  die jetzt hier in dem Grundschema so nicht berücksichtigt.
+[00:36:22.000 --> 00:36:30.000]  So, das größere Problem ist, nicht jede Datei passt in diese ungefähr 40 Kilobytes.
+[00:36:30.000 --> 00:36:36.000]  Das heißt, es muss jetzt ein Erweiterungsmechanismus für diese Tabelle geben.
+[00:36:36.000 --> 00:36:40.000]  Und da hat man sich gedacht, je größer die Datei wird,
+[00:36:40.000 --> 00:36:46.000]  desto weniger fällt zusätzlicher Verwaltungsoverhält wirklich ins Gewicht.
+[00:36:46.000 --> 00:36:49.000]  Und deswegen hat man ein dreistufiges Verfahren gewählt,
+[00:36:49.000 --> 00:36:55.000]  wo also drei Einträge an dieser Tabelle noch angefügt worden sind,
+[00:36:55.000 --> 00:36:57.000]  also die Nummer 11, 12 und 13.
+[00:36:57.000 --> 00:37:02.000]  Oder da wir von Nullantangen zu zählen, natürlich 10, 11 und 12.
+[00:37:02.000 --> 00:37:10.000]  Und die tragen keine Verweise wie oben gezeigt in Rot auf Datenblöcke selbst,
+[00:37:10.000 --> 00:37:16.000]  sondern wenn ein solcher Eintrag verwendet wird, dann verweist er auf einen Datenblock,
+[00:37:16.000 --> 00:37:18.000]  der zweckentfremdet wird.
+[00:37:18.000 --> 00:37:22.000]  Also der ist auf der Platte, der kommt aus der normalen Freispeicherliste,
+[00:37:22.000 --> 00:37:26.000]  aber anstatt jetzt die Nutzdaten in diesem Block unterzubringen,
+[00:37:26.000 --> 00:37:30.000]  werden dort einfach weitere Verweise untergebracht.
+[00:37:30.000 --> 00:37:36.000]  In dem Rechenbeispiel mit 4096 Beitgroßenblöcken
+[00:37:36.000 --> 00:37:44.000]  kann man bei vier Beitgroßenverweisen, also 4096 durch 4.024 Verweise
+[00:37:44.000 --> 00:37:46.000]  in diesem Block unterbringen können.
+[00:37:46.000 --> 00:37:50.000]  Und auch hier gilt wieder über die Größenangabe der Datei,
+[00:37:50.000 --> 00:37:52.000]  kann man ausrechnen, weil ja klar ist,
+[00:37:52.000 --> 00:37:57.000]  dass wenn dieser Eintrag verwendet wird bei entsprechender Dateigröße,
+[00:37:57.000 --> 00:38:05.000]  in welchem dieser indirekt verwiesenen Einträge dann der jeweilige Nutzdatenblock zu finden ist.
+[00:38:05.000 --> 00:38:11.000]  Denn die werden entsprechend dann über diese Indirektverweise identifiziert.
+[00:38:11.000 --> 00:38:17.000]  So, damit hat man immerhin schon mal 1024 plus 10 weitere,
+[00:38:17.000 --> 00:38:21.000]  oder 10 Einträge für die Datei und kann jetzt eben überlegen,
+[00:38:21.000 --> 00:38:26.000]  4096, also 4 kibib weit mal 1000,
+[00:38:26.000 --> 00:38:30.000]  dann kann man immerhin schon mal 4 megabyte große Dateien unterbringen.
+[00:38:30.000 --> 00:38:32.000]  Und für viele Anwendungsfälle ist das genug.
+[00:38:32.000 --> 00:38:35.000]  Das heißt, also dann hat man mit einem zusätzlichen Block,
+[00:38:35.000 --> 00:38:41.000]  der da spendiert worden ist, ganz viele Anwendungsfälle abgedeckt.
+[00:38:41.000 --> 00:38:44.000]  Für die wenigen Anwendungsfälle, wo das nicht reicht,
+[00:38:44.000 --> 00:38:48.000]  wo also die Dateigröße darüber hinaus geht,
+[00:38:48.000 --> 00:38:51.000]  gibt es einfach zwei weitere Einträge,
+[00:38:51.000 --> 00:38:58.000]  der eine davon verweist konsequent weitergedacht über seinen Indirektblock,
+[00:38:58.000 --> 00:39:01.000]  jetzt auf weitere Indirektblöcke.
+[00:39:01.000 --> 00:39:07.000]  So, dass man also Anzahl der Einträge mal Anzahl der Einträge,
+[00:39:07.000 --> 00:39:11.000]  in unserem rechen Beispiel 1024 mal 1024,
+[00:39:11.000 --> 00:39:15.000]  also ungefähr eine Million weiterer Plattenblöcke
+[00:39:15.000 --> 00:39:18.000]  auf diese Art referenzieren kann.
+[00:39:18.000 --> 00:39:21.000]  So, und wo das nicht reicht,
+[00:39:21.000 --> 00:39:26.000]  wenn man also in noch größere Dateigrößen wohlgemerkt kommt,
+[00:39:26.000 --> 00:39:28.000]  also eine einzelne Datei, die diese Größe hat,
+[00:39:28.000 --> 00:39:32.000]  wird also ein sehr seltener Fall für normale Anwendungen sein.
+[00:39:32.000 --> 00:39:34.000]  Aber da, wo das nicht ausreicht,
+[00:39:34.000 --> 00:39:38.000]  kann man das eben auch dreifach machen.
+[00:39:38.000 --> 00:39:43.000]  Und da ist dann aber auch Schluss, also praktisch aus dieser Skizze
+[00:39:43.000 --> 00:39:47.000]  mit den Informationen darüber, wie groß die logische Blockgröße ist
+[00:39:47.000 --> 00:39:51.000]  und wie viele Bytes ein einzelner Verweis einnimmt,
+[00:39:51.000 --> 00:39:52.000]  kann man jetzt ausrechnen,
+[00:39:52.000 --> 00:39:56.000]  wie groß eine Datei auf dem jeweiligen Dateisystem
+[00:39:56.000 --> 00:39:58.000]  maximal werden kann.
+[00:39:58.000 --> 00:40:01.000]  Und das lässt sich ein bisschen skalieren.
+[00:40:01.000 --> 00:40:04.000]  Die beiden Parameter und vor allen Dingen der wesentliche Parameter
+[00:40:04.000 --> 00:40:06.000]  ist ja die Blockgröße.
+[00:40:06.000 --> 00:40:09.000]  Würde man größere Dateien zulassen wollen,
+[00:40:09.000 --> 00:40:11.000]  dann kann man die Blockgröße erhöhen.
+[00:40:11.000 --> 00:40:15.000]  Das erlaubt es ja zum einen in jedem Block mehr Nutzdaten unterzubringen
+[00:40:15.000 --> 00:40:20.000]  und zum anderen bekommt man hier natürlich ein exponentielles Wachstum,
+[00:40:20.000 --> 00:40:25.000]  weil natürlich die Anzahl der Verweise ja hier einmal quadriert
+[00:40:25.000 --> 00:40:29.000]  und am Ende sogar hochdreigenommen wird.
+[00:40:29.000 --> 00:40:36.000]  Und dadurch eben man deutlich mehr Platz für eine Datei schaffen kann.
+[00:40:36.000 --> 00:40:40.000]  Aber mit den Nachteilen, dass man dann für kleine Dateien
+[00:40:40.000 --> 00:40:43.000]  sehr viel Platz verschenkt, weil die Blöcke nicht mehr ganz voll werden.
+[00:40:43.000 --> 00:40:45.000]  Man kann es natürlich auch nach unten skalieren,
+[00:40:45.000 --> 00:40:48.000]  indem man die logische Blockgröße kleiner macht.
+[00:40:48.000 --> 00:40:52.000]  Wenn man also Systeme hat, die mit sehr vielen kleinen Dateien umgehen müssen.
+[00:40:52.000 --> 00:40:55.000]  Einmapserver gehören dazu.
+[00:40:55.000 --> 00:40:57.000]  Also dort, wo unsere Emails abgelegt werden.
+[00:40:57.000 --> 00:41:00.000]  Die haben ganz oft eher kleine Dateien,
+[00:41:00.000 --> 00:41:04.000]  weil Leute eben nicht 10 Gigabyte große Emails verschicken.
+[00:41:04.000 --> 00:41:07.000]  Das lassen die Mail-Server ja sowieso oft nicht zu.
+[00:41:07.000 --> 00:41:10.000]  Da kann man dann natürlich dafür sorgen,
+[00:41:10.000 --> 00:41:13.000]  dass hier immer weniger Einträge drinstehen.
+[00:41:13.000 --> 00:41:17.000]  Und dann sinkt aber natürlich auch die Maximalgröße der Dateien.
+[00:41:17.000 --> 00:41:21.000]  Das ist also dann immer eine Frage, wie man es skalieren möchte.
+[00:41:21.000 --> 00:41:25.000]  So ein kleines Detail noch am Rande über die Berechnung.
+[00:41:25.000 --> 00:41:30.000]  Da ja der Index über die Berechnung der Datei Größe gefunden werden muss.
+[00:41:30.000 --> 00:41:35.000]  Bedeutet das, dass diese Blöcke hier auch immer in der Reihenfolge,
+[00:41:35.000 --> 00:41:40.000]  wie sie hier angegeben sind, von oben nach unten gefüllt werden müssen.
+[00:41:40.000 --> 00:41:42.000]  Also das ist jetzt ja ein Symbolbild.
+[00:41:42.000 --> 00:41:47.000]  Man müsste bei den Indirektblöcken dann eben auch immer bei Index 0 anfangen.
+[00:41:47.000 --> 00:41:51.000]  Oder wenn bei Index 1003 20 angekommen ist und die Datei wächst
+[00:41:51.000 --> 00:41:56.000]  und man braucht einen neuen Block, dann würde diese neue Struktur angelegt
+[00:41:56.000 --> 00:42:01.000]  in diesem zweiten Feld, also zwei Indirektblöcke geopfert,
+[00:42:01.000 --> 00:42:04.000]  für einen weiteren Block, der hinzukommt.
+[00:42:04.000 --> 00:42:09.000]  Das ist dann die Stelle, wo der Overhead dann ein bisschen überproportional steigt.
+[00:42:09.000 --> 00:42:13.000]  Aber wie gesagt, normalerweise wählt man die Parameter so,
+[00:42:13.000 --> 00:42:16.000]  dass dieser Fall nicht so oft vorkommt, aber eben abgedeckt ist
+[00:42:16.000 --> 00:42:18.000]  falls er vorkommen sollte.
+[00:42:18.000 --> 00:42:23.000]  Für Dateien, die das nicht brauchen, hat man lediglich diese 12 Bytes hier verschenkt.
+[00:42:23.000 --> 00:42:30.000]  Das ist nicht schlimm, das nimmt man in Kauf, zumal man eben die Einots natürlich auch mit einer normalerweise eben
+[00:42:30.000 --> 00:42:33.000]  mit einer festen Größe versieht.
+[00:42:33.000 --> 00:42:42.000]  Ganz oft sind das 256 Bytes, dann passen in so normalen 4GB-Weitgroßen Block
+[00:42:42.000 --> 00:42:44.000]  mehrere Einots hintereinander.
+[00:42:44.000 --> 00:42:53.000]  Und dann, ja, hätte man, wenn man diese Einträge variabel lang machen würde,
+[00:42:53.000 --> 00:42:57.000]  nichts gewonnen, weil man sowieso die fixe Größe hat von dem umgebenden Block,
+[00:42:57.000 --> 00:43:00.000]  also kann man sie eben auch wirklich vorsehen,
+[00:43:00.000 --> 00:43:03.000]  und in den meisten Fällen werden sie einfach nicht benutzt.
+[00:43:03.000 --> 00:43:11.000]  So, das ist hier nochmal durchgerechnet und eben auch der Overhead in Sachen Zugriffe,
+[00:43:11.000 --> 00:43:13.000]  um einen Datenblock zu finden.
+[00:43:13.000 --> 00:43:19.000]  Also wenn einer der ersten 10 Datenblöcke gelesen werden muss,
+[00:43:19.000 --> 00:43:23.000]  weil der Anfang einer Datei überhaupt erst mal angefangen wird, einzulesen,
+[00:43:23.000 --> 00:43:26.000]  dann hat man einen Plattenzugriff auf den Einot,
+[00:43:26.000 --> 00:43:31.000]  sobald man die Nummer kennt, also um den rauszufinden braucht man noch weitere Informationen.
+[00:43:31.000 --> 00:43:36.000]  Aber wenn der gefunden ist, dann muss einmal der Inhalt dieses Einots ausgelesen werden.
+[00:43:36.000 --> 00:43:40.000]  Eine gute Dateisystemimplementierung im Betriebssystem wird bei der Gelegenheit
+[00:43:40.000 --> 00:43:42.000]  diesen Einot natürlich intern cashen.
+[00:43:42.000 --> 00:43:49.000]  Denn ganz oft, nach dem Lokalitätsprinzip, wird ja noch häufiger auf diesen Einot zugegriffen,
+[00:43:49.000 --> 00:43:51.000]  weil mit der Datei ja gearbeitet wird.
+[00:43:51.000 --> 00:43:55.000]  Und insofern macht das Sinn, dass man die dann auch im Speicher hat.
+[00:43:55.000 --> 00:44:02.000]  So, ein Zugriff, und dann könnte man direkt den Plattenblock einladen, also zwei Zugriffe.
+[00:44:02.000 --> 00:44:10.000]  Sobald der elfte Plattenblock gebraucht wird, hat man einmal Overhead,
+[00:44:10.000 --> 00:44:15.000]  weil man noch diesen Indirektblock zusätzlich laden muss, bevor der eigentliche Plattenblock gefunden wird.
+[00:44:15.000 --> 00:44:18.000]  Und das gibt es dann eben für die großen Dateien weiter.
+[00:44:18.000 --> 00:44:24.000]  Also letztendlich, wenn man jetzt die größtmögliche Datei einlesen will,
+[00:44:24.000 --> 00:44:33.000]  dann seht ihr, hat man Overhead von einmal Einot lesen, und dann 1, 2, 3, 4, 5, 6 zusätzliche Plattenböcke lesen.
+[00:44:33.000 --> 00:44:39.000]  Das ist vertretbar für die Riesenanzahl an Datenblöcken, die letztendlich eingelesen werden soll.
+[00:44:39.000 --> 00:44:46.000]  Und je kleiner sie sind, desto weniger zusätzliche Blöcke sind da eben nötig.
+[00:44:46.000 --> 00:44:49.000]  So, hier übrigens eine andere Rechengröße.
+[00:44:49.000 --> 00:44:56.000]  Da wurde in 1024 beidgroßer Block mit vier beidlangen Einträgen zugrunde gelegt.
+[00:44:56.000 --> 00:44:59.000]  Also bei meinem Beispiel von eben mit den vier Kibibidegroßen Blöcken,
+[00:44:59.000 --> 00:45:06.000]  müsst ihr euch an dieser Stelle eben eine 1024 denken.
+[00:45:06.000 --> 00:45:12.000]  So, das macht schon den größten Teil der Verwaltungsinformationen für ein Dateisystem aus.
+[00:45:12.000 --> 00:45:17.000]  Es gibt allerdings noch, ja, so ein bisschen Bootstrapping-Informationen,
+[00:45:17.000 --> 00:45:25.000]  um überhaupt erst einmal herauszufinden, wo befinden sich die Nutzdaten auf der Platte, die zu einem Dateisystem gehören.
+[00:45:25.000 --> 00:45:33.000]  Deswegen gibt es praktisch auf dem, der Partition, also den Bereich auf der Festplatte,
+[00:45:33.000 --> 00:45:39.000]  die für das Dateisystem reserviert ist, wird einfach in den allerersten Block mit der Nummer 0
+[00:45:39.000 --> 00:45:44.000]  die bestimmte Wurzelinformation untergebracht.
+[00:45:44.000 --> 00:45:50.000]  Und wenn das Datei oder wenn der Rechner hochfährt, wenn das System gestartet wird
+[00:45:50.000 --> 00:45:53.000]  und dieses Dateisystem dann in diesem Prozess irgendwann geladen wird,
+[00:45:53.000 --> 00:45:56.000]  dann wird genau dieser Block eingeladen.
+[00:45:56.000 --> 00:46:04.000]  Und der nächste Block enthält typischerweise dann Dateisystem spezifische Verwaltungsinformationen,
+[00:46:04.000 --> 00:46:11.000]  wie etwa die Größe des Dateisystems, weil diese Information natürlich wichtig ist,
+[00:46:11.000 --> 00:46:15.000]  um herauszufinden, wie viele freie Blöcke gibt es und wann ist das Dateisystem voll.
+[00:46:15.000 --> 00:46:23.000]  Und zwei Listen, die letztendlich diese beiden unterschiedlichen Arten von Informationen verwalten.
+[00:46:23.000 --> 00:46:30.000]  Einmal, welche Einots oder für Einots vorgesehenen Speicherbereiche auf dem Datenträger sind noch frei,
+[00:46:30.000 --> 00:46:34.000]  kann als verkettete Liste zum Beispiel realisiert werden,
+[00:46:34.000 --> 00:46:41.000]  wenn man dann einfach nur den ersten nehmen kann aus der Liste, den man benötigt.
+[00:46:41.000 --> 00:46:45.000]  Und freigewordene Einots vorne oder hinten anhängt,
+[00:46:45.000 --> 00:46:49.000]  dass es im Prinzip auch egal an welcher Seite angehängt wird.
+[00:46:49.000 --> 00:46:53.000]  Das ist genauso für die freien Datenblöcke und überhaupt die freien Blöcke,
+[00:46:53.000 --> 00:46:58.000]  denn diese indirekt Blöcke, die sind nichts anderes als zweckentfirmnete Datenblöcke,
+[00:46:58.000 --> 00:47:03.000]  wo keine Nutzdaten drin stehen, die kann man dann für diesen Zweck sehr gut nehmen.
+[00:47:03.000 --> 00:47:07.000]  Und letztendlich muss man sich ja nur die Blocknummern merken,
+[00:47:07.000 --> 00:47:13.000]  denn anhand derer findet man auf dem physischen Medium dann tatsächlich den jeweiligen Plattenblock.
+[00:47:13.000 --> 00:47:17.000]  Wenn man das in der Grafik aufmalt, dann sieht das in etwa so aus,
+[00:47:17.000 --> 00:47:21.000]  dass man dann auf dem Datenträger mit dem Bootblock beginnt.
+[00:47:21.000 --> 00:47:25.000]  Und anhand dieses Bootblocks weiß dann eben auch das Betriebssystem,
+[00:47:25.000 --> 00:47:28.000]  wie es den Inhalt dieses Superblocks interpretieren muss,
+[00:47:28.000 --> 00:47:33.000]  der ja von Dateisystem zu Dateisystem unterschiedliche Informationen tragen kann.
+[00:47:33.000 --> 00:47:37.000]  Ich hatte gerade schon gesagt, dass zum Beispiel FED-Dateisysteme
+[00:47:37.000 --> 00:47:41.000]  nicht mit diesen Einots arbeiten, sondern mit einer verketteten Liste.
+[00:47:41.000 --> 00:47:45.000]  Und dann würde eben über diesen Superblock diese verkettete Liste gefunden werden
+[00:47:45.000 --> 00:47:49.000]  und die weiteren Verwaltungsinformationen, die das Dateisystem benötigt,
+[00:47:49.000 --> 00:47:55.000]  während hier eben ein Bereich für Einots einfach reserviert wird.
+[00:47:55.000 --> 00:47:59.000]  Deswegen wird beim Erzeugen des Dateisystems,
+[00:47:59.000 --> 00:48:05.000]  wenn ihr ein Dateisystem dieser Art anlegt, immer ein Parameter abgefragt,
+[00:48:05.000 --> 00:48:10.000]  der meistens nicht auftaucht, weil er einen sinnvollen Vorgabe wert hat,
+[00:48:10.000 --> 00:48:14.000]  der sagt, wie viele Einots eigentlich angelegt werden sollen.
+[00:48:14.000 --> 00:48:20.000]  Das ist dann die Anzahl, über die, ja, die Anzahl, wie viele Dateien überhaupt
+[00:48:20.000 --> 00:48:25.000]  auf dieser Platte sein können, unabhängig von ihrer Größe limitiert wird.
+[00:48:25.000 --> 00:48:30.000]  Und ich hatte vorhin das Beispiel genannt, Einmapserver mit sehr viel kleinen Dateien.
+[00:48:30.000 --> 00:48:33.000]  Da kann es sinnvoll sein, wenn man viele kleine Dateien hat,
+[00:48:33.000 --> 00:48:39.000]  von dem Vorgabe Wert abzuweichen und einfach sehr viel Platz für Einots vorzusehen.
+[00:48:39.000 --> 00:48:47.000]  So aber für normale alltägliche Nutzung reicht die Anzahl der Einots,
+[00:48:47.000 --> 00:48:50.000]  die per default typischerweise angelegt wird, einfach komplett aus.
+[00:48:50.000 --> 00:48:58.000]  Und der weitere freie Bereich, der von diesem Dateisystem beansprucht wird,
+[00:48:58.000 --> 00:49:02.000]  der ist dann rein für die freien Blöcke.
+[00:49:02.000 --> 00:49:07.000]  Und die können sich eben aufteilen, einmal in die Blöcke, in den Nutzdaten sind
+[00:49:07.000 --> 00:49:11.000]  und bei Bedarf eben einfach dann die Indirektblöcke.
+[00:49:11.000 --> 00:49:14.000]  Und die Speicherverwaltung der freien Blöcke, die kann im Prinzip auch
+[00:49:14.000 --> 00:49:17.000]  über Verkettung von Indirektblöcken realisiert werden.
+[00:49:17.000 --> 00:49:21.000]  Und deswegen ist hier in blau angedeutet dann eben auch eine verkettete Liste,
+[00:49:21.000 --> 00:49:24.000]  wo dann eben irgendwo der Merker drin steht,
+[00:49:24.000 --> 00:49:30.000]  ab hier keine weiteren Freien Blöcke mehr zur Verfügung.
+[00:49:30.000 --> 00:49:33.000]  Wenn die Liste leer wird und man versucht eine Datei zu vergrößern,
+[00:49:33.000 --> 00:49:39.000]  dann ist die Meldung des keinen Speicherplatz auf dem Gerät mehr zur Verfügung steht.
+[00:49:39.000 --> 00:49:46.000]  So, und wichtig ist diese Abbildung aus dem Einot heraus in der Verwaltungstruktur,
+[00:49:46.000 --> 00:49:49.000]  über die ich eben gesprochen hatte, mit den 10 festen Verweisen
+[00:49:49.000 --> 00:49:52.000]  und dann diesen 3 Spezialverweisen, die auf Indirektblöcke zeigen,
+[00:49:52.000 --> 00:49:57.000]  die dann eben entweder direkt einen Blocknummer hier in diesem Datenbereich referenzieren
+[00:49:57.000 --> 00:50:01.000]  oder einen Blocknummer mit der impliziten Information,
+[00:50:01.000 --> 00:50:05.000]  die sich ja darüber ergibt, dass sie an dieser bestimmten Stelle im Einot referenziert wird,
+[00:50:05.000 --> 00:50:08.000]  dass dort Indirektblöcke sich befinden.
+[00:50:08.000 --> 00:50:13.000]  Das heißt, also diese Blöcke auf der Festplatte, auf den Datenträger selber,
+[00:50:13.000 --> 00:50:15.000]  sieht man es ihnen nicht an, dass sie Indirektblöcke sind,
+[00:50:15.000 --> 00:50:19.000]  da stehen einfach irgendwelche Zahlen drin, aber über den Kontext,
+[00:50:19.000 --> 00:50:23.000]  aus dem sie hier verwiesen werden, ergibt sich diese Datenstruktur.
+[00:50:23.000 --> 00:50:26.000]  Und das bedeutet natürlich auch, wenn aus irgendwelchen Gründen
+[00:50:26.000 --> 00:50:30.000]  diese Datenstruktur kaputt geht, ist auch die Information verloren.
+[00:50:30.000 --> 00:50:34.000]  Das heißt, also dann hat man wirklich ein korruptes Dateisystem.
+[00:50:34.000 --> 00:50:42.000]  So, und ich hatte schon angedeutet, dass über diese Einots letztendlich auch Verzeichnisse verwaltet werden,
+[00:50:42.000 --> 00:50:48.000]  um einen logisch strukturierten Namensraum zu erzeugen,
+[00:50:48.000 --> 00:50:53.000]  wie ihr das auch kennt, mit eben Fahrtnamen, die sich in Teile von Verzeichnissen,
+[00:50:53.000 --> 00:50:57.000]  die nacheinander besucht werden müssen, um die eigentliche Datei zu finden
+[00:50:57.000 --> 00:51:03.000]  wisst ihr, spätestens seit heute bedeutet, den Betreffenden Einot aufzufinden,
+[00:51:03.000 --> 00:51:06.000]  der zu der Datei gehört.
+[00:51:06.000 --> 00:51:10.000]  Ein Dateibauern wird ganz oft so aufgemalt.
+[00:51:10.000 --> 00:51:16.000]  Es gibt ein Wurzelverzeichnis, und da Lehrennamen immer ein bisschen schwer anzugeben sind,
+[00:51:16.000 --> 00:51:22.000]  gibt es typischerweise eine Konvention in unixartigen Betriebssystemen,
+[00:51:22.000 --> 00:51:27.000]  dass die Wurzel, also ein absoluter Fahrt, der von der Wurzel ausgesehen wird,
+[00:51:27.000 --> 00:51:36.000]  einfach über den Dateinamens-Trenner oder Verzeichnissenamens-Trenner, den Schrägstrich, realisiert wird.
+[00:51:36.000 --> 00:51:43.000]  In Windows-Systemen, die von DOS abstammen, gibt es die kleine Besonderheit,
+[00:51:43.000 --> 00:51:53.000]  dass vor dem Namen dieses Wurzelverzeichnissen der Laufwerksbuchstabe, also der Bezeichner des physischen Geräts,
+[00:51:53.000 --> 00:51:58.000]  des Mediums, auf dem sich dieser Datenträger befindet, noch genannt wird.
+[00:51:58.000 --> 00:52:06.000]  Und deswegen seht ihr da oft, in dem Fall ist das Trennzeichen ja ein Rückwärtsstrich, der Backslash,
+[00:52:06.000 --> 00:52:10.000]  seht ihr da vor, dann ganz oft C-Doppelpunkt oder D-Doppelpunkt,
+[00:52:10.000 --> 00:52:16.000]  dass diese Information gibt es bei Unix-Systemen nicht, da hat man praktisch die Information,
+[00:52:16.000 --> 00:52:20.000]  auf welchem Gerät befindet sich das System oder ja das Dateisystem,
+[00:52:20.000 --> 00:52:23.000]  einfach versteckt, falls nicht mehr so wichtig ist.
+[00:52:23.000 --> 00:52:31.000]  Das war in den DOS-Zeiten relativ wichtig und daher kommt auch die Merkwürdigkeit,
+[00:52:31.000 --> 00:52:38.000]  dass die Zählung dabei im Buchstaben C beginnt, dass die ersten Datenträger waren Wechselmedium
+[00:52:38.000 --> 00:52:42.000]  und da hat man angefangen das Gerät bei A durchzunummerieren.
+[00:52:42.000 --> 00:52:48.000]  Und damit man besser kopieren kann, weil die Geräte natürlich auch relativ wenig Hauptspeicher hatten,
+[00:52:48.000 --> 00:52:53.000]  wollte man direkt von einem Gerät zum nächsten kopieren, deswegen hat der zweite Datenträger
+[00:52:53.000 --> 00:52:59.000]  für die Floppy-Disk, also die Scheiben, die man da reingesteckt hat,
+[00:52:59.000 --> 00:53:05.000]  wo die Daten dann magnetisch drauf sind, einfach den Buchstaben B gekriegt
+[00:53:05.000 --> 00:53:09.000]  und dann konnte man Festplatten kaufen und das war dann das dritte Laufwerk
+[00:53:09.000 --> 00:53:11.000]  und deswegen ist das häufig C.
+[00:53:11.000 --> 00:53:17.000]  Und seit im Prinzip heute frei beliebige Namen zu verwenden,
+[00:53:17.000 --> 00:53:21.000]  also meine Backup-Partition, die hieß dann ganz auf Z,
+[00:53:21.000 --> 00:53:25.000]  um zu wissen, die ist ganz weit hinten und hat Sonderaufgaben
+[00:53:25.000 --> 00:53:31.000]  und insofern ist es reine geschichtliche Merkwürdigkeit,
+[00:53:31.000 --> 00:53:37.000]  dass heute jede Windows-Installation damit C-Doppelpunkt beginnt.
+[00:53:37.000 --> 00:53:42.000]  Gut, zurück zu den Verzeichnissen.
+[00:53:42.000 --> 00:53:52.000]  Wenn jedes Verzeichnis, wie auch die regulären Dateien, durch einen Einot repräsentiert wird,
+[00:53:52.000 --> 00:53:55.000]  bedeutet das in dieser Grafik, dass die Knoten, die hier gemalt sind,
+[00:53:55.000 --> 00:53:58.000]  in Wirklichkeit Einots darstellen
+[00:53:58.000 --> 00:54:01.000]  und die Namen für diese Knoten müssen dann an die Kanten geschrieben werden.
+[00:54:01.000 --> 00:54:03.000]  Deswegen ist das hier auch so gemacht
+[00:54:03.000 --> 00:54:07.000]  und hatten wir bei den ganz zu Anfang als es um die Links ging auch schon mal gesehen,
+[00:54:07.000 --> 00:54:11.000]  dass da dann eben diese Unterscheidung auch plötzlich relevant wird bei Hard Links,
+[00:54:11.000 --> 00:54:14.000]  dass das wirklich die Kante den Namen trägt.
+[00:54:14.000 --> 00:54:19.000]  So, also ein Verzeichnis wird als Einot mit bestimmten Typen,
+[00:54:19.000 --> 00:54:24.000]  nämlich dem Typ Directory realisiert,
+[00:54:24.000 --> 00:54:30.000]  hat damit auch die Metadaten, so wie die UserID, die GruppenID, die Zugriffsbits,
+[00:54:30.000 --> 00:54:34.000]  hat ihr alles vorhin in dem Directory-Listung auch grundsätzlich gesehen
+[00:54:34.000 --> 00:54:36.000]  und dass da kein Verzeichnis auftauchte.
+[00:54:36.000 --> 00:54:40.000]  Und dann ist die wesentliche Information, die so ein Verzeichnis trägt,
+[00:54:40.000 --> 00:54:47.000]  also je meinetwegen das Verzeichnis User für so Anwendungsprogramme
+[00:54:47.000 --> 00:54:50.000]  und so die Unionics-Systeme natürlicherweise gespeichert sind
+[00:54:50.000 --> 00:54:53.000]  und Bibliotheken hier unter UserLib.
+[00:54:53.000 --> 00:54:58.000]  Da ist eben die Frage, wie repräsentiert man jetzt diese Einträge,
+[00:54:58.000 --> 00:55:03.000]  die also für ein Verzeichnis, also in diesem Fall User,
+[00:55:03.000 --> 00:55:06.000]  sagen, was befindet sich da drin, Local und Lib.
+[00:55:06.000 --> 00:55:10.000]  Und letztendlich die interessante Information ist,
+[00:55:10.000 --> 00:55:15.000]  welcher Einot, welcher Einot-Nummer verbirgt sich hinter dem jeweiligen Namen.
+[00:55:15.000 --> 00:55:21.000]  Das bedeutet also zum Ersten, dass jeder Name innerhalb eines Verzeichnisses
+[00:55:21.000 --> 00:55:24.000]  eindeutig sein muss, da darf es keine Dopplungen geben
+[00:55:24.000 --> 00:55:27.000]  und dann kann man wirklich eine Liste haben, die sagt,
+[00:55:27.000 --> 00:55:29.000]  dieser Name trägt folgende Einot-Nummer
+[00:55:29.000 --> 00:55:32.000]  und genau das ist dann der Inhalt dieser Nutzdatenblöcke
+[00:55:32.000 --> 00:55:35.000]  für ein Verzeichnisseinot.
+[00:55:35.000 --> 00:55:39.000]  Also die Datenblöcke, die darüber aufwindbar sind,
+[00:55:39.000 --> 00:55:42.000]  haben dann nacheinander Einträge, die sagen,
+[00:55:42.000 --> 00:55:47.000]  dass zum Beispiel eben Local die Einot-Nummer 17 trägt
+[00:55:47.000 --> 00:55:50.000]  und Lib vielleicht die Einot-Nummer 25.
+[00:55:50.000 --> 00:55:53.000]  Und wenn dann eben auf UserLib zugegriffen werden soll,
+[00:55:53.000 --> 00:55:58.000]  um Dinge da drin zu finden, dann könnte der Einot mit dieser Nummer 25
+[00:55:58.000 --> 00:56:01.000]  eingelesen werden von der Festplatte
+[00:56:01.000 --> 00:56:05.000]  und dessen Nutzdatenblöcke dann wiederum eingelesen werden,
+[00:56:05.000 --> 00:56:08.000]  solange bis man alle Einträge dort entweder abgearbeitet hat
+[00:56:08.000 --> 00:56:12.000]  oder wenn ein bestimmter gesucht wird, der dann eben gefunden worden ist.
+[00:56:12.000 --> 00:56:15.000]  So, das ist hier in der Grafik nochmal gezeigt.
+[00:56:15.000 --> 00:56:19.000]  In diesem Beispiel soll UserLocal und dann irgendeine Datei blubbt,
+[00:56:19.000 --> 00:56:22.000]  die sich da drin befindet, geöffnet werden.
+[00:56:22.000 --> 00:56:29.000]  Und der Fahrtname ist ja nur dann eindeutig,
+[00:56:29.000 --> 00:56:31.000]  wenn er wirklich von der Wurzel aus gebildet wird
+[00:56:31.000 --> 00:56:33.000]  und das wird in diesem Beispiel gemacht.
+[00:56:33.000 --> 00:56:37.000]  Das heißt also, beim Buten muss der allererste Einot,
+[00:56:37.000 --> 00:56:44.000]  der typischerweise eben dieses Wurzelverzeichnis des Dateisystems repräsentiert,
+[00:56:44.000 --> 00:56:48.000]  eingeladen werden, um alles dann alles weitere darüber finden zu können.
+[00:56:48.000 --> 00:56:52.000]  Das heißt, also der ist es gewissermaßen fix im System vorhanden,
+[00:56:52.000 --> 00:56:54.000]  weil er auch immer wieder gebraucht wird.
+[00:56:54.000 --> 00:56:57.000]  Und die Einträge stehen da dann eben drin.
+[00:56:57.000 --> 00:57:02.000]  Das sind letztendlich einfach nullterminierte Zeichenketten,
+[00:57:02.000 --> 00:57:05.000]  wie man sie in einem C-Programm vielleicht hätte,
+[00:57:05.000 --> 00:57:10.000]  mit der Besonderheit, dass in C-Programmen es ein bisschen schwierig ist,
+[00:57:10.000 --> 00:57:13.000]  Sonderzeichen unterzubringen, wie zum Beispiel Umlaute.
+[00:57:13.000 --> 00:57:15.000]  Da wird einfach eine besondere Kodierung,
+[00:57:15.000 --> 00:57:18.000]  die UTF-8-Kodierung in vielen modernen Dateisystemen verwendet.
+[00:57:18.000 --> 00:57:20.000]  Es könnte aber auch eine andere sein.
+[00:57:20.000 --> 00:57:22.000]  Das ist dann wirklich Dateisystem abhängig.
+[00:57:22.000 --> 00:57:25.000]  Und weil das eine andere sein kann,
+[00:57:25.000 --> 00:57:33.000]  sagen wir auch ganz oft, vermeidet Umlaute und Sz und sonstige Sonderzeichen
+[00:57:33.000 --> 00:57:36.000]  in Dateien, die er uns in Stutt-IP abgibt.
+[00:57:36.000 --> 00:57:42.000]  Denn an dieser Stelle spielt tatsächlich die Kodierung eine Rolle.
+[00:57:42.000 --> 00:57:47.000]  Und bei älteren Windows-Systemen und teilweise eben auch anderen Systemen
+[00:57:47.000 --> 00:57:51.000]  und auch die Stutt-IP-Interne-Implementierung
+[00:57:51.000 --> 00:57:54.000]  dieser Dateiverwaltung dort gehört dazu.
+[00:57:54.000 --> 00:57:59.000]  Da hat man das Problem, dass wenn dort eine andere Kodierung verwendet wird
+[00:57:59.000 --> 00:58:01.000]  unter Windows aus historischen Gründen,
+[00:58:01.000 --> 00:58:03.000]  ist das teilweise eine andere Kodierung,
+[00:58:03.000 --> 00:58:06.000]  um wiederum rückwärtskompatibel zu DOS zu sein.
+[00:58:06.000 --> 00:58:11.000]  Bekommt man dann, wenn man das in einem UTF-8-basierten Dateisystem
+[00:58:11.000 --> 00:58:14.000]  auf seinem eigenen Laptop, also zum Beispiel bei den Tutoren,
+[00:58:14.000 --> 00:58:17.000]  anzeigen lässt, dann nichtdruckbare Zeichen
+[00:58:17.000 --> 00:58:20.000]  und teilweise eben auch Zeichen, die Sonderbedeutungen haben,
+[00:58:20.000 --> 00:58:25.000]  die dann eben es schwierig machen, einfach mit diesen Dateien zu öffnen.
+[00:58:25.000 --> 00:58:27.000]  Da muss man sie vorher erst mal umbenennen,
+[00:58:27.000 --> 00:58:29.000]  um überhaupt weiterarbeiten zu können.
+[00:58:29.000 --> 00:58:32.000]  Und daher deswegen die Tendenz in Dateinamen,
+[00:58:32.000 --> 00:58:34.000]  solche Sonderzeichen zu vermeiden,
+[00:58:34.000 --> 00:58:38.000]  einfach, weil beim Dateiaustausch meistens was schief geht.
+[00:58:38.000 --> 00:58:40.000]  Und zwar in diesem Fall immer dann,
+[00:58:40.000 --> 00:58:43.000]  wenn diese Dateinamen in einem ZIP-Archiv stecken
+[00:58:43.000 --> 00:58:45.000]  oder überhaupt in einer Archivdatei.
+[00:58:45.000 --> 00:58:49.000]  So, zurück zu den ultraminierten Zeichenketten.
+[00:58:49.000 --> 00:58:52.000]  Das heißt, diese Liste kann eingelesen werden
+[00:58:52.000 --> 00:58:55.000]  und dann werden so lange die Datenblöcke,
+[00:58:55.000 --> 00:58:59.000]  die zu diesem Wurzelverzeichnisgehören durchsucht,
+[00:58:59.000 --> 00:59:03.000]  bis dort der Eintrag USR gefunden worden ist.
+[00:59:03.000 --> 00:59:08.000]  Und dahinter steht dann eben als integerzahl die Einotennummer.
+[00:59:08.000 --> 00:59:11.000]  Und die wird dann wiederum verwendet,
+[00:59:11.000 --> 00:59:16.000]  als Index in diese Einotabelle, die ja am Anfang des Dateisystems
+[00:59:16.000 --> 00:59:18.000]  erinnert euch an die Grafik vorhin, gespeichert ist.
+[00:59:18.000 --> 00:59:22.000]  Das heißt also, da ist klar, an welcher Stelle dann die Adresse
+[00:59:22.000 --> 00:59:27.000]  des jeweiligen Einots bzw. Nein, sorry, da sogar der Einot selber gefunden wird.
+[00:59:27.000 --> 00:59:32.000]  Über muss man eben mit der Größe des Einots einfach multiplizieren.
+[00:59:32.000 --> 00:59:35.000]  Das ist hier jetzt versteckt worden.
+[00:59:35.000 --> 00:59:39.000]  Aus dem Einot wird jetzt als erstes die Information entnommen.
+[00:59:39.000 --> 00:59:41.000]  Das ist auch ein Verzeichnis Einot.
+[00:59:41.000 --> 00:59:44.000]  Denn es könnte natürlich sein, dass hier Unsinn steht
+[00:59:44.000 --> 00:59:47.000]  und Dinge hier genannt werden, die keine Verzeichnisse sind.
+[00:59:47.000 --> 00:59:51.000]  Das heißt also, das wäre die erste Prüfung, die da vorgenommen wird.
+[00:59:51.000 --> 00:59:53.000]  Local ist ein Verzeichnis Einot.
+[00:59:53.000 --> 00:59:57.000]  Das heißt, da kann jetzt der erste Datenblock eingelesen werden.
+[00:59:57.000 --> 01:00:00.000]  Sorry, User war das.
+[01:00:00.000 --> 01:00:06.000]  Und von User wird eben der erste Verzeichnis Datenblock eingelesen.
+[01:00:06.000 --> 01:00:09.000]  Und die Zeichenkette in Local gesucht.
+[01:00:09.000 --> 01:00:11.000]  Darüber ergibt sich dann die Nummer.
+[01:00:11.000 --> 01:00:13.000]  In diesem Beispiel ist das die Nummer 9.
+[01:00:13.000 --> 01:00:18.000]  Der Einot, der dazu gehört, wird auf der Platte gefunden und eingeladen
+[01:00:18.000 --> 01:00:23.000]  und eben auch wiederum die Einträge in den Nutzdaten untersucht,
+[01:00:23.000 --> 01:00:26.000]  um den Eintrag block zu finden.
+[01:00:26.000 --> 01:00:29.000]  Der trägt in diesem Beispiel die Einot Nummer 12.
+[01:00:29.000 --> 01:00:32.000]  Das heißt, dieser Einot 12 wird geladen.
+[01:00:32.000 --> 01:00:37.000]  Und dort findet sich jetzt die Information, das ist eine reguläre Datei.
+[01:00:37.000 --> 01:00:41.000]  Und das bedeutet, was auch immer sich hinter diesem Programm open verbirgt,
+[01:00:41.000 --> 01:00:47.000]  kann diese reguläre Datei einladen, in dem eben in diesem Einot Nummer 12 geschaut wird.
+[01:00:47.000 --> 01:00:52.000]  Welche Datenblöcke gehören zu der Datei und die können dann eben geladen werden.
+[01:00:52.000 --> 01:00:57.000]  Entweder erst mal einer, je nach Implementierung oder gleich mehrere,
+[01:00:57.000 --> 01:01:02.000]  um dann eben per Lokalitätsprinzip sich zu überlegen,
+[01:01:02.000 --> 01:01:06.000]  oder die, die Daten schon vorab gecached zu haben,
+[01:01:06.000 --> 01:01:09.000]  die dann möglicherweise demnächst gebraucht werden.
+[01:01:09.000 --> 01:01:14.000]  So, um das nochmal nachzuvollziehen, hier ein kleines Beispiel,
+[01:01:14.000 --> 01:01:16.000]  wie es früher auch schon hätte vorkommen können.
+[01:01:16.000 --> 01:01:21.000]  Aber jetzt eben mit Blick darauf, wie eigentlich die Informationen in den Einots
+[01:01:21.000 --> 01:01:24.000]  beziehungsweise an welcher Stelle sie abgelegt werden.
+[01:01:24.000 --> 01:01:29.000]  Und hier seht ihr auch nochmal, gibt es eben entsprechend auch mal verzeichnisseinots.
+[01:01:29.000 --> 01:01:37.000]  So, schließlich um heute dieses Bild ein wenig zu vervollständigen,
+[01:01:37.000 --> 01:01:44.000]  hatten wir eben diese logische Sicht und die Organisation von Dateisystemen
+[01:01:44.000 --> 01:01:47.000]  auf der Festplatte angeschaut mit den Verwaltungsinformationen,
+[01:01:47.000 --> 01:01:51.000]  die das Betriebssystem dazu kennen muss, die Dateisystem abhängig sind.
+[01:01:51.000 --> 01:01:55.000]  Also je nach Dateisystem, was auf dem wahligen Datenträger verwendet wird,
+[01:01:55.000 --> 01:01:57.000]  kann sich das ein bisschen unterscheiden.
+[01:01:57.000 --> 01:02:02.000]  Aber im Großen und Ganzen sind es die gleichen Informationen, die sich da drin befinden.
+[01:02:02.000 --> 01:02:06.000]  Die Zugriffsmechanismen sind eben auch ähnlich geartet.
+[01:02:06.000 --> 01:02:10.000]  Und unterscheiden sich eben vielleicht nur anhand der jeweiligen Datenstruktur,
+[01:02:10.000 --> 01:02:13.000]  die sich dahinter verbirgt und ganz viele moderne Dateisysteme machen es eben,
+[01:02:13.000 --> 01:02:20.000]  sehr strikt hierarchisch durch eine Struktur wie diese Einnoten oder in NTFS.
+[01:02:20.000 --> 01:02:25.000]  Unter Windows heißen sie glaube ich anders, da heißen sie glaube ich Wienots oder so,
+[01:02:25.000 --> 01:02:29.000]  tragen aber im Großen und Ganzen die gleichen Informationen.
+[01:02:29.000 --> 01:02:34.000]  So, Schritt 2 sind eben die Systemaufrufe.
+[01:02:34.000 --> 01:02:39.000]  Die Schnittstelle haben wir schon vorher gesehen und die kamen natürlich in einfachen C-Programmen
+[01:02:39.000 --> 01:02:41.000]  auch schon mal vor.
+[01:02:41.000 --> 01:02:45.000]  Und letztendlich geht es darum, dass ein Anwendungsprogramm des Betriebssystems
+[01:02:45.000 --> 01:02:50.000]  über ein Trap, über ein Systemaufruf bitten soll, den Inhalt einer Datei zu lesen.
+[01:02:50.000 --> 01:02:54.000]  Und da ist dann natürlich vielleicht auch die Frage, wo soll das lesen beginnen
+[01:02:54.000 --> 01:02:58.000]  und wie viele Bytes aufeinander folgen sollen jetzt eigentlich gelesen werden.
+[01:02:58.000 --> 01:03:01.000]  Und damit das Anwendungsprogramm damit arbeiten kann,
+[01:03:01.000 --> 01:03:06.000]  gibt man dann eben immer einen Puffer mit an, der sagt, wo es hingeschrieben werden soll.
+[01:03:06.000 --> 01:03:10.000]  Das wäre die einfachste Implementierung, die man sich da so überlegen kann.
+[01:03:10.000 --> 01:03:13.000]  Hat allerdings ein paar Effizienzprobleme.
+[01:03:13.000 --> 01:03:20.000]  Also insbesondere, dass natürlich, wenn mehrere Prozesse aus irgendwelchen Gründen
+[01:03:20.000 --> 01:03:25.000]  auf dieselbe Datei zugreifen wollen, zum Beispiel könnte diese Datei ja einfach
+[01:03:25.000 --> 01:03:29.000]  das executable für die Shell sein.
+[01:03:29.000 --> 01:03:32.000]  Und wenn man mehrere Shellfenster öffnet, dann wird natürlich immer wieder
+[01:03:32.000 --> 01:03:35.000]  dieser Programmcode ausgeführt und dann ist es natürlich gut,
+[01:03:35.000 --> 01:03:40.000]  wenn das Lesen dieses Programmcodes auch effizient geschehen würde.
+[01:03:40.000 --> 01:03:47.000]  Und insofern geht es, ist die interne Implementierung dieser Schnittstelle so beschaffen,
+[01:03:47.000 --> 01:03:52.000]  dass die interne Implementierung die Zugriffe auf einzelne Dateien
+[01:03:52.000 --> 01:03:56.000]  ein bisschen optimieren kann und sich eben merken kann, zum Beispiel,
+[01:03:56.000 --> 01:04:00.000]  an welcher Stelle muss jetzt die nächste Leseoperation durchgeführt werden
+[01:04:00.000 --> 01:04:07.000]  bzw. gibt es die eingelesenen Daten schon in dem Cash, der vom Betriebssystem
+[01:04:07.000 --> 01:04:11.000]  in diesem Fall verwaltet wird, weil da ein Software realisiert ist und nicht in Hardware.
+[01:04:11.000 --> 01:04:15.000]  Und dann muss man natürlich diese Informationen auch wiederfinden.
+[01:04:15.000 --> 01:04:21.000]  Sondern die Schnittstelle ist deswegen auch so design, dass Anwendungsprogramme
+[01:04:21.000 --> 01:04:29.000]  häufig nacheinander die Leseoperation aufrufen, um zum Beispiel die Arbeit
+[01:04:29.000 --> 01:04:33.000]  in diesem Anwendungsprogramm speichereffizienter zu machen.
+[01:04:33.000 --> 01:04:38.000]  Wenn mit großen Dateien gearbeitet wird, dann ist es oft nicht sinnvoll,
+[01:04:38.000 --> 01:04:42.000]  die komplette Datei am Stück einzuladen.
+[01:04:42.000 --> 01:04:44.000]  Dann bräuchte das Programm sehr viel Speicherplatz.
+[01:04:44.000 --> 01:04:49.000]  Und je nachdem, wenn das ein sehr großes Video ist, dann bekommt es diesen Speicherplatz
+[01:04:49.000 --> 01:04:53.000]  vom Betriebssystem vielleicht gar nicht am Stück und ist auch nicht unbedingt sinnvoll,
+[01:04:53.000 --> 01:04:56.000]  weil nicht alle Teile des Videos gleichzeitig benötigt werden.
+[01:04:56.000 --> 01:05:01.000]  Und insofern wird die Schnittstelle so realisiert, dass das Anwendungsprogramm
+[01:05:01.000 --> 01:05:07.000]  erst mal ein Stück lesen kann und sich da im Prinzip dann immer auf die aktuelle Position bezieht.
+[01:05:07.000 --> 01:05:11.000]  Das heißt, Reed sagt, es gibt 100 Bytes aus der Datei.
+[01:05:11.000 --> 01:05:16.000]  Und wenn die geliefert worden sind, dann gibt es ein Lesezeiger, der hinter dem 100. Byte steht.
+[01:05:16.000 --> 01:05:22.000]  Und beim nächsten Read, wenn das Anwendungsprogramm sagt, ich hätte jetzt gerne die nächsten 100 Bytes,
+[01:05:22.000 --> 01:05:27.000]  dann werden die nächsten 100 Bytes geliefert oder weniger, wenn die Datei nicht mehr so groß ist.
+[01:05:27.000 --> 01:05:34.000]  Aber das ist eben ein sehr guter Mechanismus, um effizient diese Zugriffe zu realisieren.
+[01:05:34.000 --> 01:05:41.000]  Bedeutet aber eben, dass das Betriebssystem im Kern für jede Datei sich merken muss,
+[01:05:41.000 --> 01:05:45.000]  wo denn jetzt dieser Lesezeiger sich befindet.
+[01:05:45.000 --> 01:05:52.000]  So, den kann man dann auch gleich als Schreibzeiger oder eben auch für Schreiboperation mitverwenden,
+[01:05:52.000 --> 01:05:55.000]  denn das Schreiben funktioniert letztendlich genauso.
+[01:05:55.000 --> 01:06:01.000]  Dann fängt erst mal an, dass was vielleicht im Editor gerade eingetippt worden ist, rauszuspeichern,
+[01:06:01.000 --> 01:06:04.000]  wird hinten angehängt an die Datei.
+[01:06:04.000 --> 01:06:09.000]  Und das ist eine sehr typische Operation, dass neue Daten immer hinten angehängt werden.
+[01:06:09.000 --> 01:06:15.000]  Also wird man write oder ist write so designed, dass es beim nächsten Zugriff einfach an der Stelle weitermacht,
+[01:06:15.000 --> 01:06:18.000]  wo zuletzt aufgehört worden ist, zu schreiben.
+[01:06:18.000 --> 01:06:27.000]  Und das bedeutet eben, dass diese Information auch wiederum in einer internen Tabelle zu dieser jeweiligen Datei gespeichert wird.
+[01:06:27.000 --> 01:06:33.000]  Die ist für die Repräsentation auf dem Medium, auf dem Massenspeicher nicht wichtig.
+[01:06:33.000 --> 01:06:41.000]  Deswegen steht die nicht am Einholt drin und kam vorhin nicht vor, sondern ist eine reine Betriebssysteme interne Information.
+[01:06:41.000 --> 01:06:47.000]  So, um das technisch umzusetzen, hat man, dass die Zugriffsschnittstelle ein bisschen aufgeteilt.
+[01:06:47.000 --> 01:06:55.000]  Und zwar kann ein Anwendungsprogramm mit dem Systemaufruf open den Betriebssystem mitteilen,
+[01:06:55.000 --> 01:07:00.000]  das mit der hier genannten Datei, mit dem Namen, der eben wirklich als Path angeben wird.
+[01:07:00.000 --> 01:07:07.000]  Also unter der Annahme, dass mindestens mit dem Kontext, dem aktuellen Working Directory,
+[01:07:07.000 --> 01:07:12.000]  in dem dieses jeweilige Programm ausgeführt wird, klar ist, welche Datei gemeint ist.
+[01:07:12.000 --> 01:07:19.000]  Das Betriebssystem den absoluten Fahrt herausfindet, indem es Working Directory plus diese Fahrtkomponente hier nimmt.
+[01:07:19.000 --> 01:07:23.000]  Oder wenn das ein absoluter Fahrt ist, dann kann es den auch direkt nehmen.
+[01:07:23.000 --> 01:07:31.000]  Und dann sagt man dazu eben noch, dass folgende Operationen auf dieser Datei jetzt geplant sind,
+[01:07:31.000 --> 01:07:35.000]  um zum Beispiel kentlich zu machen, dass man das nur read-only öffnen möchte,
+[01:07:35.000 --> 01:07:42.000]  wenn man gar nicht vorhat, da reinzuschreiben, ist natürlich für Programme eben auch ein kleines bisschen, also zum einen,
+[01:07:42.000 --> 01:07:48.000]  erhöht es natürlich die Sicherheit versehentlich mal seine kostbaren Nutzdaten,
+[01:07:48.000 --> 01:07:55.000]  die man hier bearbeiten möchte, zu überschreiben, wenn man sich da versehen hat mit der Datei, in die man gerade reinschreibt.
+[01:07:55.000 --> 01:08:00.000]  Und zum anderen erlaubt es natürlich auch, den Betriebssystem vielleicht Optimierungen vorzunehmen.
+[01:08:00.000 --> 01:08:06.000]  Wenn es weiß, da wird nur gelesen aus der Datei, dann muss man vielleicht ein bisschen weniger Schutzmechanismen
+[01:08:06.000 --> 01:08:10.000]  gegen versehentliches überschreiben, in dem Moment aktivieren.
+[01:08:10.000 --> 01:08:17.000]  Und mit derselben Schnittstelle wird auch das Anlegen neuer Dateien realisiert, wenn ich also versuche,
+[01:08:17.000 --> 01:08:23.000]  eine Datei zum Schreiben zu öffnen, die es noch nicht gibt, dann wird die normalerweise angelegt
+[01:08:23.000 --> 01:08:29.000]  und über diese letzte Angabe kann man sagen, welche Zugriffsrechte dabei gesetzt werden sollen,
+[01:08:29.000 --> 01:08:35.000]  damit gar keine Sicherheitslücken dadurch entstehen, dass man vielleicht die Vollzugriffsrechte hat,
+[01:08:35.000 --> 01:08:38.000]  die man anschließend dann verändern muss.
+[01:08:38.000 --> 01:08:41.000]  Und deswegen werden die hier angegeben.
+[01:08:41.000 --> 01:08:48.000]  Und dann gibt es unter den Flags letztendlich noch ein besonderes Flag, das sagt,
+[01:08:48.000 --> 01:08:53.000]  wenn die Datei, die hier versucht wird, zum Schreiben zu öffnen, noch nicht existiert,
+[01:08:53.000 --> 01:08:56.000]  dann legt sie bitte auch nicht an bzw. andersrum.
+[01:08:56.000 --> 01:09:00.000]  Es gibt das Flag, das eben dafür sorgen würde, dass sie angelegt wird, wenn sie nicht existiert.
+[01:09:00.000 --> 01:09:07.000]  Und ansonsten, wenn das nicht gesetzt ist, würde Open in dem Fall einfach mit einer Fehler-Situation zurückkehren,
+[01:09:07.000 --> 01:09:09.000]  die man dann rausfinden kann.
+[01:09:09.000 --> 01:09:17.000]  So, und dieser Fehler genauso wie das erfolgreiche Bearbeiten des Systemaufrufs muss natürlich irgendwie mitgeteilt werden.
+[01:09:17.000 --> 01:09:22.000]  Und deswegen liefert Open ein Integer als Rückgabewert.
+[01:09:22.000 --> 01:09:28.000]  Und wie bei ganz vielen dieser Systemaufrufe oder der Bibliotheksfunktionen, die die Systemaufrufe kapseln,
+[01:09:28.000 --> 01:09:34.000]  ist es so, dass der Rückgabewert minus 1 bedeuten würde, dass ein Fehler aufgetreten ist
+[01:09:34.000 --> 01:09:42.000]  und dann eben mit dem Öffnen der Datei nicht geklappt hat und deswegen eben damit auch nicht weitergearbeitet werden kann.
+[01:09:42.000 --> 01:09:49.000]  Zur Erinnerung, in diesen Fällen steht normalerweise der echte Fehler-Code, der jetzt sagt, zum Beispiel wurde nicht geöffnet,
+[01:09:49.000 --> 01:09:56.000]  weil keine Schreibrechte in dem Verzeihnis vorhanden sind oder weil eben die Leserechte auf die Datei nicht existieren,
+[01:09:56.000 --> 01:10:03.000]  würde dann in der globalen Variablen "Erno" stehen, um damit dann eben oder darauf reagieren zu können.
+[01:10:03.000 --> 01:10:09.000]  Und sei es nur, dass das eben auf der Konsole in der entsprechenden Meldung ausgegeben wird.
+[01:10:09.000 --> 01:10:18.000]  In den Fällen, wo die Operation geklappt hat, gibt es dann eben eine Zahl größer gleich null zurück.
+[01:10:18.000 --> 01:10:24.000]  Die sagt letztendlich, in welchem Index in der Descriptor-Tabelle, die sich in der Userarea befindet,
+[01:10:24.000 --> 01:10:32.000]  die wir auch vor einigen Terminen schon kennengelernt haben, als es um die Ein-Ausgabe-Umlenkung ging,
+[01:10:32.000 --> 01:10:36.000]  da sagt, ob an dieser Stelle jetzt ein neuer Eintrag entstanden ist.
+[01:10:36.000 --> 01:10:45.000]  Und das ist dann auch der Kurzbezeichner, der in den folgenden Operationen mit dieser Datei dann immer wieder verwendet wird.
+[01:10:45.000 --> 01:10:49.000]  Also sozusagen ein Handel, ein Handgriff für das System.
+[01:10:49.000 --> 01:10:59.000]  Also zur Erinnerung, das war tatsächlich ein Beispiel, wie die Sortfunktion zum einen von StandardIn und Lesen
+[01:10:59.000 --> 01:11:04.000]  von StandardArt schreiben kann in der normalen Vorgehensweise.
+[01:11:04.000 --> 01:11:15.000]  Da verweisen diese beiden Einträge auf interne Betriebssystem-Objekte, die eben einfach die Gerätedateien für das TTY sind.
+[01:11:15.000 --> 01:11:21.000]  Und dann gab es eben den Fall, wo Sort eine neue Datei öffnet,
+[01:11:21.000 --> 01:11:24.000]  ein Blub, die dann vielleicht bei der Gelegenheit auch neu angelegt wird.
+[01:11:24.000 --> 01:11:29.000]  Und dann wird das Viertelfeld mit dem Index 3 belegt werden.
+[01:11:29.000 --> 01:11:36.000]  Und es gibt einen internen Verweis im Betriebssystem, wobei das Betriebssystem weiß,
+[01:11:36.000 --> 01:11:43.000]  dass was in der Userarea von diesem Prozess an dem Index 3 steht,
+[01:11:43.000 --> 01:11:46.000]  das ist auf dem Datenträger die Datei Blub.
+[01:11:46.000 --> 01:11:52.000]  Wie gesagt, die internen Tabellen, wo jetzt diese Abbildung genau stattfindet,
+[01:11:52.000 --> 01:11:55.000]  kommt dann beim nächsten Termin zur Sprache.
+[01:11:55.000 --> 01:12:00.000]  Wichtig an dieser Stelle ist, dass das Lesen dann wirklich mit diesem File-Descript bearbeitet.
+[01:12:00.000 --> 01:12:04.000]  Da steht also letztendlich dann die Integerzahl an der Stelle.
+[01:12:04.000 --> 01:12:06.000]  Und das Interface habt ihr schon gesehen.
+[01:12:06.000 --> 01:12:11.000]  Es wird die Adresse, die Anfangsadresse eines Pufferbereichs in dem Anwendungsprogramm angegeben.
+[01:12:11.000 --> 01:12:16.000]  Und mit Lenn die Maximallänge, die an Beiz, die dieser Puffer aufnehmen kann.
+[01:12:16.000 --> 01:12:21.000]  Und das Betriebssystem würde dann eben dafür sorgen, selbst wenn die Datei länger ist,
+[01:12:21.000 --> 01:12:24.000]  dann eben nur maximal diese Anzahl an Beiz zurückgeliefert.
+[01:12:24.000 --> 01:12:28.000]  Darüber kann Reed eben auch steuern, wie viel Daten es haben möchte.
+[01:12:28.000 --> 01:12:34.000]  Das bedeutet auch, dass beim nächsten Lesen die Operation vielleicht viel schneller ist
+[01:12:34.000 --> 01:12:40.000]  und auch nicht unbedingt blockieren muss, wenn nämlich der gesamte Block gelesen worden ist,
+[01:12:40.000 --> 01:12:44.000]  weil er sowieso als blockorientiertes Gerät in das Betriebssystem gelesen werden muss
+[01:12:44.000 --> 01:12:46.000]  und der sich dann noch im Cache befindet,
+[01:12:46.000 --> 01:12:51.000]  dann kann die nächste Leserooperation sehr effizient aus dem Cache bedient werden.
+[01:12:51.000 --> 01:12:59.000]  Intern gibt es dann eben diesen Positionszeiger, der beim Lesen um genau diese Anzahl an Beiz weitergeschoben wird,
+[01:12:59.000 --> 01:13:03.000]  damit eben ein darauf folgendes Reed an der Stelle weitermacht.
+[01:13:03.000 --> 01:13:10.000]  So, und wenn die Datei kürzer war oder aus anderen Gründen weniger gelesen wird,
+[01:13:10.000 --> 01:13:17.000]  dann ist die Anzahl dort übrigens, also das Ergebnis von Reed, wenn es nicht minus eins ist,
+[01:13:17.000 --> 01:13:23.000]  ja, wenn es nicht minus eins ist, dann eben die Anzahl der tatsächlich gelesenen Beiz,
+[01:13:23.000 --> 01:13:25.000]  die eben kleiner sein kann.
+[01:13:25.000 --> 01:13:29.000]  Schreiben funktioniert im Prinzip genauso, Schreiben hängt also immer hinten an
+[01:13:29.000 --> 01:13:34.000]  und der interne Positionszeiger wird erhöht, damit beim nächsten Write,
+[01:13:34.000 --> 01:13:39.000]  was genau dieses Interface hat, eben LEN-Bytes, Abadresse, Bruff, in die Datei schreiben,
+[01:13:39.000 --> 01:13:44.000]  dann implizit die Information mitträgt, umso viel ist weitergesetzt worden.
+[01:13:44.000 --> 01:13:48.000]  Und auch hier gilt Write gibt die Anzahl der wirklich geschriebenen Beiz zurück.
+[01:13:48.000 --> 01:13:53.000]  Das heißt also, bei einer Folge-Schreibeoperation müsste das Anwendungsprogramm eben dafür sorgen,
+[01:13:53.000 --> 01:14:01.000]  dass das praktisch in dem, was was im Bruff steht, jetzt ab der Anzahl weitergeschrieben wird,
+[01:14:01.000 --> 01:14:03.000]  die Write zurückgeliefert hat.
+[01:14:03.000 --> 01:14:09.000]  Nur in dem Fall, wo die LEN war, dann weiß man eben, es wurde aus diesem Bereich alles rausgeschrieben
+[01:14:09.000 --> 01:14:14.000]  und man muss dann eben entsprechend weiter hinten ansetzen.
+[01:14:14.000 --> 01:14:21.000]  Es gibt auch eine Funktion, die es erlaubt, diese, diesen Wert explizit anzusetzen,
+[01:14:21.000 --> 01:14:28.000]  die heißt L-Sieg und die bekommt eben auch wiederum den Diskriptor einer geöffneten Datei
+[01:14:28.000 --> 01:14:34.000]  und dann wird gesagt, an welche Stelle der Positionszeige auf welchen Wert der gesetzt werden soll
+[01:14:34.000 --> 01:14:38.000]  und da gibt es drei Modi, die man anwenden kann.
+[01:14:38.000 --> 01:14:44.000]  Man zählt vom Anfang, das wäre so, dass das Normale, man sagt sich, ich möchte jetzt gemessen vom Anfang der Datei
+[01:14:44.000 --> 01:14:49.000]  an einem bestimmten Index und ab da wird dann vielleicht weiter gelesen oder geschrieben,
+[01:14:49.000 --> 01:14:56.000]  wenn man intern seine Daten strukturiert, ist das natürlich ein sehr guter Mechanismus für effiziente Zugriffe.
+[01:14:56.000 --> 01:15:01.000]  Es kann auch von der aktuellen Position sein, also nebenbei an, es wurde etwas gelesen
+[01:15:01.000 --> 01:15:05.000]  und ein Paar sah, passt jetzt die Daten und stellt fest, das nächste Datenobjekt kenne ich nicht,
+[01:15:05.000 --> 01:15:10.000]  aber ich weiß, dass es 15 bytes lang ist, dann sagt man eben einfach, wir überspringen jetzt die nächsten 15 bytes
+[01:15:10.000 --> 01:15:14.000]  oder so, das wäre eine Möglichkeit.
+[01:15:14.000 --> 01:15:20.000]  Und manchmal möchte man auch vom Ende aus lesen und könnte dann zum Beispiel eben über einen negativen Offset
+[01:15:20.000 --> 01:15:25.000]  dann sagen, dass man von x bytes vor dem Ende anfangen müsste zu lesen
+[01:15:25.000 --> 01:15:33.000]  und das Interessante an dieser Schnittstelle ist, dass es tatsächlich erlaubt, den Zeiger auch hinter dem Ende zu positionieren
+[01:15:33.000 --> 01:15:38.000]  und dann passieren interessante Dinge, wenn man dann zum Beispiel anfängt in dieser Datei zu schreiben,
+[01:15:38.000 --> 01:15:43.000]  dann wird sie automatisch um den Teil auch länger, den man übersprungen hat
+[01:15:43.000 --> 01:15:51.000]  und weil normalerweise keine Daten für diesen Teil angegeben worden sind,
+[01:15:51.000 --> 01:15:55.000]  steht da eben auch nichts Sinnvolles drin und wird vom Betriebssystem ignoriert.
+[01:15:55.000 --> 01:16:01.000]  Das heißt, man kann auf dieser Art Dateien erzeugen, die aus logischer Sicht riesengroß sind,
+[01:16:01.000 --> 01:16:07.000]  was fürs Testen von Programmen manchmal nützlich ist, um zu sehen, ob die auch mit riesengroßen Dateien umgehen,
+[01:16:07.000 --> 01:16:14.000]  die aber auf der Festplatte gar nicht so viel Platz benötigen, weil sie eben mit der Information gespeichert sind,
+[01:16:14.000 --> 01:16:17.000]  dass da ein entsprechendes Loch sich befindet.
+[01:16:17.000 --> 01:16:20.000]  Das ist natürlich ein bisschen vom Dateisystem ab, ob es das so macht
+[01:16:20.000 --> 01:16:25.000]  oder ob das Betriebssystem wirklich diese Datei dann entsprechend auf die Größe auffüllen muss,
+[01:16:25.000 --> 01:16:29.000]  um dieses Interface-Konsistent zu benienen.
+[01:16:29.000 --> 01:16:37.000]  So und zum Abschluss noch, wenn alle Arbeit erledigt ist, dann wird ein gutes Programm diese Datei auch wieder schließen,
+[01:16:37.000 --> 01:16:47.000]  um dem Betriebssystem anzudeuten, dass die für diesen Prozess erzeugten internen Einträge jetzt nicht mehr benötigt werden
+[01:16:47.000 --> 01:16:52.000]  und dann gegebenenfalls, wenn das Betriebssystem mal aufräumen will, dann auch freigegeben werden können.
+[01:16:52.000 --> 01:16:59.000]  Und dazu gehört eben auch die Information darüber, dass der betreffende Datei-Descriptor, der hier verwendet wird,
+[01:16:59.000 --> 01:17:02.000]  ungültig wird und nicht mehr benutzt wird.
+[01:17:02.000 --> 01:17:08.000]  Das heißt also beim nächsten Open würde dieses Feld einfach wieder benutzt werden.
+[01:17:08.000 --> 01:17:15.000]  So ein Beispiel, wie eben diese Zugriffsoparation ganz typisch ablaufen, also jedes Programm,
+[01:17:15.000 --> 01:17:19.000]  das mit einer Datei arbeiten möchte, muss erst ein Open machen und am Ende ein Close.
+[01:17:19.000 --> 01:17:25.000]  Und dazwischen kann man dann zum Beispiel schreiben, hier würden 200 Bytes hintereinander geschrieben.
+[01:17:25.000 --> 01:17:31.000]  Also wichtig ist das zweite Write in diesem Fall, überschreibt nichts, was das erste Write geschrieben hat,
+[01:17:31.000 --> 01:17:33.000]  sondern setzt weiter hinten an.
+[01:17:33.000 --> 01:17:36.000]  Und das kann man mit ASheak durchbrechen.
+[01:17:36.000 --> 01:17:46.000]  Hier wird also zum Beispiel gesagt vom Anfang ab Byte Nummer 500 soll, also darauf wird jetzt erstmal eine Positionszeiger gesetzt
+[01:17:46.000 --> 01:17:55.000]  und danach würde das Read dann tatsächlich 27 Bytes ab diesem Byte Nummer 500 lesen.
+[01:17:55.000 --> 01:18:02.000]  Und genau genommen liefert ASheak auch den tatsächlich gesetzten Offset zurück.
+[01:18:02.000 --> 01:18:07.000]  Schlägt aber normalerweise nicht fehl, deswegen muss man da jetzt keine große Fehlerbehandlungen machen.
+[01:18:07.000 --> 01:18:13.000]  In dem Fall, wo es zum Beispiel negativ, man hier negativen Offset zum Datei-Ende genommen hat,
+[01:18:13.000 --> 01:18:19.000]  dann musste man vorher nicht ausrechnen, wie lang ist die Datei, was auch wieder ein paar technische Probleme hat,
+[01:18:19.000 --> 01:18:25.000]  weil natürlich jemand anderes auch diese Datei geöffnet haben könnte, ein anderer Prozess.
+[01:18:25.000 --> 01:18:31.000]  Und wenn man erst die Länge der Datei ausliest, um auszurechnen, wo möchte ich eigentlich schreiben.
+[01:18:31.000 --> 01:18:36.000]  Und in der Zwischenzeit verändert sich die Länge, weil ein anderer Prozess da reingeschrieben hat,
+[01:18:36.000 --> 01:18:40.000]  dann beginnt man auf einmal auf der falschen Stelle zu schreiben.
+[01:18:40.000 --> 01:18:44.000]  Kann theoretisch zwischen diesen beiden Apparitionen allerdings auch passieren.
+[01:18:44.000 --> 01:18:50.000]  Aber man hat sozusagen eine kleine Fehlerquelle so ein bisschen ausgemerzt.
+[01:18:50.000 --> 01:18:57.000]  Also hier das Beispiel ab 80 Bytes vor dem Ende soll jetzt geschrieben werden.
+[01:18:57.000 --> 01:18:59.000]  So, das war jetzt die C-Schnittstelle.
+[01:18:59.000 --> 01:19:01.000]  In C++ sieht es ein kleines bisschen anders aus.
+[01:19:01.000 --> 01:19:05.000]  Darunter liegt aber letztendlich genau die gleiche Implementierung.
+[01:19:05.000 --> 01:19:13.000]  In C++ hat man ja diese Reihe-Schnittstelle, also eine objektorientierte Schnittstelle,
+[01:19:13.000 --> 01:19:24.000]  die so beschaffen ist, dass in dem Konstruktor das jeweilige Objekt, das Streamobjekt zum Öffnen der Datei initialisiert,
+[01:19:24.000 --> 01:19:30.000]  die Dateiöffnung vornehmen kann und internen Zustand speichert, wenn das nicht funktioniert hat.
+[01:19:30.000 --> 01:19:33.000]  Und vor allen Dingen, wenn dieses Objekt dann entfernt wird,
+[01:19:33.000 --> 01:19:37.000]  weil zum Beispiel der umgebende Block dann verlassen wird und das Objekt aufhört zu existieren,
+[01:19:37.000 --> 01:19:40.000]  dann wird das Close dort automatisch gemacht.
+[01:19:40.000 --> 01:19:42.000]  Das macht es ein bisschen einfacher.
+[01:19:42.000 --> 01:19:46.000]  Und diese ganzen Zustandsflex, also welche Fehler aufgetreten sind und ähnliches,
+[01:19:46.000 --> 01:19:51.000]  die können eben typischerweise über das Objekt selber dann ausgelesen werden.
+[01:19:51.000 --> 01:19:57.000]  Und es gibt eben noch ein paar mehr Dinge, also ein bisschen Formatierungsangaben, also Manipulatoren,
+[01:19:57.000 --> 01:20:02.000]  ob da jetzt, wenn man ein Intelliter schreibt, ob der als Hexadizimalzahl ausgegeben wird
+[01:20:02.000 --> 01:20:06.000]  oder digital oder irgendwas anderes, das lässt sich über diese Objekte einstellen.
+[01:20:06.000 --> 01:20:13.000]  Und da sind die interessanten Objekte eben der Input-File Stream, IF-Stream, der Output-File Stream.
+[01:20:13.000 --> 01:20:16.000]  Der eine kann nur lesen, der andere kann nur schreiben.
+[01:20:16.000 --> 01:20:19.000]  Und wenn man beides möchte, dann kann man eben das Objekt F-Stream anlegen.
+[01:20:19.000 --> 01:20:22.000]  Das ist dann eben einfach, um es ein bisschen schöner hinschreiben zu können.
+[01:20:22.000 --> 01:20:28.000]  Als Beispiel, wie das gehen könnte, man nutzt aus, dass dieses Objekt,
+[01:20:28.000 --> 01:20:33.000]  wenn es als BULSHA-Ausdruck verwendet wird, als eben Operator,
+[01:20:33.000 --> 01:20:39.000]  der letztendlich den Status der Fehlerbits zurückliefert und dann eben daraus ein FALSE macht,
+[01:20:39.000 --> 01:20:45.000]  wenn das Objekt nicht mehr zum Lesen geeignet ist oder ein True, wenn weiter gelesen werden kann.
+[01:20:45.000 --> 01:20:49.000]  Und dann kann man sehr schön in einer Weihschleife zum Beispiel Daten lesen.
+[01:20:49.000 --> 01:20:54.000]  Also hier wird ein 1024-byte großer Puffer angelegt, dann wird eben über das Read,
+[01:20:54.000 --> 01:20:58.000]  wird gesagt maximal 1024 bytes lesen.
+[01:20:58.000 --> 01:21:05.000]  Und weil wir nicht wissen, ob die nähere Daten, die eben auch null byte enthalten können in dieser Datei stehen,
+[01:21:05.000 --> 01:21:10.000]  wird hier zum Ausgeben die Methode write benutzt und nicht der Link-Shift-Operator,
+[01:21:10.000 --> 01:21:14.000]  den wir in ganz vielen anderen Beispielen für C-Out benutzt haben,
+[01:21:14.000 --> 01:21:22.000]  weil man dort wirklich die Anzahl der zuschreibenden bytes in diesem Puffer direkt angeben kann.
+[01:21:22.000 --> 01:21:30.000]  Und da gibt es eine Methode G-Count, die sagt, wie viele bytes in der letzten Leseroparation gelesen worden sind,
+[01:21:30.000 --> 01:21:33.000]  weil dieses Read das nicht direkt zurückliefert.
+[01:21:33.000 --> 01:21:37.000]  Und kann dann eben auf diese Art zum Beispiel die Ausgabe realisieren.
+[01:21:37.000 --> 01:21:41.000]  Das ist aber jetzt nur ein Beispiel, das zeigen soll, wie man zum Beispiel,
+[01:21:41.000 --> 01:21:46.000]  also das wäre jetzt eigentlich eine Implementierung des Hilfsprogramms CAT,
+[01:21:46.000 --> 01:21:48.000]  das auf diese Weise realisiert ist.
+[01:21:48.000 --> 01:21:51.000]  Und die Fehlerbehandlung geht dann typischerweise darüber,
+[01:21:51.000 --> 01:21:57.000]  dass wenn beim Lesen eine Fehler auftritt, dann kommt es zu einer Exception,
+[01:21:57.000 --> 01:22:01.000]  die kann man abfangen und dann eben eine entsprechende Meldung ausgeben.
+[01:22:01.000 --> 01:22:06.000]  Und letztendlich, wenn der umgebende Block entfernt wird,
+[01:22:06.000 --> 01:22:11.000]  dann würde dieses EF Stream Objekt auch die Datei wieder schließen,
+[01:22:11.000 --> 01:22:13.000]  wenn sie dann geöffnet worden ist.
+[01:22:13.000 --> 01:22:17.000]  Eine kleine Besonderheit noch mit den Objekten.
+[01:22:17.000 --> 01:22:21.000]  Wenn man ein FileObjekt zur Eingabe benutzt,
+[01:22:21.000 --> 01:22:25.000]  dann hat man auch den Rechtsschiffoperator zur Verfügung,
+[01:22:25.000 --> 01:22:31.000]  der implizit auch noch über Argument, dependent lookup oder kurz ADL, konvertieren kann.
+[01:22:31.000 --> 01:22:40.000]  Das heißt, wenn man also File, Rechtsschiff und dann den Namen einer Variablen vom Typ Integer hat,
+[01:22:40.000 --> 01:22:44.000]  dann würde entsprechend in einen Integerwert konvertiert,
+[01:22:44.000 --> 01:22:49.000]  oder man kriegt null zurück, wenn in der Eingabe gar keine Zahl stand.
+[01:22:49.000 --> 01:22:54.000]  Das kann man letztendlich über die Fehlerbits dann auch herausfinden, ob das geklappt hat oder nicht.
+[01:22:54.000 --> 01:22:59.000]  Also das ist eben auch eine sehr gute Möglichkeit, um die Eingaben zu realisieren.
+[01:22:59.000 --> 01:23:05.000]  Oder wie auch beim CN Objekt kann man mit GAT und GAT Line einfach zeilenweise lesen.
+[01:23:05.000 --> 01:23:10.000]  So, das waren mal ein kurzer Exkurs, wie man es in C++ machen könnte.
+[01:23:10.000 --> 01:23:16.000]  Um herauszufinden, was im Wesentlichen, was im Einot zu einer Datei steht,
+[01:23:16.000 --> 01:23:21.000]  beziehungsweise was das Betriebssystem intern gerade an Verwaltungsinformationen hat,
+[01:23:21.000 --> 01:23:26.000]  gibt es ganz viele Varianten der Bibliotheksfunktionen STAT.
+[01:23:26.000 --> 01:23:28.000]  Die es auch als Shell-Commando gibt.
+[01:23:28.000 --> 01:23:32.000]  Also die Informationen zu einem Einot könnt ihr euch auf Shell-Ebene,
+[01:23:32.000 --> 01:23:39.000]  im Kommando Interpreter eben auch über STAT und dann den Dateinamen dann ausgeben lassen.
+[01:23:39.000 --> 01:23:44.000]  Im Fall der C-Funktion würde man das in einen Puffer schreiben lassen,
+[01:23:44.000 --> 01:23:49.000]  das letztendlich hier die Adresse einer Datenstruktur ist, die angelegt wird,
+[01:23:49.000 --> 01:23:52.000]  die dann eben diese STAT-Informationen trägt.
+[01:23:52.000 --> 01:23:56.000]  Und darüber kann man dann zu dieser Datei zum Beispiel die Einotnummer herausfinden,
+[01:23:56.000 --> 01:24:01.000]  die Permissionsbit, die User-ID, der diese Datei gehört und so weiter.
+[01:24:01.000 --> 01:24:08.000]  Und das ist letztendlich auch das, was LS-L macht, wenn es genau diese Angaben ausgeben will.
+[01:24:08.000 --> 01:24:15.000]  So dann noch, wie man aus dem Programm heraus Verzeichnisse anlegen und löschen kann mit MKD und RMD.
+[01:24:15.000 --> 01:24:21.000]  Und bei HardLinks gibt es natürlicherweise Link und Anlink, um das zu realisieren.
+[01:24:21.000 --> 01:24:29.000]  Es gibt eine sehr angenehm zu benutzenen Feistystem-Schnittstelle im modernen C++,
+[01:24:29.000 --> 01:24:35.000]  also wer modernen Compiler mit einem entsprechenden Standard C++-Systembibliothek hat,
+[01:24:35.000 --> 01:24:41.000]  kann da mit ähnlich, also die Funktionen haben ähnliche Namen,
+[01:24:41.000 --> 01:24:46.000]  sehr bequem dann eben diese Apparationen aus C++ heraus durchführen.
+[01:24:46.000 --> 01:24:52.000]  So, einen kurzer Blick noch auf eine interessante Funktion, nämlich DUP.
+[01:24:52.000 --> 01:24:55.000]  DUP kann Dateideskriptoren duplizieren.
+[01:24:55.000 --> 01:25:00.000]  Wenn das geklappt hat, der einzige Fall, wo das schief geht,
+[01:25:00.000 --> 01:25:03.000]  oder zwei Fälle kann ich mir vorstellen, wo das schief geht, ist,
+[01:25:03.000 --> 01:25:06.000]  der eine ist, hier wird als Argument ein Fildeskriptor angegeben,
+[01:25:06.000 --> 01:25:11.000]  für eine Datei, die zum Beispiel gar nicht mehr geöffnet ist oder nie offen war,
+[01:25:11.000 --> 01:25:16.000]  dann würde da -1 drin stehen, dann liefert DUP natürlich auch -1 zurück.
+[01:25:16.000 --> 01:25:21.000]  Der zweite Fall wäre, wenn das Betriebssystem in diesem Prozess nicht erlaubt,
+[01:25:21.000 --> 01:25:27.000]  noch mehr Dateien zu öffnen. Die Anzahl der offenen Dateien ist für Prozesse
+[01:25:27.000 --> 01:25:33.000]  eben auch begrenzt und das ist eben auch ein Einstellwert für das Betriebssystem.
+[01:25:33.000 --> 01:25:37.000]  Und wenn der überschritten würde, würde DUP dann eben auch entsprechend
+[01:25:37.000 --> 01:25:40.000]  negativen Wert zurückliefern.
+[01:25:40.000 --> 01:25:44.000]  Und wenn nicht, dann ist das eben wirklich der neu besetzte,
+[01:25:44.000 --> 01:25:48.000]  das neu besetzte Feld in der Deskriptortabelle, also der neue Dateideskriptor.
+[01:25:48.000 --> 01:25:55.000]  Und das wird zum Beispiel dann verwendet, wenn ein Ausgabeumlenkung von der Shell implementiert wird.
+[01:25:55.000 --> 01:26:00.000]  Also die Shell liest jetzt Aufruf von Kommando Bla, was auch immer das sein mag.
+[01:26:00.000 --> 01:26:07.000]  Und der Dateideskriptor 2, also was darauf ausgegeben wird,
+[01:26:07.000 --> 01:26:13.000]  was normalerweise Standard Error ist, soll jetzt umgeleitet werden in eine Datei R.
+[01:26:13.000 --> 01:26:19.000]  Und das bedeutet, dass die Shell-Implementierung genau genommen ja wahrscheinlich nach dem Fog
+[01:26:19.000 --> 01:26:24.000]  der Kindprozess, der da erzeugt worden ist, diese Datei öffnet und dafür sorgen muss,
+[01:26:24.000 --> 01:26:30.000]  dass beim Öffnen diese Datei den Deskriptor 2 bekommt.
+[01:26:30.000 --> 01:26:34.000]  Denn das aufgerufene Programm, das schreibt ja einfach nach Standard Error,
+[01:26:34.000 --> 01:26:39.000]  eben Felddeskriptor 2 und kümmert sich nicht darum, wohin der Felddeskriptor gerade zeigt.
+[01:26:39.000 --> 01:26:43.000]  Das heißt also, das muss jetzt realisiert werden.
+[01:26:43.000 --> 01:26:49.000]  Und da ist eben die Frage, wie kriegt man das eigentlich hin, dass dieses Feld ersetzt wird,
+[01:26:49.000 --> 01:26:55.000]  weil es keine Funktionen für dieses Anwendungsprogramm gibt, direkt in die Deskriptor Tabelle reinzuschreiben.
+[01:26:55.000 --> 01:27:01.000]  Die hat es gar nicht im Zugriff, sondern nur implizit über die Funktionen, wo es das dann eben als Argument,
+[01:27:01.000 --> 01:27:05.000]  das ausgelesen wird, übergibt, aber nicht verändert wird.
+[01:27:05.000 --> 01:27:12.000]  So, man könnte also anfangen, wie man das, wie ich das auch schon gesagt habe,
+[01:27:12.000 --> 01:27:18.000]  letztendlich einfach dafür sorgen, dass dieser Deskriptor frei wird, und das passiert dann eben mit dem Klaus 2.
+[01:27:18.000 --> 01:27:24.000]  Dann ist Standard Error geschlossen und dann kann man den ersten, also dann würde open,
+[01:27:24.000 --> 01:27:31.000]  wenn man das jetzt mit hier aufruft, den ersten freien Deskriptor,
+[01:27:31.000 --> 01:27:36.000]  der ersten freien Eintrag in der Deskriptor Tabelle verwenden, und das ist der gerade geschlossene 2,
+[01:27:36.000 --> 01:27:39.000]  solange wir 0 und 1 offen lassen natürlich.
+[01:27:39.000 --> 01:27:45.000]  Und das funktioniert wunderbar, hat nur ein kleines Problem.
+[01:27:45.000 --> 01:27:50.000]  Wenn das Open-Fee schlägt, dann ist es jetzt schwierig,
+[01:27:50.000 --> 01:27:57.000]  der Anwendung vernünftig mitzuteilen oder den Programm oder den nutzenden Menschen hinter dem Programm,
+[01:27:57.000 --> 01:28:02.000]  der das aufgerufen hat, weil der Ausgabekanal für die Fehlerausgabe ja weg ist.
+[01:28:02.000 --> 01:28:05.000]  Das heißt, dann könnte nicht in Standard Error geschrieben werden,
+[01:28:05.000 --> 01:28:08.000]  das könnte man natürlich abfangen, indem man das einfach nach Standard Out ausgibt.
+[01:28:08.000 --> 01:28:15.000]  Stattdessen macht man das aber einfach so, dass man vorher, und das ist dann auch die echte Shell-Implementierung,
+[01:28:15.000 --> 01:28:20.000]  vorher eine neue Datei anlegt, die kriegt irgendein Fall Deskriptor, sie ist ja neu angelegt worden,
+[01:28:20.000 --> 01:28:27.000]  dann wird 2 geschlossen und dann wird einfach die, die vorher angelegt worden ist, dupliciert mit "Doop".
+[01:28:27.000 --> 01:28:34.000]  Wenn das geklappt hat, dann kommt da eben die Zahl 2 bei raus, weil da ist ja gerade frei geworden.
+[01:28:34.000 --> 01:28:38.000]  Man hat jetzt 2 Falldeskriptoren, die auf dieselbe Datei zeigen,
+[01:28:38.000 --> 01:28:43.000]  den zweiten, der sozusagen als erstes angelegt worden ist, den braucht man aber nicht
+[01:28:43.000 --> 01:28:47.000]  und der sollte ja auch gar nicht benutzt werden, der ist ja nur entstanden,
+[01:28:47.000 --> 01:28:52.000]  damit das Open vor dem Close von Deskriptor 2 passieren kann
+[01:28:52.000 --> 01:28:59.000]  und deswegen kann dieses Original anschließend geschlossen werden und dann ist der Deskriptor wieder freigegeben.
+[01:28:59.000 --> 01:29:06.000]  Das heißt also, wir haben die Situation, Deskriptor 3 wird mit der neuen Öffnung belegt,
+[01:29:06.000 --> 01:29:11.000]  dann wird 2 freigemacht und das "Doop" erzeugt jetzt einfach ein Duplikat,
+[01:29:11.000 --> 01:29:15.000]  das letztendlich auf den selben Eintrag für diese Error Datei zeigt.
+[01:29:15.000 --> 01:29:20.000]  Da findet letztendlich auch "Reference Counting" statt, wo sich das Betriebssystem merkt.
+[01:29:20.000 --> 01:29:28.000]  Dieser Prozess hat mehrere freie, sorry, mehrere Einträge für Standard Error, macht nichts.
+[01:29:28.000 --> 01:29:33.000]  Im nächsten Schritt wird das Klaus dafür sorgen, dass dieser Referenzzähler wieder auf 1 zurückgeht.
+[01:29:33.000 --> 01:29:41.000]  So, und schließlich und endlich noch ganz kurz, hatte ich gesagt, anders als in Windows,
+[01:29:41.000 --> 01:29:51.000]  ist es bei Unix so, dass das Gerät der Datenträger auf dem diese Daten im Massenspeicher liegen gar nicht gezeigt wird.
+[01:29:51.000 --> 01:29:56.000]  Und diese Geräte können natürlich auch mehrere sein und vielleicht sogar im Netz liegen,
+[01:29:56.000 --> 01:30:02.000]  gar nicht unbedingt auf dem eigenen System, wenn man also zum Beispiel Dropbox als Datei-System mit anbinden möchte
+[01:30:02.000 --> 01:30:08.000]  und im eigenen Verzeihnisbaum dargestellt haben möchte.
+[01:30:08.000 --> 01:30:19.000]  Dann geht das eben unter Unix darüber, dass man diese Teilbäume aus einzelnen Dateisystemen zu einem gesamten Baum zusammenbaut.
+[01:30:19.000 --> 01:30:25.000]  Und wo die Wurzel ist, das wird dann eben beim Systemstart dadurch bestimmt, dass kändlich gemacht wird,
+[01:30:25.000 --> 01:30:33.000]  auf diesem Gerät, auf diesem Teil meiner verschiedenen Massenspeicher, die das System hat,
+[01:30:33.000 --> 01:30:37.000]  da soll jetzt das Rout-Datei-System liegen.
+[01:30:37.000 --> 01:30:41.000]  Deswegen hat man das, wenn ihr das System einrichtet, müsst ihr an einer Stelle entscheiden.
+[01:30:41.000 --> 01:30:46.000]  Zum Beispiel bei einem Dual Boot-System wird es dann ein Windows oder ein Linux-System
+[01:30:46.000 --> 01:30:50.000]  oder wenn mehrere Platten unter Linux oder Windows da ist, dann muss man eben auch sagen,
+[01:30:50.000 --> 01:30:55.000]  das ist die Platte von der gebutet werden soll und die hat dann auch das Rout-System.
+[01:30:55.000 --> 01:31:02.000]  Das geht letztendlich über ein Systemaufruf Mount und das Kommando auf der Shell-Ebene ist dann auch Mount
+[01:31:02.000 --> 01:31:08.000]  in dem letztendlich gesagt wird, dass ein bestimmtes logisches Gerät an einer bestimmten Stelle
+[01:31:08.000 --> 01:31:12.000]  in dem bestehenden Verzeichnungsbaum eingebaut werden soll.
+[01:31:12.000 --> 01:31:19.000]  Und das heißt, dieser Teilbaum würde praktisch an diesen sogenannten Mountpoint angehängt.
+[01:31:19.000 --> 01:31:24.000]  Und was da vorher war, da kann ein Dateisystem vorher durchaus gewesen sein, wird jetzt praktisch überblendet.
+[01:31:24.000 --> 01:31:31.000]  Das kann man nicht mehr zugreifen, solange bis das geanmountet wird, also bis man diesen Teilbaum wieder entfernt.
+[01:31:31.000 --> 01:31:37.000]  Das heißt also, das was vorher vielleicht da drin war, ist jetzt gerade nicht zu sehen
+[01:31:37.000 --> 01:31:42.000]  und nur das was in diesem neuen Teilsystem zu sehen ist.
+[01:31:42.000 --> 01:31:48.000]  Weil natürlich dort sich die Einotennummern, weil das ein anderes Dateisystem ist,
+[01:31:48.000 --> 01:31:51.000]  sind da natürlich die Einotennummern nicht mehr eindeutig.
+[01:31:51.000 --> 01:31:56.000]  Das heißt, es kann keine Hartlings zwischen verschiedenen Dateisystemen geben,
+[01:31:56.000 --> 01:32:00.000]  sondern die müssen immer in ihrem eigenen Nummernraum bleiben, das existiert also nicht.
+[01:32:00.000 --> 01:32:06.000]  Symboliklings gehen natürlich, weil dem Symbolikling selber ist ja ziemlich egal, ob das Ziel existiert oder nicht.
+[01:32:06.000 --> 01:32:11.000]  Das heißt, man könnte ein Querverweis von hier nach dort haben
+[01:32:11.000 --> 01:32:16.000]  und solange dieses Dateisystem an dem Mountpoint remote vorhanden ist, funktioniert es auch.
+[01:32:16.000 --> 01:32:21.000]  Also da würde der Symbolikling wirklich über /remote gehen
+[01:32:21.000 --> 01:32:27.000]  und dann vielleicht auf Blar oder auf den Knoten hier links verweisen.
+[01:32:27.000 --> 01:32:34.000]  So, beim nächsten Termin in der nächsten Woche möchte ich dann eben das was ich gerade schon angedeutet habe,
+[01:32:34.000 --> 01:32:39.000]  diese internen Datenstrukturen, wo zum Beispiel eben das Betriebssystem sich merkt,
+[01:32:39.000 --> 01:32:47.000]  welche Dateien ein Prozess gerade geöffnet hat, um eben Dateideskriptoren auf diese letztendlich im Kern gekeschten
+[01:32:47.000 --> 01:32:50.000]  Einot-Datenstrukturen abbilden zu können.
+[01:32:50.000 --> 01:32:54.000]  Das schauen wir dann am Montag an.
+[01:32:54.000 --> 01:32:59.000]  So, und da geht es dann letztendlich auch darum, wie das was gerade auf logischer Sicht,
+[01:32:59.000 --> 01:33:04.000]  wie eigentlich die Datenblöcke im Dateisystem logistrukturiert sind,
+[01:33:04.000 --> 01:33:11.000]  wie das dann wirklich auf echten Datenträgern realisiert wird.

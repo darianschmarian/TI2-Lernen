@@ -1,0 +1,76 @@
+﻿[00:00:00.000 --> 00:00:07.800]  In diesem letzten Folienstapel soll es noch einen Fazit und einen kleinen Ausblick auf
+[00:00:07.800 --> 00:00:13.240]  die Fachgespräche einerseits und potenzielle weiterführende Veranstaltungen andererseits
+[00:00:13.240 --> 00:00:14.240]  geben.
+[00:00:14.240 --> 00:00:22.960]  Im ersten Teil der Veranstaltungen haben wir vor allen Dingen die Grundprinzipien von
+[00:00:22.960 --> 00:00:24.920]  Betriebssystemen kennengelernt.
+[00:00:24.920 --> 00:00:29.480]  Wichtige Aufgaben sind die Verwaltung von Betriebsmitteln, zum Beispiel Speicherverwaltung
+[00:00:29.480 --> 00:00:34.920]  der Teilverwaltung, Geräteverwaltung sowie die Prozessverwaltung, die es erlaubt, dass
+[00:00:34.920 --> 00:00:41.840]  mehrere Aktivitäten in so einem Rechnersystem in der Regel nebenläufig auf diese Betriebsmittel
+[00:00:41.840 --> 00:00:42.840]  zugreifen können.
+[00:00:42.840 --> 00:00:51.800]  Das Thema Nebenläufigkeit hat uns vor allen Dingen in der zweiten Hälfte des Semesters
+[00:00:51.800 --> 00:00:53.200]  eingehend beschäftigt.
+[00:00:53.200 --> 00:00:59.040]  Wir haben verschiedene Nebenläufigkeitsprobleme kennengelernt und diverse Synchronisationsverfahren,
+[00:00:59.040 --> 00:01:05.800]  die es erlauben, diese Probleme zu lösen, seien es nun LOX, Ereignisvariablen, Semaphore,
+[00:01:05.800 --> 00:01:09.200]  Monitore oder vielleicht auch das Konzept des Nachrichtenaustauschs.
+[00:01:09.200 --> 00:01:18.800]  Eine besondere Form des Nachrichtenaustauschs findet man in der Welt der Rechnernetzer,
+[00:01:18.800 --> 00:01:21.880]  also in der Systemübergreifenden Kommunikation.
+[00:01:21.880 --> 00:01:27.200]  Hier haben wir uns kurz angeschaut, welche verschiedenen Protokollschichten in der Welt
+[00:01:27.200 --> 00:01:28.200]  der Rechnernetzer.
+[00:01:28.200 --> 00:01:30.520]  Sie sind relevant und wie sie zusammenspielen.
+[00:01:30.520 --> 00:01:39.560]  Abschließend haben wir noch einen kurzen Blick in die Welt der Informationssicherheit
+[00:01:39.560 --> 00:01:45.280]  geworfen und dabei insbesondere die Bedeutung von Kryptografieverfahren in diesem Bereich
+[00:01:45.280 --> 00:01:51.880]  betrachtet, sowie zwei grundsätzlich verschiedene Ansätze dafür, angeschaut nämlich einerseits
+[00:01:51.880 --> 00:01:56.440]  die sogenannte symmetrische Verschlüsselung und andererseits die asymmetrische Verschlüsselung.
+[00:01:56.440 --> 00:02:03.960]  Nun noch ein paar Worte zu den anstehenden Fachgesprächen.
+[00:02:03.960 --> 00:02:08.440]  Sie können wahlweise in Präsenz oder Online stattfinden.
+[00:02:08.440 --> 00:02:16.040]  Die Präsenzfachgespräche werden entweder in meinem Büro mzh6170 oder in unserem Besprechungsrahmen
+[00:02:16.040 --> 00:02:18.840]  mzh6140 stattfinden.
+[00:02:18.840 --> 00:02:24.240]  Die Onlinefachgespräche werden in einer BBB-Konferenz in dieser Veranstaltung stattfinden.
+[00:02:24.240 --> 00:02:31.960]  Die Fachgespräche haben eine Dauer von 30 Minuten pro Gruppe.
+[00:02:31.960 --> 00:02:37.040]  Wir werden versuchen, dass auch euer Tutor mit Anwesend sein kann, um vielleicht noch
+[00:02:37.040 --> 00:02:40.400]  ein bisschen Hintergrundinformationen geben zu können.
+[00:02:40.400 --> 00:02:45.680]  Wesentliche inhaltliche Grundlage für die Fachgespräche ist der Stoff der Übungszettel
+[00:02:45.680 --> 00:02:50.680]  und natürlich auch die Frage-Listen in den Folien, wobei ich nicht genau diese Fragen
+[00:02:50.680 --> 00:02:51.680]  stellen werde.
+[00:02:51.680 --> 00:02:56.360]  Wer diese allerdings gut beantworten kann, ist auf jeden Fall gut vorbereitet.
+[00:02:56.360 --> 00:03:01.920]  Typische Aufgaben könnten sein, ein bestimmtes Konzept zu erläutern oder auf ein einfaches
+[00:03:01.920 --> 00:03:03.520]  Szenario anzuwenden.
+[00:03:03.520 --> 00:03:09.600]  So in etwa vergleichbar mit den kleinen Aufgaben, die es zu jedem Folienstabel gibt.
+[00:03:09.600 --> 00:03:19.320]  Die verschiedenen Notenstufen für die Vornote ergeben sich auf der Basis von Prozentstritten.
+[00:03:19.320 --> 00:03:25.680]  Die maximale Anzahl von Punkten in den Übungszetteln entspricht 100 Prozent und dann geht es so
+[00:03:25.680 --> 00:03:28.120]  etwa in 5 Prozent Schritten abwärts.
+[00:03:28.120 --> 00:03:34.120]  Aus Vornote und Fachgesprächsnote ergibt sich dann eine Endnote, wobei die Vornote
+[00:03:34.120 --> 00:03:38.160]  mit 30 Prozent und das Fachgespräch mit 70 Prozent eingeht.
+[00:03:38.160 --> 00:03:41.520]  Oder das Fachgespräch nicht bestanden kann es wiederholt werden.
+[00:03:41.520 --> 00:03:45.880]  Die Wiederholung ist immer einzeln und hat in der Regel eine Dauer von 15 Minuten.
+[00:03:45.880 --> 00:03:56.080]  Als weitere Vorbereitung zu den Fachgesprächen findet am Montag den 24.
+[00:03:56.080 --> 00:03:57.080]  2.
+[00:03:57.080 --> 00:04:02.760]  ab 16.15 Uhr in einer BBB-Konferenz innerhalb dieser Veranstaltung eine weitere Fragestunde
+[00:04:02.760 --> 00:04:03.760]  statt.
+[00:04:03.760 --> 00:04:07.600]  Dabei geht es insbesondere um die Fragebögen am Ende der Folienstabel.
+[00:04:07.600 --> 00:04:11.040]  Dazu werde ich jeden Fragebogen kurz auflegen.
+[00:04:11.040 --> 00:04:15.680]  Notiert euch also möglichst schon vorher zu welchen Fragen ihr noch Klärungsbedarf habt.
+[00:04:15.680 --> 00:04:18.560]  Damit keine allzu langen Wartezeiten entstehen.
+[00:04:18.560 --> 00:04:25.120]  Abschließend noch ein kleiner Ausblick.
+[00:04:25.120 --> 00:04:29.280]  Eine direkte inhaltliche Fortsetzung von die zwei gibt es ja nicht.
+[00:04:29.280 --> 00:04:36.240]  Allerdings gibt es eine Reihe von Bacheloraufbauveranstaltungen, die durchaus beträchtliche inhaltliche Bezüge
+[00:04:36.240 --> 00:04:38.040]  zu diesem Stoff haben.
+[00:04:38.040 --> 00:04:41.160]  Zu vorderst wäre da natürlich Betriebssysteme zu nennen.
+[00:04:41.160 --> 00:04:47.160]  Danach der Pensionierung des bisherigen Stellen in Habers-Cian Peleska, seine Stelle immer
+[00:04:47.160 --> 00:04:52.320]  noch nicht wieder besetzt ist, ist zum gegenweitigen Zeitpunkt noch unklar, ob Betriebssysteme
+[00:04:52.320 --> 00:04:54.400]  im kommenden Wintersemester stattfinden kann.
+[00:04:54.400 --> 00:05:05.360]  Da ich selbst zum Sommersemester in Ruhestand gehe, wird Rechnernetze diesmal nur als Selbststudium
+[00:05:05.360 --> 00:05:09.560]  mit einer abschließenden mündlichen Prüfung angeboten werden können.
+[00:05:09.560 --> 00:05:16.800]  Ein reguläres Angebot im Wintersemester, 25/26, ist derzeit noch nicht gesichert.
+[00:05:16.800 --> 00:05:27.400]  Es ist allerdings absehbar, dass die Veranstaltung Informationssicherheit im kommenden Wintersemester
+[00:05:27.400 --> 00:05:29.680]  wieder regulär angeboten werden kann.
+[00:05:29.680 --> 00:05:40.880]  Eine ganz andere Form der Vertiefung des Veranstaltungsstoffs besteht natürlich darin, ihnen mal aus der Sicht
+[00:05:40.880 --> 00:05:42.520]  der Lehrenden zu betrachten.
+[00:05:42.520 --> 00:05:45.800]  Möglichkeit dazu gibt es in Form von Tutorenstellen.
+[00:05:45.800 --> 00:05:52.160]  Es gibt kaum eine bessere Möglichkeit, Stoff zu verinnerlichen, als ihn anderen zu erklären.
+[00:05:52.160 --> 00:05:57.480]  Das gilt für Technische Informatik II im nächsten Wintersemester, aber natürlich auch für die
+[00:05:57.480 --> 00:05:58.720]  anderen Grundlagenmodule.
+[00:05:58.720 --> 00:06:07.720]  Dies beendet die Ausführung zu der Veranstaltung Technische Informatik II.
+[00:06:07.720 --> 00:06:13.280]  Ich hoffe, ich habe euch damit das Themenfeld der Betriebssysteme und der Nebenläufigkeit
+[00:06:13.280 --> 00:06:14.480]  etwas näher bringen können.
+[00:06:14.800 --> 00:06:17.200]  [Geräusch]

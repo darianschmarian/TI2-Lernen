@@ -1,0 +1,75 @@
+﻿Stand der Transkription: 10.12.2026 06:50
+
+Kurzvideos: 79 von 79 fertig
+Live WiSe 25/26: 0 von 20 fertig
+   fehlt: d52b0629-c7b7-4b26-b5b4-0bd69298130f.mp4
+   fehlt: presentation-04c5d607-5fd6-4ab5-a497-81aa8214e573.mp4
+   fehlt: presentation-31f5d250-6306-43f4-82df-cb1bffde64a2.mp4
+   fehlt: presentation-3273cbcd-6712-4771-bb0f-e83a85a588d5.mp4
+   fehlt: presentation-3296e651-8754-460c-8f85-9d7a02421b23.mp4
+   fehlt: presentation-3e1c3630-a9aa-44b0-8d73-075b6534553d.mp4
+   fehlt: presentation-55915025-31a3-4191-a0f8-9320454b4b9a.mp4
+   fehlt: presentation-577c82d1-ed4d-4d11-b7fe-942ccf76e2bd.mp4
+   fehlt: presentation-646c7566-b85d-46ba-8b31-b7683f0a74cc.mp4
+   fehlt: presentation-647a8f76-af1c-4522-8d0f-2960664d0628.mp4
+   fehlt: presentation-73c5efd0-87cc-4ca5-bdb9-7a883865cf3e.mp4
+   fehlt: presentation-75939181-3b15-4464-b9d2-7cf94236d0e0.mp4
+   fehlt: presentation-8913a5b1-97aa-4685-b79c-9b59b0bb50f6.mp4
+   fehlt: presentation-91035f95-7214-4e71-beda-c1776f7c4d10.mp4
+   fehlt: presentation-a784cd3f-286e-4040-bc80-3a2e445f6102.mp4
+   fehlt: presentation-b4e12ff9-cb73-4c43-b78d-5148e6d76433.mp4
+   fehlt: presentation-c41afe2f-ed8a-41d2-8308-23400a4fc031.mp4
+   fehlt: presentation-ce8a1bb7-1658-4ace-988d-7f370cc83546.mp4
+   fehlt: presentation-d9575e54-55a2-4130-aaf6-387a1d4cc250.mp4
+   fehlt: presentation-f27a310d-fe66-4c00-8e66-be5349c2b379.mp4
+Live WiSe 26/27: 0 von 9 fertig
+   fehlt: presentation-12d65bb0-1a97-46df-8eb9-7e37172f741f.mp4
+   fehlt: presentation-17c20dfa-87f5-42ba-964d-284db76196fb.mp4
+   fehlt: presentation-29fbdbb3-687b-4a86-bc71-495400c6fbea.mp4
+   fehlt: presentation-2a632403-8553-486c-9c40-dfbc613e0c38.mp4
+   fehlt: presentation-3b3a42c7-f2b0-4a0f-97dd-8db25ad39a83.mp4
+   fehlt: presentation-43fdc5b1-732f-4f58-b45e-24f8942810ff.mp4
+   fehlt: presentation-487202d3-210d-4922-8ae2-0b399f5be171.mp4
+   fehlt: presentation-69e4e8a1-6856-415b-8308-c928eae440c1.mp4
+   fehlt: presentation-6b59ea3b-9067-4497-8fc8-a4ed47804322.mp4
+
+CPU-Fallbacks / Fehler laut Log:
+   03:03 GPU FEHLER ti2-06-3-sleep-wakeup.mp4
+   03:12 GPU haengt, CPU-Fallback ti2-06-3-sleep-wakeup.mp4
+   03:18 GPU fertig (CPU) ti2-06-3-sleep-wakeup.mp4
+   03:26 GPU haengt, CPU-Fallback ti2-09-2-annaeherung-lru.mp4
+   03:34 GPU fertig (CPU) ti2-09-2-annaeherung-lru.mp4
+   03:39 GPU haengt, CPU-Fallback ti2-09-3-paging-sonstiges.mp4
+   03:47 GPU fertig (CPU) ti2-09-3-paging-sonstiges.mp4
+   03:54 GPU haengt, CPU-Fallback ti2-16-1-locking-versuche.mp4
+   04:05 GPU fertig (CPU) ti2-16-1-locking-versuche.mp4
+   04:10 GPU haengt, CPU-Fallback ti2-16-2-locking-algorithmen.mp4
+   04:16 GPU fertig (CPU) ti2-16-2-locking-algorithmen.mp4
+   04:26 GPU haengt, CPU-Fallback ti2-00-orga.mp4
+   04:30 GPU fertig (CPU) ti2-00-orga.mp4
+   04:38 GPU haengt, CPU-Fallback ti2-04-3-symboltabelle.mp4
+   04:44 GPU fertig (CPU) ti2-04-3-symboltabelle.mp4
+   04:49 GPU haengt, CPU-Fallback ti2-05-1-kernel.mp4
+   04:52 GPU fertig (CPU) ti2-05-1-kernel.mp4
+   04:58 GPU haengt, CPU-Fallback ti2-05-4-bs-komponenten.mp4
+   05:01 GPU fertig (CPU) ti2-05-4-bs-komponenten.mp4
+   05:09 GPU haengt, CPU-Fallback ti2-12-1-platte.mp4
+   05:15 GPU fertig (CPU) ti2-12-1-platte.mp4
+   05:21 GPU haengt, CPU-Fallback ti2-12-5-moderne-dateisysteme.mp4
+   05:24 GPU fertig (CPU) ti2-12-5-moderne-dateisysteme.mp4
+   05:30 GPU haengt, CPU-Fallback ti2-13-2-geraetetreiber.mp4
+   05:34 GPU fertig (CPU) ti2-13-2-geraetetreiber.mp4
+   05:40 GPU haengt, CPU-Fallback ti2-19-1-monitore-intro.mp4
+   05:50 GPU fertig (CPU) ti2-19-1-monitore-intro.mp4
+   05:55 GPU haengt, CPU-Fallback ti2-19-2-monitore-impl.mp4
+   06:01 GPU fertig (CPU) ti2-19-2-monitore-impl.mp4
+   06:07 GPU haengt, CPU-Fallback ti2-22-1-stm.mp4
+   06:10 GPU fertig (CPU) ti2-22-1-stm.mp4
+   06:17 GPU haengt, CPU-Fallback ti2-23-1-netze.mp4
+   06:23 GPU fertig (CPU) ti2-23-1-netze.mp4
+   06:29 GPU haengt, CPU-Fallback ti2-24-1-architektur.mp4
+   06:34 GPU fertig (CPU) ti2-24-1-architektur.mp4
+   06:41 GPU haengt, CPU-Fallback ti2-25-3-asymmetrisch.mp4
+   06:48 GPU fertig (CPU) ti2-25-3-asymmetrisch.mp4
+
+Fehlendes nachholen: powershell -ExecutionPolicy Bypass -File "C:\Users\darian\Documents\InformatikBachelor\ws2627\TI2\WiSe2526\transkribiere-gpu.ps1"

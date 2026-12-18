@@ -1,0 +1,193 @@
+Kapitel acht. Paging.
+
+Jetzt geht es um den Speicher.
+
+Beim Paging wird der virtuelle Adressraum eines Prozesses in gleich große Stücke geteilt. Diese Stücke heißen Pages, auf Deutsch Seiten. Und der physische Hauptspeicher wird in gleich große Stücke geteilt, die Page Frames, auf Deutsch Seitenrahmen.
+
+Diese beiden Begriffe sind wichtig, und man darf sie nicht verwechseln. Eine Page ist ein Block im virtuellen Adressraum. Ein Page Frame ist ein gleich großer Block im physischen Hauptspeicher. Eine Page kann in irgendeinem Page Frame liegen. Oder gerade in gar keinem.
+
+Welche Page in welchem Page Frame liegt, steht in der Seitentabelle. Jeder Prozess hat seine eigene.
+
+Eine virtuelle Adresse besteht aus zwei Teilen. Vorne die Page-Nummer, hinten der Offset. Der Offset ist die Position innerhalb der Seite.
+
+Bei jedem Speicherzugriff rechnet die MMU um. MMU heißt Memory Management Unit. Das ist die Hardware-Einheit, die virtuelle Adressen in physische übersetzt. Sie nimmt die Page-Nummer, schlägt in der Seitentabelle die Page-Frame-Nummer nach, und hängt den Offset unverändert hinten dran.
+
+Der Offset wird nie umgerechnet. Er bleibt gleich, weil Page und Page Frame gleich groß sind.
+
+Damit das schnell geht, gibt es den TLB, den Translation Lookaside Buffer. Das ist ein kleiner, schneller Assoziativspeicher, der die zuletzt benutzten Übersetzungen puffert. Ohne TLB bräuchte jeder Speicherzugriff einen zusätzlichen Zugriff auf die Seitentabelle, würde also doppelt so lang dauern. Wegen der Lokalität trifft man fast immer im TLB.
+
+In einem Eintrag der Seitentabelle, einem Page Table Entry, steht die Page-Frame-Nummer. Dazu das Present-Bit, auch Valid-Bit genannt. Es sagt, ob die Seite gerade im Speicher liegt. Dazu das R-Bit, referenziert, also kürzlich benutzt. Das M-Bit, modifiziert, auch Dirty-Bit genannt, also verändert. Und Schutzbits für Lesen, Schreiben und Ausführen. Das R-Bit und das M-Bit setzt die Hardware.
+
+Und jetzt rechnen wir ganz entspannt ein Beispiel. Hör einfach zu.
+
+Die Seitengröße ist vier Kibibyte. Ein Kibibyte sind tausendvierundzwanzig Byte, also zwei hoch zehn. Vier Kibibyte sind viertausendsechsundneunzig Byte, also zwei hoch zwölf. Damit sind die unteren zwölf Bit der Adresse der Offset.
+
+Eine Hex-Ziffer, also eine Ziffer im Hexadezimalsystem, entspricht genau vier Bit. Zwölf Bit sind also genau drei Hex-Ziffern.
+
+Die virtuelle Adresse ist hexadezimal drei, A, sieben, F. Die letzten drei Hex-Ziffern, A, sieben, F, sind der Offset. Was davor steht, die Drei, ist die Page-Nummer. In der Seitentabelle steht für Page drei: Valid-Bit eins, Page Frame sieben. Den Offset übernehme ich unverändert. Also ist die physische Adresse hexadezimal sieben, A, sieben, F.
+
+Wäre das Valid-Bit null gewesen, hätte es einen Page Fault gegeben.
+
+Wenn die Seitengröße nicht so glatt passt, zum Beispiel ein Kibibyte, dann sind es zehn Bit Offset. Zehn ist kein Vielfaches von vier. Dann schreibt man die Adresse binär hin und schneidet nach zehn Bit von rechts. Der linke Teil ist die Page-Nummer, der rechte der Offset. Danach rechnet man die physische Adresse als Page-Frame-Nummer mal Seitengröße plus Offset.
+
+Und noch dezimal, wie im Tutorium. Seitengröße tausendvierundzwanzig, Adresse fünftausend. Fünftausend geteilt durch tausendvierundzwanzig ist vier, Rest neunhundertvier. Also Page vier, Offset neunhundertvier. In der Tabelle steht für Page vier der Page Frame zwei. Zwei mal tausendvierundzwanzig plus neunhundertvier ergibt zweitausendneunhundertzweiundfünfzig.
+
+Wichtig dabei: Man teilt immer durch die Seitengröße. Nicht durch irgendeine andere Zahl.
+
+Warum macht man überhaupt Paging? Läge der ganze Adressraum am Stück im Speicher, gäbe es externe Fragmentierung, also Lücken zwischen den Prozessen. Der Prozess müsste komplett in den Speicher passen, und Heap und Stack könnten schlecht wachsen. Mit Paging kann jede Page in jedem freien Page Frame liegen. Und nur die gerade benutzten Seiten müssen im Speicher sein. Es gibt keine externe Fragmentierung, nur ein bisschen interne, weil die letzte Seite oft halb leer ist.
+
+Prozesse können sich übrigens Code teilen. Ihre Seitentabellen zeigen dann einfach auf denselben Page Frame. Zum Beispiel bei der libc, oder bei Copy-on-Write nach fork.
+
+Bei zweiunddreißig Bit Adressen und vier Kibibyte Seiten bleiben zwanzig Bit für die Page-Nummer. Das sind etwa eine Million Einträge pro Tabelle. Deshalb gibt es mehrstufige Seitentabellen.
+
+Und zum Vergleich die Segmentierung. Segmente sind logische Einheiten unterschiedlicher Größe, zum Beispiel Text, Daten und Stack, jeweils mit Basis, Länge und eigenen Rechten. Das passt gut zur Programmstruktur, führt aber zu externer Fragmentierung. Man kann beides kombinieren, indem jedes Segment gepaged wird.
+
+Kapitel neun. Der Page Fault.
+
+Ein Page Fault tritt auf, wenn ein Prozess auf eine Page zugreift, die gerade in keinem Page Frame liegt. Das Present-Bit ist null.
+
+Ein Page Fault ist kein Fehler. Er ist ganz normaler Betrieb beim Paging on Demand, also beim Laden nach Bedarf. Und er ist ein Trap, denn der laufende Befehl löst ihn aus.
+
+Der Ablauf geht in acht ruhigen Schritten.
+
+Eins. Der Prozess greift auf eine Adresse zu.
+
+Zwei. Die MMU sieht: Present ist null.
+
+Drei. Sie löst einen Trap aus, und der Kern übernimmt.
+
+Vier. Der Kern prüft, ob der Zugriff überhaupt gültig ist. Wenn nicht, gibt es SIGSEGV.
+
+Fünf. Der Kern sucht einen freien Page Frame. Gibt es keinen, verdrängt er eine Seite. Ist deren Dirty-Bit gesetzt, wurde sie verändert, und die Kopie auf der Platte ist veraltet. Dann muss sie erst zurückgeschrieben werden. Eine unveränderte Seite kann man einfach verwerfen.
+
+Sechs. Der Kern lädt die Seite von der Platte, aus dem Swap-Bereich oder aus der Programmdatei. Währenddessen ist der Prozess blockiert, und ein anderer rechnet.
+
+Sieben. Die Seitentabelle wird aktualisiert: Der Page Frame wird eingetragen, Present wird eins.
+
+Acht. Der Befehl wird wiederholt.
+
+Und hier verbinden sich die Themen schön. Während des Ladens ist der Prozess blockiert. Wenn die Platte fertig ist, meldet sie das per Interrupt. Der Interrupt-Handler ruft wakeup auf. Der Prozess wird bereit. Und erst wenn der Scheduler ihn auswählt, läuft er wieder und wiederholt den Befehl.
+
+Und was ist Thrashing? Wenn die Working Sets, also die gerade benötigten Seiten, aller Prozesse zusammen nicht in den Speicher passen. Dann verdrängt jeder dem anderen ständig Seiten, und das System macht fast nur noch Page Faults. Die Abhilfe heißt Swapping: Man lagert ganze Prozesse aus.
+
+Kapitel zehn. Verdrängung und die Clock-Hand.
+
+Wenn kein Page Frame frei ist, muss eine Seite verdrängt werden. Aber welche?
+
+Die optimale Strategie, OPT, verdrängt die Seite, die am längsten nicht mehr gebraucht wird. Dafür bräuchte man aber Wissen über die Zukunft. Deshalb ist OPT nur ein Vergleichsmaßstab.
+
+FIFO, First In First Out, wirft die älteste geladene Seite raus. Das trifft leider auch Seiten, die ständig benutzt werden.
+
+LFU, Least Frequently Used, wirft die am seltensten benutzte Seite raus. Dann bleiben aber Seiten, die früher oft benutzt wurden, ewig drin.
+
+LRU, Least Recently Used, wirft die am längsten nicht benutzte Seite raus. Das ist eine gute Näherung an das Optimum. Exakt ist es aber zu teuer, weil man bei jedem Zugriff einen Zeitstempel bräuchte.
+
+NRU, Not Recently Used, ist eine Annäherung an LRU. Bei einem Zugriff wird das R-Bit gesetzt, regelmäßig wird es gelöscht, und man wählt eine Seite mit R gleich null.
+
+Und die Clock-Hand arbeitet wie NRU, aber der Reihe nach, mit einem umlaufenden Zeiger.
+
+Stell dir die Page Frames im Kreis vor, wie ein Ziffernblatt. Ein Zeiger läuft herum.
+
+Ist beim aktuellen Frame das R-Bit eins, setzt der Zeiger es auf null, und die Seite bekommt eine zweite Chance. Der Zeiger geht weiter.
+
+Ist das R-Bit null, wird der Page Frame als frei vermerkt und kommt in die Freiliste. Und jetzt kommt das Wichtige: Der Inhalt bleibt dabei erhalten.
+
+Wird die Seite wieder gebraucht, bevor der Frame neu vergeben ist, holt man sie einfach zurück, ohne Plattenzugriff. Das nennt man Reclaim.
+
+Erst wenn der Frame wirklich neu vergeben wird, ist die alte Seite weg.
+
+Der Zeiger läuft übrigens auch ohne Page Fault. Der Page-Dämon hält damit eine Freispeicherreserve vor.
+
+Ein kleines Beispiel zum Zuhören. Vier Frames, der Zeiger steht auf Frame null. Darin liegen A mit R gleich eins, B mit R gleich null, C mit R gleich eins und D mit R gleich eins. Eine neue Seite E wird gebraucht. Der Zeiger schaut auf Frame null: A hat R gleich eins, also wird R auf null gesetzt, und weiter. Frame eins: B hat R gleich null, also wird der Frame frei, und E kommt in Frame eins. Der Zeiger steht jetzt auf Frame zwei. Wird kurz danach B gebraucht, ist Frame eins schon neu vergeben. Dann gibt es kein Reclaim, und B muss von der Platte geholt werden.
+
+Die Geschwindigkeit des Zeigers ist eine Abwägung. Läuft er zu langsam, läuft die Reserve leer, und bis er wiederkommt, sind alle Seiten wieder referenziert. Dann hat er keine Auswahl. Läuft er zu schnell, gelten viele Seiten als unbenutzt und werden unnötig verdrängt. Das Reclaim mildert das. Unix passt die Geschwindigkeit an die Zahl der freien Frames an.
+
+Bei großem Speicher dauert ein Umlauf zu lange. Dann nimmt man einen zweiten Zeiger, im festen Abstand. Der vordere Zeiger löscht das R-Bit. Der hintere gibt frei, wenn R immer noch null ist. Der Abstand der Zeiger bestimmt, wie lange eine Seite Zeit hat, sich als benutzt zu melden. Und zwar unabhängig von der Speichergröße.
+
+Und wenn die Hardware gar kein R-Bit hat? Dann simuliert Unix es über das Valid-Bit. Der Dämon setzt valid auf null. Ein Zugriff löst einen Page Fault aus. Der Handler sieht, dass der Inhalt noch im Frame liegt, macht ein Reclaim und setzt valid wieder auf eins.
+
+Warum gibt es keinen perfekten Algorithmus? Weil man dafür die zukünftigen Zugriffe kennen müsste.
+
+Lass die Gedanken ruhig ein bisschen treiben. Es geht gleich mit der Nebenläufigkeit weiter.
+
+Kapitel elf. Nebenläufigkeit und der kritische Abschnitt.
+
+Bergmann unterscheidet drei Begriffe. Nebenläufig heißt: Aktivitäten sind voneinander unabhängig, und ihre Reihenfolge ist nicht festgelegt. Das ist der Oberbegriff. Quasi-parallel heißt: eine CPU, die abwechselnd mehrere Aktivitäten ausführt. Und parallel heißt: wirklich gleichzeitig, auf mehreren CPUs.
+
+Wenn mehrere Prozesse oder Threads verzahnt laufen und auf gemeinsame Daten zugreifen, entsteht ein Problem. Die Race Condition, auf Deutsch Wettlaufsituation. Das Ergebnis hängt dann davon ab, in welcher Reihenfolge die Befehle verschränkt werden.
+
+Das klassische Beispiel ist count plus plus. Das sieht aus wie ein einziger Schritt, besteht aber aus drei Maschinenbefehlen: LOAD, ADD und STORE.
+
+Stell dir vor, count ist fünf. Thread A lädt die fünf in sein Register und addiert eins, hat also sechs. Jetzt kommt der Timer-Interrupt, und es wird umgeschaltet. Thread B lädt ebenfalls fünf, addiert eins und schreibt sechs zurück. Dann kommt A wieder dran und schreibt seine sechs. Zweimal wurde count plus plus ausgeführt, aber count ist nur sechs statt sieben. Ein Update ist verloren gegangen.
+
+Der Code, der auf die gemeinsamen Daten zugreift, ist der kritische Abschnitt. Darin darf sich höchstens einer gleichzeitig aufhalten.
+
+Wie groß ist der kritische Abschnitt? Vom Lesen der gemeinsamen Variable bis zum letzten Schreiben. Und dazu gehört auch die Prüfung, die davon abhängt. Zum Beispiel: Wenn der Zähler kleiner als das Maximum ist, dann erhöhe den Zähler. Prüfen und Ändern gehören zusammen in den kritischen Abschnitt. Es reicht nicht, ein Lock zu öffnen und sofort wieder zu schließen.
+
+Bergmann unterscheidet außerdem zwei Arten der Synchronisation. Mehrseitige Synchronisation heißt: entweder A oder B. Das ist der gegenseitige Ausschluss, die Reihenfolge ist egal. Einseitige Synchronisation heißt: erst A, dann B. Das ist eine Reihenfolge, zum Beispiel erst erzeugen, dann verbrauchen.
+
+Die Lösung für den gegenseitigen Ausschluss ist ein Lock.
+
+Kapitel zwölf. Was ein Mutex wirklich tut.
+
+Ein Mutex, von Mutual Exclusion, also wechselseitiger Ausschluss, ist eine Sperrvariable mit zwei Operationen: lock und unlock.
+
+lock prüft, ob der Mutex frei ist, und belegt ihn im selben, unteilbaren Schritt. Ist er frei, läuft der Thread in den kritischen Abschnitt. Ist er belegt, wartet der Thread.
+
+unlock gibt den Mutex wieder frei und weckt einen Wartenden. Der bekommt ihn dann.
+
+So ist immer höchstens ein Thread zwischen lock und unlock. Und count plus plus läuft dadurch effektiv unteilbar.
+
+Der entscheidende Punkt ist: Prüfen und Belegen sind atomar. Das liefert die Hardware, mit einem Befehl wie test-and-set oder exchange. Auf x86 heißt er xchg.
+
+Warum reicht keine normale boolesche Variable? Weil das Prüfen und das Setzen dann mehrere Maschinenbefehle wären. Wird genau dazwischen umgeschaltet, sehen beide Threads frei, und beide kommen hinein.
+
+Und noch etwas: Ein Mutex schützt nichts automatisch. Er weiß gar nicht, welche Daten er schützt. Es funktioniert nur, weil sich alle Threads daran halten, vorher lock aufzurufen.
+
+Das Warten kann auf zwei Arten passieren. Aktiv, als Spinlock: Eine Schleife fragt ständig nach. Das verbrennt CPU-Zeit und lohnt sich nur bei sehr kurzen kritischen Abschnitten auf einem Mehrprozessor. Oder blockierend: Der Thread legt sich schlafen und wird bei unlock geweckt. Das kostet einen Kontextwechsel, ist aber sonst die bessere Wahl, und auf einem Einprozessor immer.
+
+Bergmann baut das so. Der spin lock ist eine Schleife: solange key exchange true den Wert true liefert, weiter versuchen. Der spin unlock setzt key auf false. Der block lock ist dieselbe Schleife, aber in der Schleife ruft er sleep auf. Und der block unlock setzt key auf false und ruft wakeup auf.
+
+Es gibt Kriterien für gute Locking-Verfahren. Erstens gegenseitiger Ausschluss. Zweitens keine Verklemmung. Drittens kein After-you-after-you, also nicht, dass sich zwei ewig gegenseitig den Vortritt lassen. Viertens kein Verhungern. Und fünftens: Wer gar nicht in den kritischen Abschnitt will, darf andere nicht aufhalten.
+
+Und dann gibt es noch eine Falle: das Lost Wakeup, das verlorene Wecken. Der block lock ist nämlich selbst ein kritischer Abschnitt. Thread A sieht: belegt. Und genau bevor er sleep aufruft, wird er unterbrochen. Thread B gibt den Mutex frei und ruft wakeup auf. Aber es schläft noch niemand, also verpufft das wakeup. Dann schläft A ein und wird nie mehr geweckt.
+
+Die Lösung: Auf einem Einprozessor hilft die Nicht-Präemption im Kern. Im Kernel-Mode wird nicht umgeschaltet. Mit Interrupt-Handlern braucht man zusätzlich einen Unterbrechungsausschluss. Auf einem Mehrprozessor nimmt man einen Spinlock plus sleepl. sleepl legt den Prozess schlafen und gibt im selben Schritt den Spinlock frei.
+
+Warum nicht einfach mit gehaltenem Spinlock schlafen? Weil dann niemand mehr an den Spinlock käme, um wakeup aufzurufen.
+
+Und eine Verklemmung durch Locks entsteht, wenn zwei Prozesse zwei Locks in umgekehrter Reihenfolge holen. Die Abhilfe: Locks immer in fester Reihenfolge anfordern.
+
+Kapitel dreizehn. Erzeuger und Verbraucher mit Mutex.
+
+Genau so kam es in einer Prüfung dran. Auf dem Zettel steht Prozess eins, erzeuger, und Prozess zwei, verbraucher. Dazwischen ein Puffer mit N Plätzen.
+
+Der Erzeuger legt Elemente im Puffer ab. Der Verbraucher entnimmt sie. Dazu gibt es einen gemeinsamen Zähler, count.
+
+Puffer und Zähler sind der kritische Abschnitt. Den schütze ich mit einem Mutex m. Das ist die mehrseitige Synchronisation.
+
+Zusätzlich braucht es eine einseitige Synchronisation. Der Verbraucher muss warten, solange der Puffer leer ist, also solange count gleich null ist. Und der Erzeuger muss warten, solange der Puffer voll ist, also solange count gleich N ist.
+
+Dafür nehme ich Ereignisvariablen: nichtLeer und nichtVoll.
+
+Der Erzeuger macht Folgendes. Er produziert ein Element, noch außerhalb des Locks. Dann m punkt lock. Dann, solange count gleich N ist, nichtVoll punkt wait. Dann legt er das Element ab und erhöht count. Dann nichtLeer punkt signal. Und dann m punkt unlock.
+
+Der Verbraucher macht es spiegelbildlich. m punkt lock. Solange count gleich null ist, nichtLeer punkt wait. Dann entnimmt er ein Element und verringert count. Dann nichtVoll punkt signal. Dann m punkt unlock. Und erst danach, außerhalb des Locks, verbraucht er das Element.
+
+Jetzt die Begründungen, ganz in Ruhe.
+
+wait bekommt den Mutex mit, und wait gibt den Mutex beim Warten frei. Sonst könnte der Erzeuger nie etwas ablegen, während der Verbraucher wartet. Beim Aufwachen holt wait den Mutex zurück.
+
+Gewartet wird mit while, nicht mit if. Denn nach dem Aufwachen muss man neu prüfen. Inzwischen könnte ein anderer schneller gewesen sein.
+
+signal ist verpuffend. Wenn niemand wartet, geht es verloren. Das ist hier in Ordnung, weil count den Zustand festhält.
+
+Und Produzieren und Verbrauchen stehen außerhalb des Locks. So bleibt der kritische Abschnitt so kurz wie möglich.
+
+Was passiert ohne Lock? Beide verändern count gleichzeitig, ein Update geht verloren. Der Zähler stimmt nicht mehr mit dem Puffer überein. Der Verbraucher liest dann einen leeren Platz, oder der Erzeuger überschreibt ein Element.
+
+Und wenn der Prüfer fragt, was der Mutex hier genau tut, dann sagst du: Er sorgt dafür, dass das Prüfen von count und das Ändern von Puffer und count zusammen unteilbar sind. lock prüft und belegt atomar. Ist er belegt, wartet der Thread.
+
+Wenn er eine Lösung nur mit Locks verlangt: count plus plus und count minus minus jeweils zwischen lock und unlock. Bei leerem oder vollem Puffer gibt man das Lock wieder frei und versucht es erneut. Und man sagt dazu: Das ist aktives Warten. Mit Ereignisvariablen oder Semaphoren geht es besser.
+
+Ganz ruhig weiteratmen. Es kommen jetzt die Semaphore.

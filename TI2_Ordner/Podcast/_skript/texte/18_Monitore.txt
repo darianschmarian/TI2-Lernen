@@ -1,0 +1,59 @@
+T I 2 Podcast, Folge 18: Monitore (Stapel 19).
+
+
+Einordnung: Rückblick auf alle Synchronisationsmittel.
+
+Szenario: kritischer Abschnitt, Leser oder Schreiber; Art: mehrseitig; Mittel: implizit über Nicht-Preemption (Einprozessor-Kern), Spinlocks (Interrupt-Ausschluss, Test-and-Set, Peterson-artige Algorithmen ohne Spezialbefehl), blockierende Locks (fair mit FIFO oder unfair mit sleep oder wakeup, intern Spinlock plus sleepl).
+Szenario: Erzeuger oder Verbraucher; Art: einseitig; Mittel: Ereignisvariablen (wait oder signal): Initialzustand geschlossen, asymmetrisch benutzt (Erzeuger nur signal, Verbraucher nur wait).
+Szenario: Betriebsmittelverwaltung; Art: N Exemplare; Mittel: Semaphore: Zähler mit Initialwert 1 (mehrseitig), 0 (einseitig) oder N (Verwaltung).
+Zusammenhänge: Mehrseitige Synchronisation ist Ressourcenverwaltung mit einer Ressource. Einseitige Synchronisation lässt sich mit den Mitteln der mehrseitigen nachbilden, wenn der Anfangszustand „geschlossen“ ist.
+
+Idee der Monitore.
+
+Problem: lock oder unlock beziehungsweise P oder V stehen verstreut im ganzen Programm und werden leicht vergessen.
+Lösungsschritte:
+1. Objektorientierung: Gemeinsame Daten werden in einer Klasse gekapselt (damals „abstrakter Datentyp“). Der Zugriff geht nur über Methoden, und die Locks stecken in den Methoden.
+2. Monitore (Brinch Hansen und Hoare, Mitte der 70er) gehen weiter: Alle Methoden eines Monitors sind implizit gegenseitig ausgeschlossen. Nie laufen zwei Methoden desselben Monitors gleichzeitig. Man schreibt gar keine Locks mehr. Einen Monitor zu deklarieren reicht, den Rest erledigt der Compiler.
+Für einseitige Synchronisation haben Monitore Ereignisvariablen (condition variables) mit wait und signal. Wichtig: signal verpufft, wenn niemand wartet (anders als V). Deshalb braucht man eine zusätzliche Abfrage (zum Beispiel bool voll).
+Beispiele (Freistil-Syntax „monitor“ in C++):
+Zähler-Monitor: inc macht z++, dec macht z--, wert macht return z. Ohne jeden expliziten Schutz ist das korrekt, weil die Methoden implizit ausgeschlossen sind. Als C++-Simulation muss man in jede Methode lock oder unlock einfügen. Bei wert geht return innerhalb des Locks nicht, also: lock; i gleich z; unlock; return i;.
+Integer-Mailbox (ohne Überlaufschutz):
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+Der implizite Lock verhindert hier den Lost Wakeup. Wird der Verbraucher nach „leer“ unterbrochen, hängt der Erzeuger am Monitoreingang. Dafür muss wait den Monitor verlassen (wie sleepl), sonst entsteht ein Deadlock.
+Zum Vergleich mit Semaphor: Initialwert 0. V verpufft nicht, also braucht man keine Zusatzabfrage, und es können sogar mehrere Werte gepuffert werden.
+
+Faire (originale) versus unfaire Monitore.
+
+Original (total fair):
+wait verlässt den Monitor. Man wartet immer nur auf ein Ereignis. Signale werden nicht gespeichert.
+Weckt signal einen Wartenden, blockiert der Signalisierer selbst und lässt den Geweckten vor, weil der „schon länger da“ war. Daraus ergeben sich zusätzliche Ein- und Ausgänge und faire Warteschlangen. Der Signalisierer kommt vor Neuankömmlingen wieder dran.
+Leser oder Schreiber mit Monitor: Das Lesen selbst darf nicht im Monitor stattfinden, sonst gäbe es keine parallelen Leser. Deshalb gibt es drei Operationen: lesen ein (leser++), lesen aus (leser--, bei 0 schreibbar.signal) und schreiben (if (leser größer 0) schreibbar.wait; ...schreiben...; schreibbar.signal).
+Leser haben weiter Vorrang, die Lösung ist also nicht fair gegenüber Schreibern.
+Mit total fairen Monitoren entsteht eine absurde Kette: Der letzte Leser bleibt in lesen aus hängen, weil er Schreiber 3 vorlässt, der lässt Schreiber 2 vor, und so weiter. Erst am Ende verlassen alle nacheinander den Monitor. Deshalb sind heutige Monitore unfair.
+Unfaire Monitore: nur zwei Eingänge und zwei Ausgänge. Ein Geweckter betritt den Monitor wieder, sobald der Signalisierer ihn verlassen hat. Es gibt keine FIFO-Warteschlangen, Warten wird direkt auf sleepl oder wakeup abgebildet. Konsequenz: Aus if (...) wait wird while (...) wait, weil ein anderer schneller gewesen sein kann.
+Übungsaufgabe: Philosophen mit dem Monitor essenswunsch(i) / essen fertig(i), die beide Stäbchen setzen beziehungsweise freigeben. Funktioniert das? Man muss begründen können, ob gewartet wird, wenn ein Stäbchen belegt ist, und ob das Verhungern oder Deadlocks erzeugt.
+
+Monitore implementieren beziehungsweise simulieren (19.2).
+
+Im Compiler, wenn die Sprache Monitore kennt.
+Mit Semaphoren: ein gemeinsamer Semaphor mit Initialwert 1 um jede Monitoroperation (P am Anfang, V am Ende), dazu pro Ereignisvariable ein Semaphor mit Initialwert 0 (wait wird P, signal wird V).
+Unterschiede zur echten Monitor-Semantik:
+1. Ein signal ohne Wartenden muss verpuffen.
+2. Beim fairen Monitor blockiert signal, wenn jemand wartet.
+3. Die Signal-Warteschlange hat Vorrang vor Neueintritten.
+Punkte 2 und 3 lässt man bei unfairen Monitoren weg. Für Punkt 1 braucht man eine Zusatzabfrage: V nur, wenn jemand wartet, P nur, wenn nichts da ist.
+Mit Pthreads: pthread mutex t sowie pthread cond t mit pthread cond wait(&cond, &mutex) und pthread cond signal. Wait bekommt den Mutex als Parameter, um ihn beim Schlafen freizugeben (das sleepl-Prinzip). In der C++-Hülle heißt das Condition::wait(Mutex&).
+Mailbox als Simulation: explizit schutz.lock oder unlock, while (!voll) gefuellt.wait(schutz) (weil wakeup alle weckt), und den Wert noch innerhalb des Locks in eine lokale Variable lesen und erst danach zurückgeben. Sonst könnte nach dem unlock ein anderer den Wert schon geändert oder verbraucht haben.
+Java:
+synchronized(obj) { ... } ist ein kritischer Abschnitt mit obj als Schlossvariable. Er schützt nur gegen andere Abschnitte, die über dasselbe Objekt synchronisieren.
+Innerhalb davon gibt es obj.wait (gibt das Schloss ab, wie sleepl), notify (weckt einen beliebigen Thread) und notifyAll (weckt alle, wie wakeup).
+synchronized an Methoden macht die Klasse zum Monitor.
+C++11: std::mutex, std::unique lock<std::mutex> lck(m) am Methodenanfang (wie ein Monitor) und std::condition variable mit wait(lck) und notify one. Intern steckt Pthreads dahinter.
+
+Prüferfragen.
+
+„Was ist ein Monitor, und welchen Vorteil hat er gegenüber Semaphoren?“ Ein Monitor ist eine Klasse, deren Methoden implizit gegenseitig ausgeschlossen sind, ergänzt um Ereignisvariablen für einseitige Synchronisation. Man kann das Sperren nicht vergessen oder falsch paaren, weil es der Compiler erledigt.
+„Warum steht bei Condition Variables while statt if?“ Weil unfaire Monitore beziehungsweise Pthreads alle Wartenden wecken und ein anderer Thread zwischen dem signal und dem Wiedereintritt schneller sein kann. Die Bedingung muss deshalb neu geprüft werden.
+„Was ist der Unterschied zwischen signal und V?“ signal verpufft, wenn niemand wartet. V merkt sich das Ereignis im Zähler.
+
+Ende der Folge.

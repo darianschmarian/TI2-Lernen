@@ -1,0 +1,102 @@
+In diesem Folienstapel wollen wir uns vor allem um die Interprozess-Kommunikationen
+UNIX kümmern.
+Der Folienstapel ist in vier Teile unterteilt.
+Wir beginnen allerdings erstmal mit einem Exkurs zu Software Transactional Memory STM.
+Bisher haben wir uns Interprozess-Kommunikationsverfahren und Synchronisationsverfahren vor allen Dingen
+durch gemeinsame Daten, wobei der Zugriff durch LOX, SEMA-Fore oder Monitor geschützt ist
+und durch das Verfahren des Nachrichtenaustauschs angeschaut.
+Bevor wir nun betrachten, was davon in UNIX angeboten wird, schauen wir uns zunächst
+noch einen ganz anderen Ansatz kurz an.
+Nämlich STM.
+Wenn wir kritische Abschnitte durch LOX oder SEMA-Fore schützen wollen, gibt es eine Reihe
+von möglichen Problemen.
+Zum einen müssen diese kritischen Abschnitte im Programmcode erstmal richtig erkannt werden
+und dann müssen wir natürlich auch die entsprechenden Methoden wie LOG Unlock oder PLMV richtig platzieren
+und bei verschachtelten kritischen Abschnitten auch aufpassen, dass dabei keine Verklemmungen
+entstehen.
+Das richtige erkennen der kritischen Abschnitte ist unvermeidbar.
+Das richtige platzieren und möglichst nicht vergessen der PS und Vs und LOX und Unlocks
+kann dadurch entschärft werden, dass man abstraktere Konzepte einsetzt.
+Seines Monitore mit ihrem Impliziten-Nebeläufigkeitsschutz oder vielleicht auch erstmal eine grafische
+Visualisierung der Brandbedingungen durch den Petrinetz oder vielleicht eben auch einfach
+Nachrichtenaustauschverfahren, bei denen die eigentliche Synchronisation oft implizit
+miterledigt wird.
+All dies schützt allerdings noch nicht davor, dass man Verklemmungen produzieren kann, wenn
+dabei unregelmäßige Schachtelungen von kritischen Abschnitten entstehen.
+Um sich das nochmal klarzumachen, hier nochmal eine kurze Wiederholung, wie Verklemmungen
+entstehen können durch geschachtelte kritische Abschnitte bei einer Kombination von vier
+Randbedingungen, wobei wir uns mehrere Ansätze angeschaut haben, wie man das erkennen oder
+vielleicht sogar verhindern kann.
+Hier nochmal die vier Randbedingungen, nur dann, wenn ein Prozess Betriebsmittel exklusiv
+für sich belegen kann, wenn jeder beteiligte Prozess bereits solche Belegungen hat und
+auf weitere wartet, wenn belegte Betriebsmittel nicht zwangsentzogen werden können und wenn
+dabei ein Zyklus entsteht, von fordert Anbeleg durch Relation.
+Die Grundidee von STM besteht darin, die erste Randbedingungen zu verhindern, also die
+nebenläufige Ausführung kritischer Abschnitte erst einmal zuzulassen.
+In der Annahme, dass das bei gelegentlichen kurzen kritischen Abschnitten gar nicht so oft
+vorkommt, dass tatsächlich zwei oder mehr Prozesse oder Threads gleichzeitig darauf
+arbeiten.
+Dennoch mag es vorkommen, man kann es also auch nicht einfach ignorieren und die dabei
+entstehenden Inkonsistenzen müssen natürlich auch vermieden werden, denn sonst könnte
+zum Beispiel ein Leser inkonsistente Daten ermitteln oder auch ein Schreiber unsinnige
+Datenbestände erzeugen.
+Die Idee von STM ist nun im Nachhinein, einen solchen nebenläufigen Schreibvorgang
+noch zu erkennen und ihn dann auch wieder rückgängig machen zu können, so dass wieder
+ein konsistenter Zustand erreicht wird.
+Wir haben es hier also mit einem Transaktionskonzept zu tun, wie es bei Datenbanksystemen schon lange
+üblich ist.
+Eine Änderung wird entweder komplett korrekt durchgeführt oder komplett wieder verworfen.
+Daraus erklärt sich auch der Begriff STM, denn das steht ja für Software Transactional
+Memory.
+Um dieses Konzept umzusetzen, braucht man eine Reihe von Bausteinen, die gemeinsam die gewünschten
+Effekte erzielen.
+Als erstes benötigt man spezielle Maschineninstruktionen, die nebenläufige Schreibzugriffe sichtbar
+machen können.
+Etwas Ähnliches hatten wir schon mal, als wir uns Lockverfahren angeschaut haben mit den
+beiden Maschineninstruktionen LoadLocked und StoreConditional.
+Hier nochmal die entsprechende Folie dazu.
+Auch hierbei ging es darum, dass Zugriffe eines anderen Prozesses oder Threads sichtbar gemacht
+werden zwischen einem LoadLocked, indem man den Wert einer Schlossvariable lädt und einem
+anschließenden StoreConditional, indem man diesen Wert auf True setzt.
+Hat dazwischen ein weiterer Prozess oder Thread zugegriffen, wurde das StoreConditional
+nicht ausgeführt und der betreffende Prozess oder Thread blieb in der Schleife hängen.
+Bei der Umsetzung eines STM-Konzepts geht es nun nicht um die Realisierung eines Lockverfahrens,
+aber mit speziellen Maschineninstruktionen, die ebenfalls einen nebenläufigen Zugriff
+bemerken, kann man die aktuelle Transaktionen abbrechen und wieder auf den gesicherten
+vorigen Zustand zurückfallen.
+Dieses Zurückfallen auf einen alten Zustand ist nur möglich, wenn die seither durchgeführten
+Änderungen rückgängig gemacht werden können.
+Und wenn ich auch noch weiß, was ich eigentlich seither geändert habe.
+Für Letzteres muss ein Lock der Änderungen mitgeführt werden.
+Nicht rückgängig machen kann ich häufig Aktionen im IO-Bereich.
+Als Beispiel kann man sich vielleicht zwei Prozesse vorstellen, die nebenläufig auf den Drucker zugegriffen haben.
+Natürlich müssen die Programmabschnitte, die jetzt als Transaktion verstanden werden sollen,
+entsprechend gekapselt werden durch eine geeignete Syntax.
+Syntaktisch kann man sich das vielleicht ähnlich vorstellen wie das magierenkritische Abschnitte
+in der Java-Syntax mit dem Synchronized Keyword.
+Hier in unserem STM Beispiel nennen wir diese entsprechende Syntax mal Atomic
+und kapseln dann in geschweiften Klammern, was denn nun Atoma ausgeführt werden soll.
+Ähnlich wie bei Java soll auch in einem durch STM geschützten traditionen Abschnitt
+es möglich sein, eine einseitige Synchronisation zu realisieren.
+Ist die erforderliche Bedingung gerade nicht erfüllt, so dass man eigentlich an dieser Stelle warten müsste,
+wird nun aber ein Abbruch der Transaktion vorgenommen und dann wieder neu aufsetzen.
+Die Verwendung des STM-Konzepts hat eine Reihe von Vorteilen.
+Programmierer müssen nun nur noch die Atomic-Blöcke entsprechend kennzeichnen,
+aber es ist auch eine Schachtelung von solchen Blöcken möglich, ohne dass die Gefahr vom Verklemmungen besteht.
+Sobald ein nebenläufiger Schreibvorgang bemerkt wird, fällt man einfach auf den alten Zustand zurück
+und versucht es dann ein weiteres Mal.
+Dies hat natürlich immer noch das potenzielle Problem eines After You After You.
+Allerdings ist das STM nur einsetzbar, wenn man entsprechende Programmiersprachende
+oder Compiler Unterstützung hat.
+Und man benötigt auch eine Plattform, die entsprechende Maschineninstruktionen besitzt,
+die das nebenläufige Zugreifen auch mitteilen würden.
+Und man muss auch in der Lage sein, Loks mitzuführen, um eine bereits getätigte Änderung wieder rückgängig zu machen.
+Insgesamt ist also die Umsetzung vergleichsweise aufwändig.
+Sinnvoll einsetzbar ist das Konzept auch nur bei kritischen Abschnitten, die einen sehr geringen Wettbewerb haben,
+sprich also nur sehr selten in so einen Zustand nebenläufigen Zugriffs gelangen
+und wo im Übrigen ein Rückfall auf allen alten Zustand überhaupt möglich ist.
+Das STM-Konzept ist seit einigen Jahren in einer Probung.
+Es gibt Hardware-Komponenten, die es unterstützen und auch diverse Implementierungen sind verfügbar.
+Aber es ist dennoch eher ein Minderheitenprogramm, da in einer Mehrprozessorumgebung die Kommunikation oft über Nachrichtenkanäle erfolgt,
+sodass ohnehin kein expliziter Zugriff auf gemeinsame Speicherbereiche erforderlich ist, die dann entsprechend geschützt werden müssten.
+Soweit zu unserem Exkurs zu STM.

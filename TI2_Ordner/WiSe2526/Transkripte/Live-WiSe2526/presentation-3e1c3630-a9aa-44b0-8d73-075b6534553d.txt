@@ -1,0 +1,1507 @@
+﻿[00:00:00.000 --> 00:00:12.000]  Wir hatten beim letzten Termin darüber gesprochen, wie Dateiböcke überhaupt auf der Platte in einem Dateisystem abgelegt werden können und strukturiert werden.
+[00:00:12.000 --> 00:00:23.000]  Am Beispiel des UNEX-V7-Dateisystems habe ich das gezeigt als einen etwas vereinfachten Vorgänger von vielen modernen, die reiche strukturierten Dateisystemen, die wir heute haben,
+[00:00:23.000 --> 00:00:40.000]  wo die wesentliche Verwaltungsstruktur der sogenannte INOT ist, kurz für Index-NOT, der sowohl Dateien als auch Geräte und zum Beispiel auch die Verzeichnissen selber repräsentiert,
+[00:00:40.000 --> 00:00:51.000]  das heißt er enthält die wesentlichen Verwaltungsinformationen oder dann haben wir schon einen kurzen Blick in die Systemaufrufe geworfen, die wir typischerweise haben,
+[00:00:51.000 --> 00:01:02.000]  also Open-Close zum Öffnen und Schließen von Dateien, Read und Write, Bläsen und Schreiben und dann ein paar Hilfspfunktionen, Ehec, Mount, ähnliches, haben wir angeschaut.
+[00:01:02.000 --> 00:01:13.000]  Was noch fehlte, waren, wie eigentlich im Betriebssystem Kern die Dateien bzw. vor allen Dingen die Dateien, mit denen gerade gearbeitet wird, überhaupt verwaltet werden
+[00:01:13.000 --> 00:01:22.000]  und dann hatte ich schon erwähnt, gibt es einen Caching-Mechanismus, den sogenannten Buffer-Cache, zu dem wir heute auch noch ein bisschen was hören werden.
+[00:01:22.000 --> 00:01:33.000]  Also die Grafik zeigte, dass wir Anfangs uns sehr mit der logischen Sicht beschäftigt haben und letzte Woche dann eben mit dem Ablegen auf den Nassenspeicher,
+[00:01:33.000 --> 00:01:45.000]  wir hatten die Systemaufrufe schon relativ gut beleuchtet, Ordnung und Sollts eben um diesen noch fehlenden Teil gehen, was das Betriebssystem tut, um geöffnete Dateien zu verwalten
+[00:01:45.000 --> 00:01:58.000]  und eine dieser Datenstrukturen kam auch schon mehrfach vor, die Diskriptortabelle, das heißt im Betriebssystem Kern in der Userarea für jeden einzelnen Prozess existiert eine Tabelle
+[00:01:58.000 --> 00:02:10.000]  und wenn wir Open aufrufen, dann wird ein neuer File-Diskriptor uns hoffentlich zurückgegeben, der einfach einen Index in diese Tabelle darstellt.
+[00:02:10.000 --> 00:02:18.000]  Das heißt also hier in diesem Beispiel, wenn wir dort ein File-Diskriptor 3 hätten, dann wäre das eben die dritte Zeile bzw. die vierte Zeile,
+[00:02:18.000 --> 00:02:30.000]  weil wir bei null beginnen, unser Array zu indizieren in dieser Tabelle und dort findet das Betriebssystem einen Eintrag, der irgendwie auf die zuöffnende Datei zeigt
+[00:02:30.000 --> 00:02:42.000]  und dieses irgendwie wird natürlich über eine weitere Tabelle realisiert, die sogenannte Dateitabelle oder auch File-Table in der englischsprachigen Literatur,
+[00:02:42.000 --> 00:02:52.000]  wo also der Eintrag aus der Diskriptortabelle auf eine Zeile in dieser globalen Dateitabelle zeigt,
+[00:02:52.000 --> 00:03:05.000]  das heißt also für alle gerade auf dem System geöffneten Dateien gibt es hier Einträge, die das Betriebssystem verwaltet und zu denen merkt es sich unter anderem die Position,
+[00:03:05.000 --> 00:03:14.000]  die für den jeweiligen Prozess bzw. genau genommen für diese Dateieröffnung innerhalb der Datei gerade aktuell ist.
+[00:03:14.000 --> 00:03:32.000]  Ich hatte ja gesagt, wenn wir Read oder Write aufrufen, dann wird dieser Positionszeiger weitergeschoben, damit ein nachfolgender Aufruf einer entsprechenden Funktion auf derselben Datei dann an der Stelle weitermachen kann, wo die letzte Operation aufgehört hat.
+[00:03:32.000 --> 00:03:43.000]  Das wird in dieser Dateitabelle gespeichert und damit sich die Prozesse nicht in die Quere kommen, bedeutet das natürlich, dass jeder Prozess, der jetzt eine neue Datei öffnet,
+[00:03:43.000 --> 00:03:56.000]  dann entsprechend auch einen neuen Eintrag in dieser Tabelle bekommt, selbst wenn es sich um dieselbe Datei handeln würde.
+[00:03:56.000 --> 00:04:02.000]  Einmal etwas leiser um den Halt zu dämpfen.
+[00:04:02.000 --> 00:04:16.000]  So, jetzt mit diesen Einträgen umzugehen, muss das Betriebssystem natürlich auch immer wissen, wann kann es einen Eintrag wieder entfernen, typischerweise natürlich bei Close,
+[00:04:16.000 --> 00:04:27.000]  aber es gibt eine Besonderheit, nämlich zum einen die Funktion "Doop", die letzte Woche schon vorkam, die einen Dateideskriptor kopieren kann
+[00:04:27.000 --> 00:04:40.000]  und da wirklich nur der Dateideskriptor, also ein Eintrag in der Tabelle hier oben, kopiert wird, bedeutet das, dass auch einmal zwei Verweise auf dieselbe Zeile in der Dateitabelle zeigen
+[00:04:40.000 --> 00:04:52.000]  und deswegen haben wir dort auch einen Referenzzähler, das ist hier mit dieser kleinen 1 angedeutet, der eben erhöht würde, wenn wir mittels "Doop" ein Duplikat erzeugen
+[00:04:52.000 --> 00:05:03.000]  und das würde auch bedeuten, dass diese beiden Pfeildeskriptoren, die Operationen auf diesen beiden Pfeildeskriptoren dazu führen, dass derselbe Positionszeiger verwendet wird.
+[00:05:03.000 --> 00:05:14.000]  Das will ich euch gleich im Beispiel auch mal zeigen, und zwar anhand des zweiten Systemaufrufs mit dem das passieren kann, nämlich ein Fork.
+[00:05:14.000 --> 00:05:22.000]  Ein Fork erzeugt ja einen Klon von aktuellen Adressraum und genau genommen eben auch von der Deskriptor-Tabelle.
+[00:05:22.000 --> 00:05:38.000]  Alle geöffneten Dateien werden an den neu erzeugten Kindprozess als geöffnete Dateien vererbt, deswegen können die dann eben zum Beispiel auch auf StandardIn und StandardOut und StandardError genauso zugreifen, wie es der Vaterprozess konnte.
+[00:05:38.000 --> 00:05:49.000]  Und das führt eben auch dazu, dass die Tatsache, dass diese Kopie entstanden ist, mitzuführen, auch dieser Referenzcounter erhöht wird.
+[00:05:49.000 --> 00:06:02.000]  Da hätten wir dann also eine 2 und erst wenn beide Kopien dieser Pfeildeskriptoren geschlossen werden, mittels "Close" würde auch der Eintrag aus der Dateitabelle entfernt werden.
+[00:06:02.000 --> 00:06:15.000]  So, schließlich haben wir noch eine kleine Optimierung, anstatt jetzt für jede Datei-Operation direkt auf den Massenspeicher zuzugreifen, was ja relativ lange dauert, wie ich schon mehrfach erwähnt habe,
+[00:06:15.000 --> 00:06:28.000]  kann das Betriebssystem, die Dinge mit denen gerade gearbeitet wird, im Speicher als lokale Kopie "Cashness" machen wir insbesondere für die Einotes, mit denen gerade gearbeitet wird.
+[00:06:28.000 --> 00:06:44.000]  Denn zum Beispiel, wenn wir mittels "Ride" die über die bestehende Dateigrenze, wie wir sie bisher abends hinaus schreiben, dann würde sich ja auch der Einot ändern, weil dann ja der Eintrag der Größe der Datei im Einot aktualisiert werden würde.
+[00:06:44.000 --> 00:06:50.000]  Und es kämen vielleicht neue Datenblöcke hinzu, neue Einträge, müssen im Einot dafür gemacht werden.
+[00:06:50.000 --> 00:06:58.000]  Und insofern macht es einen Menge Sinn, die Einotes für die gerade geöffneten Dateien auch so gut es eben geht, im Speicher zu halten.
+[00:06:58.000 --> 00:07:10.000]  Da haben wir eine Einot-Tabelle und da sind dann die sogenannten "Incore-Einotes" gespeichert, also einfach ein lokales Abbild im Rahmen der Einotes, wie sie im Dateisystem zu finden sind.
+[00:07:10.000 --> 00:07:21.000]  Und damit haben wir einfach schnell einen Zugriff und können alle wichtigen Verwaltungsinformationen über einen Einot dann sofort aus dem Rahmen auslesen.
+[00:07:21.000 --> 00:07:33.000]  Dazu gehören eben auch die Informationen, um welchen Dateitrieb es sich handelt. Also es ist eine reguläre Datei, es ist ein Verzeichnis, es ist eine Gerätedatei, die wir auch nochmal ein bisschen genauer zu sprechen kommen.
+[00:07:33.000 --> 00:07:47.000]  Und auch hier gilt es natürlich, mehrere Prozesse können über Open mit derselben Datei arbeiten und das würde bedeuten, dass sie eben auch auf dem selben Einot arbeiten.
+[00:07:47.000 --> 00:08:00.000]  Und deswegen haben wir auch dort einen Referenzzähler für die unterschiedlichen Verweise, die aus der Dateitabelle auf diesen in-core, die warligen in-core Einot beziehungsweise den Eintrag in der Tabelle existieren können.
+[00:08:00.000 --> 00:08:20.000]  So und diese Strukturen würden eben durch unsere Systemaufrufe geändert, also read and write, dann gerne, also natürlich immer auf dem Positionszeiger, aber gerade beim write eben auch durchaus mal auf den in-core Einot-Struktur selber.
+[00:08:20.000 --> 00:08:32.000]  So und nochmal ganz deutlich zu machen, die Auswirkungen auf das Duplicieren von File-Deskriptoren, wollte ich das mal eben am Beispiel kurz vorführen.
+[00:08:32.000 --> 00:08:56.000]  Also was wir machen wollen, ist ein Programm schreiben, das eine Datei öffnet, da gebe ich jetzt mal den Namen Data und Open bekommt ja Flags und da kann ich zum Beispiel sagen, dass ich die nur zum Lesen öffnen möchte.
+[00:08:56.000 --> 00:09:02.000]  Das stellt dann nur schon mal sicher, dass, wenn ich keine Schreibrechte habe, dass ich deswegen jetzt nicht in einem Fehler laufe.
+[00:09:02.000 --> 00:09:16.000]  Apropos Fehler, die Fehlerbehandlung lasse ich jetzt gerade mal für dieses Beispiel weg, sondern möchte direkt auf diesem Datei-Deskriptor einfach mal 10 bytes lesen.
+[00:09:16.000 --> 00:09:27.000]  Und das, was ich gelesen habe, möchte ich ausgeben, deswegen brauche ich hier eine Variable, in der ich mir merke, wie viel ich gelesen habe.
+[00:09:27.000 --> 00:09:38.000]  Read gibt ja im Prinzip die Anzahl der tatsächlich gelesenen Zeichen zurück, die maximal so groß ist, wie das, was ich hier übergebe.
+[00:09:38.000 --> 00:09:47.000]  Jetzt machen wir mal eben etwas eleganter. Ich muss ja eh ein bisschen Speicherplatz dafür vorsehen.
+[00:09:47.000 --> 00:09:57.000]  Das mache ich jetzt mal so, dass ich sage, wir haben hier einen Buffer, 10 bytes groß, das heißt auch 10 natürlich, das heißt auf Buff.
+[00:09:57.000 --> 00:10:04.000]  So, 5, off, so.
+[00:10:04.000 --> 00:10:11.000]  Read kann aber, wenn das nicht funktioniert, zum Beispiel, weil ich ja hier keine Fehlerabfrage gemacht habe, ob mein Open geklappt hat,
+[00:10:11.000 --> 00:10:18.000]  oder eventuell einen Faildeskriptor hier reingebe, der in Wirklichkeit den Wert -1 hat, was eben kein valider Faildeskriptor ist,
+[00:10:18.000 --> 00:10:25.000]  dann würde mir Read eben auch einen Fehler liefern, also nämlich sagt, diese Datei gibt es gar nicht, oder wir sind ein Deskriptor,
+[00:10:25.000 --> 00:10:31.000]  gibt es ja nicht als Eintrag in die Deskriptortabelle. Und dann würde ich auch einen negativen Wert zurückbekommen.
+[00:10:31.000 --> 00:10:37.000]  Und deswegen ist das hier ein Bibliothekstück S, SizedT für signed SizedT, der eben so definiert ist,
+[00:10:37.000 --> 00:10:44.000]  dass ich alle möglichen validen Größen zurückbekommen kann, aber eben auch -1.
+[00:10:44.000 --> 00:10:52.000]  Und müsste jetzt theoretisch eine Fehlerabfrage machen, brauche ich hier nicht so direkt, weil ich sowieso einfach sagen möchte,
+[00:10:52.000 --> 00:11:02.000]  die Anzahl der Beiz, die ich gerade gelesen habe, auf der Standardausgabe ausgeben, die kommt aus der Standardbibliothek,
+[00:11:02.000 --> 00:11:10.000]  dazu brauche ich die headerDatei.ioStream.
+[00:11:10.000 --> 00:11:21.000]  Und dann mache ich es noch ein bisschen hübsch, indem ich da noch ein Newline ans Ende schreibe und natürlich ganz brav close aufrufe.
+[00:11:21.000 --> 00:11:26.000]  So, das ist in etwa das, was man jetzt erwarten würde.
+[00:11:26.000 --> 00:11:36.000]  Für meine Read Funktionen brauche ich noch bzw. die Flex, brauche ich noch eine headerDatei F-Control
+[00:11:36.000 --> 00:11:43.000]  und dann brauche ich für das, was gleich kommt, noch unisteli.h.
+[00:11:43.000 --> 00:11:55.000]  Die headerDateien stehen ja jeweils in der Manual Page, also wenn ich jetzt sage, manOpen bzw. man2Open,
+[00:11:55.000 --> 00:12:02.000]  weil ich den System auch froh wissen will, dann steht hier, was ich inkluden muss und auf welche Bibliotheken,
+[00:12:02.000 --> 00:12:09.000]  aber die Standard-C-Bibliothek wird vom Compiler normalerweise direkt mit reinkompiliert, mit reingebunden.
+[00:12:09.000 --> 00:12:18.000]  Und deswegen muss ich mich darum jetzt nicht extra kümmern, sondern kann einfach sagen, Melk2 habe ich das Ganze genannt,
+[00:12:18.000 --> 00:12:20.000]  auch wenn es noch gar nicht forkt.
+[00:12:20.000 --> 00:12:29.000]  Und ich habe eine Datei in Data schon vorbereitet, da stehen einfach die 26 Buchstaben des Alphabets als Großbuchstaben drin
+[00:12:29.000 --> 00:12:35.000]  und von denen möchte ich jetzt offensichtlich 10 lesen, das kann ich ja mal ausprobieren
+[00:12:35.000 --> 00:12:39.000]  und bekomme dann a bis j ausgegeben.
+[00:12:39.000 --> 00:12:41.000]  Das ist jetzt wenig überraschend.
+[00:12:41.000 --> 00:12:48.000]  Interessant wird in meinem Programm, was denn eigentlich passiert, wenn ich fork aufrufe.
+[00:12:48.000 --> 00:12:55.000]  Das heißt also, ab hier haben wir zwei Prozesse.
+[00:12:55.000 --> 00:13:07.000]  Jeder dieser Prozesse ruft jetzt open auf, read, gibt es auch Standardausgabe aus, und schließt seinen Fallescriptor.
+[00:13:07.000 --> 00:13:18.000]  Jetzt mal vorausgesetzt, das fork hat funktioniert, aber in diesem Beispiel werde ich das ja gleich anhand der Ausgabe sehen, ob das so ist.
+[00:13:18.000 --> 00:13:23.000]  Also wieder, MelkFork2.
+[00:13:23.000 --> 00:13:29.000]  Und wir sehen wenig überraschend, aber jetzt ganz wichtig, zwei neue Prozesse.
+[00:13:29.000 --> 00:13:37.000]  Jeder dieser Prozesse macht open, kriegt seinen Eintrag in der Dateitabelle und damit auch seinen Positionszeiger.
+[00:13:37.000 --> 00:13:47.000]  Das heißt, bei dem Open wird er ja mit 0 initialisiert und deswegen kriegen wir dieselben zehn Buchstaben vom Beginn des Alphabets.
+[00:13:47.000 --> 00:14:05.000]  So, jetzt habe ich mal das Programm kopiert, unter einem anderen Namen, und verschiebe das Open vor das fork.
+[00:14:05.000 --> 00:14:09.000]  Einzige Änderung, der Rest bleibt genau gleich.
+[00:14:09.000 --> 00:14:16.000]  Und dann sage MelkFork1, heißt es jetzt, und rufe fork1 auf.
+[00:14:16.000 --> 00:14:19.000]  Und das ist das Wichtige, was wir hier sehen.
+[00:14:19.000 --> 00:14:30.000]  Das erste read liefert die ersten zehn Zeichen des Alphabets, weil aber dadurch, dass fork der Dateitescriptor dupliziert worden ist,
+[00:14:30.000 --> 00:14:40.000]  haben wir jetzt zwei Einträge, die auf den selben Eintrag, also zwei Teilescriptoren, die auf den selben Eintrag in der Dateitabelle zeigen.
+[00:14:40.000 --> 00:14:44.000]  Das ist offensichtlich dann auch der Reference Counter am 1 erhöht worden.
+[00:14:44.000 --> 00:14:47.000]  Aber der Positionszeiger ist deswegen ja derselbe.
+[00:14:47.000 --> 00:14:53.000]  Und deswegen setzt das zweite read dort an, wo das erste aufgehört hat.
+[00:14:53.000 --> 00:15:06.000]  Also ganz wichtiger Unterschied, den wir sowohl bei fork als auch bei dub haben, dass dann wir auf dieselbe, auf den selben Eintrag hier zeigen und damit auf den selben Positionszeiger.
+[00:15:06.000 --> 00:15:12.000]  So, das kann man auch anders aufschreiben, und dann hat man eine kleine Aufgabe fürs Tutorial.
+[00:15:12.000 --> 00:15:17.000]  Also, die drei wichtigen Tabellen, bitte merken, jeder Prozess hat die Descriptor-Tabelle,
+[00:15:17.000 --> 00:15:24.000]  und dann haben wir global die Dateitabelle oder Pfeil-Tabelle und Ein- und Tabelle.
+[00:15:24.000 --> 00:15:36.000]  Zum Buffercash, den hatten wir im Plizid erwähnt, der dient letztendlich dafür zum einen natürlich auch hier Plattenzugriffe insofern zu beschleunigen,
+[00:15:36.000 --> 00:15:46.000]  dass wir dann auf einer lokalen Gruppi arbeiten können, die im Ramm liegt, dann natürlich nachfolgende Operationen ein bisschen schneller und effizienter werden.
+[00:15:46.000 --> 00:15:58.000]  Zum anderen, wir aber die Abbildung von blockorientierten Lese- und Schreibzugriffen, die wir auf unser Dateisystem machen, weil es eben ein blockorientiertes Gerät ist.
+[00:15:58.000 --> 00:16:05.000]  Im Gegensatz zu den Systemaufrufen Read on Write, die ja als auf einer Beizsequenz arbeiten.
+[00:16:05.000 --> 00:16:15.000]  Das heißt, da haben wir eher eine zeichenorientierte Vorgehensweise, und das lässt sich am leichtesten implementieren, indem man eben eine lokale Gruppi hat, auf der man dann arbeiten kann.
+[00:16:15.000 --> 00:16:25.000]  Und damit haben wir eben auch einen Buffer, der es erlaubt, Prozessen relativ schnell aus dem Systemaufruf zurückzukehren.
+[00:16:25.000 --> 00:16:31.000]  Und das Betriebssystem kann im Hintergrund die langwierigen Plattenoperationen machen, also insbesondere für das Schreiben,
+[00:16:31.000 --> 00:16:41.000]  bedeutet, dass der Prozess kann mit seiner Arbeit schneller wieder fortsetzen, während das System über den bereits früher einmal erwähnten DMA-Kontroller,
+[00:16:41.000 --> 00:16:51.000]  bzw. den DMA-Mechanismus dafür sorgt, dass zwischen Hauptspeicher aus diesem Bufferkäsch und dem Massenspeicher hin und her kopiert wird.
+[00:16:51.000 --> 00:17:02.000]  So, das ist natürlich sehr nützlich, bedeutet aber auch, dass letztendlich für insbesondere für verschreibende Operationen,
+[00:17:02.000 --> 00:17:09.000]  aber in bestimmten Situationen auch für das Lesen das Betriebssystem eigentlich immer eine Kopie vorsehen muss,
+[00:17:09.000 --> 00:17:20.000]  die dem Prozess im Useradressraum gezeigt wird, damit wir nicht in die Situation kommen, dass während auf dieser Datei eine Änderung gemacht wird,
+[00:17:20.000 --> 00:17:29.000]  wir einen inkonsistenten Zustand im Bufferkäsch bzw. in der Sichtweise für den Anwendungsprozess haben.
+[00:17:29.000 --> 00:17:37.000]  Wenn er also gerade versucht, einzelne Bytes in einem Block zu ändern, dann würde er das eben auch seiner lokalen Gruppi machen.
+[00:17:37.000 --> 00:17:45.000]  Und die können wir eben dann auch nutzen, um dieses Abbilden auf den Weitstrom für diesen Userprozess zu machen.
+[00:17:45.000 --> 00:17:55.000]  So, und da gibt es dann natürlich entsprechend eine Schnittstelle, die Betriebssystemintern dafür definiert worden ist,
+[00:17:55.000 --> 00:18:02.000]  und die letztendlich dafür sorgt, dass diese Operationen, also das Lesen und Schreiben von Blöcken für den Bufferkäsch
+[00:18:02.000 --> 00:18:09.000]  auf die unterschiedlichen Dateisysteme abgebildet werden können, weil die ja durchaus ihre Blockverwaltung auch unterschiedlich machen können.
+[00:18:09.000 --> 00:18:17.000]  Und dann ist es eben eine Dateisystemsache, und das Betriebssystem muss nur vorschreiben, dass es bestimmte Operationen geben muss.
+[00:18:17.000 --> 00:18:26.000]  Und die sind hier zumindest in einer grundsätzlichen Version einmal aufgelistet, je nach Betriebssystem sind die Namen ein kleines bisschen anders.
+[00:18:26.000 --> 00:18:30.000]  Also Linux hat hier zum Beispiel immer noch so einen kleinen Präfix davor.
+[00:18:30.000 --> 00:18:39.000]  Wir haben eben ein Block orientiert, das Read, und anstatt wie im User Space für unsere Anwendungsprogramme da jetzt mit Feldeskriptoren
+[00:18:39.000 --> 00:18:49.000]  und Puffern beziehungsweise den Positionszeigers zu arbeiten, wird hier wirklich gesagt, um welches Gerät es geht und welche Blocknummer da genannt ist.
+[00:18:49.000 --> 00:18:57.000]  Und wenn das Betriebssystem eben zum Beispiel die Datei, die schon besteht, verlängern möchte,
+[00:18:57.000 --> 00:19:01.000]  dann muss es eben einen neuen Block haben, der wird damit getBlock reserviert.
+[00:19:01.000 --> 00:19:06.000]  Man kann Puffer später wieder freigeben, bzw. die Betriebssystemfunktionen können das tun.
+[00:19:06.000 --> 00:19:10.000]  Oder da gibt es noch zwei Varianten, wie man block schreiben kann.
+[00:19:10.000 --> 00:19:21.000]  Das eine ist im Prinzip das sofortige Rausschreiben, das brauchen wir ja insbesondere dann, wenn Betriebssystemintern eine Page oder ein Pageframe
+[00:19:21.000 --> 00:19:26.000]  freigemacht werden soll, in dem Sinne, dass die da drin befindliche Page verdrängt wird.
+[00:19:26.000 --> 00:19:34.000]  Dann, wenn die verändert worden ist, muss das Betriebssystem natürlich dafür sorgen, dass diese Veränderungen auch sofort im Massenspeicher landen,
+[00:19:34.000 --> 00:19:40.000]  um dann diesen Speicher auch freizuhaben und nicht darauf warten zu müssen, bis das irgendwann mal passiert.
+[00:19:40.000 --> 00:19:48.000]  Aber für Anwendungsdaten zum Beispiel können wir so ein Delay Write haben, BD Write, wo Beigelegenheit,
+[00:19:48.000 --> 00:19:55.000]  wenn das Betriebssystem bzw. die Festplatte gerade nichts anderes zu tun hat, dann der Block rausgeschrieben wird.
+[00:19:55.000 --> 00:20:03.000]  Es gibt einen Kommando Sync, was man auch auf der Schellebene hat, wenn man praktisch sicherstellen will,
+[00:20:03.000 --> 00:20:09.000]  dass jetzt für die letzten Änderungen diese Puffer wirklich rausgeschrieben werden,
+[00:20:09.000 --> 00:20:14.000]  dann kann man Sync aufrufen und damit das Betriebssystem bitten, das jetzt bitte auch mal zu tun.
+[00:20:14.000 --> 00:20:20.000]  Würde man normalerweise nicht unbedingt machen, weil jetzt den laufenden Prozess, der diese Sync aufruft,
+[00:20:20.000 --> 00:20:27.000]  theoretisch natürlich ausbremst, weil dann nichts passiert, bevor nicht diese Schreibtprozesse auch abgeschlossen sind.
+[00:20:27.000 --> 00:20:35.000]  So, und das können wir letztendlich machen, also die Abbildung, Buffercache auf Plattenblöcke,
+[00:20:35.000 --> 00:20:42.000]  für alles, was Plattenblöcke auf der Platte betrifft, insbesondere, wenn wir darauf geachtet haben,
+[00:20:42.000 --> 00:20:48.000]  dass die Blockgröße auf der Platte zu der Blockgröße, die wir Betriebssystem intern verwenden,
+[00:20:48.000 --> 00:20:53.000]  für Datenblöcke, für Einodeblöcke, aber eben auch für Pages konsistent ist.
+[00:20:53.000 --> 00:20:58.000]  Mindestens, wenn wir mit Vielfachen arbeiten, am besten ist natürlich eine 1 zu 1 Abbildung.
+[00:20:58.000 --> 00:21:04.000]  Das haben wir dann eben sowohl für die Datenblöcke, die wir bei Read&Write manipulieren,
+[00:21:04.000 --> 00:21:13.000]  aber auch wenn für die INCORE-Einodes Platz benötigt wird, weil mit Open jetzt ein neuer Datei geöffnet wird,
+[00:21:13.000 --> 00:21:18.000]  oder wir können Platz freigeben, mittels Close, dann würde das die Einodeblöcke betreffen.
+[00:21:18.000 --> 00:21:26.000]  Und für unsere Mechanismen, wo wir große Dateien haben, wo diese ursprünglichen 10 direkten Verweise,
+[00:21:26.000 --> 00:21:30.000]  die im Einode stehen, auf die einzelnen Datenblöcke nicht ausreifen,
+[00:21:30.000 --> 00:21:35.000]  sondern wir dann diesen Trick über die Indirektion machen, wo wir drei Einträge haben,
+[00:21:35.000 --> 00:21:41.000]  die jeweils Blöcke referenzieren können, in denen dann weitere Referenzen sich befinden,
+[00:21:41.000 --> 00:21:46.000]  dann würden wir diese Indirektblöcke, zumindest die, die gerade in Benutzung sind,
+[00:21:46.000 --> 00:21:55.000]  dann wahrscheinlich auch im Buffercash haben und über unsere INCORE-Einode-Tabelle dann eben verwalten können.
+[00:21:55.000 --> 00:22:04.000]  So, diese Abbildung beziehungsweise die Verwendung dieser Funktionen im laufenden Betrieb ist eigentlich straightforward.
+[00:22:04.000 --> 00:22:11.000]  Wir haben das Problem, dass unser Betrieb oder das Systemaufruf, der aus dem Anwendungsprogramm kommt,
+[00:22:11.000 --> 00:22:18.000]  eben sich auf die aktuelle Position, die in der Dateitabelle vermerkt ist, bezieht,
+[00:22:18.000 --> 00:22:25.000]  und dann eben irgendwie sagt, schreibt mal jetzt aus unserem Buffer, den wir hier angegeben haben, eine Anzahl von Bytes
+[00:22:25.000 --> 00:22:32.000]  und die Position kann natürlich irgendwo in einen dieser vier Kibibytes großen Blöcke zeigen
+[00:22:32.000 --> 00:22:39.000]  und das Betriebsystem müsste dann als allererstes dafür sorgen, dass der aktuelle Inhaltsch,
+[00:22:39.000 --> 00:22:44.000]  dieses Blogs vorhanden ist, also ein zweifeligen, mittels Bay-Read von der Platte lesen,
+[00:22:44.000 --> 00:22:51.000]  weil sich der erste Anteil ja nicht ändert und erst die zweite Hälfte überschrieben wird bzw. ein Teil davon
+[00:22:51.000 --> 00:23:00.000]  und würde dann anfangen bis zum Ende zu schreiben, das heißt also Daten aus dem Buffer, der im User-Adress-Raum liegt,
+[00:23:00.000 --> 00:23:06.000]  in den Buffercash zu kopieren, damit anschließend, wenn ein Bay-Read stattfindet,
+[00:23:06.000 --> 00:23:13.000]  oder eben, wie hier gesagt, ein Delay-Read stattfindet, diese Daten dann eben auch mit auf den Massenspeicher übernommen werden,
+[00:23:13.000 --> 00:23:21.000]  und wenn dieser Blog nicht ausreift, sondern wir die Datei verlängern, dann müsste das Betriebssystem
+[00:23:21.000 --> 00:23:29.000]  als Implementierung von write eben auch dafür sorgen, dass es ein neuer Blog reserviert wird mit getBlog,
+[00:23:29.000 --> 00:23:35.000]  dann wiederum Daten umkopieren, in diesem Beispiel wird der Blog jetzt voll, das muss natürlich nicht sein
+[00:23:35.000 --> 00:23:40.000]  und anschließend mit dem write wieder raus schreibt auf das Betriebssystem
+[00:23:40.000 --> 00:23:45.000]  und das bedeutet natürlich, ja auf das Betriebssystem, sorry, auf das Datei-System
+[00:23:45.000 --> 00:23:50.000]  und das bedeutet natürlich auch, zum Beispiel, weil hier ein neuer Blog hinzugenommen worden ist,
+[00:23:50.000 --> 00:23:56.000]  dass sich auch der Einot ändert und der Beigelegenheit natürlich auch auf das Datei-System
+[00:23:56.000 --> 00:24:01.000]  auf die Platte wieder rausgeschrieben werden muss.
+[00:24:01.000 --> 00:24:10.000]  So, und wir können aber eben ja jetzt auch unser Speichermenagement wiederum so ähnlich auffassen,
+[00:24:10.000 --> 00:24:18.000]  wie wir das beim Paging gemacht haben, das heißt, solange dieser Platz für einen Puffer nicht benötigt wird,
+[00:24:18.000 --> 00:24:22.000]  können wir ihn erstmal mit den aktuellen Daten, die sie da drin stehen belassen
+[00:24:22.000 --> 00:24:27.000]  und natürlich uns merken, zu welcher Datei der gerade gehört
+[00:24:27.000 --> 00:24:35.000]  und falls dann das Anwendungsprogramm bzw. irgendein Programm auf den Inhalt dieser Datei nochmal zugreifen muss,
+[00:24:35.000 --> 00:24:40.000]  dann können wir auch hier einen Reclane machen und sagen, die Daten sind ja schon im Speicher,
+[00:24:40.000 --> 00:24:43.000]  die müssen wir jetzt nicht erst langwierig von der Platte holen.
+[00:24:43.000 --> 00:24:50.000]  Das heißt also, wir haben auch hier wieder die Frage, wie verdrängen wir eigentlich Daten,
+[00:24:50.000 --> 00:24:55.000]  wenn wir neuen Platz in unserem oder neue Puffer anlegen müssen.
+[00:24:55.000 --> 00:25:01.000]  Auch hier kann man natürlich überlegen, macht man jetzt FIFO, macht man sowas wie Least-Breasonly-Ust
+[00:25:01.000 --> 00:25:09.000]  und letztendlich stellt man fest, dass eine der wichtigen Aufgaben, die während des Betriebs passieren,
+[00:25:09.000 --> 00:25:15.000]  eben das Rausschreiben von Pages ist und deswegen werden die Operationen, die im Buffer-Cache passieren,
+[00:25:15.000 --> 00:25:21.000]  oft auch über Paging praktisch abgebildet bzw. damit so eng verknüpft,
+[00:25:21.000 --> 00:25:26.000]  dass wir letztendlich auch den Verdrängungsmechanismus vom Paging hier unterliegen.
+[00:25:26.000 --> 00:25:33.000]  Das heißt also typischerweise sowas wie ein Clockhand-Algorithmus, der dann eben auch einfach so verwendet werden kann.
+[00:25:33.000 --> 00:25:40.000]  So, bedeutet also, wir machen jetzt keinen wesentlichen Unterschied mehr zwischen dem,
+[00:25:40.000 --> 00:25:47.000]  was sozusagen in den Hauptspeicher geladen wird, weil wir einen neuen Prozess starten.
+[00:25:47.000 --> 00:25:55.000]  Der hat einen Adressraum und besteht typischerweise eben aus dem Textsegment, aus dem Datensegment und ins Textsegment.
+[00:25:55.000 --> 00:26:02.000]  Auf der Platte sind ja typischerweise nur das Textsegment und die Teile des Datensegments,
+[00:26:02.000 --> 00:26:06.000]  die ja als vorinitialisierte Konstanten bereitstellen müssen, abgelegt,
+[00:26:06.000 --> 00:26:10.000]  während das Textsegment und die nicht initialisierten globalen Daten,
+[00:26:10.000 --> 00:26:16.000]  und das was letztendlich mit BREG an zusätzlichen Datenspeicher in Datensegment bereitgestellt wird,
+[00:26:16.000 --> 00:26:26.000]  dann zur Laufzeit, also wenn der Prozess startet und der Working Set benötigt oder einsetzt, dann erst erzeugt.
+[00:26:26.000 --> 00:26:34.000]  Und der wesentliche Unterschied dazu ist, dass wir bei den Datei-Operationen auf langliebige Informationen,
+[00:26:34.000 --> 00:26:42.000]  die explizit als Folge von Weiz in Dateien abgelegt sind, auf unserem Massenspeicher gezielt zugreifen.
+[00:26:42.000 --> 00:26:50.000]  Also nicht diesen Automatismus, dass das Betriebssystem noch viele Dinge tut, sondern wir arbeiten eins zu eins mit den Daten, die wir dort haben.
+[00:26:50.000 --> 00:26:58.000]  So der Vergleich ist deswegen, wenn wir diese beiden Dinge, also Zugriffs auf Datensegment und Zugriff auf Dateien,
+[00:26:58.000 --> 00:27:02.000]  jetzt versuchen zu unterscheiden bzw. die Ähnlichkeiten aufführen,
+[00:27:02.000 --> 00:27:10.000]  kommen wir dazu, dass wir durch das Caching hier ein bisschen Performance,
+[00:27:10.000 --> 00:27:18.000]  Gewinn erzielen bei Pages dann eben die Teile, die zum Wirt der einen Adressraum eines Prozesses gehören,
+[00:27:18.000 --> 00:27:21.000]  und ansonsten das, was wir im Buffer Cache als Dateienhalter haben.
+[00:27:21.000 --> 00:27:25.000]  Ein wesentlicher Unterschied ist, wenn wir auf eine Datei zugreifen,
+[00:27:25.000 --> 00:27:34.000]  dann wird über den Positionszeiger wirklich die Position ab Offset 0, also ab Datei beginnen, adressiert.
+[00:27:34.000 --> 00:27:41.000]  Da haben wir keine Abbildungen im Betriebssystem, die da jetzt noch irgendwie zumindest was den Buffer Cache angeht,
+[00:27:41.000 --> 00:27:52.000]  da irgendwelche Umrechnungen machen müsste, während wir beim Paging ja eine Adressumwandlung von der virtuellen Adresse auf die physische Hauptspeicheradresse haben.
+[00:27:52.000 --> 00:27:57.000]  Das macht normalerweise der Speicherbaustein MMU.
+[00:27:57.000 --> 00:28:03.000]  Dann haben wir immer die Situation, was passiert eigentlich, wenn auf Daten zugegriffen wird,
+[00:28:03.000 --> 00:28:10.000]  entweder aus dem Datensegment oder aus einer Datei, die noch gar nicht im Hauptspeicher liegen.
+[00:28:10.000 --> 00:28:18.000]  Beim Paging passiert dann einfach ein Pagefold, also ein Trap, eine Unterbrechung des Prozesses aus Prozessinternen Gründen,
+[00:28:18.000 --> 00:28:20.000]  weil eben eben seine Page fehlt.
+[00:28:20.000 --> 00:28:30.000]  Und Trap bedeutet immer, dass wir in den Betriebssystem Kern wechseln und weil es sein kann, dass beim Pagefold eben ein Nachladen von Massenspeicher notwendig ist,
+[00:28:30.000 --> 00:28:34.000]  würde der Prozess dann eben auch in den Zustand des Lieb versetzt werden.
+[00:28:34.000 --> 00:28:43.000]  Und es passieren erst mal andere Dinge, das heißt also ein Kontextwechsel eben auch kann bis hin zum Scheduling zu einem anderen Prozess führen.
+[00:28:43.000 --> 00:28:52.000]  Das haben wir bei Zugreifen auf Dateien typischerweise auch, weil wir immer ein Systemaufdruck auslösen,
+[00:28:52.000 --> 00:28:57.000]  das heißt also auch immer ein Trap auslösen und damit in den Betriebssystem Kern gewechselt wird.
+[00:28:57.000 --> 00:29:07.000]  Und in fast allen Fällen, wenn wir nicht eben gerade die Daten schon im Speicher verfügbar haben,
+[00:29:07.000 --> 00:29:17.000]  weil der Block vorher gerade benutzt worden ist, dann kann es eben auch passieren, dass dieser Prozess in den Zustand es Lieb übergeht,
+[00:29:17.000 --> 00:29:23.000]  also blockiert ist, so lange bis diese Festplattenoperation dann auch abgeschlossen ist.
+[00:29:23.000 --> 00:29:28.000]  So in beiden Fällen haben wir die nette Situation, dass wenn die Daten bereits encached sind,
+[00:29:28.000 --> 00:29:35.000]  dann können wir natürlich einen Reclaim machen, auch wenn sie schon freigegeben schienen sind.
+[00:29:35.000 --> 00:29:40.000]  Aber wenn nicht, dann wird es eben diesen länger dauernen Festplattenzugriff geben.
+[00:29:40.000 --> 00:29:47.000]  Und beim Zugriff auf Dateien, letztendlich haben wir bei Paging eine ähnliche Situation,
+[00:29:47.000 --> 00:30:00.000]  da hatten wir darüber gesprochen, dass man optimieren kann, indem man Pages schon proaktiv das Betriebssystem sie schon mal in irgendeinen freien Pageframe lädt,
+[00:30:00.000 --> 00:30:07.000]  weil es gut sein kann, dass der Prozess, der da gerade läuft, als nächstes diese Page dann auch benötigt.
+[00:30:07.000 --> 00:30:11.000]  Das heißt, eine Art Pre-Fetching kann man in beiden Fällen eigentlich machen.
+[00:30:11.000 --> 00:30:18.000]  Oh, und der einzige Unterschied ist, die Daten aus einer Datei, die über ein Read angefordert werden oder über ein Write benötigt werden,
+[00:30:18.000 --> 00:30:23.000]  die werden eben noch einmal zwischen RufaCache und Adressraum umprobiert.
+[00:30:23.000 --> 00:30:29.000]  Und das bedeutet, dass wir an dieser Stelle immer eine kleine Ineffizienz haben,
+[00:30:29.000 --> 00:30:36.000]  dadurch dass Daten nochmal hin und her kopiert werden müssen, was bei großen Datenmengen sich durchaus bemerkbar machen kann.
+[00:30:36.000 --> 00:30:44.000]  Und deswegen gibt es unter anderem auch ein System-Call M-Map, der es erlaubt,
+[00:30:44.000 --> 00:30:49.000]  Blöcke von einer Festplatte von unserem Massenspeicher direkt in den Hauptspeicher,
+[00:30:49.000 --> 00:30:54.000]  also praktisch in den virtuellen Adressraum eines Prozesses abzubilden, zum Metten,
+[00:30:54.000 --> 00:31:01.000]  und diese Umprobier-Operation damit unnötig zu machen, die findet in der Situation dann nicht mehr statt.
+[00:31:01.000 --> 00:31:06.000]  Das ist natürlich relativ praktisch, wenn man mit großen Datenmengen handiert.
+[00:31:06.000 --> 00:31:13.000]  Das würde so funktionieren, dass letztendlich in die eine ganze Page bereitgestellt wird,
+[00:31:13.000 --> 00:31:21.000]  die in diesem Fall dann praktisch direkt auf die Daten aus dem RufaCache verweisen würde,
+[00:31:21.000 --> 00:31:28.000]  bzw. hat ich gesagt, bei Betriebssystemen wie Linux sind diese beiden Dinge im Prinzip über denselben Mechanismus abgebildet.
+[00:31:28.000 --> 00:31:32.000]  Das heißt, da hätten wir dann praktisch den direkten Zugriff auf die Page,
+[00:31:32.000 --> 00:31:38.000]  die dann die Daten aus der entsprechenden Datei auf dem Massenspeicher enthält.
+[00:31:38.000 --> 00:31:51.000]  Weil dieser Mechanismus relativ viele Abhängigkeiten hat, braucht der Systemaufruf M-Map recht viele Argumente.
+[00:31:51.000 --> 00:31:59.000]  Unter anderem kann man ihm mitgeben, eine Adresse, wo man sagt, an welche Stelle im virtuellen Adressraum
+[00:31:59.000 --> 00:32:04.000]  man denn jetzt gerne diese Page eingeblendet haben würde,
+[00:32:04.000 --> 00:32:11.000]  und weil es um immer wirklich Pageweise arbeitet und die Länge letztendlich ein Vielfaches unserer Pagegröße sein muss,
+[00:32:11.000 --> 00:32:18.000]  muss man im Prinzip auch als wirklich eine Pagegrenze angeben.
+[00:32:18.000 --> 00:32:23.000]  Also wenn wir wissen, dass wir 4096 Weitsgroße Pages haben,
+[00:32:23.000 --> 00:32:29.000]  dann müsste es eben eine Adresse sein, die glatt durch 4096 teilbar ist.
+[00:32:29.000 --> 00:32:36.000]  In modernen Varianten des, zum Beispiel, den Niedungsbetriebssystems
+[00:32:36.000 --> 00:32:40.000]  kann die Implementierung von M-Map das so ein bisschen reparieren
+[00:32:40.000 --> 00:32:46.000]  und dafür sorgen, dass dann die nächste beste Adresse, die hier verfügbar ist, dafür weltverwendet wird.
+[00:32:46.000 --> 00:32:53.000]  Das Hauptproblem ist eigentlich, wenn ich mir meinen virtuellen Adressraum als Anwendungsprogramm anschaube,
+[00:32:53.000 --> 00:32:57.000]  dann weiß ich gar nicht so genau, welche Adresse ich da jetzt angeben sollte.
+[00:32:57.000 --> 00:33:05.000]  Also es müsste im Datensegment möglicherweise extra mir einen Marker setzen, den ich dafür genutze.
+[00:33:05.000 --> 00:33:08.000]  Das ist einigermaßen unnötig.
+[00:33:08.000 --> 00:33:15.000]  Deswegen erlaubt M-Map es normalerweise hier einfach null, also null-Pointer anzugeben,
+[00:33:15.000 --> 00:33:22.000]  um der Funktion zu sagen, gib mir einfach irgendeine passende Adresse, und die kriegt man dann normalerweise.
+[00:33:22.000 --> 00:33:27.000]  Länger hatte ich schon erwähnt, muss im Prinzip eine Page sein.
+[00:33:27.000 --> 00:33:30.000]  Wenn ich weniger Daten haben will, dann erlaubt die Implementierung,
+[00:33:30.000 --> 00:33:34.000]  es typischerweise auch dort eine kleinere Zahl als die Pagegröße anzugeben.
+[00:33:34.000 --> 00:33:37.000]  Es wird aber trotzdem eine ganze Page gemapped.
+[00:33:37.000 --> 00:33:41.000]  Ich kann nur den Rest dann nicht benutzen, gewissermaßen.
+[00:33:41.000 --> 00:33:46.000]  Wenn ich mehr als eine Page haben will, kann ich hier eben auch ein Vielfaches der Pagegröße angeben.
+[00:33:46.000 --> 00:33:55.000]  Dann gibt es noch zwei weitere Argumente, mit denen ich steuern kann, was ich eigentlich mit dieser Page machen möchte,
+[00:33:55.000 --> 00:33:57.000]  und wie sie beschaffen sein soll.
+[00:33:57.000 --> 00:34:01.000]  Das eine ist also, dass ich sie zum Beispiel als "only" reinladen kann.
+[00:34:01.000 --> 00:34:08.000]  Auch hier wieder eine rechte Sache und eben eine Sache, dass ich zum Beispiel, wenn ich anschließend einen Fog mache,
+[00:34:08.000 --> 00:34:15.000]  jetzt verhindern will, dass vielleicht ein schlecht programmiertes Programm, das ich da als Kindprozess jetzt verwende,
+[00:34:15.000 --> 00:34:25.000]  mir dann meine Daten zerschießt oder so, dann könnte ich natürlich auch über diese Protection dann die Zugröchstrechte ein bisschen einschränken.
+[00:34:25.000 --> 00:34:33.000]  Die Flags erlauben es zum Beispiel auch davon Abstand zu nehmen, dass die Daten direkt von der Platte gelesen werden.
+[00:34:33.000 --> 00:34:37.000]  Das ist eigentlich der Sinn von M-Map, das ich also wirklich blöcke,
+[00:34:37.000 --> 00:34:42.000]  aus einer Datei, die ich hier über den Falldeskriptor "fd" spezifiziere, die vorher geöffnet sein muss,
+[00:34:42.000 --> 00:34:45.000]  direkt in den Hauptspeicher einblende.
+[00:34:45.000 --> 00:34:50.000]  Aber zum Beispiel, wenn ich eben wirklich einen mit Fog, einen Kindprozess erzeugen will,
+[00:34:50.000 --> 00:34:58.000]  und die Daten austauschen sollen über "shared memory", also über Speicher, den sie untereinander teilen,
+[00:34:58.000 --> 00:35:05.000]  dann kann ich das einfach machen, indem ich mit M-Map eine Page anlege, bevor ich das Fog aufrufe.
+[00:35:05.000 --> 00:35:11.000]  Und wenn die dann eben gar nicht aus einer Datei, also Daten aus einer Datei haben soll,
+[00:35:11.000 --> 00:35:16.000]  sondern zum Beispiel mit Nullen initialisiert werden soll, dann kann ich das über diese Flags steuern,
+[00:35:16.000 --> 00:35:20.000]  dann gibt es dann entsprechende Konstanten, die ich dort einsetze.
+[00:35:20.000 --> 00:35:27.000]  Und für diese Situation zwei Prozesse möchten, also voneinander abhängige Prozesse,
+[00:35:27.000 --> 00:35:35.000]  wollen dann auf dieselbe Page zugreifen, würde ich dann über das Ergebnis von M-Map,
+[00:35:35.000 --> 00:35:43.000]  was mir nämlich die Adresse, die Anfangsadresse der eingeblendeten Page liefert,
+[00:35:43.000 --> 00:35:50.000]  relativ einfach in dem Kindprozess dann über diese Information verfügen,
+[00:35:50.000 --> 00:35:58.000]  auf welche Teile der Page-Stabelle dann wir jetzt gemeinsam schreiben können.
+[00:35:58.000 --> 00:36:03.000]  So, das ist praktisch der Mechanismus, wie ich damit arbeite.
+[00:36:03.000 --> 00:36:07.000]  Wenn ich wirklich mit Daten aus der Datei arbeite, dann kann ich ja noch ein Offset angeben,
+[00:36:07.000 --> 00:36:13.000]  damit ich nicht bei Null beginne, sondern kann genau sagen, welchen Teil ich eigentlich einblenden möchte.
+[00:36:13.000 --> 00:36:22.000]  Ich hatte schon erwähnt, bei großen Datenmengen, die ich lade, wenn ich zum Beispiel eine Datenbank schreibe,
+[00:36:22.000 --> 00:36:27.000]  dann will ich nicht für jeden Datenbank Zugriff, den ich habe, auf die Platte zugreifen müssen,
+[00:36:27.000 --> 00:36:32.000]  dann kann ich mir die gesamte Datenbank in den Hauptspeicher mit M-Map einblenden
+[00:36:32.000 --> 00:36:37.000]  und kann sogar über meine Flags auch noch sagen, dass die bitte nicht den Paging unterliegen sollen,
+[00:36:37.000 --> 00:36:45.000]  das heißt, die bleiben dann auch fix im Hauptspeicher, solange ich meine Berechtigungen nicht überschreite
+[00:36:45.000 --> 00:36:50.000]  und kann dafür sorgen, dass das Betriebssystem, die nicht rauswirft,
+[00:36:50.000 --> 00:36:53.000]  nur weil sie gerade eine Weile nicht benutzt worden sind bei einer Datenbank,
+[00:36:53.000 --> 00:36:58.000]  habe ich ja potenziell einen sehr großen Datenbestand, kann aber nicht so genau vorab sagen,
+[00:36:58.000 --> 00:37:01.000]  wann ich darauf zugreifen.
+[00:37:01.000 --> 00:37:05.000]  So, und je nach Betriebssystem kann man auch eine Variante von Read haben,
+[00:37:05.000 --> 00:37:11.000]  die das auch automatisch macht und anderer Automatismus diese verschiedenen Möglichkeiten schert,
+[00:37:11.000 --> 00:37:21.000]  Memory zwischen Prozessen anzulegen, benutzen zum Teil intern in der Implementierung dann auch M-Map.
+[00:37:21.000 --> 00:37:25.000]  Also ein sehr nützliches Programm.
+[00:37:25.000 --> 00:37:34.000]  So, schließlich wollte ich noch ein Wort zu der Organisation bzw. zu der Hardware loswerden,
+[00:37:34.000 --> 00:37:39.000]  ich hatte davon gesprochen, dass wir zwei Typen von Massenspeicher heute haben,
+[00:37:39.000 --> 00:37:41.000]  also eigentlich haben wir noch mehr.
+[00:37:41.000 --> 00:37:50.000]  Das, was uns meistens unterkommt, wenn wir laufenden Betriebe mit persistent gespeicherten Daten arbeiten wollen,
+[00:37:50.000 --> 00:37:57.000]  sind Festplatten, sogenannte HDDs, die so organisiert sind,
+[00:37:57.000 --> 00:38:03.000]  dass sie eine Scheibe haben oder typischerweise mehrere Scheiben,
+[00:38:03.000 --> 00:38:08.000]  auf denen als konzentrische Kreise einzelne Spuren vorliegen,
+[00:38:08.000 --> 00:38:14.000]  Größenordnung mehrere Hunderttausend, die sehr dicht beieinander liegen,
+[00:38:14.000 --> 00:38:21.000]  und die Spuren sind in einzelne Sektoren unterteilt,
+[00:38:21.000 --> 00:38:28.000]  und wir haben einen Kopf, der über ein Sektor positioniert werden kann,
+[00:38:28.000 --> 00:38:35.000]  und der kann dann entweder die Daten, die dort persistent gespeichert sind, lesen oder schreiben.
+[00:38:35.000 --> 00:38:40.000]  Das Positionieren passiert typischerweise darüber, dass sich diese Platte dreht,
+[00:38:40.000 --> 00:38:42.000]  das heißt, da ist eine Spindel in der Mitte,
+[00:38:42.000 --> 00:38:47.000]  und wir haben eine konstante, normalerweise konstante Drehgeschwindigkeit im Betrieb,
+[00:38:47.000 --> 00:38:53.000]  und dann muss praktisch der Kopf einfach nur erkennen, ob er an einem Sektor beginnen ist,
+[00:38:53.000 --> 00:38:56.000]  und dann kann er anfangen zu lesen oder zu schreiben.
+[00:38:56.000 --> 00:39:01.000]  Die Datenhaltung dort wirkt über die Magnetisierung realisiert,
+[00:39:01.000 --> 00:39:06.000]  das heißt, also der Kopf hat einen sehr kleinen Magnet mit einem ganz dünnen Spalt,
+[00:39:06.000 --> 00:39:11.000]  und kann dann eben die unterschiedlich magnetisierten Stellen eines Sektors,
+[00:39:11.000 --> 00:39:19.000]  also der Oberfläche hier, erkennen oder eben selber durch Magnetisierung verändern.
+[00:39:19.000 --> 00:39:24.000]  Und das ist auch sozusagen die physikalische Grenze der Speicherdichte, die wir erreichen können,
+[00:39:24.000 --> 00:39:32.000]  weil natürlich diese Mechanismen nur eine begrenzte, minimale Größe aufweisen können,
+[00:39:32.000 --> 00:39:40.000]  also moderne Platten sind, da sind tatsächlich die einzelnen Teile teilweise so eng beieinander,
+[00:39:40.000 --> 00:39:45.000]  dass beim Schreiben auch die nebenliegenden Spuren beeinträchtigt werden,
+[00:39:45.000 --> 00:39:50.000]  so dass der Mechanismus dann so beschaffen ist, dass eben auch versucht wird,
+[00:39:50.000 --> 00:39:55.000]  irgendwie die anschließend wieder korrekt zu reparieren,
+[00:39:55.000 --> 00:40:01.000]  damit eben alle Daten erhalten bleiben, auch wenn jetzt neue geschrieben werden.
+[00:40:01.000 --> 00:40:04.000]  So, das zweite, was man hier sieht, wenn man genau hinguckt,
+[00:40:04.000 --> 00:40:12.000]  wenn der Durchmesser dieser Scheibe größer wird,
+[00:40:12.000 --> 00:40:15.000]  dann wird letztendlich auch der Bereich der Sektoren länger,
+[00:40:15.000 --> 00:40:19.000]  wir haben also natürlich außen einen größeren Umfang als innen,
+[00:40:19.000 --> 00:40:22.000]  und deswegen gibt es in modernen Platten,
+[00:40:22.000 --> 00:40:29.000]  dass teilweise das Außenzonen gibt, in denen sich mehr Sektoren pro Spur befinden als innen,
+[00:40:29.000 --> 00:40:38.000]  und die ganze Ansteuerlogik der Platte selber, die dann eben in der Hardware vom Hersteller realisiert worden ist,
+[00:40:38.000 --> 00:40:47.000]  dafür sorgt, dass das praktisch ist, wie ein linearadressierbares Medium nach außen hin aussieht.
+[00:40:47.000 --> 00:40:57.000]  Wir haben im Prinzip pro Sektor zwei Abschnitte, also immer so ein bisschen verschnittbar,
+[00:40:57.000 --> 00:40:59.000]  zum einen sieht man ja, sie sind nicht gleich lang,
+[00:40:59.000 --> 00:41:04.000]  und zum anderen muss man natürlich, wenn man sich eine drehende Platte hat,
+[00:41:04.000 --> 00:41:09.000]  auch immer ein bisschen Toleranz mit Einrechnen für das Positionieren.
+[00:41:09.000 --> 00:41:12.000]  Also hier eben das Positionieren eines Sektors unter den Kopf,
+[00:41:12.000 --> 00:41:17.000]  beziehungsweise dadurch, dass sich die Platte mit einer konstanten Geschwindigkeit dreht,
+[00:41:17.000 --> 00:41:23.000]  damit eben, dass zum richtigen Moment angefangen werden muss,
+[00:41:23.000 --> 00:41:26.000]  Dinge zu tun, also zu lesen oder zu schreiben,
+[00:41:26.000 --> 00:41:33.000]  und darüber hinaus, wie jetzt nicht 100.000 an Schreitleseköpfen hier vorsehen,
+[00:41:33.000 --> 00:41:42.000]  sondern dieser Kopf ist über diese Oberfläche anhand des Radios praktisch beweglich.
+[00:41:42.000 --> 00:41:45.000]  Wenn wir also auf eine neue Spur positionieren,
+[00:41:45.000 --> 00:41:50.000]  dann bedeutet das, da muss wirklich etwas physisch bewegt werden,
+[00:41:50.000 --> 00:41:53.000]  und das physische Bewegen dauert ein bisschen,
+[00:41:53.000 --> 00:41:57.000]  und das bedeutet, wir haben auch da wieder den Moment,
+[00:41:57.000 --> 00:42:01.000]  dass wir mit dem Kopf an irgendeiner Stelle irgendeine Sektors landen,
+[00:42:01.000 --> 00:42:07.000]  und dann erst mal warten müssen und den Anfang eines Sektors erkennen,
+[00:42:07.000 --> 00:42:10.000]  und dafür gibt es dann eben zum einen diese Begrenzung,
+[00:42:10.000 --> 00:42:12.000]  also so einen kleinen Zwischenraum,
+[00:42:12.000 --> 00:42:17.000]  und dann kommt ein Kopf, der, also ein Kopf in den Sektor jetzt nicht,
+[00:42:17.000 --> 00:42:21.000]  der schreibt "lese Kopf", also eine Hedderinformation,
+[00:42:21.000 --> 00:42:23.000]  die sagt, um welchen Sektor handelt es sich,
+[00:42:23.000 --> 00:42:26.000]  und da mögen noch andere Dinge drinstehen,
+[00:42:26.000 --> 00:42:30.000]  und typischerweise steht da auch eine Art Prüfsumme,
+[00:42:30.000 --> 00:42:33.000]  die ist auch hier, die auch benutzt werden kann,
+[00:42:33.000 --> 00:42:37.000]  einfache Bitfehler, die natürlich physisch auf so einer Platte mal entstehen können,
+[00:42:37.000 --> 00:42:40.000]  dadurch, dass da Unsaubarkeiten in der Oberfläche sind,
+[00:42:40.000 --> 00:42:44.000]  dann eben auch vielleicht nochmal rausgerechnet werden können,
+[00:42:44.000 --> 00:42:48.000]  also ECC steht in diesem Fall für Error Correction Code,
+[00:42:48.000 --> 00:42:50.000]  also eine Prüfsumme mit besonderen Eigenschaften,
+[00:42:50.000 --> 00:42:53.000]  die diese Operation erlaubt,
+[00:42:53.000 --> 00:42:58.000]  und dann haben wir ganz typischerweise 512 Byte pro Sektor,
+[00:42:58.000 --> 00:43:02.000]  das ist eine Größe, die sich historisch einfach herauskristallisiert hat,
+[00:43:02.000 --> 00:43:07.000]  auf die wir bis heute eigentlich stehen, auf der wir bis heute stehen geblieben sind,
+[00:43:07.000 --> 00:43:13.000]  das einzige, was ich gestern schon mal kurz beziehungsweise beim letzten Termin schon kurz gesagt hatte,
+[00:43:13.000 --> 00:43:19.000]  ist, dass wir in unserem Dateisystem typischerweise mit größeren Blockgrößen arbeiten,
+[00:43:19.000 --> 00:43:23.000]  und es effizienter ist, und deswegen ist durchaus sein kann,
+[00:43:23.000 --> 00:43:26.000]  dass auch Platten intern der Hersteller beschlossen hat,
+[00:43:26.000 --> 00:43:31.000]  dass er größere Blöcke am Stück in seinen Sektoren unterbringt,
+[00:43:31.000 --> 00:43:35.000]  oder mehrere Sektoren aneinander, reiht für Blöcke,
+[00:43:35.000 --> 00:43:37.000]  und es nur nach außen hin erscheinen lässt,
+[00:43:37.000 --> 00:43:40.000]  als würde man jetzt mit einzelnen Sektor-Adressen arbeiten,
+[00:43:40.000 --> 00:43:43.000]  das ist durchaus möglich.
+[00:43:43.000 --> 00:43:46.000]  So, und auch hier haben wir eine Prüfsommer,
+[00:43:46.000 --> 00:43:49.000]  ein Error-Correction Code, über die Daten,
+[00:43:49.000 --> 00:43:51.000]  ganz einfach, um dafür zu sorgen,
+[00:43:51.000 --> 00:43:55.000]  dass Datenverlust auf so einer Platte sich nicht so schnell,
+[00:43:55.000 --> 00:43:58.000]  beziehungsweise Fehler auf der Platte sich nicht so schnell
+[00:43:58.000 --> 00:44:03.000]  in einen ernsthaften Datenverlust auswirken.
+[00:44:03.000 --> 00:44:05.000]  Dazu muss man sagen,
+[00:44:05.000 --> 00:44:12.000]  dass diese Platten eigentlich eine relativ lange Lebensdauer haben.
+[00:44:12.000 --> 00:44:16.000]  Es gibt da die Metrik MTB-11, Mean Time Between Failure,
+[00:44:16.000 --> 00:44:20.000]  die bei dieser Art Platte, wenn sie gut gearbeitet ist,
+[00:44:20.000 --> 00:44:24.000]  eben sehr, sehr lange, sehr, sehr hoch ist.
+[00:44:24.000 --> 00:44:31.000]  Und die Abnutzung einer SSD weit übersteigt,
+[00:44:31.000 --> 00:44:36.000]  deswegen hat man ganz oft in der Literatur so die Auffassung,
+[00:44:36.000 --> 00:44:40.000]  Festplatten leben ewig, und SSDs gehen schnell kaputt.
+[00:44:40.000 --> 00:44:43.000]  Das stimmt so natürlich nicht, aber irgendwann gehen diese Festplatten
+[00:44:43.000 --> 00:44:45.000]  eben auch mal kaputt.
+[00:44:45.000 --> 00:44:49.000]  Und zwei Dinge, die überhaupt nicht,
+[00:44:49.000 --> 00:44:52.000]  oder die ganz schlecht für solche Festplatten sind,
+[00:44:52.000 --> 00:44:57.000]  sind zum einen, wenn dort Staub oder sonstige Umreinigungen
+[00:44:57.000 --> 00:45:02.000]  reingehören, deswegen eine Festplatte niemals aufschrauben,
+[00:45:02.000 --> 00:45:07.000]  danach ist sie mit ziemlicher Sicherheit hinüber.
+[00:45:07.000 --> 00:45:09.000]  Das ist das eine.
+[00:45:09.000 --> 00:45:12.000]  Das zweite ist, Erschütterungen können dazu führen,
+[00:45:12.000 --> 00:45:15.000]  dass dieser Kopf auf die Oberfläche knallt.
+[00:45:15.000 --> 00:45:20.000]  Und heutige Festplatten sind relativ gut gegen Erschütterungen geschützt.
+[00:45:20.000 --> 00:45:22.000]  Also wenn sie nicht in Betrieb sind,
+[00:45:22.000 --> 00:45:24.000]  wenn sie gerade nicht laufen, wird der Kopf
+[00:45:24.000 --> 00:45:27.000]  typischerweise in eine Parkposition gefahren,
+[00:45:27.000 --> 00:45:29.000]  oder erst mal nichts passieren kann.
+[00:45:29.000 --> 00:45:34.000]  Aber wenn sie laufen trotz relativ guter Federung der Platte selber,
+[00:45:34.000 --> 00:45:37.000]  sollte man sein Laptop jetzt vielleicht nicht in Betrieb
+[00:45:37.000 --> 00:45:40.000]  auf dem Boden fallen lassen, weil es dann sein kann,
+[00:45:40.000 --> 00:45:43.000]  dass unter anderem die Daten weg sind.
+[00:45:43.000 --> 00:45:45.000]  Weil wenn der Kopf da einmal draufgeknallt,
+[00:45:45.000 --> 00:45:51.000]  ist ganz große Bereiche dadurch unlesbar werden können.
+[00:45:51.000 --> 00:45:54.000]  Das ist also ganz wichtig bei Festplatten.
+[00:45:54.000 --> 00:45:56.000]  Hier nochmal eine Draufsicht.
+[00:45:56.000 --> 00:46:00.000]  Wir haben also typischerweise mehr Füße dieser Scheiben
+[00:46:00.000 --> 00:46:02.000]  mit mehrfünften Oberflächen.
+[00:46:02.000 --> 00:46:07.000]  Und um diese Spindel in der Mitte dreht sich die Platte.
+[00:46:07.000 --> 00:46:13.000]  Und die Adressierung einzelner Sektoren geht damit im Prinzip darüber,
+[00:46:13.000 --> 00:46:15.000]  dass wir sagen, auf welcher Oberfläche,
+[00:46:15.000 --> 00:46:18.000]  auf welcher Spur und dann eben welchem Sektor
+[00:46:18.000 --> 00:46:22.000]  innerhalb dieser Spur sich die gewünschten Daten befinden,
+[00:46:22.000 --> 00:46:25.000]  bzw. die gewünschte Position, wo jetzt geschrieben werden soll.
+[00:46:25.000 --> 00:46:29.000]  Und hier wird gezeigt dieser Arm mit den Köpfen.
+[00:46:29.000 --> 00:46:31.000]  Der muss dann im Prinzip auf jeder Oberfläche,
+[00:46:31.000 --> 00:46:33.000]  und davon haben wir pro Scheibe natürlich zwei,
+[00:46:33.000 --> 00:46:37.000]  eine oben, eine unten, ein entsprechender Streitlesekopf,
+[00:46:37.000 --> 00:46:41.000]  positioniert sein, der dann entweder, wie hier angedeutet,
+[00:46:41.000 --> 00:46:44.000]  so über die Oberfläche bewegt wird,
+[00:46:44.000 --> 00:46:49.000]  dass alle Köpfe auf allen Oberflächen mitkommen.
+[00:46:49.000 --> 00:46:51.000]  Das ist die günstige Variante,
+[00:46:51.000 --> 00:46:55.000]  wenn man die Dinger einfach gemeinsam steuert
+[00:46:55.000 --> 00:46:57.000]  und nur eine Armsteuerung haben muss,
+[00:46:57.000 --> 00:46:58.000]  also eine Einzelne.
+[00:46:58.000 --> 00:47:01.000]  Bei teuren modernen Platten kann es sein,
+[00:47:01.000 --> 00:47:05.000]  dass die sich tatsächlich unabhängig voneinander bewegen lassen.
+[00:47:05.000 --> 00:47:08.000]  Und dann kann man natürlich auch ein bisschen effizienter
+[00:47:08.000 --> 00:47:11.000]  die Daten übertragen, wenn sie sich zum Beispiel
+[00:47:11.000 --> 00:47:14.000]  in unterschiedlichen Spuren befinden.
+[00:47:14.000 --> 00:47:16.000]  So, das Positionieren geht jetzt eben darüber,
+[00:47:16.000 --> 00:47:19.000]  der Arm wird bewegt, und dann müssen wir warten,
+[00:47:19.000 --> 00:47:22.000]  bis der gewünschte Sektor durch die Drehung
+[00:47:22.000 --> 00:47:25.000]  sich eben unter diesem Kopf befindet.
+[00:47:25.000 --> 00:47:30.000]  Und dieses Bewegen ist natürlich langsam,
+[00:47:30.000 --> 00:47:33.000]  das Einfachste ist immer, dass man einen Schrittmotor hat.
+[00:47:33.000 --> 00:47:40.000]  Praktisch bei jedem Takt, Schritt, eine Spur weitergeht
+[00:47:40.000 --> 00:47:42.000]  oder ein Bruchteil einer Spur,
+[00:47:42.000 --> 00:47:44.000]  da muss ich entsprechend viele Spritte machen,
+[00:47:44.000 --> 00:47:46.000]  um auf eine Spur zu kommen.
+[00:47:46.000 --> 00:47:49.000]  Dann habe ich eine relativ lineare Bewegung,
+[00:47:49.000 --> 00:47:52.000]  allerdings ist die auch langsam.
+[00:47:52.000 --> 00:47:56.000]  Was man also heute eigentlich gerne einsetzt,
+[00:47:56.000 --> 00:48:00.000]  ist, dass man über ein Servomotor dafür sorgt,
+[00:48:00.000 --> 00:48:06.000]  dass erst mal ein weiter Weg schnell zurückgelegt wird.
+[00:48:06.000 --> 00:48:10.000]  Und dann müssen wir ja noch in Ruhe langsam ein bisschen nachpositionieren
+[00:48:10.000 --> 00:48:12.000]  und die Feinjustierung machen.
+[00:48:12.000 --> 00:48:14.000]  Also ähnlich wie man das jetzt vielleicht mit dem Fahrrad
+[00:48:14.000 --> 00:48:16.000]  oder mit dem Auto machen würde.
+[00:48:16.000 --> 00:48:19.000]  Erstmal schnell versuchen in die Nähe des Ziels zu kommen,
+[00:48:19.000 --> 00:48:21.000]  an die nächste Ampel oder was auch immer.
+[00:48:21.000 --> 00:48:25.000]  Und dann legt man das letzte Stück ein jahrmaßen langsam zurück,
+[00:48:25.000 --> 00:48:28.000]  um genau an der Halteline dann auch zum Stehen zu kommen.
+[00:48:28.000 --> 00:48:32.000]  Und bei solchen Platten ist es oft so,
+[00:48:32.000 --> 00:48:35.000]  dass eine Oberfläche dafür reserviert wird,
+[00:48:35.000 --> 00:48:38.000]  so ein bisschen Infos unterzubringen,
+[00:48:38.000 --> 00:48:40.000]  die das nachstellen und unterstützen muss.
+[00:48:40.000 --> 00:48:43.000]  Also man genauer erkennen kann,
+[00:48:43.000 --> 00:48:47.000]  wo befindet sich der Arm eigentlich jetzt auf der Platte genau.
+[00:48:47.000 --> 00:48:52.000]  Und würde dann praktisch nur noch eine ungrade Anzahl an Oberflächen
+[00:48:52.000 --> 00:48:55.000]  für die eigentlichen Nutzdaten zur Verfügung haben.
+[00:48:55.000 --> 00:49:00.000]  So, und wie gesagt, das kann man natürlich auch Armweise einzeln machen.
+[00:49:00.000 --> 00:49:04.000]  Dann wäre jeder einzelne Arm natürlich regulierbar.
+[00:49:04.000 --> 00:49:08.000]  Ein Wort zur Umdrehungsgeschwindigkeit.
+[00:49:08.000 --> 00:49:12.000]  Es haben sich ganz typische Werte herauskristallisiert,
+[00:49:12.000 --> 00:49:17.000]  also auf Laptop, Platten und teilweise auch im Rechenzentren,
+[00:49:17.000 --> 00:49:21.000]  wird ganz oft mit 7200 Umdrehungen pro Minute gearbeitet.
+[00:49:21.000 --> 00:49:25.000]  Bei Motoren gibt man oft Umdrehungen pro Minute an,
+[00:49:25.000 --> 00:49:29.000]  das kennt ihr vielleicht auch vom Autoruhm oder aus dem Rennsport
+[00:49:29.000 --> 00:49:31.000]  oder so, umgerechnet in Sekunden,
+[00:49:31.000 --> 00:49:34.000]  wären das in diesem Fall dann 120 Umdrehungen pro Sekunde.
+[00:49:34.000 --> 00:49:40.000]  Das bedeutet also, eine Umdrehung dauert in etwa 8,33,
+[00:49:40.000 --> 00:49:43.000]  also genau in 8, 1/3 Millisekunden.
+[00:49:43.000 --> 00:49:46.000]  Und das gibt praktisch die maximale Zeit an,
+[00:49:46.000 --> 00:49:50.000]  wenn der Lesekopf korrekt über einer Spur positioniert worden,
+[00:49:50.000 --> 00:49:53.000]  ist, wie lange er dann warten muss,
+[00:49:53.000 --> 00:49:59.000]  bis er wirklich den Sektor, der gerade gewünscht ist, dann auch erreicht.
+[00:49:59.000 --> 00:50:02.000]  Es kann ja sein, dass der gerade durchgerauscht ist
+[00:50:02.000 --> 00:50:05.000]  und dann muss man wirklich eine komplette Umdrehung warten,
+[00:50:05.000 --> 00:50:10.000]  bis man dann in dieser Abtastlücke ist, wo dann erkennbar ist,
+[00:50:10.000 --> 00:50:15.000]  dass da jetzt der neue oder der gewünschte Sektor kommt.
+[00:50:15.000 --> 00:50:19.000]  Und da wir natürlich nicht immer das Pech haben,
+[00:50:19.000 --> 00:50:23.000]  dass wir in dem Moment mit dem Kopf über der Stelle landen,
+[00:50:23.000 --> 00:50:26.000]  wo der gewünschte Sektor ist, und manchmal haben wir auch Glück.
+[00:50:26.000 --> 00:50:28.000]  Und können sofort loslegen.
+[00:50:28.000 --> 00:50:32.000]  Und wenn wir sozusagen das Mittel ausrechnen wollen,
+[00:50:32.000 --> 00:50:39.000]  alle Sektoren oder alle Positionen auf dieser Spur sind gleich wahrscheinlich.
+[00:50:39.000 --> 00:50:41.000]  Dann kommen wir eben auf die Hälfte von 8, 1/3,
+[00:50:41.000 --> 00:50:46.000]  es sind ungefähr 4 Millisekunden, die es dann eben braucht.
+[00:50:46.000 --> 00:50:49.000]  Wenn der Kopf einmal positioniert ist, bis dann der gewünschte Sektor
+[00:50:49.000 --> 00:50:53.000]  auch gelesen werden kann, diese Zeiten ändern sich natürlich
+[00:50:53.000 --> 00:50:55.000]  mit der Umdrehungsgeschwindigkeit.
+[00:50:55.000 --> 00:51:01.000]  Ein Nachteil hoher Umdrehungszahlen ist, dass die Platten lauter werden.
+[00:51:01.000 --> 00:51:06.000]  Deswegen findet man in Rechenzentren manchmal 10.000 Umdrehungen,
+[00:51:06.000 --> 00:51:10.000]  also Platten mit 10.000 Umdrehungen pro Minute, im Heimbereich eher nicht,
+[00:51:10.000 --> 00:51:13.000]  weil man das dann eben deutlich hören würde.
+[00:51:13.000 --> 00:51:17.000]  Da hat man vor allem früher sogar eher niedrigere Zahlen,
+[00:51:17.000 --> 00:51:23.000]  hat 5.400 oder 4.200 Umdrehungen pro Minute, waren dadurch aus üblich.
+[00:51:23.000 --> 00:51:27.000]  Es hat natürlich einen kleinen Nachteil. Je langsamer wir drehen,
+[00:51:27.000 --> 00:51:31.000]  desto höher wird natürlich die mittlere Wartezeit
+[00:51:31.000 --> 00:51:34.000]  und auch die Zeit, die wir brauchen, um einen Sektor komplett zu lesen
+[00:51:34.000 --> 00:51:35.000]  oder zu schreiben.
+[00:51:35.000 --> 00:51:39.000]  Und deswegen wurde da eben mit diesen 7.200 Umdrehungen
+[00:51:39.000 --> 00:51:46.000]  oft ein Kompromiss zwischen Zeit und Lautstärke geschaffen.
+[00:51:46.000 --> 00:51:53.000]  Was auch noch relativ viel Zeit verbraucht, ist der das Bewegen dieses Arms.
+[00:51:53.000 --> 00:51:58.000]  Immer wenn ein Motor ins Spiel kommt, dann dauern Dinge ein bisschen.
+[00:51:58.000 --> 00:52:04.000]  Und von einer Spur zur nächsten dauert vergleichsweise lang,
+[00:52:04.000 --> 00:52:07.000]  weil wir da ja im Wesentlichen mit regulieren
+[00:52:07.000 --> 00:52:10.000]  und genauer Ausrichtung beschäftigt sind.
+[00:52:10.000 --> 00:52:14.000]  Wenn wir sehr weite Wege zurücklegen müssen,
+[00:52:14.000 --> 00:52:16.000]  zum Beispiel vom Anfang bis zum Ende,
+[00:52:16.000 --> 00:52:20.000]  dann kommt uns natürlich zugute, dass wir erstmal schnell bewegen
+[00:52:20.000 --> 00:52:21.000]  und dann nachregulieren.
+[00:52:21.000 --> 00:52:27.000]  Und insofern ist diese Positionierungszeit auf eine bestimmte Spur
+[00:52:27.000 --> 00:52:29.000]  normalerweise nicht komplett linear.
+[00:52:29.000 --> 00:52:34.000]  Ganz oft wird aber das erstmal angenommen,
+[00:52:34.000 --> 00:52:38.000]  weil wir nicht genau wissen, auf welcher Spur befinden sich unsere Daten,
+[00:52:38.000 --> 00:52:42.000]  um irgendwie auch eine mittlere Zugriffzeit für die Armpositionierung
+[00:52:42.000 --> 00:52:44.000]  ausrechnen zu können.
+[00:52:44.000 --> 00:52:48.000]  In diesem Fall wurde dann einfach die 15 Millisekunden durch 2 geteilt,
+[00:52:48.000 --> 00:52:49.000]  dann haben wir 8,5.
+[00:52:49.000 --> 00:52:53.000]  Und wenn wir jetzt wissen wollen, wie lange dauert es im Mittel
+[00:52:53.000 --> 00:52:56.000]  bis irgendein Sektor, den wir gerade haben wollen,
+[00:52:56.000 --> 00:52:58.000]  auf dieser Platte gelesen wird,
+[00:52:58.000 --> 00:53:01.000]  dann können wir praktisch diese beiden Zahlen addieren.
+[00:53:01.000 --> 00:53:06.000]  Und dann müssen wir zumindest eine gewisse Größenordnung dafür.
+[00:53:06.000 --> 00:53:11.000]  Und diese Größenordnung wird auf Festplatten auch typischerweise angegeben.
+[00:53:11.000 --> 00:53:14.000]  Da steht dann mittlere Zugriffszeit.
+[00:53:14.000 --> 00:53:18.000]  Und damit sind im Prinzip diese Summe dieser beiden Zahlen genannt.
+[00:53:18.000 --> 00:53:22.000]  Bei einer modernen Platte würde ich erwarten,
+[00:53:22.000 --> 00:53:24.000]  dass da irgendwas in der Größenordnung 8 Millisekunden,
+[00:53:24.000 --> 00:53:28.000]  mit ein bisschen Glöckchen, ein bisschen niedriger, dann stehen würde.
+[00:53:28.000 --> 00:53:33.000]  So, für die Anordnung der Daten bedeutet das natürlich,
+[00:53:33.000 --> 00:53:38.000]  dass man diese eigentlich auf dieser Festplatte,
+[00:53:38.000 --> 00:53:41.000]  auf diesen Scheiben so organisieren möchte,
+[00:53:41.000 --> 00:53:45.000]  dass zum einen zusammengehören die Sektoren möglichst hintereinander
+[00:53:45.000 --> 00:53:47.000]  auf einer Spur stehen.
+[00:53:47.000 --> 00:53:50.000]  Damit wir sie direkt hintereinander wegliesen können
+[00:53:50.000 --> 00:53:54.000]  und keine zusätzlichen Wartezeiten innerhalb einer Spur haben.
+[00:53:54.000 --> 00:53:59.000]  Und natürlich den Arm möglichst wenig bewegen müssen.
+[00:53:59.000 --> 00:54:02.000]  Das heißt, das wollen wir reduzieren.
+[00:54:02.000 --> 00:54:07.000]  Ein Trick ist natürlich, erstmal eine Spur komplett zu füllen.
+[00:54:07.000 --> 00:54:10.000]  Und wenn die Datei größer ist,
+[00:54:10.000 --> 00:54:13.000]  oder die Dinge, von denen wir glauben, dass sie zusammenhängen,
+[00:54:13.000 --> 00:54:15.000]  zum Beispiel Dinge, die sich in einem Verzeihen ist, befinden,
+[00:54:15.000 --> 00:54:19.000]  weil die ja offensichtlich irgendwas logisch miteinander zu tun haben,
+[00:54:19.000 --> 00:54:24.000]  würden wir den Rest dann auf der Spur mit der gleichen Nummer
+[00:54:24.000 --> 00:54:27.000]  auf einer anderen Oberfläche unterbringen.
+[00:54:27.000 --> 00:54:31.000]  So dass wir praktisch konzentrische Kreise haben.
+[00:54:31.000 --> 00:54:34.000]  Also mathematisch würde man sagen, wir haben dann einen Zylinder,
+[00:54:34.000 --> 00:54:37.000]  die diese untereinander liegenden Spuren bilden.
+[00:54:37.000 --> 00:54:40.000]  Und gerade wenn der Schreiblesekopf, wie hier,
+[00:54:40.000 --> 00:54:43.000]  über alle Spuren miteinander verbunden ist,
+[00:54:43.000 --> 00:54:46.000]  bedeutet das natürlich, dass wir Daten dann,
+[00:54:46.000 --> 00:54:49.000]  wenn wir sie in diesem Zylinder verteilen,
+[00:54:49.000 --> 00:54:53.000]  sehr schnell ohne weitere Armbewegungen dann auch zugreifen können.
+[00:54:53.000 --> 00:54:56.000]  Das wäre jetzt das Optimale, das wir haben.
+[00:54:56.000 --> 00:54:58.000]  Das ist hier unten angedeutet.
+[00:54:58.000 --> 00:55:01.000]  Also wir haben irgendwelche Bereiche mit anderen Daten.
+[00:55:01.000 --> 00:55:06.000]  Das ist jetzt ein Querschnitt praktisch durch eine Scheibe.
+[00:55:06.000 --> 00:55:11.000]  Und dann kommen unsere einzelnen Sektoren, die wir gerade haben.
+[00:55:11.000 --> 00:55:14.000]  Und wenn dann dieser Zylinder voll ist,
+[00:55:14.000 --> 00:55:18.000]  dann würden wir vielleicht hier einen neuen,
+[00:55:18.000 --> 00:55:21.000]  auf einer anderen Oberfläche beginnen.
+[00:55:21.000 --> 00:55:23.000]  So, das kann man machen.
+[00:55:23.000 --> 00:55:26.000]  Und natürlich auch Festplattenhersteller wissen,
+[00:55:26.000 --> 00:55:28.000]  dass Caching eine gute Idee ist.
+[00:55:28.000 --> 00:55:31.000]  Und haben deswegen eben auch in Festplatten Caches eingebaut,
+[00:55:31.000 --> 00:55:34.000]  die dafür sorgen, dass Daten, die gerade,
+[00:55:34.000 --> 00:55:37.000]  oder Blöcke, die gerade schon mal angefragt worden sind,
+[00:55:37.000 --> 00:55:39.000]  dann schneller verfügbar sind,
+[00:55:39.000 --> 00:55:42.000]  ohne die Armbewegung machen zu müssen.
+[00:55:42.000 --> 00:55:44.000]  Und dann muss man auch darüber hinaus eben auch
+[00:55:44.000 --> 00:55:46.000]  vielleicht Pre-Fetching machen,
+[00:55:46.000 --> 00:55:49.000]  um Dinge, die nebeneinander abgelegt sind, dann eben auch schneller
+[00:55:49.000 --> 00:55:53.000]  uns liefern zu können.
+[00:55:53.000 --> 00:55:55.000]  Und auf der anderen Seite, das Rite,
+[00:55:55.000 --> 00:55:58.000]  das wahrscheinlich ja Armbewegungen und Sektor,
+[00:55:58.000 --> 00:56:01.000]  also um Drehungswartezeiten bedeuten würde,
+[00:56:01.000 --> 00:56:04.000]  dann eben, gerade für kleinere Mengen,
+[00:56:04.000 --> 00:56:06.000]  die zu schreiben sind, entkoppelt werden kann
+[00:56:06.000 --> 00:56:10.000]  vom Rest des Systems, in denen das die Festplatte eben,
+[00:56:10.000 --> 00:56:13.000]  in einem relativ großen Cache,
+[00:56:13.000 --> 00:56:16.000]  dann diese Daten erstmal abspeichert,
+[00:56:16.000 --> 00:56:18.000]  intern Festplatten intern.
+[00:56:18.000 --> 00:56:20.000]  Und den Betriebssystem eigentlich zurückmeldet,
+[00:56:20.000 --> 00:56:21.000]  ist schon geschrieben.
+[00:56:21.000 --> 00:56:23.000]  Und dann wird das rausschreiben,
+[00:56:23.000 --> 00:56:29.000]  aber im nächsten Moment erst überhaupt realisiert.
+[00:56:29.000 --> 00:56:34.000]  So, diese Organisation der Festplatte hat natürlich jetzt zusammenfassend
+[00:56:34.000 --> 00:56:38.000]  ein paar Auswirkungen, wie man ein Dateisystem,
+[00:56:38.000 --> 00:56:41.000]  das möglichst performant arbeiten soll,
+[00:56:41.000 --> 00:56:43.000]  dann vielleicht gestalten könnte.
+[00:56:43.000 --> 00:56:47.000]  Also, dass eine, die physischen Blöcke,
+[00:56:47.000 --> 00:56:49.000]  typischerweise Sektoren, aber wie gesagt,
+[00:56:49.000 --> 00:56:52.000]  von vielen Plattenherstellern inzwischen auch schon größer,
+[00:56:52.000 --> 00:56:55.000]  will man eigentlich zu größeren Blöcken zusammenfassen,
+[00:56:55.000 --> 00:56:58.000]  damit wir höheren Durchsatz haben,
+[00:56:58.000 --> 00:57:00.000]  weil wir weniger einzelne kleine Sektoren,
+[00:57:00.000 --> 00:57:05.000]  die auf der Platte verteilt haben und adressieren müssen und so weiter.
+[00:57:05.000 --> 00:57:09.000]  Dann kann es natürlich sein,
+[00:57:09.000 --> 00:57:11.000]  dass wir Fragmentierung bekommen,
+[00:57:11.000 --> 00:57:15.000]  wenn Teile einer Datei quer über diese Platte verteilt sind,
+[00:57:15.000 --> 00:57:17.000]  oder die Blöcke zu groß sind,
+[00:57:17.000 --> 00:57:20.000]  dann hätten wir vielleicht interne Fragmentierung.
+[00:57:20.000 --> 00:57:22.000]  Das kann man natürlich, im Prinzip,
+[00:57:22.000 --> 00:57:25.000]  könnte man realisieren, oder ein bisschen mindern,
+[00:57:25.000 --> 00:57:30.000]  indem nicht für alles gleich große Blöcke realisiert werden.
+[00:57:30.000 --> 00:57:34.000]  Klasstern auf der Datei, hatte ich gerade schon gesagt.
+[00:57:34.000 --> 00:57:38.000]  Und offensichtlich gehören die Einots zu einer Datei,
+[00:57:38.000 --> 00:57:42.000]  das heißt, also die will man eigentlich auch in der Nähe einer Datei haben.
+[00:57:42.000 --> 00:57:44.000]  Und wenn wir davon ausgehen,
+[00:57:44.000 --> 00:57:47.000]  dass logisch in einem Verzeihnis zusammengehörige Dinge zusammengefasst sind,
+[00:57:47.000 --> 00:57:50.000]  dann will man natürlich auch alle Dateien und Einots,
+[00:57:50.000 --> 00:57:52.000]  die zu einem Verzeihnis gehören,
+[00:57:52.000 --> 00:57:56.000]  so ein bisschen lokal unterbringen.
+[00:57:56.000 --> 00:58:00.000]  Und da hat man sich natürlich in der Forschung zu Dateisystemen
+[00:58:00.000 --> 00:58:02.000]  eine Menge Gedanken darüber gemacht,
+[00:58:02.000 --> 00:58:04.000]  und darüber gemacht,
+[00:58:04.000 --> 00:58:06.000]  macht man das eigentlich ein frühes Dateisystem,
+[00:58:06.000 --> 00:58:08.000]  das das realisiert hat,
+[00:58:08.000 --> 00:58:11.000]  und wo das zum Teil jetzt eben auch raus schöpfen,
+[00:58:11.000 --> 00:58:15.000]  aus diesen Erkenntnissen war zum Beispiel das UNIX fast-freie System,
+[00:58:15.000 --> 00:58:18.000]  was vor allen Dingen versucht hat,
+[00:58:18.000 --> 00:58:22.000]  Daten zu Verzeichnissen und zu den Dateien da drin
+[00:58:22.000 --> 00:58:25.000]  in einem Zylinder unterzubringen,
+[00:58:25.000 --> 00:58:31.000]  und da eben auch schon größere Datenblöcke dafür dann versucht hat, zu realisieren.
+[00:58:31.000 --> 00:58:34.000]  Das hat jetzt vor allen Dingen historische Bewandnis,
+[00:58:34.000 --> 00:58:36.000]  sich damit auseinanderzusetzen,
+[00:58:36.000 --> 00:58:39.000]  aber es gibt zumindest eine Grundidee, wie man das machen könnte,
+[00:58:39.000 --> 00:58:41.000]  und relativ viele Optimierungen,
+[00:58:41.000 --> 00:58:44.000]  natürlich gerade schon gesagt, machen,
+[00:58:44.000 --> 00:58:47.000]  fest Plattenhersteller jetzt auch schon intern,
+[00:58:47.000 --> 00:58:49.000]  und das ist natürlich Geschäftsgeheimnis,
+[00:58:49.000 --> 00:58:52.000]  was genau Sie da machen, das verraten Sie natürlich dann nicht so genau,
+[00:58:52.000 --> 00:58:55.000]  dann muss man sich dann darauf verlassen,
+[00:58:55.000 --> 00:59:00.000]  dass die eigenen Gedanken, die aus dem Betriebssystem kommen,
+[00:59:00.000 --> 00:59:03.000]  dass die Dataisysteme betreffend zumindest dem nicht zu widerlaufen,
+[00:59:03.000 --> 00:59:06.000]  und jetzt Dinge irgendwie dadurch kaputt gemacht werden,
+[00:59:06.000 --> 00:59:10.000]  dass innerhalb der Festplatte ganz andere Sachen passieren.
+[00:59:10.000 --> 00:59:12.000]  Was man aber machen kann,
+[00:59:12.000 --> 00:59:15.000]  ist zu versuchen, sein Dataisystem so zu organisieren,
+[00:59:15.000 --> 00:59:19.000]  bzw. die Plattenblöcke so zu organisieren,
+[00:59:19.000 --> 00:59:23.000]  dass wir diese Armbewegungen, wenn sie denn stattfinden müssen,
+[00:59:23.000 --> 00:59:25.000]  was ja immer der Fall ist,
+[00:59:25.000 --> 00:59:29.000]  vielleicht nicht total beliebig machen,
+[00:59:29.000 --> 00:59:32.000]  aber etwas besser strukturieren können.
+[00:59:32.000 --> 00:59:35.000]  Also selbst wenn wir unsere Daten,
+[00:59:35.000 --> 00:59:38.000]  wie bei dem UNIX-Fallsystem,
+[00:59:38.000 --> 00:59:43.000]  versuchen clever anzuordnen,
+[00:59:43.000 --> 00:59:46.000]  von Zylinder zu Zylinder müssen uns bewegen,
+[00:59:46.000 --> 00:59:50.000]  wenn verschiedene Prozesse ja laufen auf dem System,
+[00:59:50.000 --> 00:59:55.000]  dann werden die auch mit unterschiedlichen Dateien arbeiten,
+[00:59:55.000 --> 00:59:57.000]  aus unterschiedlichen Verzeihnungsungsstamm,
+[00:59:57.000 --> 00:59:59.000]  weiter, das heißt auch daran,
+[00:59:59.000 --> 01:00:01.000]  auf jeden Fall Bewegungen zwischen Zylindern,
+[01:00:01.000 --> 01:00:04.000]  also eben den Arm über mehrere Spuren hinweg,
+[01:00:04.000 --> 01:00:08.000]  und dann ist eben die Frage, wie macht man das?
+[01:00:08.000 --> 01:00:12.000]  Und wir gucken uns dazu mal ein Beispiel an.
+[01:00:12.000 --> 01:00:15.000]  Nehmen wir also an, auf der X-Achse läuft die Zeit,
+[01:00:15.000 --> 01:00:18.000]  da kommen mit der Zeit fünf Aufträge rein,
+[01:00:18.000 --> 01:00:22.000]  die jetzt die Spur, also die Aufträge ABCDI sind,
+[01:00:22.000 --> 01:00:26.000]  und auf der Y-Achse soll aufgetragen sein,
+[01:00:26.000 --> 01:00:30.000]  welche Spur auf unserem Medium, auf unserer Festplatte,
+[01:00:30.000 --> 01:00:32.000]  da jetzt angefahren werden soll,
+[01:00:32.000 --> 01:00:34.000]  um einen Auftrag zu bearbeiten.
+[01:00:34.000 --> 01:00:37.000]  Also das erste wäre jetzt zum Zeitpunkt A,
+[01:00:37.000 --> 01:00:41.000]  dieser Auftrag der Spur zwei haben,
+[01:00:41.000 --> 01:00:44.000]  möchte der Daten irgendwie braucht.
+[01:00:44.000 --> 01:00:47.000]  Im nächsten Zeitpunkt B müssen wir dann auch einmal zu zwölf,
+[01:00:47.000 --> 01:00:51.000]  und dann C ist bei drei und so weiter.
+[01:00:51.000 --> 01:00:54.000]  Und die Startposition ist gerade Spur fünf,
+[01:00:54.000 --> 01:00:57.000]  das heißt also für den ersten Auftrag der da ansteht,
+[01:00:57.000 --> 01:01:01.000]  zum Zeitpunkt A müssen wir auf jeden Fall schon mal den Arm bewegen.
+[01:01:01.000 --> 01:01:04.000]  Und das Bewegen dauert natürlich Zeit,
+[01:01:04.000 --> 01:01:08.000]  und das ist jetzt hier eben dadurch, dass wir hier eine Schräge haben,
+[01:01:08.000 --> 01:01:11.000]  jetzt mit einer wirklich linearen Bewegung mal angedeutet,
+[01:01:11.000 --> 01:01:16.000]  während wir unseren Arm zu der Spur zwei bewegen,
+[01:01:16.000 --> 01:01:19.000]  kommen schon mehrere weitere Aufträge,
+[01:01:19.000 --> 01:01:22.000]  nämlich B bis D, hinein.
+[01:01:22.000 --> 01:01:26.000]  Und man könnte jetzt angelehnt an FIFO,
+[01:01:26.000 --> 01:01:29.000]  den Algorithmus First Combat First Surf,
+[01:01:29.000 --> 01:01:32.000]  also wirklich die Reihenfolge, in der sie angekommen sind,
+[01:01:32.000 --> 01:01:34.000]  der Reihe nach abarbeiten,
+[01:01:34.000 --> 01:01:36.000]  dann würde man nachdem eben der Auftrag A,
+[01:01:36.000 --> 01:01:41.000]  auf Spur zwei abgearbeitet ist, zu B fahren, Spur zwölf,
+[01:01:41.000 --> 01:01:44.000]  dann geht es wieder zurück zu Spur drei.
+[01:01:44.000 --> 01:01:46.000]  Und dieses Beispiel zeigt schon,
+[01:01:46.000 --> 01:01:51.000]  dass wir dann relativ viel zick zack uns klarenlos über die Katte bewegen,
+[01:01:51.000 --> 01:01:56.000]  und natürlich dann auch den Arm sehr viel hin und her bewegen müssen.
+[01:01:56.000 --> 01:01:59.000]  Diese linearen Bewegungen sind jetzt der Schrittmotor.
+[01:01:59.000 --> 01:02:04.000]  Im Prinzip funktioniert das Beispiel für diesen impulsbasierten Servomotor ganz ähnlich,
+[01:02:04.000 --> 01:02:07.000]  nur dass wir dann keine Graden haben,
+[01:02:07.000 --> 01:02:10.000]  sondern haben einen größeren Bereich relativ schnell überdeckt,
+[01:02:10.000 --> 01:02:14.000]  und dann kommt das lange Austarieren, bis wir dann wirklich über der Spur sind,
+[01:02:14.000 --> 01:02:19.000]  und das dann eben so, dass wir das Zick zack ähnliches bekommen.
+[01:02:19.000 --> 01:02:23.000]  Aber wir können vereinfachen jetzt nochmal mit dem Schrittmotor arbeiten,
+[01:02:23.000 --> 01:02:27.000]  weil sich das nicht wesentlich ändert.
+[01:02:27.000 --> 01:02:30.000]  Wenn wir verhindern wollen,
+[01:02:30.000 --> 01:02:34.000]  dass wir unseren Arm immer sehr weit hin und her bewegen,
+[01:02:34.000 --> 01:02:37.000]  dann könnte man natürlich die Aufträge,
+[01:02:37.000 --> 01:02:41.000]  die in der Zwischenzeit angekommen sind, einfach mal sortieren.
+[01:02:41.000 --> 01:02:46.000]  Also wir haben zum Zeitpunkt A nur diesen einen Auftrag,
+[01:02:46.000 --> 01:02:49.000]  und wir fahren also erstmal die Spur an,
+[01:02:49.000 --> 01:02:53.000]  und in der Zwischenzeit sind aber jetzt WCD gekommen,
+[01:02:53.000 --> 01:02:56.000]  B und C sind's möglicherweise nur,
+[01:02:56.000 --> 01:02:59.000]  und die können wir jetzt mal sortieren,
+[01:02:59.000 --> 01:03:02.000]  doch sorry, D ist tatsächlich hier mit drin,
+[01:03:02.000 --> 01:03:06.000]  sortieren, dass wir jetzt den kürzesten Weg als nächstes nehmen,
+[01:03:06.000 --> 01:03:09.000]  und das wäre D, obwohl er viel später gekommen ist als B und C,
+[01:03:09.000 --> 01:03:13.000]  und fahren den erstmal an, in der Zwischenzeit ist E gekommen,
+[01:03:13.000 --> 01:03:18.000]  und das ist mit Spur 1, die da gefordert ist, auch noch dicht dran,
+[01:03:18.000 --> 01:03:20.000]  dann fahren wir erstmal da hin,
+[01:03:20.000 --> 01:03:24.000]  und dann werden die beiden anderen Aufträge bearbeitet,
+[01:03:24.000 --> 01:03:26.000]  die weit weg sind.
+[01:03:26.000 --> 01:03:29.000]  Und das zeigt schon, dass wir jetzt nicht mehr so ein Wildes hin und her haben,
+[01:03:29.000 --> 01:03:32.000]  sondern etwas strukturierter sind.
+[01:03:32.000 --> 01:03:35.000]  Shortest-Zick-First heißt dieser Algorithmus,
+[01:03:35.000 --> 01:03:38.000]  aber die Schwäche sieht man im Prinzip sofort,
+[01:03:38.000 --> 01:03:41.000]  wenn zufällig auf den niedrigen Spuren oder in der Nähe,
+[01:03:41.000 --> 01:03:43.000]  wo wir gerade waren, viel los ist,
+[01:03:43.000 --> 01:03:49.000]  zum Beispiel, weil Prozesse eben viele ihrer Daten von der Platte lesen wollen.
+[01:03:49.000 --> 01:03:52.000]  Dann kommen dauernd neue Aufträge herein,
+[01:03:52.000 --> 01:03:56.000]  die sehr lokal zu der aktuellen Kopfposition sind,
+[01:03:56.000 --> 01:03:59.000]  und unsere alten Aufträge, die weit weg sind,
+[01:03:59.000 --> 01:04:01.000]  weil da ein Prozess gestartet worden ist,
+[01:04:01.000 --> 01:04:03.000]  dessen Daten ganz woanders auf der Platte liegen.
+[01:04:03.000 --> 01:04:07.000]  Der könnte jetzt zumindest sehr stark ausgebremst werden.
+[01:04:07.000 --> 01:04:10.000]  Im ungünstigsten Fall könnte man jetzt sogar argumentieren,
+[01:04:10.000 --> 01:04:14.000]  wenn das zum Beispiel eine Datenbank ist, die viel tut hier unten,
+[01:04:14.000 --> 01:04:18.000]  dass dann diese anderen Aufträge sogar verhungern würden.
+[01:04:18.000 --> 01:04:20.000]  Das möchte man natürlich nicht haben.
+[01:04:20.000 --> 01:04:26.000]  Und deswegen wird heutzutage ein Algorithmus angewendet,
+[01:04:26.000 --> 01:04:31.000]  der sich an den Fahrstühlen in hohen Gebäuden orientiert,
+[01:04:31.000 --> 01:04:34.000]  die normalerweise so arbeiten,
+[01:04:34.000 --> 01:04:36.000]  dass sie erst mal ihre Richtungen,
+[01:04:36.000 --> 01:04:39.000]  solange sie Aufträge haben, beibehalten
+[01:04:39.000 --> 01:04:41.000]  und erst mal ganz hoch oder ganz runterfahren,
+[01:04:41.000 --> 01:04:43.000]  bevor sie die Richtungen wieder ändern,
+[01:04:43.000 --> 01:04:45.000]  solange Bedarf besteht.
+[01:04:45.000 --> 01:04:47.000]  Im Beispiel könnte das so aussehen,
+[01:04:47.000 --> 01:04:51.000]  dass wir also während wir diese Spur 2 angefahren haben,
+[01:04:51.000 --> 01:04:54.000]  ein paar Aufträge bekommen haben,
+[01:04:54.000 --> 01:04:56.000]  mit höheren Spuren uman.
+[01:04:56.000 --> 01:04:59.000]  Das heißt also, die Richtung dreht sich
+[01:04:59.000 --> 01:05:03.000]  und wir fahren ganz bis zu den,
+[01:05:03.000 --> 01:05:09.000]  bis wir alle diese höheren mäßigen Aufträge abgearbeitet haben,
+[01:05:09.000 --> 01:05:11.000]  immer in die gleiche Richtung.
+[01:05:11.000 --> 01:05:13.000]  Und im Idealfall nehmen wir das, was auf dem Weg liegt,
+[01:05:13.000 --> 01:05:15.000]  natürlich gleich mit.
+[01:05:15.000 --> 01:05:20.000]  Es schadet ja nichts, Aufträge schneller zu bedienen,
+[01:05:20.000 --> 01:05:22.000]  wo man eben ein bisschen Glück hat,
+[01:05:22.000 --> 01:05:24.000]  weil das, was Sie schon da waren.
+[01:05:24.000 --> 01:05:27.000]  Und der eine Auftrag, der jetzt spät reingekommen ist,
+[01:05:27.000 --> 01:05:30.000]  die der würde dann eben erst bearbeitet werden,
+[01:05:30.000 --> 01:05:33.000]  wenn wir die Richtung wieder umgedreht haben.
+[01:05:33.000 --> 01:05:36.000]  Das ist der sogenannte Fahrstuhlalgorithmus.
+[01:05:36.000 --> 01:05:39.000]  Der hat sozusagen den kleinen Nachteil,
+[01:05:39.000 --> 01:05:41.000]  dass wenn wir das so machen,
+[01:05:41.000 --> 01:05:43.000]  dass wir auf dem Weg alles bearbeiten,
+[01:05:43.000 --> 01:05:45.000]  was dazwischen kommt,
+[01:05:45.000 --> 01:05:47.000]  dann sind natürlich die Dateien,
+[01:05:47.000 --> 01:05:50.000]  die Aufträge im Vorteil,
+[01:05:50.000 --> 01:05:52.000]  die in der Mitte der Platte liegen,
+[01:05:52.000 --> 01:05:59.000]  weil dort der Weg, also der Kopf häufiger vorbeikommt
+[01:05:59.000 --> 01:06:01.000]  und diese Dinge da mitnehmen kann.
+[01:06:01.000 --> 01:06:03.000]  Deswegen gibt es ja eine Variante,
+[01:06:03.000 --> 01:06:05.000]  die praktisch auf dem Weg,
+[01:06:05.000 --> 01:06:07.000]  wenn da jetzt was Neues hinzukommt,
+[01:06:07.000 --> 01:06:09.000]  den Auftrag nicht mehr mitnimmt
+[01:06:09.000 --> 01:06:11.000]  und ihn dann erst auf dem Rückweg bearbeiten würde.
+[01:06:11.000 --> 01:06:13.000]  Oder eben die Variante,
+[01:06:13.000 --> 01:06:16.000]  die gibt es noch, die immer in eine Richtung fährt,
+[01:06:16.000 --> 01:06:19.000]  dann fährt sie leer zurück und beginnt dann wieder,
+[01:06:19.000 --> 01:06:21.000]  was natürlich ein bisschen ineffizient ist,
+[01:06:21.000 --> 01:06:23.000]  dass man dann immer eine Lehrfahrt hat.
+[01:06:23.000 --> 01:06:30.000]  Deswegen ist eigentlich am günstigsten wirklich die Variante.
+[01:06:30.000 --> 01:06:33.000]  Wir gucken, was haben wir zum Zeitpunkt,
+[01:06:33.000 --> 01:06:35.000]  dass wir die Richtung ändern,
+[01:06:35.000 --> 01:06:37.000]  gerade in der Schlange, die nehmen wir mit
+[01:06:37.000 --> 01:06:39.000]  und was dann in der Zwischenzeit hinzukommt,
+[01:06:39.000 --> 01:06:42.000]  das kommt dann erst auf den Rückweg dazu.
+[01:06:42.000 --> 01:06:50.000]  Das würde auch bei vielen Aufträgen akzeptable Antwortzeiten realisieren.
+[01:06:50.000 --> 01:06:52.000]  Manchmal kann es eben passieren,
+[01:06:52.000 --> 01:06:54.000]  dass es kleine Vorteile für Dinge gibt,
+[01:06:54.000 --> 01:06:56.000]  die in der Mitte der Platte liegen,
+[01:06:56.000 --> 01:06:58.000]  aber das nehmen wir eben hier einfach im Kauf.
+[01:06:58.000 --> 01:07:01.000]  Und was es vor allem so nicht geben kann,
+[01:07:01.000 --> 01:07:02.000]  ist das Verhungern,
+[01:07:02.000 --> 01:07:08.000]  weil relativ zügig trotzdem alle Aufträge dran kommen.
+[01:07:08.000 --> 01:07:12.000]  Sondern dann haben wir eben diese Variante,
+[01:07:12.000 --> 01:07:14.000]  was vielleicht sogar noch geht,
+[01:07:14.000 --> 01:07:17.000]  während wir in der Bewegung sind,
+[01:07:17.000 --> 01:07:19.000]  wenn der Motor dann angehalten werden kann,
+[01:07:19.000 --> 01:07:21.000]  also beim Schrittmotor, im Prinzip kein Problem.
+[01:07:21.000 --> 01:07:26.000]  Bei einem impulsgesteuerten Motor kann das etwas schwieriger sein,
+[01:07:26.000 --> 01:07:28.000]  wenn da was reinkommt,
+[01:07:28.000 --> 01:07:31.000]  auf den Weg noch schnell bei dieser Spur halt zu machen
+[01:07:31.000 --> 01:07:34.000]  und sie auch noch mitzunehmen.
+[01:07:34.000 --> 01:07:36.000]  So, das kann man dann eben in beiden Varianten
+[01:07:36.000 --> 01:07:39.000]  dann auch als kleine Aufgabe hier einmal versuchen,
+[01:07:39.000 --> 01:07:45.000]  im Tutorium zu lösen.
+[01:07:45.000 --> 01:07:50.000]  Ich hatte erwähnt, dass es neben der Festplatte
+[01:07:50.000 --> 01:07:54.000]  heute modernen Systemen eben auch die Solid-State-Disk
+[01:07:54.000 --> 01:07:55.000]  oder SSD gibt,
+[01:07:55.000 --> 01:08:00.000]  die letztendlich wie eine RAM-Speichermatrix aufgebaut ist,
+[01:08:00.000 --> 01:08:04.000]  allerdings aus sogenannten Flash-Speicher.
+[01:08:04.000 --> 01:08:07.000]  Und der kann, da ist die Oberfläche so beschaffen,
+[01:08:07.000 --> 01:08:11.000]  dass sie durch Anlegen von Strom so verändert werden kann,
+[01:08:11.000 --> 01:08:16.000]  dass man anschließend Bit-Kombinationen noch rauswesen kann.
+[01:08:16.000 --> 01:08:18.000]  Also wir können durch Verändern der Oberfläche
+[01:08:18.000 --> 01:08:20.000]  unsere Daten auch hier speichern,
+[01:08:20.000 --> 01:08:22.000]  nur dass wir nicht Magnetismus verwenden,
+[01:08:22.000 --> 01:08:28.000]  sondern eben wirklich diese Flash-Speichertechnologie.
+[01:08:28.000 --> 01:08:32.000]  Und ein großer Vorteil von SSDs ist,
+[01:08:32.000 --> 01:08:35.000]  dass sie eben nicht auf mechanische Teile warten
+[01:08:35.000 --> 01:08:36.000]  und sich da nichts dreht
+[01:08:36.000 --> 01:08:38.000]  und wir nicht warten müssen,
+[01:08:38.000 --> 01:08:42.000]  dass irgendwie ein Sektor unter einem Lesekopf positioniert ist,
+[01:08:42.000 --> 01:08:46.000]  sondern diese Anordnung als Speichermatrix erlaubt
+[01:08:46.000 --> 01:08:49.000]  eben Wahlfreies Lesen und Schreiben.
+[01:08:49.000 --> 01:08:51.000]  Und deswegen ist natürlich so ein Zugriff,
+[01:08:51.000 --> 01:08:54.000]  so ein Mechanismus zum Zugriff,
+[01:08:54.000 --> 01:08:57.000]  wie wir ihn eben für Festplatten gesehen haben,
+[01:08:57.000 --> 01:08:59.000]  bringt er überhaupt keine Vorteile,
+[01:08:59.000 --> 01:09:02.000]  weil jede Position gleich schnell erreichbar ist.
+[01:09:02.000 --> 01:09:05.000]  Wir haben andere Nachteile bei der SSD.
+[01:09:05.000 --> 01:09:07.000]  Eine Sache habe ich schon erwähnt.
+[01:09:07.000 --> 01:09:11.000]  Beim Schreiben verändern wir die Oberfläche so,
+[01:09:11.000 --> 01:09:16.000]  dass sie immer ein bisschen mehr abnutzt.
+[01:09:16.000 --> 01:09:18.000]  "Where" nennt sich das in Englisch.
+[01:09:18.000 --> 01:09:23.000]  Also wir können nur blockweise schreiben,
+[01:09:23.000 --> 01:09:26.000]  weil wir den ganzen Block immer, ja,
+[01:09:26.000 --> 01:09:29.000]  erst mal letztendlich wird er mit logischen Einzen
+[01:09:29.000 --> 01:09:31.000]  geschrieben, indem er gelöscht wird.
+[01:09:31.000 --> 01:09:34.000]  Und dann können wir das, was dort stehen soll,
+[01:09:34.000 --> 01:09:36.000]  anschließend wieder draufschreiben.
+[01:09:36.000 --> 01:09:41.000]  Das heißt, jedes Schreiben hat vorher eine Blocklöschenoperation.
+[01:09:41.000 --> 01:09:43.000]  Die sind relativ groß.
+[01:09:43.000 --> 01:09:49.000]  Ich weiß nicht, ob diese 512GB jetzt für alle SSDs zutreffen.
+[01:09:49.000 --> 01:09:51.000]  Das mag unterschiedlich sein.
+[01:09:51.000 --> 01:09:57.000]  Wichtig ist eben, dieses Löschen dauert natürlich deutlich länger,
+[01:09:57.000 --> 01:10:00.000]  als einfach nur das Lesendauern würde.
+[01:10:00.000 --> 01:10:03.000]  Deswegen sind SSDs beim Lesen richtig schnell,
+[01:10:03.000 --> 01:10:05.000]  beim Schreiben ein bisschen langsamer.
+[01:10:05.000 --> 01:10:08.000]  Aber immer noch eine Größenordnung schneller,
+[01:10:08.000 --> 01:10:11.000]  als diese etwa 8 Millisekunden mittlere Zugriffszeit,
+[01:10:11.000 --> 01:10:13.000]  die wir bei Festplatten haben.
+[01:10:13.000 --> 01:10:17.000]  Also hier sind wir maximal im Millisekundenbereich
+[01:10:17.000 --> 01:10:19.000]  eher deutlich drunter.
+[01:10:19.000 --> 01:10:22.000]  Selbst beim Schreiben sind wir dann auch recht schnell.
+[01:10:22.000 --> 01:10:26.000]  Und was aber eben bei SSDs dieses Problem ist,
+[01:10:26.000 --> 01:10:28.000]  ist diese Abnutzung.
+[01:10:28.000 --> 01:10:32.000]  Und deswegen versucht man die Schreiboperation
+[01:10:32.000 --> 01:10:36.000]  zum über den gesamten Bereich Flash-Speicher,
+[01:10:36.000 --> 01:10:39.000]  den man praktisch über die gesamte Matrix dann eben
+[01:10:39.000 --> 01:10:41.000]  gleichmäßig zu verteilen.
+[01:10:41.000 --> 01:10:45.000]  Weil normalerweise SSDs jetzt nicht so gemacht sind,
+[01:10:45.000 --> 01:10:48.000]  dass man sagt, wenn ein Teil abgenutzt ist,
+[01:10:48.000 --> 01:10:51.000]  dann benutzt man ihn nicht mehr
+[01:10:51.000 --> 01:10:53.000]  und benutzt nur noch die anderen Teile.
+[01:10:53.000 --> 01:10:57.000]  Macht für unsere Art, solche Massenspeicher zu benutzen,
+[01:10:57.000 --> 01:10:59.000]  auch nicht so viel Sinn.
+[01:10:59.000 --> 01:11:02.000]  Man hat eine Karte kauft, die hat irgendwie ein halbes T-Rarbeit
+[01:11:02.000 --> 01:11:04.000]  oder ein T-Rarbeit.
+[01:11:04.000 --> 01:11:07.000]  Und die Daten schratt man dann relativ bald voll
+[01:11:07.000 --> 01:11:10.000]  mit Betriebssystemen, mit irgendwelchen Dingen,
+[01:11:10.000 --> 01:11:12.000]  die man vielleicht irgendwann mal gebraucht hat
+[01:11:12.000 --> 01:11:14.000]  und zwischen nicht mehr.
+[01:11:14.000 --> 01:11:16.000]  Aber man würde jetzt ja nicht anfangen,
+[01:11:16.000 --> 01:11:19.000]  Dinge auszulagern, weil man einen Teil dieser Platte
+[01:11:19.000 --> 01:11:21.000]  nicht mehr benutzen kann,
+[01:11:21.000 --> 01:11:24.000]  sondern würde eine neue Platte dann da reinschrauben.
+[01:11:24.000 --> 01:11:27.000]  Billige USB-Sticks sind dann typischerweise
+[01:11:27.000 --> 01:11:29.000]  und das heißt, es gibt Hersteller,
+[01:11:29.000 --> 01:11:32.000]  die Teile, die noch ganz gut funktionieren,
+[01:11:32.000 --> 01:11:35.000]  nehmen und daraus dann USB-Sticks machen.
+[01:11:35.000 --> 01:11:41.000]  Wir haben natürlich erstmal unser Dateisystem,
+[01:11:41.000 --> 01:11:43.000]  das heißt, wir haben unsere Einots,
+[01:11:43.000 --> 01:11:48.000]  die Logistanden auf eine Abbildung auf Plattenblöcke verweisen
+[01:11:48.000 --> 01:11:52.000]  und diese Plattenblöcke zeigen dann auf die wirklich physischen Blöcken
+[01:11:52.000 --> 01:11:56.000]  auf unserer Flaschoberfläche innerhalb der SSD.
+[01:11:56.000 --> 01:12:00.000]  Und wenn wir eine Änderung machen,
+[01:12:00.000 --> 01:12:03.000]  also schreiben wir auf einen Blog zugreifen,
+[01:12:03.000 --> 01:12:06.000]  dann wird zur besseren Verteilung dieser Abnutzung
+[01:12:06.000 --> 01:12:09.000]  nicht derselbe Blog jetzt gelöscht,
+[01:12:09.000 --> 01:12:12.000]  sondern wir weisen einfach einen neuen Blog zu,
+[01:12:12.000 --> 01:12:14.000]  in den erstmal geschrieben worden ist,
+[01:12:14.000 --> 01:12:17.000]  der bisher nicht benutzt worden ist, von unseren freien Blöcken.
+[01:12:17.000 --> 01:12:21.000]  Das nennt man oder das ist zumindest die einfachste Variante
+[01:12:21.000 --> 01:12:25.000]  von Wear-Leveling, also den gleichmäßigen Verteilen
+[01:12:25.000 --> 01:12:28.000]  von unserer Abnutzung auf die gesamte Oberfläche,
+[01:12:28.000 --> 01:12:33.000]  um im Mittel alle Teile ungefähr gleichmäßig abzunutzen.
+[01:12:33.000 --> 01:12:36.000]  Und dadurch würden wir eben ein paar Löcher bekommen
+[01:12:36.000 --> 01:12:42.000]  und bei unseren Schreib-Aparationen dann erstmal die freien Bereiche neu schreiben.
+[01:12:42.000 --> 01:12:44.000]  Und irgendwann kann man dann anfangen,
+[01:12:44.000 --> 01:12:46.000]  auch diese Löcher wieder zu benutzen,
+[01:12:46.000 --> 01:12:50.000]  bzw. moderne Dateisysteme,
+[01:12:50.000 --> 01:12:53.000]  die speziell für SSDs gemacht sind,
+[01:12:53.000 --> 01:12:55.000]  also F2FS ist ein Beispiel dafür,
+[01:12:55.000 --> 01:12:58.000]  würden eben auch Prozesse vorsehen,
+[01:12:58.000 --> 01:13:02.000]  die entweder beim schreiben oder regelmäßig im Hintergrund
+[01:13:02.000 --> 01:13:07.000]  dieses defragmentieren könnte, man es nennen machen,
+[01:13:07.000 --> 01:13:12.000]  also dafür sorgen, dass immer mal wieder Dinge umkupiert werden,
+[01:13:12.000 --> 01:13:16.000]  damit wir unsere Schreib-Aparationen recht gleichmäßig verteilen.
+[01:13:16.000 --> 01:13:19.000]  Und das betrifft natürlich nicht nur die Dinge,
+[01:13:19.000 --> 01:13:21.000]  die gerade in Benutzung sind,
+[01:13:21.000 --> 01:13:26.000]  sondern zum Beispiel auch so was wie Betriebssystem-Code,
+[01:13:26.000 --> 01:13:29.000]  System-Updates, zumindest im großen Stil,
+[01:13:29.000 --> 01:13:31.000]  werden jetzt nicht so oft gemacht
+[01:13:31.000 --> 01:13:34.000]  und das Betriebssystem liegt ja auch gespeichert auf dieser,
+[01:13:34.000 --> 01:13:36.000]  oder der Code dafür gespeichert auf dieser Platte,
+[01:13:36.000 --> 01:13:38.000]  oder eben auch Programme, die wir selten nutzen,
+[01:13:38.000 --> 01:13:41.000]  die werden vielleicht dann auch nur lesend benutzt.
+[01:13:41.000 --> 01:13:43.000]  Die liegen ja auch überall rum
+[01:13:43.000 --> 01:13:46.000]  und sind insofern belegen sie kostbaren Platz,
+[01:13:46.000 --> 01:13:49.000]  weil da bereits wenig geschrieben worden ist
+[01:13:49.000 --> 01:13:52.000]  und dieses Wear-Leveling moderner SSDs
+[01:13:52.000 --> 01:13:55.000]  und der Algorithmen dafür beziehungsweise unterstützt
+[01:13:55.000 --> 01:13:58.000]  mit den entsprechenden Dateisystemen,
+[01:13:58.000 --> 01:14:01.000]  sorgt eben dafür, dass im Hintergrund immer mal umkupiert wird,
+[01:14:01.000 --> 01:14:06.000]  eben auch diese Teile, die ganz selten geschrieben werden,
+[01:14:06.000 --> 01:14:08.000]  die werden dann mal woanders hingeschoben
+[01:14:08.000 --> 01:14:11.000]  und so dass wir da wieder neuen Platz haben
+[01:14:11.000 --> 01:14:15.000]  mit wenig Abnutzung, der in Zukunft verwendet werden kann.
+[01:14:15.000 --> 01:14:18.000]  So und es gibt auch darüber hinaus Technologien
+[01:14:18.000 --> 01:14:21.000]  und deswegen steigen auch gerade die Speicherdichte
+[01:14:21.000 --> 01:14:23.000]  in SSDs wirklich rasant,
+[01:14:23.000 --> 01:14:27.000]  dass wir da auch mittlerweile Laptop-SSDs
+[01:14:27.000 --> 01:14:31.000]  mit einem 4-Tierer-Arbeit und mehr Größe kaufen können,
+[01:14:31.000 --> 01:14:35.000]  unter anderem dadurch, dass man einfach mehr Zustände
+[01:14:35.000 --> 01:14:38.000]  in einem, an einer Stelle kodieren kann,
+[01:14:38.000 --> 01:14:41.000]  dass wir also in einer Speichercell auch einmal nicht nur
+[01:14:41.000 --> 01:14:47.000]  ein Bit speichern, sondern sogar 2 oder 3 Bits unterbringen können letztendlich,
+[01:14:47.000 --> 01:14:51.000]  und damit eine höhere Speicherdichte haben,
+[01:14:51.000 --> 01:14:55.000]  allerdings das Kodieren und Schreiben dauert dann manchmal ein bisschen länger,
+[01:14:55.000 --> 01:14:58.000]  so dass die eigentliche Schreibtgeschwindigkeit
+[01:14:58.000 --> 01:15:01.000]  da dann wohl etwas singt dadurch.
+[01:15:01.000 --> 01:15:07.000]  So und dann haben wir natürlich noch die Situation,
+[01:15:07.000 --> 01:15:09.000]  dass wir damit umgehen müssen,
+[01:15:09.000 --> 01:15:12.000]  dass datendummerweise tatsächlich gelegentlich kaputt gehen.
+[01:15:12.000 --> 01:15:16.000]  Und das erste, was Betriebssysteme regelmäßig tun,
+[01:15:16.000 --> 01:15:19.000]  was man früher per Hand machen musste,
+[01:15:19.000 --> 01:15:22.000]  ist ein Prüfprogramm über,
+[01:15:22.000 --> 01:15:26.000]  das Dateisystem laufen zu lassen, um festzustellen,
+[01:15:26.000 --> 01:15:28.000]  ob es Inkonsistenzen gibt,
+[01:15:28.000 --> 01:15:31.000]  und diese Inkonsistenzen gibt es eigentlich immer dann,
+[01:15:31.000 --> 01:15:34.000]  wenn ein Schreibprozess aus irgendwelchen Gründen
+[01:15:34.000 --> 01:15:37.000]  unterbrochen worden ist, zum Beispiel Stromausfall
+[01:15:37.000 --> 01:15:40.000]  oder sonstiger Hardwaredefekt.
+[01:15:40.000 --> 01:15:43.000]  Ein Beispiel dafür wäre,
+[01:15:43.000 --> 01:15:46.000]  dass ein Block in den Buffercash gelesen worden ist,
+[01:15:46.000 --> 01:15:50.000]  weil für eine Ride-Operation irgendwas gemacht werden sollte,
+[01:15:50.000 --> 01:15:52.000]  und dann haben wir dieses Delay Ride,
+[01:15:52.000 --> 01:15:56.000]  um den Inhalt des Buffercashes wieder auf die Platte zu schreiben,
+[01:15:56.000 --> 01:15:59.000]  und dazwischen haben wir einen Stromausfall,
+[01:15:59.000 --> 01:16:02.000]  und dadurch passiert diese Operationen nicht mehr.
+[01:16:02.000 --> 01:16:04.000]  Oder wir haben aus irgendwelchen anderen Gründen
+[01:16:04.000 --> 01:16:08.000]  den Receptknopf gedrückt, weil unser System gerade langsam war.
+[01:16:08.000 --> 01:16:12.000]  Und dann gibt es irgendwo vielleicht eine Dateisysteminformation,
+[01:16:12.000 --> 01:16:15.000]  die sagt, dass es da diese Daten gibt,
+[01:16:15.000 --> 01:16:17.000]  aber in Wirklichkeit wurden sie nie geschrieben,
+[01:16:17.000 --> 01:16:19.000]  oder die Änderungen sind einfach nur nicht da,
+[01:16:19.000 --> 01:16:23.000]  was natürlich auch eine Inkonsistenz unserer Daten bedeuten würde.
+[01:16:23.000 --> 01:16:26.000]  Dafür kannte man jetzt natürlich in seinem Programm
+[01:16:26.000 --> 01:16:28.000]  "Dauern Zynk" aufrufen,
+[01:16:28.000 --> 01:16:30.000]  das ist aber einigermaßen unsinnig,
+[01:16:30.000 --> 01:16:33.000]  und sichert uns ja auch nicht vor dieser Situation,
+[01:16:33.000 --> 01:16:36.000]  weil natürlich auch bevor dieses Zynk abgeschlossen ist,
+[01:16:36.000 --> 01:16:39.000]  dass es dann entsprechend der Defekt auftreten kann.
+[01:16:39.000 --> 01:16:43.000]  Und da haben wir jetzt ein paar Situationen,
+[01:16:43.000 --> 01:16:47.000]  zum einen, wenn mein Weid nicht mehr passiert,
+[01:16:47.000 --> 01:16:50.000]  und der Strom fällt aus,
+[01:16:50.000 --> 01:16:52.000]  und ich habe keine sonstige Absicherung,
+[01:16:52.000 --> 01:16:54.000]  dann sind die Daten natürlich weg.
+[01:16:54.000 --> 01:16:56.000]  Es gibt aber Situationen,
+[01:16:56.000 --> 01:16:58.000]  wo wir Inkonsistenzen tatsächlich erkennen
+[01:16:58.000 --> 01:17:01.000]  und im Idealfall sogar aufräumen können.
+[01:17:01.000 --> 01:17:04.000]  Und Beispiele für Fehler-Situationen,
+[01:17:04.000 --> 01:17:08.000]  die regelmäßig in so einem Dateisystemcheck auffallen könnten,
+[01:17:08.000 --> 01:17:10.000]  ist, dass wir Datenblöcke haben,
+[01:17:10.000 --> 01:17:14.000]  die weder in der Freispeicherliste noch in der Liste,
+[01:17:14.000 --> 01:17:16.000]  also in der Menge der benutzten Einhots auftauchen,
+[01:17:16.000 --> 01:17:19.000]  das ist irgendwie merkwürdig, nicht so schlimm,
+[01:17:19.000 --> 01:17:22.000]  dann sind wir im schlimmsten Fallen Datenblock los.
+[01:17:22.000 --> 01:17:24.000]  Die Frage ist, wo kommt er eigentlich her,
+[01:17:24.000 --> 01:17:26.000]  und ist der zum Beispiel entstanden,
+[01:17:26.000 --> 01:17:29.000]  weil eine Operation noch nicht abgeschlossen worden ist,
+[01:17:29.000 --> 01:17:33.000]  die diesen Datenblock eigentlich zu einer Datei hinzunehmen will,
+[01:17:33.000 --> 01:17:36.000]  mehrfach zugewiesen werden Inkonsistenzen,
+[01:17:36.000 --> 01:17:39.000]  zeigen auf einmal zwei Dateien auf denselben Datenblock,
+[01:17:39.000 --> 01:17:41.000]  das sollte nicht vorkommen,
+[01:17:41.000 --> 01:17:44.000]  dann haben wir vielleicht Einhots mit einem Reference-Counter,
+[01:17:44.000 --> 01:17:46.000]  der so nicht angehen kann,
+[01:17:46.000 --> 01:17:52.000]  weil gar nicht mehr genügend Verweise auf diese Einhots existieren,
+[01:17:52.000 --> 01:17:57.000]  und dann eben vielleicht, dass beim Anlegen einer Datei
+[01:17:57.000 --> 01:17:59.000]  irgendwas schiefgegangen ist,
+[01:17:59.000 --> 01:18:03.000]  die noch nicht in ein verzeichnes Einhot aufgeführt wird,
+[01:18:03.000 --> 01:18:05.000]  das ist natürlich auch unangenehm.
+[01:18:05.000 --> 01:18:08.000]  Und jetzt kann man praktisch durchgehen,
+[01:18:08.000 --> 01:18:10.000]  was alles schiefgehen kann und überlegen,
+[01:18:10.000 --> 01:18:13.000]  wie man zumindest die Inkonsistenzen,
+[01:18:13.000 --> 01:18:17.000]  die so entstehen, leichter erkennen kann.
+[01:18:17.000 --> 01:18:21.000]  Eine Datei wird kleiner, deswegen wird ein Datenblock freigegeben.
+[01:18:21.000 --> 01:18:24.000]  Ich müsste Ihnen dazu, also einmal in die Freispeicherliste,
+[01:18:24.000 --> 01:18:27.000]  mit neuen Datenblöcken, die wir zur Verfügung haben, eintragen,
+[01:18:27.000 --> 01:18:31.000]  und da muss man natürlich als benutzt aus diesem Einhot rausgenommen werden,
+[01:18:31.000 --> 01:18:34.000]  und wenn genau dazwischen etwas schief geht,
+[01:18:34.000 --> 01:18:36.000]  dann haben wir auch einmal einen Datenblock,
+[01:18:36.000 --> 01:18:38.000]  der sowohl in der Freispeicherliste steht,
+[01:18:38.000 --> 01:18:40.000]  als auch als benutzt in einem Einhot,
+[01:18:40.000 --> 01:18:42.000]  und das kann man nicht automatisch reparieren.
+[01:18:42.000 --> 01:18:44.000]  Da ist man einfach nicht ohne wirklich reinzugucken
+[01:18:44.000 --> 01:18:46.000]  und sich daran zu erinnern,
+[01:18:46.000 --> 01:18:48.000]  was war die letzte Änderung,
+[01:18:48.000 --> 01:18:51.000]  wie ich oder irgendein Programm an dieser Datei gemacht habe,
+[01:18:51.000 --> 01:18:54.000]  um zu sehen, was man mit diesem Datenblock macht.
+[01:18:54.000 --> 01:18:56.000]  Ein einfacher Trick ist,
+[01:18:56.000 --> 01:18:59.000]  wir drehen die Reihenfolge um.
+[01:18:59.000 --> 01:19:02.000]  Wir nehmen den Erst aus dem Einhot heraus
+[01:19:02.000 --> 01:19:06.000]  und schreiten die dann als Freie in die Freispeicherliste.
+[01:19:06.000 --> 01:19:09.000]  Wenn jetzt dazwischen etwas schief geht,
+[01:19:09.000 --> 01:19:11.000]  und wir wissen, dass wir normalerweise
+[01:19:11.000 --> 01:19:13.000]  diese Reihenfolge einhalten,
+[01:19:13.000 --> 01:19:16.000]  weil die Datei-Systemimplementierung das einfach so vorsieht,
+[01:19:16.000 --> 01:19:21.000]  dann weiß man zumindest dieser herrlose Datenblock,
+[01:19:21.000 --> 01:19:23.000]  der da irgendwo rumliegt,
+[01:19:23.000 --> 01:19:25.000]  und irgendwo referenziert wird,
+[01:19:25.000 --> 01:19:27.000]  der gehört in die Freispeicherliste.
+[01:19:27.000 --> 01:19:30.000]  Den kann man dann automatisch freigeben.
+[01:19:30.000 --> 01:19:32.000]  Beim Anliegen eines Datenblocks,
+[01:19:32.000 --> 01:19:36.000]  weil eine Datei neu erzeugt wird oder eben wächst,
+[01:19:36.000 --> 01:19:38.000]  kann man sich auch ähnliche Dinge überlegen.
+[01:19:38.000 --> 01:19:40.000]  Wir tragen ihn in den Einhot ein.
+[01:19:40.000 --> 01:19:43.000]  Und bevor wir ihn vielleicht auch noch nöschen,
+[01:19:43.000 --> 01:19:45.000]  weil er verwendet werden soll,
+[01:19:45.000 --> 01:19:47.000]  ohne dass wir Daten preisgeben,
+[01:19:47.000 --> 01:19:49.000]  wie vorher auf der Festplatte standen,
+[01:19:49.000 --> 01:19:51.000]  und ihn aus der Freispeicherliste rausnehmen,
+[01:19:51.000 --> 01:19:53.000]  und er hat sich dann auch auf die Reihenfolge geholfen.
+[01:19:53.000 --> 01:19:55.000]  Und wenn man dann in den Einhot,
+[01:19:55.000 --> 01:19:55.000]  wo man dann in den Einhot und in den Einhot
+[01:19:55.000 --> 01:19:56.000]  und in den Einhot und in den Einhot
+[01:19:56.000 --> 01:19:58.000]  und in den Einhot und in den Einhot
+[01:19:58.000 --> 01:20:00.000]  und in den Einhot und in den Einhot
+[01:20:00.000 --> 01:20:01.000]  und in den Einhot und in den Einhot
+[01:20:01.000 --> 01:20:02.000]  und in den Einhot und in den Einhot
+[01:20:02.000 --> 01:20:03.000]  und in den Einhot und in den Einhot
+[01:20:03.000 --> 01:20:04.000]  und in den Einhot und in den Einhot
+[01:20:04.000 --> 01:20:05.000]  und in den Einhot und in den Einhot
+[01:20:05.000 --> 01:20:06.000]  und in den Einhot und in den Einhot
+[01:20:06.000 --> 01:20:07.000]  und in den Einhot und in den Einhot
+[01:20:07.000 --> 01:20:08.000]  und in den Einhot und in den Einhot
+[01:20:08.000 --> 01:20:09.000]  und in den Einhot und in den Einhot
+[01:20:09.000 --> 01:20:28.000]  und in den Einhot und in den Einhot
+[01:20:28.000 --> 01:20:29.000]  und in den Einhot und in den Einhot
+[01:20:29.000 --> 01:20:30.000]  und in den Einhot und in den Einhot
+[01:20:30.000 --> 01:20:31.000]  und in den Einhot und in den Einhot
+[01:20:31.000 --> 01:20:32.000]  und in den Einhot und in den Einhot
+[01:20:32.000 --> 01:20:33.000]  und in den Einhot und in den Einhot
+[01:20:33.000 --> 01:20:34.000]  und in den Einhot und in den Einhot
+[01:20:34.000 --> 01:20:35.000]  und in den Einhot und in den Einhot
+[01:20:35.000 --> 01:20:36.000]  und in den Einhot und in den Einhot
+[01:20:36.000 --> 01:20:37.000]  und in den Einhot und in den Einhot
+[01:20:37.000 --> 01:20:38.000]  und in den Einhot und in den Einhot
+[01:20:38.000 --> 01:20:39.000]  und in den Einhot und in den Einhot
+[01:20:39.000 --> 01:20:40.000]  und in den Einhot und in den Einhot
+[01:20:40.000 --> 01:20:41.000]  und in den Einhot und in den Einhot
+[01:20:41.000 --> 01:20:42.000]  und in den Einhot und in den Einhot
+[01:20:42.000 --> 01:20:43.000]  und in den Einhot und in den Einhot
+[01:20:43.000 --> 01:20:44.000]  und in den Einhot und in den Einhot
+[01:20:44.000 --> 01:20:45.000]  und in den Einhot und in den Einhot
+[01:20:45.000 --> 01:20:46.000]  und in den Einhot und in den Einhot
+[01:20:46.000 --> 01:20:47.000]  und in den Einhot und in den Einhot
+[01:20:47.000 --> 01:20:48.000]  und in den Einhot und in den Einhot
+[01:20:48.000 --> 01:20:49.000]  und in den Einhot und in den Einhot
+[01:20:49.000 --> 01:20:50.000]  und in den Einhot und in den Einhot
+[01:20:50.000 --> 01:20:51.000]  und in den Einhot und in den Einhot
+[01:20:51.000 --> 01:20:52.000]  und in den Einhot und in den Einhot
+[01:20:52.000 --> 01:20:53.000]  und in den Einhot und in den Einhot
+[01:20:53.000 --> 01:21:12.000]  und in den Einhot
+[01:21:12.000 --> 01:21:21.000]  und in den Einhot
+[01:21:21.000 --> 01:21:23.000]  und in den Einhot
+[01:21:23.000 --> 01:21:24.000]  und in den Einhot
+[01:21:24.000 --> 01:21:26.000]  und in den Einhot
+[01:21:26.000 --> 01:21:27.000]  und in den Einhot
+[01:21:27.000 --> 01:21:28.000]  und in den Einhot
+[01:21:28.000 --> 01:21:29.000]  und in den Einhot
+[01:21:29.000 --> 01:21:30.000]  und in den Einhot
+[01:21:30.000 --> 01:21:31.000]  und in den Einhot
+[01:21:31.000 --> 01:21:32.000]  und in den Einhot
+[01:21:32.000 --> 01:21:33.000]  und in den Einhot
+[01:21:33.000 --> 01:21:34.000]  und in den Einhot
+[01:21:34.000 --> 01:21:35.000]  und in den Einhot
+[01:21:35.000 --> 01:21:36.000]  und in den Einhot
+[01:21:36.000 --> 01:21:37.000]  und in den Einhot
+[01:21:37.000 --> 01:21:38.000]  und in den Einhot
+[01:21:38.000 --> 01:21:39.000]  und in den Einhot
+[01:21:39.000 --> 01:21:40.000]  und in den Einhot
+[01:21:40.000 --> 01:21:41.000]  und in den Einhot
+[01:21:41.000 --> 01:21:42.000]  und in den Einhot
+[01:21:42.000 --> 01:21:43.000]  und in den Einhot
+[01:21:43.000 --> 01:21:44.000]  und in den Einhot
+[01:21:44.000 --> 01:21:45.000]  und in den Einhot
+[01:21:45.000 --> 01:21:46.000]  und in den Einhot
+[01:21:46.000 --> 01:21:47.000]  und in den Einhot
+[01:21:47.000 --> 01:21:48.000]  und in den Einhot
+[01:21:48.000 --> 01:21:49.000]  und in den Einhot
+[01:21:49.000 --> 01:21:50.000]  und in den Einhot
+[01:21:50.000 --> 01:21:51.000]  und in den Einhot
+[01:21:51.000 --> 01:21:52.000]  und in den Einhot
+[01:21:52.000 --> 01:21:53.000]  und in den Einhot
+[01:21:53.000 --> 01:21:54.000]  und in den Einhot
+[01:21:54.000 --> 01:21:55.000]  und in den Einhot
+[01:21:55.000 --> 01:21:56.000]  und in den Einhot
+[01:21:56.000 --> 01:21:57.000]  und in den Einhot
+[01:21:57.000 --> 01:21:58.000]  und in den Einhot
+[01:21:58.000 --> 01:21:59.000]  und in den Einhot
+[01:21:59.000 --> 01:22:00.000]  und in den Einhot
+[01:22:00.000 --> 01:22:01.000]  und in den Einhot
+[01:22:01.000 --> 01:22:02.000]  und in den Einhot
+[01:22:02.000 --> 01:22:03.000]  und in den Einhot
+[01:22:03.000 --> 01:22:04.000]  und in den Einhot
+[01:22:04.000 --> 01:22:05.000]  und in den Einhot
+[01:22:05.000 --> 01:22:06.000]  und in den Einhot
+[01:22:06.000 --> 01:22:07.000]  und in den Einhot
+[01:22:07.000 --> 01:22:08.000]  und in den Einhot
+[01:22:08.000 --> 01:22:09.000]  und in den Einhot
+[01:22:09.000 --> 01:22:10.000]  und in den Einhot
+[01:22:10.000 --> 01:22:11.000]  und in den Einhot
+[01:22:11.000 --> 01:22:12.000]  und in den Einhot
+[01:22:12.000 --> 01:22:13.000]  und in den Einhot
+[01:22:13.000 --> 01:22:14.000]  und in den Einhot
+[01:22:14.000 --> 01:22:15.000]  und in den Einhot
+[01:22:15.000 --> 01:22:16.000]  und in den Einhot
+[01:22:16.000 --> 01:22:17.000]  und in den Einhot
+[01:22:17.000 --> 01:22:18.000]  und in den Einhot
+[01:22:18.000 --> 01:22:19.000]  und in den Einhot
+[01:22:19.000 --> 01:22:20.000]  und in den Einhot
+[01:22:20.000 --> 01:22:21.000]  und in den Einhot
+[01:22:21.000 --> 01:22:22.000]  und in den Einhot
+[01:22:22.000 --> 01:22:23.000]  und in den Einhot
+[01:22:23.000 --> 01:22:24.000]  und in den Einhot
+[01:22:24.000 --> 01:22:25.000]  und in den Einhot
+[01:22:25.000 --> 01:22:26.000]  und in den Einhot
+[01:22:26.000 --> 01:22:27.000]  und in den Einhot
+[01:22:27.000 --> 01:22:28.000]  und in den Einhot
+[01:22:28.000 --> 01:22:29.000]  und in den Einhot
+[01:22:29.000 --> 01:22:30.000]  und in den Einhot
+[01:22:30.000 --> 01:22:31.000]  und in den Einhot
+[01:22:31.000 --> 01:22:32.000]  und in den Einhot
+[01:22:32.000 --> 01:22:33.000]  und in den Einhot
+[01:22:33.000 --> 01:22:34.000]  und in den Einhot
+[01:22:34.000 --> 01:22:35.000]  und in den Einhot
+[01:22:35.000 --> 01:22:36.000]  und in den Einhot
+[01:22:36.000 --> 01:22:37.000]  und in den Einhot
+[01:22:37.000 --> 01:22:38.000]  und in den Einhot
+[01:22:38.000 --> 01:22:39.000]  und in den Einhot
+[01:22:39.000 --> 01:22:40.000]  und in den Einhot
+[01:22:40.000 --> 01:22:41.000]  und in den Einhot
+[01:22:41.000 --> 01:22:42.000]  und in den Einhot
+[01:22:42.000 --> 01:22:43.000]  und in den Einhot
+[01:22:43.000 --> 01:22:44.000]  und in den Einhot
+[01:22:44.000 --> 01:22:45.000]  und in den Einhot
+[01:22:45.000 --> 01:22:46.000]  und in den Einhot
+[01:22:46.000 --> 01:22:47.000]  und in den Einhot
+[01:22:47.000 --> 01:22:48.000]  und in den Einhot
+[01:22:48.000 --> 01:22:49.000]  und in den Einhot
+[01:22:49.000 --> 01:22:50.000]  und in den Einhot
+[01:22:50.000 --> 01:22:51.000]  und in den Einhot
+[01:22:51.000 --> 01:22:52.000]  und in den Einhot
+[01:22:52.000 --> 01:22:53.000]  und in den Einhot
+[01:22:53.000 --> 01:22:54.000]  und in den Einhot
+[01:22:54.000 --> 01:22:55.000]  und in den Einhot
+[01:22:55.000 --> 01:22:56.000]  und in den Einhot
+[01:22:56.000 --> 01:22:57.000]  und in den Einhot
+[01:22:57.000 --> 01:22:58.000]  und in den Einhot
+[01:22:58.000 --> 01:22:59.000]  und in den Einhot
+[01:22:59.000 --> 01:23:00.000]  und in den Einhot
+[01:23:00.000 --> 01:23:01.000]  und in den Einhot
+[01:23:01.000 --> 01:23:02.000]  und in den Einhot
+[01:23:02.000 --> 01:23:03.000]  und in den Einhot
+[01:23:03.000 --> 01:23:04.000]  und in den Einhot
+[01:23:04.000 --> 01:23:05.000]  und in den Einhot
+[01:23:05.000 --> 01:23:06.000]  und in den Einhot
+[01:23:06.000 --> 01:23:07.000]  und in den Einhot
+[01:23:07.000 --> 01:23:08.000]  und in den Einhot
+[01:23:08.000 --> 01:23:09.000]  und in den Einhot
+[01:23:09.000 --> 01:23:10.000]  und in den Einhot
+[01:23:10.000 --> 01:23:11.000]  und in den Einhot
+[01:23:11.000 --> 01:23:12.000]  und in den Einhot
+[01:23:12.000 --> 01:23:13.000]  und in den Einhot
+[01:23:13.000 --> 01:23:14.000]  und in den Einhot
+[01:23:14.000 --> 01:23:15.000]  und in den Einhot
+[01:23:15.000 --> 01:23:16.000]  und in den Einhot
+[01:23:16.000 --> 01:23:17.000]  und in den Einhot
+[01:23:17.000 --> 01:23:18.000]  und in den Einhot
+[01:23:18.000 --> 01:23:19.000]  und in den Einhot
+[01:23:19.000 --> 01:23:20.000]  und in den Einhot
+[01:23:20.000 --> 01:23:21.000]  und in den Einhot
+[01:23:21.000 --> 01:23:22.000]  und in den Einhot
+[01:23:22.000 --> 01:23:23.000]  und in den Einhot
+[01:23:23.000 --> 01:23:24.000]  und in den Einhot
+[01:23:24.000 --> 01:23:25.000]  und in den Einhot
+[01:23:25.000 --> 01:23:26.000]  und in den Einhot
+[01:23:26.000 --> 01:23:27.000]  und in den Einhot
+[01:23:27.000 --> 01:23:28.000]  und in den Einhot
+[01:23:28.000 --> 01:23:29.000]  und in den Einhot
+[01:23:29.000 --> 01:23:30.000]  und in den Einhot
+[01:23:30.000 --> 01:23:31.000]  und in den Einhot
+[01:23:31.000 --> 01:23:32.000]  und in den Einhot
+[01:23:32.000 --> 01:23:33.000]  und in den Einhot
+[01:23:33.000 --> 01:23:34.000]  und in den Einhot
+[01:23:34.000 --> 01:23:35.000]  und in den Einhot
+[01:23:35.000 --> 01:23:36.000]  und in den Einhot
+[01:23:36.000 --> 01:23:37.000]  und in den Einhot
+[01:23:37.000 --> 01:23:38.000]  und in den Einhot
+[01:23:38.000 --> 01:23:39.000]  und in den Einhot
+[01:23:39.000 --> 01:23:40.000]  und in den Einhot
+[01:23:40.000 --> 01:23:41.000]  und in den Einhot
+[01:23:41.000 --> 01:23:42.000]  und in den Einhot
+[01:23:42.000 --> 01:23:43.000]  und in den Einhot
+[01:23:43.000 --> 01:23:44.000]  und in den Einhot
+[01:23:44.000 --> 01:23:45.000]  und in den Einhot
+[01:23:45.000 --> 01:23:46.000]  und in den Einhot
+[01:23:46.000 --> 01:23:47.000]  und in den Einhot
+[01:23:47.000 --> 01:23:48.000]  und in den Einhot
+[01:23:48.000 --> 01:23:49.000]  und in den Einhot
+[01:23:49.000 --> 01:23:50.000]  und in den Einhot
+[01:23:50.000 --> 01:23:51.000]  und in den Einhot
+[01:23:51.000 --> 01:23:52.000]  und in den Einhot
+[01:23:52.000 --> 01:23:53.000]  und in den Einhot
+[01:23:53.000 --> 01:23:54.000]  und in den Einhot
+[01:23:54.000 --> 01:23:55.000]  und in den Einhot
+[01:23:55.000 --> 01:23:56.000]  und in den Einhot
+[01:23:56.000 --> 01:23:57.000]  und in den Einhot
+[01:23:57.000 --> 01:23:58.000]  und in den Einhot
+[01:23:58.000 --> 01:23:59.000]  und in den Einhot
+[01:23:59.000 --> 01:24:00.000]  und in den Einhot
+[01:24:00.000 --> 01:24:01.000]  und in den Einhot
+[01:24:01.000 --> 01:24:02.000]  und in den Einhot
+[01:24:02.000 --> 01:24:03.000]  und in den Einhot
+[01:24:03.000 --> 01:24:04.000]  und in den Einhot
+[01:24:04.000 --> 01:24:05.000]  und in den Einhot
+[01:24:05.000 --> 01:24:06.000]  und in den Einhot
+[01:24:06.000 --> 01:24:07.000]  und in den Einhot
+[01:24:07.000 --> 01:24:08.000]  und in den Einhot
+[01:24:08.000 --> 01:24:09.000]  und in den Einhot
+[01:24:09.000 --> 01:24:10.000]  und in den Einhot
+[01:24:10.000 --> 01:24:11.000]  und in den Einhot
+[01:24:11.000 --> 01:24:12.000]  und in den Einhot
+[01:24:12.000 --> 01:24:13.000]  und in den Einhot
+[01:24:13.000 --> 01:24:14.000]  und in den Einhot
+[01:24:14.000 --> 01:24:15.000]  und in den Einhot
+[01:24:15.000 --> 01:24:16.000]  und in den Einhot
+[01:24:16.000 --> 01:24:17.000]  und in den Einhot
+[01:24:17.000 --> 01:24:18.000]  und in den Einhot
+[01:24:18.000 --> 01:24:19.000]  und in den Einhot
+[01:24:19.000 --> 01:24:20.000]  und in den Einhot
+[01:24:20.000 --> 01:24:21.000]  und in den Einhot
+[01:24:21.000 --> 01:24:22.000]  und in den Einhot
+[01:24:22.000 --> 01:24:23.000]  und in den Einhot
+[01:24:23.000 --> 01:24:24.000]  und in den Einhot
+[01:24:24.000 --> 01:24:25.000]  und in den Einhot
+[01:24:25.000 --> 01:24:26.000]  und in den Einhot
+[01:24:26.000 --> 01:24:27.000]  und in den Einhot
+[01:24:27.000 --> 01:24:28.000]  und in den Einhot
+[01:24:28.000 --> 01:24:29.000]  und in den Einhot
+[01:24:29.000 --> 01:24:30.000]  und in den Einhot
+[01:24:30.000 --> 01:24:31.000]  und in den Einhot
+[01:24:31.000 --> 01:24:32.000]  und in den Einhot
+[01:24:32.000 --> 01:24:33.000]  und in den Einhot
+[01:24:33.000 --> 01:24:34.000]  und in den Einhot
+[01:24:34.000 --> 01:24:35.000]  und in den Einhot
+[01:24:35.000 --> 01:24:36.000]  und in den Einhot
+[01:24:36.000 --> 01:24:37.000]  und in den Einhot
+[01:24:37.000 --> 01:24:38.000]  und in den Einhot
+[01:24:38.000 --> 01:24:39.000]  und in den Einhot
+[01:24:39.000 --> 01:24:40.000]  und in den Einhot
+[01:24:40.000 --> 01:24:41.000]  und in den Einhot
+[01:24:41.000 --> 01:24:42.000]  und in den Einhot
+[01:24:42.000 --> 01:24:43.000]  und in den Einhot
+[01:24:43.000 --> 01:24:44.000]  und in den Einhot
+[01:24:44.000 --> 01:24:45.000]  und in den Einhot
+[01:24:45.000 --> 01:24:46.000]  und in den Einhot
+[01:24:46.000 --> 01:24:47.000]  und in den Einhot
+[01:24:47.000 --> 01:24:48.000]  und in den Einhot
+[01:24:48.000 --> 01:24:49.000]  und in den Einhot
+[01:24:49.000 --> 01:24:50.000]  und in den Einhot
+[01:24:50.000 --> 01:24:51.000]  und in den Einhot
+[01:24:51.000 --> 01:24:52.000]  und in den Einhot
+[01:24:52.000 --> 01:24:53.000]  und in den Einhot
+[01:24:53.000 --> 01:24:54.000]  und in den Einhot
+[01:24:54.000 --> 01:24:55.000]  und in den Einhot
+[01:24:55.000 --> 01:24:56.000]  und in den Einhot
+[01:24:56.000 --> 01:24:57.000]  und in den Einhot
+[01:24:57.000 --> 01:24:58.000]  und in den Einhot
+[01:24:58.000 --> 01:24:59.000]  und in den Einhot
+[01:24:59.000 --> 01:25:00.000]  und in den Einhot
+[01:25:00.000 --> 01:25:01.000]  und in den Einhot
+[01:25:01.000 --> 01:25:02.000]  und in den Einhot
+[01:25:02.000 --> 01:25:03.000]  und in den Einhot
+[01:25:03.000 --> 01:25:04.000]  und in den Einhot
+[01:25:04.000 --> 01:25:05.000]  und in den Einhot
+[01:25:05.000 --> 01:25:06.000]  und in den Einhot
+[01:25:06.000 --> 01:25:07.000]  und in den Einhot
+[01:25:07.000 --> 01:25:08.000]  und in den Einhot
+[01:25:08.000 --> 01:25:09.000]  und in den Einhot
+[01:25:09.000 --> 01:25:10.000]  und in den Einhot
+[01:25:10.000 --> 01:25:11.000]  und in den Einhot
+[01:25:11.000 --> 01:25:12.000]  und in den Einhot
+[01:25:12.000 --> 01:25:13.000]  und in den Einhot
+[01:25:13.000 --> 01:25:14.000]  und in den Einhot
+[01:25:14.000 --> 01:25:15.000]  und in den Einhot
+[01:25:15.000 --> 01:25:16.000]  und in den Einhot
+[01:25:16.000 --> 01:25:17.000]  und in den Einhot
+[01:25:17.000 --> 01:25:18.000]  und in den Einhot
+[01:25:18.000 --> 01:25:19.000]  und in den Einhot
+[01:25:19.000 --> 01:25:20.000]  und in den Einhot
+[01:25:20.000 --> 01:25:21.000]  und in den Einhot
+[01:25:21.000 --> 01:25:22.000]  und in den Einhot
+[01:25:22.000 --> 01:25:23.000]  und in den Einhot
+[01:25:23.000 --> 01:25:24.000]  und in den Einhot
+[01:25:24.000 --> 01:25:25.000]  und in den Einhot
+[01:25:25.000 --> 01:25:26.000]  und in den Einhot
+[01:25:26.000 --> 01:25:27.000]  und in den Einhot
+[01:25:27.000 --> 01:25:28.000]  und in den Einhot
+[01:25:28.000 --> 01:25:29.000]  und in den Einhot
+[01:25:29.000 --> 01:25:30.000]  und in den Einhot
+[01:25:30.000 --> 01:25:31.000]  und in den Einhot
+[01:25:31.000 --> 01:25:32.000]  und in den Einhot
+[01:25:32.000 --> 01:25:33.000]  und in den Einhot
+[01:25:33.000 --> 01:25:34.000]  und in den Einhot
+[01:25:34.000 --> 01:25:35.000]  und in den Einhot
+[01:25:35.000 --> 01:25:36.000]  und in den Einhot
+[01:25:36.000 --> 01:25:37.000]  und in den Einhot
+[01:25:37.000 --> 01:25:38.000]  und in den Einhot
+[01:25:38.000 --> 01:25:39.000]  und in den Einhot
+[01:25:39.000 --> 01:25:40.000]  und in den Einhot
+[01:25:40.000 --> 01:25:41.000]  und in den Einhot
+[01:25:41.000 --> 01:25:42.000]  und in den Einhot
+[01:25:42.000 --> 01:25:43.000]  und in den Einhot
+[01:25:43.000 --> 01:25:44.000]  und in den Einhot
+[01:25:44.000 --> 01:25:45.000]  und in den Einhot
+[01:25:45.000 --> 01:25:46.000]  und in den Einhot
+[01:25:46.000 --> 01:25:47.000]  und in den Einhot
+[01:25:47.000 --> 01:25:48.000]  und in den Einhot
+[01:25:48.000 --> 01:25:49.000]  und in den Einhot
+[01:25:49.000 --> 01:25:50.000]  und in den Einhot
+[01:25:50.000 --> 01:25:51.000]  und in den Einhot
+[01:25:51.000 --> 01:25:52.000]  und in den Einhot
+[01:25:52.000 --> 01:25:53.000]  und in den Einhot
+[01:25:53.000 --> 01:25:54.000]  und in den Einhot
+[01:25:54.000 --> 01:25:55.000]  und in den Einhot
+[01:25:55.000 --> 01:25:56.000]  und in den Einhot
+[01:25:56.000 --> 01:25:57.000]  und in den Einhot
+[01:25:57.000 --> 01:25:58.000]  und in den Einhot
+[01:25:58.000 --> 01:25:59.000]  und in den Einhot
+[01:25:59.000 --> 01:26:00.000]  und in den Einhot
+[01:26:00.000 --> 01:26:01.000]  und in den Einhot
+[01:26:01.000 --> 01:26:02.000]  und in den Einhot
+[01:26:02.000 --> 01:26:03.000]  und in den Einhot
+[01:26:03.000 --> 01:26:04.000]  und in den Einhot
+[01:26:04.000 --> 01:26:05.000]  und in den Einhot
+[01:26:05.000 --> 01:26:06.000]  und in den Einhot
+[01:26:06.000 --> 01:26:07.000]  und in den Einhot
+[01:26:07.000 --> 01:26:08.000]  und in den Einhot
+[01:26:08.000 --> 01:26:09.000]  und in den Einhot
+[01:26:09.000 --> 01:26:10.000]  und in den Einhot
+[01:26:10.000 --> 01:26:11.000]  und in den Einhot
+[01:26:11.000 --> 01:26:12.000]  und in den Einhot
+[01:26:12.000 --> 01:26:13.000]  und in den Einhot
+[01:26:13.000 --> 01:26:14.000]  und in den Einhot
+[01:26:14.000 --> 01:26:15.000]  und in den Einhot
+[01:26:15.000 --> 01:26:16.000]  und in den Einhot
+[01:26:16.000 --> 01:26:17.000]  und in den Einhot
+[01:26:17.000 --> 01:26:18.000]  und in den Einhot
+[01:26:18.000 --> 01:26:19.000]  und in den Einhot
+[01:26:19.000 --> 01:26:20.000]  und in den Einhot
+[01:26:20.000 --> 01:26:21.000]  und in den Einhot
+[01:26:21.000 --> 01:26:22.000]  und in den Einhot
+[01:26:22.000 --> 01:26:23.000]  und in den Einhot
+[01:26:23.000 --> 01:26:24.000]  und in den Einhot
+[01:26:24.000 --> 01:26:25.000]  und in den Einhot
+[01:26:25.000 --> 01:26:26.000]  und in den Einhot
+[01:26:26.000 --> 01:26:27.000]  und in den Einhot
+[01:26:27.000 --> 01:26:28.000]  und in den Einhot
+[01:26:28.000 --> 01:26:29.000]  und in den Einhot
+[01:26:29.000 --> 01:26:30.000]  und in den Einhot
+[01:26:30.000 --> 01:26:31.000]  und in den Einhot
+[01:26:31.000 --> 01:26:32.000]  und in den Einhot
+[01:26:32.000 --> 01:26:33.000]  und in den Einhot
+[01:26:33.000 --> 01:26:34.000]  und in den Einhot
+[01:26:34.000 --> 01:26:35.000]  und in den Einhot
+[01:26:35.000 --> 01:26:36.000]  und in den Einhot
+[01:26:36.000 --> 01:26:37.000]  und in den Einhot
+[01:26:37.000 --> 01:26:38.000]  und in den Einhot
+[01:26:38.000 --> 01:26:39.000]  und in den Einhot
+[01:26:39.000 --> 01:26:40.000]  und in den Einhot
+[01:26:40.000 --> 01:26:41.000]  und in den Einhot
+[01:26:41.000 --> 01:26:42.000]  und in den Einhot
+[01:26:42.000 --> 01:26:43.000]  und in den Einhot
+[01:26:43.000 --> 01:26:44.000]  und in den Einhot
+[01:26:44.000 --> 01:26:45.000]  und in den Einhot
+[01:26:45.000 --> 01:26:46.000]  und in den Einhot
+[01:26:46.000 --> 01:26:47.000]  und in den Einhot
+[01:26:47.000 --> 01:26:48.000]  und in den Einhot
+[01:26:48.000 --> 01:26:49.000]  und in den Einhot
+[01:26:49.000 --> 01:26:50.000]  und in den Einhot
+[01:26:50.000 --> 01:26:51.000]  und in den Einhot
+[01:26:51.000 --> 01:26:52.000]  und in den Einhot
+[01:26:52.000 --> 01:26:53.000]  und in den Einhot
+[01:26:53.000 --> 01:26:54.000]  und in den Einhot
+[01:26:54.000 --> 01:26:55.000]  und in den Einhot
+[01:26:55.000 --> 01:26:56.000]  und in den Einhot
+[01:26:56.000 --> 01:26:57.000]  und in den Einhot
+[01:26:57.000 --> 01:26:58.000]  und in den Einhot
+[01:26:58.000 --> 01:26:59.000]  und in den Einhot
+[01:26:59.000 --> 01:27:00.000]  und in den Einhot
+[01:27:00.000 --> 01:27:01.000]  und in den Einhot
+[01:27:01.000 --> 01:27:02.000]  und in den Einhot
+[01:27:02.000 --> 01:27:03.000]  und in den Einhot
+[01:27:03.000 --> 01:27:04.000]  und in den Einhot
+[01:27:04.000 --> 01:27:05.000]  und in den Einhot
+[01:27:05.000 --> 01:27:06.000]  und in den Einhot
+[01:27:06.000 --> 01:27:07.000]  und in den Einhot
+[01:27:07.000 --> 01:27:08.000]  und in den Einhot
+[01:27:08.000 --> 01:27:09.000]  und in den Einhot
+[01:27:09.000 --> 01:27:10.000]  und in den Einhot
+[01:27:10.000 --> 01:27:11.000]  und in den Einhot
+[01:27:11.000 --> 01:27:12.000]  und in den Einhot
+[01:27:12.000 --> 01:27:13.000]  und in den Einhot
+[01:27:13.000 --> 01:27:14.000]  und in den Einhot
+[01:27:14.000 --> 01:27:16.000]  ein anderes Datei-System, das unter anderem
+[01:27:16.000 --> 01:27:18.000]  im Fachbereichsnetz bei uns
+[01:27:18.000 --> 01:27:20.000]  in Verwendung ist, ist relativ modern,
+[01:27:20.000 --> 01:27:23.000]  das sogenannte ZFS-Datei-System,
+[01:27:23.000 --> 01:27:25.000]  gibt es zum Beispiel auch für Linux,
+[01:27:25.000 --> 01:27:29.000]  das, was man bisher so über Datei-Systeme
+[01:27:29.000 --> 01:27:31.000]  und vor allen Dingen auch das Johnnaling
+[01:27:31.000 --> 01:27:32.000]  gelernt hat,
+[01:27:32.000 --> 01:27:34.000]  vereinheitlicht
+[01:27:34.000 --> 01:27:38.000]  und versucht mit relativ großen Prüfsummen
+[01:27:38.000 --> 01:27:41.000]  eigentlich über alle Nutzdaten
+[01:27:41.000 --> 01:27:43.000]  und Verwaltungsdaten versucht
+[01:27:43.000 --> 01:27:47.000]  Probleme schneller zu erkennen
+[01:27:47.000 --> 01:27:51.000]  und das natürlich auch einigermaßen effizient versucht,
+[01:27:51.000 --> 01:27:54.000]  also Copy on write, wenn wir Dateien kopieren,
+[01:27:54.000 --> 01:27:58.000]  dann wird erstmal nur ein Verweis hergestellt
+[01:27:58.000 --> 01:28:01.000]  und erst wenn eine dieser kopierten Dateien verändert wird,
+[01:28:01.000 --> 01:28:04.000]  machen wir auch eine echte Kopie davon.
+[01:28:04.000 --> 01:28:07.000]  Copy on write hatten wir beim Duplicieren
+[01:28:07.000 --> 01:28:10.000]  des Adressraums für Prozesse auch schon mal kennengelernt.
+[01:28:10.000 --> 01:28:13.000]  Das heißt also, wenn wir Änderungen machen,
+[01:28:13.000 --> 01:28:17.000]  dann behalten wir erstmal den alten Block,
+[01:28:17.000 --> 01:28:20.000]  als Schattenkopie
+[01:28:20.000 --> 01:28:22.000]  machen die Änderungen
+[01:28:22.000 --> 01:28:24.000]  und bevor wir die Schafschalten,
+[01:28:24.000 --> 01:28:27.000]  gucken wir erstmal, ob praktisch in diesen veränderten Block,
+[01:28:27.000 --> 01:28:28.000]  wenn wir den
+[01:28:28.000 --> 01:28:30.000]  einbauen,
+[01:28:30.000 --> 01:28:33.000]  dass Datei-System konsistent bleibt.
+[01:28:33.000 --> 01:28:35.000]  Dann weiß man eben, dass diese Änderung
+[01:28:35.000 --> 01:28:37.000]  jetzt keine, keine
+[01:28:37.000 --> 01:28:40.000]  weiteren Auswirkungen auf das Datei-System hatte
+[01:28:40.000 --> 01:28:42.000]  oder dazu werden eben Prüfsummen
+[01:28:42.000 --> 01:28:44.000]  praktisch in diesen Einungs mitgeführt
+[01:28:44.000 --> 01:28:46.000]  und wenn wir Änderungen haben,
+[01:28:46.000 --> 01:28:48.000]  werden diese ganzen Prüfsummen
+[01:28:48.000 --> 01:28:50.000]  bis hin zur Wurzel
+[01:28:50.000 --> 01:28:53.000]  dann entsprechend auch aktualisiert
+[01:28:53.000 --> 01:28:56.000]  und wenn dann das Datei-System noch konsistent ist,
+[01:28:56.000 --> 01:28:59.000]  dann wird praktisch auf die neue Version umgeschaltet.
+[01:28:59.000 --> 01:29:02.000]  Das ist relativ clever beim ZFS-Datei-System
+[01:29:02.000 --> 01:29:04.000]  und sorgt dafür,
+[01:29:04.000 --> 01:29:07.000]  dass wir mindestens auf den alten Snapshot
+[01:29:07.000 --> 01:29:09.000]  wieder zurückfallen können
+[01:29:09.000 --> 01:29:11.000]  und das ist auch eine Sache, die bei modernen
+[01:29:11.000 --> 01:29:13.000]  Journaling-Datei-Systemen
+[01:29:13.000 --> 01:29:15.000]  und natürlich insbesondere auch bei ZFS
+[01:29:15.000 --> 01:29:17.000]  sehr nützlich ist,
+[01:29:17.000 --> 01:29:19.000]  dass man einfach Snapshots machen kann.
+[01:29:19.000 --> 01:29:21.000]  Das hilft auch, wenn man System-Updates macht
+[01:29:21.000 --> 01:29:23.000]  und dabei geht was schief,
+[01:29:23.000 --> 01:29:26.000]  wenn man dann auf den alten Snapshot zurückfallen kann,
+[01:29:26.000 --> 01:29:28.000]  bei dem noch alles in Ordnung war,
+[01:29:28.000 --> 01:29:30.000]  hat man sehr, sehr viel Zeit gespart.
+[01:29:30.000 --> 01:29:32.000]  Also das ist eben auch ein Mechanismus,
+[01:29:32.000 --> 01:29:35.000]  den ZFS und an Systemen wie Saarade,
+[01:29:35.000 --> 01:29:38.000]  also XFS zum Beispiel, dann eben auch vorsehen.
+[01:29:38.000 --> 01:29:44.000]  Prüfsummen funktionieren
+[01:29:44.000 --> 01:29:46.000]  ähnlich wie bei anderen Systemen auch,
+[01:29:46.000 --> 01:29:49.000]  muss ich jetzt nicht so wahnsinnig viel dazu sagen.
+[01:29:49.000 --> 01:29:52.000]  Zusammenfassend, nochmal im Überblick,
+[01:29:52.000 --> 01:29:56.000]  blockorientierte und Zeichnoorientierte Geräte
+[01:29:56.000 --> 01:29:58.000]  haben wir ganz kurz angesprochen,
+[01:29:58.000 --> 01:30:00.000]  dann eben die Zugriffstrategien,
+[01:30:00.000 --> 01:30:02.000]  wie kann man eigentlich auf einer Festplatte
+[01:30:02.000 --> 01:30:06.000]  möglichst gut die verschiedenen Aufträge abarbeiten.
+[01:30:06.000 --> 01:30:08.000]  SSDs haben wir angeschaut
+[01:30:08.000 --> 01:30:10.000]  und dann eben die Konsistenz,
+[01:30:10.000 --> 01:30:12.000]  modernen Dateisystemen, Konsistenzprüfungen
+[01:30:12.000 --> 01:30:15.000]  gemacht werden und wie vor allem mit
+[01:30:15.000 --> 01:30:18.000]  Johnnaling und Rades möglichst gut vor
+[01:30:18.000 --> 01:30:21.000]  Fehlern im Dateisystem
+[01:30:21.000 --> 01:30:24.000]  dann eben auch, wer uns behelfen kann.

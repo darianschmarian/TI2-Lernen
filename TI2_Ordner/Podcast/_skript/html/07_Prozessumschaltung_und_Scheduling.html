@@ -1,0 +1,84 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 7: Prozessumschaltung und Scheduling (Stapel 6)</h1><h3>Gründe für eine Prozessumschaltung</h3>
+<ol>
+<li>Prozess ist <strong>fertig</strong> (<code>exit</code>) oder wird <strong>abgebrochen</strong> (Ctrl-C → SIGINT, Fehlertrap wie Division durch 0).</li>
+<li>Prozess wird <strong>gestoppt</strong> (SIGSTOP / Ctrl-Z).</li>
+<li>Prozess muss <strong>warten</strong> (<code>sleep</code>, z. B. Shell wartet auf Tastatureingabe). Die CPU soll nicht „mitwarten“.</li>
+<li><strong>Preemption</strong>: Prozess könnte weiterlaufen, aber andere warten schon lange → er gibt nach Ablauf der <strong>Zeitscheibe</strong> ab. Grund: <strong>gutes Antwortzeitverhalten</strong> für interaktive Programme, gerechte CPU-Verteilung.</li>
+</ol>
+<h3>Drei Schichten des Prozesswechsels in Unix</h3>
+<ul>
+<li><strong>unten <code>resume</code></strong>: die eigentliche <strong>Kontextumschaltung</strong>: Kontext (Register, Befehlszähler, Stackpointer) des alten Prozesses sichern, den des neuen laden und dort weitermachen, wo er zuletzt unterbrochen wurde. Hardwarenah, muss schnell sein.</li>
+<li><strong>Mitte <code>switch</code> / <code>qswitch</code></strong>: <em>wer</em> kommt dran? Der Prozess wird aus der Run Queue genommen (die Auswahl hat die Scheduling-Strategie schon vorher getroffen).</li>
+<li><code>switch</code>: abgebender Prozess ist <strong>nicht mehr lauffähig</strong> (exit, sleep).</li>
+<li><code>qswitch</code>: abgebender Prozess ist <strong>noch lauffähig</strong> (Preemption), bleibt in der Run Queue.</li>
+<li><strong>oben <code>sleep</code> / <code>wakeup</code></strong>: kontrolliertes Warten auf ein Ereignis.</li>
+</ul>
+<p><strong>Dozent betont:</strong> Umschaltung bedeutet <strong>immer</strong>, dass Betriebssystem-Code läuft, also Wechsel in den Kernel-Mode (durch Interrupt oder Trap).</p>
+<h3>Scheduling-Verfahren</h3>
+<ul>
+<li><strong>Auftragsorientiert</strong> (eher für Batch-Systeme):</li>
+<li><strong>FIFO</strong>: wie Supermarktkasse; einfach, aber kurze Aufträge warten ewig hinter langen.</li>
+<li><strong>Shortest Job Next</strong>: kurze zuerst; mehr zufriedene „Kunden“, aber lange Jobs können <strong>verhungern</strong>.</li>
+<li><strong>Zeitscheibenorientiert</strong> (für interaktive Systeme):</li>
+<li><strong>Round Robin</strong>: Prozesse „im Kreis“, jeder max. q Sekunden, dann hinten wieder anstellen. Run Queue A,B,C,D → nach A: B,C,D,A.</li>
+<li>Größe von q: <strong>zu klein</strong> → zu viel Zeit für Umschaltungen (Overhead); <strong>zu groß</strong> → schlechte Antwortzeiten. Hängt von der Zahl lauffähiger Prozesse ab.</li>
+<li>Problem: Behandelt alle gleich. E/A-intensive Prozesse nutzen ihre Zeitscheibe kaum und blockieren evtl. Geräte → sollten <strong>höhere</strong> Priorität haben; Backups/Statistik eher niedrigere.</li>
+<li><strong>Prioritäten</strong>: statische Prioritäten allein → Verhungern. Deshalb <strong>statisch + dynamisch</strong> kombinieren.</li>
+</ul>
+<h3>Unix-Scheduling (sollte man an einem Beispiel erklären können)</h3>
+<ul>
+<li><strong>nice-Wert</strong> = Basispriorität, Default 0. Positiv = schlechter, negativ = besser (negativ nur für Admin).</li>
+<li><strong>CPU-Konto</strong>: verbrauchte CPU-Zeit wird aufgeschlagen und regelmäßig <strong>halbiert</strong> (Altern), damit langlebige Prozesse nicht dauerhaft benachteiligt sind.</li>
+<li><strong>Effektive Priorität = CPU-Konto + nice. Kleiner Wert = bessere Priorität.</strong></li>
+<li>Beispiel aus der Vorlesung: A nice 0, B nice 60, beide 100 % CPU-hungrig.</li>
+<li>Nach Scheibe 1 (A lief): A = (0+100)/2 = 50 → 50; B = 0 + 60 = 60 → A läuft wieder.</li>
+<li>Nach Scheibe 2: A = (50+100)/2 = 75; B = 60 → B läuft.</li>
+<li>Nach Scheibe 3: A = 75/2 = 37,5; B = (0+100)/2 + 60 = 110 → A.</li>
+<li>Nach Scheibe 4: A = (37,5+100)/2 = 68,75; B = 50/2 + 60 = 85 → A.</li>
+<li>→ A bekommt etwa doppelt so oft die CPU.</li>
+<li>Wer <strong>schlafen</strong> gegangen ist (z. B. auf ein Gerät wartet, das er belegt), kann beim <code>sleep</code> eine <strong>bessere Aufweck-Priorität</strong> angeben, damit er das Betriebsmittel schnell wieder freigibt.</li>
+</ul>
+<h3>Sleep/Wakeup und Datenstrukturen</h3>
+<ul>
+<li><code>sleep(wchan, prio)</code>: wartet auf einen <strong>Waiting Channel</strong> (eine 32-Bit-Zahl, z. B. Geräteadresse), kommt in die <strong>Sleep Queue</strong>.</li>
+<li><code>wakeup(wchan)</code>: weckt <strong>alle</strong> Prozesse auf diesem Channel → Run Queue.</li>
+<li>Sleep Queue als <strong>Hash über den wchan</strong>, Run Queue als <strong>Array von Listen nach Prioritätsgruppen</strong>, damit man nicht immer die ganze Liste durchsuchen muss (ein Array mit 2³² Einträgen ginge nicht).</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Was ist der Unterschied zwischen sleep und stopped?“</strong></p>
+<blockquote>
+<p>Sleep ist kontrolliertes Warten auf ein Ereignis: der Prozess selbst kann gerade nicht weiter, und sobald das Ereignis eintritt, wird er automatisch per wakeup wieder lauffähig. Stopped ist ein Zustand, in den der Prozess von außen durch ein Signal (SIGSTOP, Ctrl-Z) versetzt wird; er bleibt dort, bis jemand SIGCONT schickt (z. B. <code>fg</code>/<code>bg</code> in der Shell).</p>
+</blockquote>
+<h3>Datenstrukturen der Prozessverwaltung: proc- und user-Struktur (Stapel 6.4)</h3>
+<p>Was Unix über einen Prozess wissen muss:</p>
+<ul>
+<li>PID, PPID, UID</li>
+<li>Zustand und Wartekanal (<em>wait channel</em>)</li>
+<li>Verweise auf Vater- und Geschwisterprozesse und die Verkettung in Run- und Sleep-Queue</li>
+<li>Kennzeichen für Zombie, freien Eintrag, Systemprozess und „muss im Speicher bleiben“</li>
+<li>die Scheduling-Werte nice, CPU-Konto und Priorität</li>
+<li>Signale: anstehende, ignorierte und wie sie behandelt werden</li>
+<li>Speicherverwaltungsinfo und Quotas</li>
+<li>Zugriffsrechte und umask, offene Dateien (Deskriptortabelle), aktuelles Verzeichnis</li>
+<li>Platz zum Retten des Prozesszustands</li>
+</ul>
+<p><strong>Der Trick ist die Aufteilung nach „wer braucht es wann“:</strong></p>
+<ul>
+<li><strong>proc-Struktur:</strong> Alles, was für <strong>alle Prozesse immer</strong> verfügbar sein muss, z. B. die Priorität für die Scheduling-Entscheidung, der Wartekanal für das Wakeup und anstehende Signale, damit jeder sie ablegen kann. Die proc-Strukturen stehen in der <strong>proc-Tabelle</strong>, die über die PID indiziert ist. Freie Einträge sind verkettet, damit <code>fork</code> schnell einen findet.</li>
+<li><strong>user-Struktur:</strong> Was <strong>nur für den gerade laufenden Prozess</strong> gebraucht wird, z. B. Dateirechte, offene Dateien, aktuelles Verzeichnis und der gerettete Zustand. Sie liegt zusammen mit dem <strong>Kernel-Stack</strong> in der <strong>u-Area</strong> des Prozesses im Kernadressraum und verweist auf die proc-Struktur zurück.</li>
+<li><strong>Run-Queue und Sleep-Queue</strong> sind Arrays von verketteten Listen von proc-Einträgen.</li>
+<li>Grenzfall Signale: Das <em>Vermerken</em> muss in die proc-Struktur, die <em>Behandlung</em> ist erst relevant, wenn der Prozess läuft.</li>
+</ul>
+<p><strong>Prüferfrage:</strong> <em>„Warum gibt es proc- und user-Struktur und nicht nur eine?“</em> Die proc-Informationen braucht der Kern jederzeit für alle Prozesse, also müssen sie immer im Speicher liegen. Die user-Informationen braucht er nur für den laufenden Prozess. So bleibt der ständig belegte Teil klein.</p>
+<hr /></html>

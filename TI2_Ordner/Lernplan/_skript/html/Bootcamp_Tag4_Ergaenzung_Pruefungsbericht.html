@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+
+.q{background:#ebf8ff;border-left:4px solid #2b6cb0;padding:4px 10px;margin:10px 0 2px 0;font-weight:600;page-break-after:avoid}
+h2{page-break-before:always} h2:first-of-type{page-break-before:avoid}
+.pa{border:2px solid #38a169;background:#f0fff4;border-radius:6px;padding:6px 12px;margin:16px 0 4px 0;page-break-inside:avoid}
+.pat{font-weight:700;color:#276749;margin-bottom:2px} .pa p{margin:2px 0;font-size:10.5pt;line-height:1.5}
+</style><h1>Bootcamp-Ergänzung: Was der neue Prüfungsbericht verlangt</h1>
+<p>Zwei weitere Kommilitonen berichten: <strong>Fragen auswendig reicht nicht, man muss verstehen und anwenden.</strong> Der Ablauf ist ein Einstieg mit einer kleinen Frage („Was ist ein Prozess?“). Dann folgt eine mittelschwere Frage, z. B. die Zustände <em>ausführlich mit Queues</em>. Danach wird auf Papier skizziert. Schwerpunkte waren <strong>Betriebssystem und seine Funktionen, Paging mit Hex-Adressrechnung, Nebenläufigkeit (was, Probleme, Lösung mit Lock), IP und Internet, WWW-Bausteine</strong>. Petrinetze kamen eher beim Prüfer Olaf, bei Stephanie nicht. Dieses Heft deckt genau die Lücken ab, die die Hefte 01 bis 03 noch hatten. Bearbeite es am Donnerstag in Block 3.</p>
+<h2>1. Was ist ein Betriebssystem, was sind seine Funktionen?</h2>
+<p>Ein Betriebssystem ist die Software, die zwischen Hardware und Anwendungen liegt. Es hat <strong>zwei Hauptaufgaben</strong>:</p>
+<ul>
+<li><strong>Betriebsmittel verwalten:</strong> CPU, Hauptspeicher, Platten und Geräte werden auf viele Prozesse aufgeteilt, gerecht und geschützt.</li>
+<li><strong>Eine abstrakte (erweiterte) Maschine bereitstellen:</strong> Statt Plattenblöcken sieht das Programm Dateien, statt einer CPU mit Interrupts sieht es Prozesse, die scheinbar allein laufen, und statt physischer Adressen einen eigenen virtuellen Adressraum.</li>
+</ul>
+<p><strong>Die Funktionen einzeln, jeweils mit dem Begriff aus der Vorlesung:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Was das BS tut</th>
+<th>Stichwort für die Brücke</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prozessverwaltung</td>
+<td>Prozesse erzeugen (fork/exec), beenden, Zustände führen, Scheduling</td>
+<td>Zustände, Run-Queue, Zeitscheibe</td>
+</tr>
+<tr>
+<td>Speicherverwaltung</td>
+<td>virtueller Speicher, Paging, Page Fault, Verdrängung</td>
+<td>Seitentabelle, Clock</td>
+</tr>
+<tr>
+<td>Dateisystem</td>
+<td>Dateien und Verzeichnisse auf Blöcke abbilden</td>
+<td>Inode, Puffer-Cache</td>
+</tr>
+<tr>
+<td>Ein-/Ausgabe</td>
+<td>Gerätetreiber, Interrupts, Puffer</td>
+<td>Platte vs. SSD, Interrupt</td>
+</tr>
+<tr>
+<td>Synchronisation und Kommunikation</td>
+<td>Locks, Semaphore, Pipes, Sockets</td>
+<td>kritischer Abschnitt</td>
+</tr>
+<tr>
+<td>Schutz</td>
+<td>Kernel-Mode vs. User-Mode, getrennte Adressräume, Zugriffsrechte</td>
+<td>Systemaufruf/Trap</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Wie das zusammenhängt:</strong> Anwendungen dürfen die Hardware nicht direkt anfassen, weil sie im <strong>User-Mode</strong> laufen. Sie bitten den Kern über einen <strong>Systemaufruf</strong> um einen Dienst. Ein Systemaufruf ist ein <strong>Trap</strong>, er schaltet in den <strong>Kernel-Mode</strong>. Der Kern selbst wird von außen über <strong>Interrupts</strong> angestoßen, z. B. vom Timer (Zeitscheibe vorbei) oder von der Platte (Daten sind da).</p>
+<div class="q">F: Was ist ein Betriebssystem und wozu braucht man es?</div>
+<p>Es verwaltet die Betriebsmittel und stellt den Programmen eine bequeme, abstrakte Maschine bereit. Ohne BS müsste jedes Programm selbst die Platte ansteuern und könnte andere Programme stören. Mit BS bekommt jeder Prozess scheinbar eine eigene CPU und einen eigenen Speicher, und die Prozesse sind voneinander geschützt.</p>
+<div class="q">F: Woran merkt man, dass das BS „schützt“?</div>
+<p>An drei Stellen. Erstens am Modus: Privilegierte Befehle gehen nur im Kernel-Mode. Zweitens am Speicher: Jeder Prozess hat eigene Seitentabellen und kommt nicht an fremde Page Frames. Drittens an den Zugriffsrechten im Dateisystem. Ein Prozess, der unerlaubt zugreift, löst einen Trap aus, und der Kern beendet ihn z. B. mit einem Segmentation Fault.</p>
+<div class="pa"><div class="pat">🎤 So reicht es in der Prüfung</div><p>Ein Betriebssystem hat zwei Hauptaufgaben: Es verwaltet die Betriebsmittel wie CPU, Speicher und Geräte, und es stellt den Programmen eine abstrakte Maschine bereit, also Prozesse, virtuelle Adressräume und Dateien statt nackter Hardware. Seine Funktionen sind Prozessverwaltung mit Scheduling, Speicherverwaltung mit Paging, das Dateisystem, die Ein- und Ausgabe über Treiber und Interrupts, Synchronisation und Kommunikation sowie der Schutz. Geschützt wird über den User- und Kernel-Mode: Programme bitten per Systemaufruf, also per Trap, um Dienste, und jeder Prozess hat eigene Seitentabellen.</p></div><h2>2. Paging mit Hex-Adressen rechnen ✏️</h2>
+<p>Hier wird <strong>angewendet</strong>: Er gibt dir eine virtuelle Adresse und eine Seitentabelle, du rechnest die physische Adresse aus und erklärst dabei jeden Schritt.</p>
+<p><strong>Rezept (laut mitsprechen):</strong></p>
+<ol>
+<li><strong>Seitengröße → Offset-Bits.</strong> 4 KiB = 2^12 → 12 Bit Offset. 1 KiB = 2^10 → 10 Bit. 8 KiB = 2^13 → 13 Bit.</li>
+<li><strong>Adresse teilen:</strong> obere Bits = <strong>Page-Nummer</strong>, untere Bits = <strong>Offset</strong>. Eine Hex-Ziffer sind genau 4 Bit. Ist die Offset-Breite ein Vielfaches von 4 (12 Bit), sind es einfach die letzten 3 Hex-Ziffern. Sonst schreibst du die Adresse <strong>binär</strong> hin und schneidest dort.</li>
+<li><strong>Seitentabelle nachsehen:</strong> Ist das Valid-Bit 1, steht dort die Page-Frame-Nummer. Ist es 0, gibt es einen <strong>Page Fault</strong> (dann Ablauf aus Heft 02, A2).</li>
+<li><strong>Zusammensetzen:</strong> physische Adresse = Frame-Nummer · Seitengröße + Offset. Anders gesagt: Frame-Nummer vorne, Offset <strong>unverändert</strong> hinten dran.</li>
+</ol>
+<p><strong>Merksatz:</strong> Der Offset wird nie umgerechnet. Er ist die Position <em>innerhalb</em> der Seite, und Page und Page Frame sind gleich groß.</p>
+<p><strong>Beispiel A (glatt, 4 KiB):</strong> Die virtuelle Adresse ist <code>0x3A7F</code>. Der Offset ist <code>0xA7F</code> (letzte 3 Ziffern), die Page ist <code>3</code>. Die Tabelle sagt Page 3 → Frame 7. Die physische Adresse ist <strong><code>0x7A7F</code></strong>.</p>
+<p><strong>Beispiel B (krumm, 1 KiB = 10 Bit Offset):</strong> Die virtuelle Adresse ist <code>0x1F3C</code>.</p>
+<pre><code>0x1F3C = 0001 1111 0011 1100
+         000111 | 11 0011 1100
+         Page 7 | Offset 0x33C
+</code></pre>
+<p>Die Tabelle sagt Page 7 → Frame <code>0x12</code>. Physisch: <code>0x12 · 0x400 + 0x33C = 0x4800 + 0x33C =</code> <strong><code>0x4B3C</code></strong>.</p>
+<p><strong>Beispiel C (8 KiB = 13 Bit):</strong> <code>0x5ABC = 010 | 1 1010 1011 1100</code> → Page 2, Offset <code>0x1ABC</code>. Page 2 → Frame 5: <code>5 · 0x2000 + 0x1ABC = 0xA000 + 0x1ABC =</code> <strong><code>0xBABC</code></strong>.</p>
+<p><strong>Typische Nachfragen:</strong></p>
+<ul>
+<li><em>Wie viele Seiten hat der Adressraum?</em> Bei 32 Bit Adressen und 4 KiB Seiten bleiben 20 Bit Page-Nummer, also 2^20 ≈ 1 Mio. Einträge pro Seitentabelle. Deshalb gibt es mehrstufige Tabellen.</li>
+<li><em>Wer rechnet das?</em> Die <strong>MMU</strong> in Hardware bei jedem Speicherzugriff. Damit das schnell geht, puffert der <strong>TLB</strong> die zuletzt benutzten Übersetzungen. Das BS füllt nur die Seitentabellen und behandelt Page Faults.</li>
+<li><em>Was, wenn Valid = 0?</em> Dann löst die MMU einen Page Fault aus, also einen Trap. Der Kern holt die Seite von der Platte, trägt den Frame ein und wiederholt den Befehl.</li>
+</ul>
+<p><strong>F: Rechne mir die Adresse aus und erkläre dabei.</strong> (Antwortmuster)
+„Die Seite ist 4 KiB groß, also 2 hoch 12, also sind die unteren 12 Bit der Offset. Das sind genau die letzten drei Hex-Ziffern. Der Rest ist die Page-Nummer, hier 3. In der Seitentabelle steht für Page 3 das Valid-Bit auf 1 und der Page Frame 7. Den Offset übernehme ich unverändert, also ist die physische Adresse 0x7A7F. Wäre das Valid-Bit 0 gewesen, hätte es einen Page Fault gegeben.“</p>
+<div class="pa"><div class="pat">🎤 So reicht es in der Prüfung</div><p>Aus der Seitengröße bestimme ich die Offset-Bits, bei 4 KiB sind das 12 Bit, also die letzten drei Hex-Ziffern. Der Rest der Adresse ist die Page-Nummer. Mit ihr schaue ich in die Seitentabelle: Bei gesetztem Valid-Bit steht dort der Page Frame, sonst gibt es einen Page Fault. Die physische Adresse ist Frame-Nummer mal Seitengröße plus Offset. Der Offset bleibt unverändert, weil Page und Page Frame gleich groß sind. Das rechnet die MMU, beschleunigt durch den TLB.</p></div><h2>3. IP und Internet</h2>
+<p><strong>Internet = Netz aus Netzen.</strong> Viele unterschiedliche lokale Netze (Ethernet, WLAN, Mobilfunk) werden über <strong>Router</strong> verbunden. Damit das trotz verschiedener Technik funktioniert, gibt es <strong>eine</strong> gemeinsame Vermittlungsschicht: <strong>IP</strong>. Das ist die „Sanduhr“: Oben gibt es viele Anwendungen, unten viele Netztechniken, und in der Mitte nur IP.</p>
+<p><strong>Was IP leistet:</strong></p>
+<ul>
+<li><strong>Weltweite Adressierung:</strong> Jede Schnittstelle hat eine IP-Adresse, aufgeteilt in einen <strong>Netzanteil und einen Hostanteil</strong> (Präfix, z. B. /24). Router schauen nur auf den Netzanteil, so bleiben die Routing-Tabellen klein.</li>
+<li><strong>Routing:</strong> Jedes Paket (<strong>Datagramm</strong>) wird einzeln, Router für Router, weitergereicht. Jeder Router entscheidet anhand seiner Tabelle nur den nächsten Schritt.</li>
+<li><strong>Verbindungslos, „best effort“:</strong> Pakete können verloren gehen, sich überholen oder doppelt ankommen. IP garantiert nichts.</li>
+<li><strong>TTL:</strong> Jeder Router zählt sie herunter. Bei 0 wird das Paket verworfen, damit es bei Routing-Schleifen nicht ewig kreist.</li>
+<li><strong>IPv4 vs. IPv6:</strong> 32 vs. 128 Bit. IPv6 behebt die Adressknappheit, hat einen einfacheren Header, und Router fragmentieren nicht mehr.</li>
+</ul>
+<p><strong>Schichten und Kapselung:</strong> Beim Senden gibt jede Schicht ihren Header dazu: Anwendung (HTTP) → <strong>TCP</strong> (Ports, Zuverlässigkeit) → <strong>IP</strong> (Adressen, Routing) → Ethernet (nächster Knoten). Beim Empfänger wird in umgekehrter Reihenfolge ausgepackt.</p>
+<pre><code>[Eth-Header [IP-Header [TCP-Header [HTTP: GET /index.html]]]]
+</code></pre>
+<p><strong>TCP macht aus IP etwas Zuverlässiges:</strong> Es gibt einen Verbindungsaufbau mit 3-Wege-Handshake, Sequenznummern, Bestätigungen (ACK) mit Wiederholung bei Timeout, Flusskontrolle und Staukontrolle. <strong>UDP</strong> ist dagegen nur IP plus Ports, ohne Garantien, z. B. für DNS oder Streaming.</p>
+<div class="q">F: Was ist die Aufgabe von IP?</div>
+<p>IP verbindet unterschiedliche Netze zu einem Internet. Es gibt jedem Rechner eine weltweit eindeutige Adresse und leitet Datagramme über Router zum Ziel. Das passiert verbindungslos und ohne Garantie. Zuverlässigkeit liefert erst TCP darüber.</p>
+<div class="q">F: Wie findet ein Paket seinen Weg?</div>
+<p>Der Absender schaut, ob das Ziel im eigenen Netz liegt, also ob der Netzanteil gleich ist. Wenn ja, schickt er es direkt, sonst an den Default-Router. Jeder Router sucht in seiner Routing-Tabelle den passenden Netzanteil, zählt die TTL herunter und gibt das Paket an den nächsten Router weiter, bis es im Zielnetz ist.</p>
+<div class="pa"><div class="pat">🎤 So reicht es in der Prüfung</div><p>Das Internet ist ein Netz aus Netzen, verbunden über Router. IP ist die gemeinsame Vermittlungsschicht über allen Netztechniken. IP gibt jeder Schnittstelle eine Adresse aus Netz- und Hostanteil und leitet Datagramme einzeln von Router zu Router weiter, verbindungslos und ohne Garantie. Die TTL verhindert endloses Kreisen. Zuverlässigkeit liefert erst TCP darüber, mit Verbindungsaufbau, Sequenznummern, Bestätigungen und Wiederholung.</p></div><h2>4. Die drei Bausteine des WWW</h2>
+<p>Das Web ist ein <strong>Dienst auf dem Internet</strong>, kein eigenes Netz. Es folgt dem <strong>Client-Server-Modell</strong>: Der Browser ist der Client, der Webserver hält die Ressourcen. Die Idee besteht aus <strong>drei Bausteinen</strong>:</p>
+<ol>
+<li><strong>URL/URI, die eindeutige Bezeichnung:</strong> Jedes Web-Objekt hat einen Namen, der auch den Ort enthält. Er besteht aus <strong>Zugangsprotokoll</strong> (http/https), <strong>DNS-Name des Servers</strong> und <strong>lokalem Bezeichner</strong> auf dem Server, optional mit Port, Anfrage nach <code>?</code> und Anker nach <code>#</code>. URI ist der Oberbegriff.</li>
+<li><strong>HTML, das Dokumentformat:</strong> Text mit <strong>Auszeichnungen (Tags)</strong> in spitzen Klammern, mit Start- und End-Tag, z. B. <code>&lt;h1&gt;…&lt;/h1&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;ul&gt;&lt;li&gt;</code>. Es gibt einen Kopf (<code>&lt;head&gt;</code>, Titel) und einen Rumpf (<code>&lt;body&gt;</code>). Die Tags ergeben eine <strong>hierarchische logische Struktur</strong>. Bilder sind <strong>ausgelagert</strong> und per URL eingebunden. <strong>Links</strong> (<code>&lt;a href="URL"&gt;</code>) verweisen auf andere Dokumente, das ist der <em>Hypertext</em>.</li>
+<li><strong>HTTP, das Übertragungsprotokoll:</strong> Es ist ein textbasiertes <strong>Anfrage-Antwort-Protokoll über TCP</strong> (Port 80, bei https 443 mit TLS). Die Kommandos sind <strong>GET</strong> (holen), <strong>PUT</strong> (ablegen), <strong>POST</strong> (Formular schicken) und <strong>DELETE</strong>. Die Antwort hat einen <strong>dreistelligen Code</strong>, dessen erste Ziffer die Art angibt: 1 in Arbeit, <strong>2 OK</strong>, 3 Umleitung, <strong>4 Clientfehler (404 Not Found)</strong>, 5 Serverfehler. Dazu kommen <strong>Kopfzeilen</strong> mit Metainformation (Typ, Sprache, Länge) und dann der Inhalt.</li>
+</ol>
+<p><strong>Ablauf beim Aufruf von <code>https://www.uni-bremen.de/studium/index.html</code>, alles zusammen:</strong></p>
+<pre><code>Browser ──DNS──► &quot;www.uni-bremen.de&quot; → IP-Adresse
+Browser ──TCP-Verbindung (Port 443, + TLS)──► Server
+Browser ── GET /studium/index.html ──► Server
+Browser ◄── 200 OK, Content-Type: text/html, &lt;html&gt;… ── Server
+Browser liest HTML, findet &lt;img src=…&gt; → weitere GETs für die Bilder
+</code></pre>
+<p><strong>Schwäche des frühen HTTP (das ist Verständnis, gut zum Ausbauen):</strong> Pro TCP-Verbindung wurde nur ein Objekt geholt. Eine Seite mit drei Bildern brauchte also vier Verbindungen, die jeweils mit Slow Start beginnen. Außerdem gab es keine Metadaten und nur einen Webserver pro IP-Adresse. Spätere Versionen halten die Verbindung offen und senden den Rechnernamen im <code>Host</code>-Header mit.</p>
+<div class="q">F: Was sind die Bausteine des WWW?</div>
+<p>Das sind drei. URLs geben jedem Objekt einen eindeutigen Namen samt Ort. HTML ist das Dokumentformat mit Tags und Links zwischen Dokumenten. HTTP ist das Protokoll, mit dem der Browser die Objekte per GET vom Webserver holt. Das Ganze läuft als Client-Server-Anwendung über TCP/IP.</p>
+<div class="q">F: Was ist der Unterschied zwischen Internet und WWW?</div>
+<p>Das Internet ist die Infrastruktur, also die über IP verbundenen Netze. Das WWW ist ein Dienst, der darauf läuft, genauso wie E-Mail. Das Web nutzt das Internet über TCP und DNS.</p>
+<div class="pa"><div class="pat">🎤 So reicht es in der Prüfung</div><p>Das WWW besteht aus drei Bausteinen: URLs als eindeutige Namen mit Ortsangabe, HTML als Dokumentformat mit Tags und Links, und HTTP als Anfrage-Antwort-Protokoll über TCP. Der Browser löst den Rechnernamen per DNS auf, baut eine TCP-Verbindung auf, schickt GET mit dem lokalen Bezeichner und bekommt einen Statuscode wie 200 oder 404, Kopfzeilen und den Inhalt. Das Web ist ein Dienst auf dem Internet und nicht das Internet selbst.</p></div><h2>5. Nebenläufigkeit als roter Faden (Was → Problem → Lösung)</h2>
+<p>Der Bericht sagt, er will genau diese <strong>Kette</strong> hören, nicht einzelne Definitionen. Übe sie als <em>eine</em> zusammenhängende Antwort (Details in Heft 02, B1–B3):</p>
+<ol>
+<li><strong>Was:</strong> Mehrere Prozesse oder Threads laufen <em>gleichzeitig</em> oder verzahnt (Zeitscheiben, mehrere Kerne, Interrupts) und greifen auf <strong>gemeinsame Daten</strong> zu.</li>
+<li><strong>Problem:</strong> Eine <strong>Race Condition</strong>. <code>zaehler++</code> ist eigentlich Lesen, Erhöhen, Schreiben. Wird zwischen diesen Schritten umgeschaltet, geht ein Update verloren. Das Ergebnis hängt dann von der zufälligen Reihenfolge ab.</li>
+<li><strong>Begriff:</strong> Der Codeteil, der die gemeinsamen Daten anfasst, ist der <strong>kritische Abschnitt</strong>. Er muss unter <strong>wechselseitigem Ausschluss</strong> laufen.</li>
+<li><strong>Lösung:</strong> Ein <strong>Lock (Mutex)</strong>. <code>lock()</code> vor dem Abschnitt, <code>unlock()</code> danach. Ist das Lock belegt, wartet der Prozess. Beim <strong>spin_lock</strong> wartet er aktiv, beim <strong>block_lock</strong> schläft er per <code>sleepl()</code>. Das Prüfen und Setzen muss <strong>atomar</strong> sein, z. B. Test-and-Set, sonst entsteht wieder eine Race Condition.</li>
+<li><strong>Neue Probleme durch die Lösung:</strong> <strong>Verklemmung</strong>, wenn zwei Prozesse zwei Locks in umgekehrter Reihenfolge holen. <strong>Lost Wakeup</strong>, wenn das Wecken passiert, bevor der andere schläft. <strong>Bedingtes Warten</strong> (Puffer leer oder voll) braucht zusätzlich Ereignisvariablen oder <strong>Semaphore</strong>.</li>
+<li><strong>Anwendung:</strong> Erzeuger/Verbraucher mit Lock, als Skizze aus Heft 04, Tutorial 4.</li>
+</ol>
+<p><strong>Ablauf-Strategie für die Prüfung (aus dem Bericht):</strong></p>
+<ul>
+<li><strong>Einstieg kurz und sicher:</strong> „Ein Prozess ist ein Programm in Ausführung, mit eigenem Adressraum, Registern, Befehlszähler und Verwaltungsdaten im Prozesskontrollblock.“</li>
+<li><strong>Mittlere Frage ausführlich:</strong> Bei den Zuständen <strong>immer die Queues nennen</strong>. Bereite Prozesse stehen in der <strong>Run-Queue</strong> (nach Priorität), blockierte in der <strong>Sleep-Queue</strong> (nach Wartekanal). Erkläre, <em>wer</em> was auslöst: Der Scheduler wählt aus der Run-Queue, der Timer-Interrupt verdrängt, <code>wakeup</code> stellt aus der Sleep-Queue zurück in die Run-Queue.</li>
+<li><strong>Skizze:</strong> Stift sofort nehmen und beim Zeichnen sprechen. Das zeigt Verständnis.</li>
+<li><strong>Prüferabhängig:</strong> Bei Olaf mit Petrinetzen rechnen. Die letzten Themen (Netze, Web) kommen eher, wenn es auf eine gute Note zugeht. Sie stehen hier trotzdem, weil die zweite Liste IP und WWW ausdrücklich nennt.</li>
+</ul>
+<div class="pa"><div class="pat">🎤 So reicht es in der Prüfung</div><p>Nebenläufig heißt, dass mehrere Prozesse verzahnt laufen und auf gemeinsame Daten zugreifen. Das Problem ist die Race Condition: Wird mitten in Lesen, Ändern, Schreiben umgeschaltet, gehen Updates verloren. Der betroffene Code ist der kritische Abschnitt und braucht wechselseitigen Ausschluss. Die Lösung ist ein Lock mit atomarem Test-and-Set, das aktiv oder schlafend wartet. Die Lösung bringt neue Gefahren wie Verklemmung und Lost Wakeup, und fürs bedingte Warten braucht man Ereignisvariablen oder Semaphore.</p></div><h2>Selbsttest (abdecken, laut antworten)</h2>
+<ol>
+<li>Zwei Hauptaufgaben eines BS und vier Funktionen mit je einem Beispiel?</li>
+<li>4 KiB Seiten, Adresse <code>0x2C10</code>, Page 2 → Frame <code>0xB</code>. Physisch? <em>(0xBC10)</em></li>
+<li>1 KiB Seiten, Adresse <code>0x0D21</code>. Page und Offset? <em>(0000 1101 0010 0001 → Page 3, Offset 0x121)</em></li>
+<li>Warum braucht man TCP, wenn es doch IP gibt?</li>
+<li>Was passiert vom Eintippen einer URL bis zur fertigen Seite, in fünf Sätzen?</li>
+<li>Nebenläufigkeit: Kette Was → Problem → Lösung → neue Probleme in zwei Minuten am Stück.</li>
+</ol></html>

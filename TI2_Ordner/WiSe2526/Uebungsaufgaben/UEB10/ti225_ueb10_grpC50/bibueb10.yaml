@@ -1,0 +1,14 @@
+---
+references:
+
+- id: openwall_doc
+  type: Website
+  title: "John the Ripper documentation"
+  author: "Openwall Project"
+  accessed:
+    year: 2026
+    month: 1
+    day: 22
+  URL: "https://www.openwall.com/john/doc/"
+
+---

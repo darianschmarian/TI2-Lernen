@@ -1,0 +1,221 @@
+02:58 GPU start ti2-06-3-sleep-wakeup.mp4
+03:03 GPU FEHLER ti2-06-3-sleep-wakeup.mp4
+03:03 GPU start ti2-07-1-prozesserzeugung.mp4
+03:03 GPU fertig ti2-07-1-prozesserzeugung.mp4
+03:03 GPU start ti2-07-2-prozesstermination.mp4
+03:04 GPU fertig ti2-07-2-prozesstermination.mp4
+03:04 GPU start ti2-07-3-nebenlaeufigkeit-intro.mp4
+03:04 GPU start ti2-06-3-sleep-wakeup.mp4
+03:06 GPU start ti2-06-3-sleep-wakeup.mp4
+03:07 GPU start ti2-06-3-sleep-wakeup.mp4
+03:12 GPU haengt, CPU-Fallback ti2-06-3-sleep-wakeup.mp4
+03:18 GPU fertig (CPU) ti2-06-3-sleep-wakeup.mp4
+03:18 GPU start ti2-07-3-nebenlaeufigkeit-intro.mp4
+03:18 GPU fertig ti2-07-3-nebenlaeufigkeit-intro.mp4
+03:18 GPU start ti2-08-3-abbildung-hauptspeicher.mp4
+03:20 GPU fertig ti2-08-3-abbildung-hauptspeicher.mp4
+03:20 GPU start ti2-08-4-segmentierung-paging.mp4
+03:20 GPU fertig ti2-08-4-segmentierung-paging.mp4
+03:20 GPU start ti2-09-1-verdraengung.mp4
+03:21 GPU fertig ti2-09-1-verdraengung.mp4
+03:21 GPU start ti2-09-2-annaeherung-lru.mp4
+03:26 GPU haengt, CPU-Fallback ti2-09-2-annaeherung-lru.mp4
+03:34 GPU fertig (CPU) ti2-09-2-annaeherung-lru.mp4
+03:34 GPU start ti2-09-3-paging-sonstiges.mp4
+03:39 GPU haengt, CPU-Fallback ti2-09-3-paging-sonstiges.mp4
+03:47 GPU fertig (CPU) ti2-09-3-paging-sonstiges.mp4
+03:47 GPU start ti2-14-1-begriffe.mp4
+03:48 GPU fertig ti2-14-1-begriffe.mp4
+03:48 GPU start ti2-14-2-leser-schreiber.mp4
+03:48 GPU fertig ti2-14-2-leser-schreiber.mp4
+03:48 GPU start ti2-14-3-erzeuger-verbraucher.mp4
+03:48 GPU fertig ti2-14-3-erzeuger-verbraucher.mp4
+03:48 GPU start ti2-14-4-speisende-philosophen.mp4
+03:49 GPU fertig ti2-14-4-speisende-philosophen.mp4
+03:49 GPU start ti2-16-1-locking-versuche.mp4
+03:54 GPU haengt, CPU-Fallback ti2-16-1-locking-versuche.mp4
+04:05 GPU fertig (CPU) ti2-16-1-locking-versuche.mp4
+04:05 GPU start ti2-16-2-locking-algorithmen.mp4
+04:10 GPU haengt, CPU-Fallback ti2-16-2-locking-algorithmen.mp4
+04:16 GPU fertig (CPU) ti2-16-2-locking-algorithmen.mp4
+04:16 GPU start ti2-17-1-anwendung-locks.mp4
+04:16 GPU fertig ti2-17-1-anwendung-locks.mp4
+04:16 GPU start ti2-17-2-ereignisvariablen.mp4
+04:17 GPU fertig ti2-17-2-ereignisvariablen.mp4
+04:17 GPU start ti2-17-3-block-lock.mp4
+04:18 GPU fertig ti2-17-3-block-lock.mp4
+04:18 GPU start ti2-18-1-semaphore-intro.mp4
+04:18 GPU fertig ti2-18-1-semaphore-intro.mp4
+04:18 GPU start ti2-18-2-semaphore-impl.mp4
+04:18 GPU fertig ti2-18-2-semaphore-impl.mp4
+04:18 GPU start ti2-18-3-semaphore-probleme.mp4
+04:19 GPU fertig ti2-18-3-semaphore-probleme.mp4
+04:19 GPU start ti2-20-1-petri-netze-intro.mp4
+04:20 GPU fertig ti2-20-1-petri-netze-intro.mp4
+04:20 GPU start ti2-20-2-petri-netze-sync.mp4
+04:21 GPU fertig ti2-20-2-petri-netze-sync.mp4
+04:21 GPU start ti2-00-orga.mp4
+04:26 GPU haengt, CPU-Fallback ti2-00-orga.mp4
+04:30 GPU fertig (CPU) ti2-00-orga.mp4
+04:30 GPU start ti2-02-1-dateisystemstruktur.mp4
+04:31 GPU fertig ti2-02-1-dateisystemstruktur.mp4
+04:31 GPU start ti2-02-2-dateiarten.mp4
+04:32 GPU fertig ti2-02-2-dateiarten.mp4
+04:32 GPU start ti2-02-3-zugriffsschutz.mp4
+04:32 GPU fertig ti2-02-3-zugriffsschutz.mp4
+04:32 GPU start ti2-04-1-adressraum.mp4
+04:33 GPU fertig ti2-04-1-adressraum.mp4
+04:33 GPU start ti2-04-2-linker.mp4
+04:33 GPU fertig ti2-04-2-linker.mp4
+04:33 GPU start ti2-04-3-symboltabelle.mp4
+04:38 GPU haengt, CPU-Fallback ti2-04-3-symboltabelle.mp4
+04:44 GPU fertig (CPU) ti2-04-3-symboltabelle.mp4
+04:44 GPU start ti2-05-1-kernel.mp4
+04:49 GPU haengt, CPU-Fallback ti2-05-1-kernel.mp4
+04:52 GPU fertig (CPU) ti2-05-1-kernel.mp4
+04:52 GPU start ti2-05-2-traps.mp4
+04:52 GPU fertig ti2-05-2-traps.mp4
+04:52 GPU start ti2-05-3-interrupts.mp4
+04:53 GPU fertig ti2-05-3-interrupts.mp4
+04:53 GPU start ti2-05-4-bs-komponenten.mp4
+04:58 GPU haengt, CPU-Fallback ti2-05-4-bs-komponenten.mp4
+05:01 GPU fertig (CPU) ti2-05-4-bs-komponenten.mp4
+05:01 GPU start ti2-05-5-signale.mp4
+05:01 GPU fertig ti2-05-5-signale.mp4
+05:01 GPU start ti2-10-1-dateisystem-aufbau.mp4
+05:02 GPU fertig ti2-10-1-dateisystem-aufbau.mp4
+05:02 GPU start ti2-10-2-unix-v7.mp4
+05:02 GPU fertig ti2-10-2-unix-v7.mp4
+05:02 GPU start ti2-10-3-systemaufrufe-dateiverwaltung.mp4
+05:04 GPU fertig ti2-10-3-systemaufrufe-dateiverwaltung.mp4
+05:04 GPU start ti2-11-1-datenstrukturen.mp4
+05:04 GPU fertig ti2-11-1-datenstrukturen.mp4
+05:04 GPU start ti2-11-2-buffer-cache.mp4
+05:04 GPU fertig ti2-11-2-buffer-cache.mp4
+05:04 GPU start ti2-12-1-platte.mp4
+05:09 GPU haengt, CPU-Fallback ti2-12-1-platte.mp4
+05:15 GPU fertig (CPU) ti2-12-1-platte.mp4
+05:15 GPU start ti2-12-2-zugriffsalgorithmen.mp4
+05:16 GPU fertig ti2-12-2-zugriffsalgorithmen.mp4
+05:16 GPU start ti2-12-3-exkurse.mp4
+05:16 GPU fertig ti2-12-3-exkurse.mp4
+05:16 GPU start ti2-12-4-konsistenzpruefung.mp4
+05:16 GPU fertig ti2-12-4-konsistenzpruefung.mp4
+05:16 GPU start ti2-12-5-moderne-dateisysteme.mp4
+05:21 GPU haengt, CPU-Fallback ti2-12-5-moderne-dateisysteme.mp4
+05:24 GPU fertig (CPU) ti2-12-5-moderne-dateisysteme.mp4
+05:24 GPU start ti2-13-1-terminals.mp4
+05:25 GPU fertig ti2-13-1-terminals.mp4
+05:25 GPU start ti2-13-2-geraetetreiber.mp4
+05:30 GPU haengt, CPU-Fallback ti2-13-2-geraetetreiber.mp4
+05:34 GPU fertig (CPU) ti2-13-2-geraetetreiber.mp4
+05:34 GPU start ti2-13-3-booten.mp4
+05:34 GPU fertig ti2-13-3-booten.mp4
+05:34 GPU start ti2-15-1-multithreading-intro.mp4
+05:35 GPU fertig ti2-15-1-multithreading-intro.mp4
+05:35 GPU start ti2-15-2-unix-multithreading.mp4
+05:35 GPU fertig ti2-15-2-unix-multithreading.mp4
+05:35 GPU start ti2-19-1-monitore-intro.mp4
+05:40 GPU haengt, CPU-Fallback ti2-19-1-monitore-intro.mp4
+05:50 GPU fertig (CPU) ti2-19-1-monitore-intro.mp4
+05:50 GPU start ti2-19-2-monitore-impl.mp4
+05:55 GPU haengt, CPU-Fallback ti2-19-2-monitore-impl.mp4
+06:01 GPU fertig (CPU) ti2-19-2-monitore-impl.mp4
+06:01 GPU start ti2-21-1-nachrichtenaustausch-intro.mp4
+06:01 GPU fertig ti2-21-1-nachrichtenaustausch-intro.mp4
+06:01 GPU start ti2-21-2-csp.mp4
+06:02 GPU fertig ti2-21-2-csp.mp4
+06:02 GPU start ti2-21-3-sieb-in-csp.mp4
+06:02 GPU fertig ti2-21-3-sieb-in-csp.mp4
+06:02 GPU start ti2-22-1-stm.mp4
+06:07 GPU haengt, CPU-Fallback ti2-22-1-stm.mp4
+06:10 GPU fertig (CPU) ti2-22-1-stm.mp4
+06:10 GPU start ti2-22-2-unix-nebenlaeufigkeit.mp4
+06:10 GPU fertig ti2-22-2-unix-nebenlaeufigkeit.mp4
+06:10 GPU start ti2-22-3-sockets.mp4
+06:11 GPU fertig ti2-22-3-sockets.mp4
+06:11 GPU start ti2-22-4-select.mp4
+06:12 GPU fertig ti2-22-4-select.mp4
+06:12 GPU start ti2-23-1-netze.mp4
+06:17 GPU haengt, CPU-Fallback ti2-23-1-netze.mp4
+06:23 GPU fertig (CPU) ti2-23-1-netze.mp4
+06:23 GPU start ti2-23-2-anwendungen.mp4
+06:24 GPU fertig ti2-23-2-anwendungen.mp4
+06:24 GPU start ti2-24-1-architektur.mp4
+06:29 GPU haengt, CPU-Fallback ti2-24-1-architektur.mp4
+06:34 GPU fertig (CPU) ti2-24-1-architektur.mp4
+06:34 GPU start ti2-24-2-ip.mp4
+06:34 GPU fertig ti2-24-2-ip.mp4
+06:34 GPU start ti2-24-3-tcp-dns.mp4
+06:34 GPU fertig ti2-24-3-tcp-dns.mp4
+06:34 GPU start ti2-24-4-web.mp4
+06:35 GPU fertig ti2-24-4-web.mp4
+06:35 GPU start ti2-25-1-ziele.mp4
+06:35 GPU fertig ti2-25-1-ziele.mp4
+06:35 GPU start ti2-25-2-symmetrisch.mp4
+06:36 GPU fertig ti2-25-2-symmetrisch.mp4
+06:36 GPU start ti2-25-3-asymmetrisch.mp4
+06:41 GPU haengt, CPU-Fallback ti2-25-3-asymmetrisch.mp4
+06:48 GPU fertig (CPU) ti2-25-3-asymmetrisch.mp4
+06:48 GPU start ti2-26-ausblick.mp4
+06:48 GPU fertig ti2-26-ausblick.mp4
+06:48 GPU start d52b0629-c7b7-4b26-b5b4-0bd69298130f.mp4
+06:51 GPU fertig d52b0629-c7b7-4b26-b5b4-0bd69298130f.mp4
+06:51 GPU start presentation-04c5d607-5fd6-4ab5-a497-81aa8214e573.mp4
+06:54 GPU fertig presentation-04c5d607-5fd6-4ab5-a497-81aa8214e573.mp4
+06:54 GPU start presentation-31f5d250-6306-43f4-82df-cb1bffde64a2.mp4
+11:21 GPU start presentation-31f5d250-6306-43f4-82df-cb1bffde64a2.mp4
+11:24 GPU fertig presentation-31f5d250-6306-43f4-82df-cb1bffde64a2.mp4
+11:24 GPU start presentation-3273cbcd-6712-4771-bb0f-e83a85a588d5.mp4
+11:27 GPU fertig presentation-3273cbcd-6712-4771-bb0f-e83a85a588d5.mp4
+11:27 GPU start presentation-3296e651-8754-460c-8f85-9d7a02421b23.mp4
+11:30 GPU fertig presentation-3296e651-8754-460c-8f85-9d7a02421b23.mp4
+11:30 GPU start presentation-3e1c3630-a9aa-44b0-8d73-075b6534553d.mp4
+11:33 GPU fertig presentation-3e1c3630-a9aa-44b0-8d73-075b6534553d.mp4
+11:33 GPU start presentation-55915025-31a3-4191-a0f8-9320454b4b9a.mp4
+11:36 GPU fertig presentation-55915025-31a3-4191-a0f8-9320454b4b9a.mp4
+11:36 GPU start presentation-577c82d1-ed4d-4d11-b7fe-942ccf76e2bd.mp4
+11:38 GPU fertig presentation-577c82d1-ed4d-4d11-b7fe-942ccf76e2bd.mp4
+11:38 GPU start presentation-646c7566-b85d-46ba-8b31-b7683f0a74cc.mp4
+11:41 GPU fertig presentation-646c7566-b85d-46ba-8b31-b7683f0a74cc.mp4
+11:41 GPU start presentation-647a8f76-af1c-4522-8d0f-2960664d0628.mp4
+11:44 GPU fertig presentation-647a8f76-af1c-4522-8d0f-2960664d0628.mp4
+11:44 GPU start presentation-73c5efd0-87cc-4ca5-bdb9-7a883865cf3e.mp4
+11:47 GPU fertig presentation-73c5efd0-87cc-4ca5-bdb9-7a883865cf3e.mp4
+11:47 GPU start presentation-75939181-3b15-4464-b9d2-7cf94236d0e0.mp4
+11:49 GPU fertig presentation-75939181-3b15-4464-b9d2-7cf94236d0e0.mp4
+11:49 GPU start presentation-8913a5b1-97aa-4685-b79c-9b59b0bb50f6.mp4
+11:51 GPU fertig presentation-8913a5b1-97aa-4685-b79c-9b59b0bb50f6.mp4
+11:51 GPU start presentation-91035f95-7214-4e71-beda-c1776f7c4d10.mp4
+11:54 GPU fertig presentation-91035f95-7214-4e71-beda-c1776f7c4d10.mp4
+11:54 GPU start presentation-a784cd3f-286e-4040-bc80-3a2e445f6102.mp4
+11:56 GPU fertig presentation-a784cd3f-286e-4040-bc80-3a2e445f6102.mp4
+11:56 GPU start presentation-b4e12ff9-cb73-4c43-b78d-5148e6d76433.mp4
+11:59 GPU fertig presentation-b4e12ff9-cb73-4c43-b78d-5148e6d76433.mp4
+11:59 GPU start presentation-c41afe2f-ed8a-41d2-8308-23400a4fc031.mp4
+12:02 GPU fertig presentation-c41afe2f-ed8a-41d2-8308-23400a4fc031.mp4
+12:02 GPU start presentation-ce8a1bb7-1658-4ace-988d-7f370cc83546.mp4
+12:05 GPU fertig presentation-ce8a1bb7-1658-4ace-988d-7f370cc83546.mp4
+12:05 GPU start presentation-d9575e54-55a2-4130-aaf6-387a1d4cc250.mp4
+12:08 GPU fertig presentation-d9575e54-55a2-4130-aaf6-387a1d4cc250.mp4
+12:08 GPU start presentation-f27a310d-fe66-4c00-8e66-be5349c2b379.mp4
+12:09 GPU fertig presentation-f27a310d-fe66-4c00-8e66-be5349c2b379.mp4
+12:09 GPU start presentation-12d65bb0-1a97-46df-8eb9-7e37172f741f.mp4
+12:12 GPU fertig presentation-12d65bb0-1a97-46df-8eb9-7e37172f741f.mp4
+12:12 GPU start presentation-17c20dfa-87f5-42ba-964d-284db76196fb.mp4
+12:14 GPU fertig presentation-17c20dfa-87f5-42ba-964d-284db76196fb.mp4
+12:14 GPU start presentation-29fbdbb3-687b-4a86-bc71-495400c6fbea.mp4
+12:17 GPU fertig presentation-29fbdbb3-687b-4a86-bc71-495400c6fbea.mp4
+12:17 GPU start presentation-2a632403-8553-486c-9c40-dfbc613e0c38.mp4
+12:20 GPU fertig presentation-2a632403-8553-486c-9c40-dfbc613e0c38.mp4
+12:20 GPU start presentation-3b3a42c7-f2b0-4a0f-97dd-8db25ad39a83.mp4
+12:22 GPU fertig presentation-3b3a42c7-f2b0-4a0f-97dd-8db25ad39a83.mp4
+12:22 GPU start presentation-43fdc5b1-732f-4f58-b45e-24f8942810ff.mp4
+12:25 GPU fertig presentation-43fdc5b1-732f-4f58-b45e-24f8942810ff.mp4
+12:25 GPU start presentation-487202d3-210d-4922-8ae2-0b399f5be171.mp4
+12:27 GPU fertig presentation-487202d3-210d-4922-8ae2-0b399f5be171.mp4
+12:27 GPU start presentation-69e4e8a1-6856-415b-8308-c928eae440c1.mp4
+12:30 GPU fertig presentation-69e4e8a1-6856-415b-8308-c928eae440c1.mp4
+12:30 GPU start presentation-6b59ea3b-9067-4497-8fc8-a4ed47804322.mp4
+12:33 GPU fertig presentation-6b59ea3b-9067-4497-8fc8-a4ed47804322.mp4
+12:33 GPU alles erledigt

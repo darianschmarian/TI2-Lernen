@@ -1,0 +1,68 @@
+T I 2 Podcast, Folge 8: Prozesserzeugung und Termination (Stapel 7).
+
+
+fork.
+
+Erzeugt einen Kindprozess als logische Kopie des Vaters: gleicher Adressraum-Inhalt (Text, Daten, Stack), gleiche offene Dateien, Umgebungsvariablen, Pipes. Beide laufen an derselben Stelle im selben Programm weiter.
+Einziger Unterschied: der Rückgabewert. Vater bekommt die PID des Kindes (praktisch, um mehrere Kinder zu unterscheiden), Kind bekommt 0, Fehler -1.
+proc-Struktur und User Area werden kopiert, aber nicht komplett (anderer Vater, andere PID).
+Erster Prozess (proc 0) ist beim Booten „handgemacht“, nicht durch fork.
+
+exec.
+
+Ersetzt den Adressraum des aufrufenden Prozesses durch ein neues Programm (eigentlicher Syscall execve; Bibliotheksvariante execvp(name, argv) sucht das Programm über die PATH-Variable).
+argv enthält auch den Programmnamen selbst (argv[0]), damit ein Programm für mehrere Kommandos geschrieben sein kann.
+Zwischen fork und exec (im Kindzweig) macht die Shell Ein-/Ausgabeumlenkung: date größer blar , also Kind lenkt stdout auf die Datei um, dann exec date. date merkt davon nichts.
+Warum zwei getrennte Aufrufe? Sonst müsste der Code aller Kommandos im Shell-Programm stecken; und die Trennung erlaubt es, zwischen fork und exec die Umgebung (Umlenkung, Pipes) vorzubereiten.
+Start des Programms über das Laufzeitsystem (crt0): baut argc Slash argv für main auf, ruft main, am Ende exit(status).
+
+exit, wait, Zombie.
+
+exit(status) oder nicht abgefangenes Signal , also alle Betriebsmittel frei (Dateien, Adressraum). Übrig bleibt nur die proc-Struktur mit dem Exit-Status , also Zustand Zombie („lebt nicht mehr richtig, ist aber noch nicht richtig tot“). Dann switch.
+Warum Zombie? Damit der Vater später noch erfahren kann, wie das Kind geendet hat (Exit-Status / Signal).
+Kind schickt beim exit SIGCHLD an den Vater.
+Vater ruft wait , also liefert PID plus Status eines terminierten Kindes, danach wird die proc-Struktur endgültig frei. Gibt es noch kein terminiertes Kind, schläft der Vater.
+Drei Varianten:
+A) Kind im Hintergrund (&): Shell wartet nicht, erfährt per SIGCHLD vom Ende und kann dann wait aufrufen (oder ignorieren , also Kind bleibt Zombie).
+B) Kind im Vordergrund: Shell ruft sofort wait und schläft, SIGCHLD weckt sie auf. Bei Ctrl-Z bekommt der Vater ebenfalls SIGCHLD und übernimmt wieder die Tastatur.
+C) Vater stirbt zuerst: Kinder (laufende und Zombies) werden an init (PID 1) vererbt, der nur noch auf Zombies wartet und sie „erlöst“. Bei einer Shell als kontrollierendem Prozess bekommen Vordergrund- und gestoppte Kinder SIGHUP (Hang-up) und terminieren meist.
+
+Shell-Bezug (Stapel 3).
+
+& gleich Hintergrund, Shell gibt sofort wieder einen Prompt aus. Nicht sinnvoll für Programme, die von der Tastatur lesen (würden angehalten) oder auf den Bildschirm schreiben (Durcheinander).
+Ctrl-Z , also SIGSTOP (eigentlich pausieren), Ctrl-C , also SIGINT (meist Abbruch). Kontrollsequenzen fängt das Betriebssystem ab und wandelt sie in Signale um.
+jobs (Shell-interne Jobnummern), ps (Betriebssystem-PIDs), fg oder bg (SIGCONT), kill -SIG %job | pid.
+Pipe a | b: Kommunikationskanal im Kern; a schreibt per write, b liest per read; b kann schon lesen, während a noch schreibt.
+
+Prüferfrage.
+
+„Was passiert in der Shell, wenn ich ls größer datei eintippe?“.
+Die Shell liest die Zeile, ruft fork auf. Im Kind (Rückgabe 0) wird stdout auf datei umgelenkt (open, dup), dann exec mit ls: der Adressraum wird durch das ls-Programm ersetzt. Der Vater (Rückgabe gleich PID) ruft wait und schläft. Wenn ls fertig ist, ruft es exit, wird Zombie, schickt SIGCHLD; die Shell wacht auf, holt mit wait den Status ab (das Kind ist endgültig weg) und gibt den nächsten Prompt aus.
+
+Erster Blick auf Nebenläufigkeit (Stapel 7.3).
+
+Nebenläufigkeitsprobleme entstehen, wenn Prozesse gleichzeitig oder verzahnt auf gemeinsame Betriebsmittel zugreifen. Beispiele:
+zwei Prozesse, die direkt auf den Drucker schreiben, was zu Durcheinander auf dem Papier führt.
+eine Pipe als Warteschlange mit Füllstandszähler count: A schreibt (while count==MAX warte; anhängen; count++), B liest (while count==0 warte; entnehmen; count--).
+der Tastatur-Interrupt-Handler und read mit einem gemeinsamen Kernpuffer.
+count++ sind auf Maschinenebene drei Instruktionen (load, add, store). Laden A und B beide 7, rechnet A 8 und B 6, und B speichert zuletzt, dann steht am Ende 6 statt 7. Das passiert auch auf einem Prozessor: Endet die Zeitscheibe von A direkt nach dem load, macht A später mit der alten 7 weiter.
+Solche nicht unterbrechbaren Instruktionsfolgen heißen kritische Abschnitte. Man schützt sie mit lock oder unlock (gegenseitiger Ausschluss: „Tür hinter sich abschließen“). Anforderungen an ein Lock-Verfahren:
+lock selbst muss korrekt, also atomar sein (es ist selbst ein kritischer Abschnitt).
+kein Verhungern.
+keine Verklemmung (Deadlock).
+kein „After you, after you“: Zwei Prozesse lassen sich gegenseitig ewig den Vortritt.
+
+Wo gibt es in Unix Nebenläufigkeit? (Stapel 7.4).
+
+Auf einem Einprozessorsystem teilen sich drei Arten von Aktivität die CPU: Prozesse im User-Mode, Prozesse im Kernel-Mode und Interrupt-Handler. Interrupt-Handler sind keine Prozesse, sie haben keine PID und keinen eigenen Kontext.
+Situation: User-Mode-Prozess wird von Interrupt unterbrochen; Problem?: nein, verschiedene Adressräume, kein Gerätezugriff im User-Mode; Schutz: –.
+Situation: Kernel-Mode-Prozess (Systemaufruf) wird von Interrupt unterbrochen; Problem?: ja, zum Beispiel gemeinsamer Kernpuffer; Schutz: Interrupts kurz ausmaskieren.
+Situation: Interrupt-Handler wird von höherem Interrupt unterbrochen; Problem?: selten, verschiedene Betriebsmittel; Schutz: gegebenenfalls Interrupt-Ausschluss.
+Situation: Zwei User-Mode-Prozesse (Zeitscheibenwechsel); Problem?: nein, getrennte Adressräume, außer bei Shared Memory; Schutz: Locks.
+Situation: Prozess legt sich schlafen (sleep), ein anderer läuft; Problem?: geplante Umschaltung, aber der Schläfer hält eventuell noch Betriebsmittel; Schutz: Locks.
+Situation: Zwei Prozesse im Kernel-Mode; Problem?: im Einprozessor-Unix nein, wegen Nicht-Preemption des Kerns; Schutz: –.
+Nicht-Preemption: Im Einprozessor-Unix läuft Kernaktivität immer bis zum Ende, erst danach wird umgeschaltet (Ausnahme: sleep). Ein Interrupt darf dazwischenkommen, danach geht der Systemaufruf normal weiter. Deshalb ist das count++/count-- der Pipe im Kern automatisch geschützt, da braucht man gar keinen Lock.
+Auf dem Mehrprozessorsystem gilt das nicht mehr: Mehrere Systemaufrufe laufen wirklich gleichzeitig, zum Beispiel Schreiben und Lesen auf derselben Pipe. Interrupts auszuschließen reicht dann nicht, man braucht echte Locks (siehe Locks oder Mutex).
+Prüferfrage: „Warum reicht es im Einprozessor-Unix, Interrupts auszuschalten, und im Mehrprozessor nicht?“ Auf einem Prozessor kann nur ein Interrupt-Handler den Kerncode unterbrechen, ein anderer Prozess wegen der Nicht-Preemption nicht. Ein ausgeschalteter Interrupt schließt also alle Störer aus. Auf mehreren CPUs läuft auf der anderen CPU echter Kerncode parallel, und das Interrupt-Ausschalten wirkt nur lokal.
+
+Ende der Folge.

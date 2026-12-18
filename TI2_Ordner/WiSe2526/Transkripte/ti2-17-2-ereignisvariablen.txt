@@ -1,0 +1,100 @@
+In diesem Teil wollen wir uns mit dem Konzept der Ereignisvariable beschäftigen.
+Im vorigen Teil haben wir gesehen, dass Logs gut dafür geeignet sind, kritische Abschnitte
+zu schützen und auch das Leserschreiberproblem zu lösen.
+Es fragt sich also, ob man damit auch das Erzeugerverbraucherproblem in den Griff bekommt.
+Dessen Synchronisationsbedingungen sieht ja ein bisschen anders aus.
+Hier muss eine gewisse Sequenzialität der Ereignisse erzwungen werden, nämlich erst
+erzeugen, dann verbrauchen, was man auch eine einseitige Synchronisation nennt.
+In der bisher vorgestellten Form sind Logs dafür nicht geeignet, deshalb werden wir
+jetzt erst mal ein neues Konzept einführen, nämlich das der Ereignisvariablen.
+Ereignisvariablen auf Englisch auch Condition Variables sind dafür gedacht,
+einseitige Synchronisationen zu realisieren.
+Also ein Szenario zu unterstützen, wo ein Prozess oder Thread A erst mal etwas erzeugt,
+vielleicht einen Puffer schreibt und später ein Prozess oder Thread B diese Information
+verbraucht.
+Für eine objektorientierte Umsetzung des Ereignisvariablen-Konzepts bräuchte man also eine Klasse
+Condition.
+Diese stellt neben einem Konstruktor auch noch zwei Zugriffsmethoden bereit, die Weight
+und Signal heißen.
+Zur Nutzung muss natürlich jetzt erst mal ein Condition-Objekt erzeugt werden, auf
+das beide Prozesse bzw. Threads Zugriff haben.
+Dies habe ich dadurch visualisiert, dass ich den Aufruf des Konstruktors mittig zwischen
+A und B geschrieben habe.
+Nach dem Erzeugen seiner Informationen kann A nun dieses Durch den Aufruf der Methode
+Signal mitteilen.
+Bevor B verbrauchen kann, muss er sich erst vergewissern, dass bereits erzeugt worden
+ist.
+Deshalb wird er vor dem Verbrauchen seine Methode Weight aufrufen.
+Um sich darüber klar zu werden, wie Weight und Signal funktionieren müssen, sollte man
+sich erst mal anschauen, welchen möglichen Ablauffolgen es überhaupt geben kann.
+Erster Fall.
+B, also der Verbraucher, versucht als erstes auf den Puffer zuzugreifen, da zu diesem
+Zeitpunkt da noch gar nichts drin steht, muss das Weight ihn an dieser Stelle blockieren,
+wie der Name ja auch irgendwie schon sagt.
+Er kann reaktiviert werden, wenn das Erzeugen stattgefunden hat und A sein Signal aufgerufen
+hat.
+Das Signal reaktiviert also den Verbraucher.
+Zweiter Fall.
+A, der Erzeuger bekommt zuerst die CPU, erzeugt also erst mal seine Informationen und ruft
+anschließend sein Signal auf.
+In diesem Fall wartet B noch gar nicht, also das Signal kann ihn auch gar nicht aufwecken.
+Wenn B nun später die CPU bekommt und auf sein Weight stößt, muss darin erkannt werden
+können, dass die Informationen schon da sind, er so gar nicht warten muss, sodass er sofort
+danach verbrauchen kann.
+Hier sind wir also von einer Signalvariante ausgegangen, die im Nicht-Wartezustand nicht
+verpufft, sondern irgendwo Zustand hinterlässt, der in dem Weight abgefragt werden kann,
+sodass der Verbraucher dann herausfinden kann, dass die Informationen bereits erzeugt wurden
+und das Signal bereits stattgefunden hat.
+Von dieser Annahme wollen wir im Folgenden erstmal ausgehen.
+Es sei aber erwähnt, dass es auch Signalvarianten in der Welt der Ereignisvariablen gibt, die
+im Wartezustand tatsächlich verpuffen, was dann bedeutet, dass man zusätzlich zu
+Weight Signal noch diesen Zustand verwalten muss, durch eine weitere gemeinsame Variable,
+die im Verbraucher dann vor dem Aufruf von Weight nochmal abgefragt werden muss.
+Doch selbst wenn ein Signalaufruf nicht verpufft, lässt das Konzept der Ereignisvariable nicht
+zu, dass man mehrere Erzeugungsvorgänge hintereinander verwalten kann.
+Wenn ein Zeuger also in einer Schleife immer wieder durch diesen Code läuft, während der
+Verbraucher noch nichts getan hat, wird so nicht sichtbar, dass bereits mehrere Elemente
+im Puffer sind.
+Um sich klarzumachen, wie das Konzept der Ereignisvariablen implementiert werden kann, lohnt es
+sich, einen Vergleich mit der Implementierung eines Lockingverfahrens anzustellen.
+Interessanterweise gibt es da nämlich erstaunliche Gemeinsamkeiten.
+Die Klasse Mutex verwendet intern ja bekanntlich eine Schlossvariable, die initial auf Falls
+gesetzt ist und sieht die beiden Methoden Lock und Unlock vor.
+Im Lock muss ein Prozess warten, wenn sich ein anderer gerade im kritischen Abschnitt
+befindet.
+Im Weight muss ein Prozess warten, wenn ein anderer das zugehörige Signal noch nicht
+aufgerufen hat.
+In einem Unlock wird der kritische Abschnitt wieder verlassen und der Wartezustand von
+einem anderen damit aufgehoben.
+In einem Signal wird der Wartezustand eines Wates aufgehoben.
+Also irgendwie verhält sich ein Lock offensichtlich ähnlich wie das Weight und ein Unlock ähnlich
+wie das Signal.
+Kann man nun also einfach die Methoden eines Mutex stattdessen einsetzen, wie es in diesem
+Code Beispiel versucht wurde.
+Nicht ganz, denn ein kritischer Abschnitt ist initial frei und wird erst durch den Aufruf
+von Lock belegt, während der Puffer zwischen einem Erzeuger und einem Verbraucher initial
+leer ist, sodass der erste Aufruf eines Locks in dem betreffenden Prozess blockiert, wenn
+vorher nicht das passende Unlock schon gewesen ist.
+Wir haben es hier also praktisch mit einer Situation zu tun, wo der Lock initial geschlossen
+ist.
+Wir können also tatsächlich ein Lock Verfahren als Ersatz für Ereignisvariablen einsetzen,
+wenn wir es so asymmetrischt tun, wie in diesem Beispiel, das heißt der Erzeuger ruft
+nur Unlock auf und der Verbraucher ruft nur Lock auf, ganz anders als bei kritischen
+Abschnitten.
+Und wenn wir außerdem in diesem Lock Verfahren die Möglichkeit haben, einen Initialwert
+von True zu setzen.
+Damit haben wir jetzt also auch eine Vorstellung, wie Ereignisvariablen implementiert sein können,
+aber diese Überlegungen werden uns auch im nächsten Teil noch mal begegnen, da wir dort
+auf eine Situation treffen werden, wo Ereignisvariablen über Locks simuliert werden.
+An dieser Stelle bietet sich mal wieder eine kleine Aufgabe an.
+Die Frage ist, ob man die Methoden auf Ereignisvariablen nicht auch einfach auf Sleep und Wakeup
+abbilden könnte, also direkt vor dem Verbrauchensleep aufrufen auf einem geeigneten Waiting-Channel
+und direkt nach dem Erzeugen Wakeup.
+Nachdem wir nun einige Maßnahmen kennengelernt haben, wie man gerade schon abschnitte das
+Laser-Schreiber-Problem und auch das Erzeuger-Verbraucher-Problem lösen kann, stellt sich die Frage,
+ob dies auch für die speisenden Philosophen gilt.
+Die einzelnen Stäbchen sind klar als kritische Abschnitte modellierbar, das haben wir ja
+schon mehrfach uns angeschaut.
+Aber um die potenzielle Verklemmung zu vermeiden, braucht es noch zusätzliche Maßnahmen, zu
+denen wir später noch kommen werden.
+Soweit die Ausführung zu Teil 2.

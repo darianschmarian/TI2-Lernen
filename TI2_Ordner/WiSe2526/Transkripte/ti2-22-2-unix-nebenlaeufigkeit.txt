@@ -1,0 +1,144 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil schauen wir nun genauer in die Unix-Unterstützung für Nebenläufigkeit.
+[00:00:07.000 --> 00:00:19.000]  Nachdem wir nun diverse Verfahren für Interprozesskommunikation und Synchronisation kennengelernt haben,
+[00:00:19.000 --> 00:00:23.000]  sei es auf der Basis gemeinsamer Daten, sei es auf der Basis von Nachrichtenaustausch
+[00:00:23.000 --> 00:00:27.000]  oder jetzt im letzten Teil auch noch das STM-Konzept,
+[00:00:27.000 --> 00:00:31.000]  stellt sich nun die Frage, wo findet man denn jetzt eigentlich Mechanismen dieser Art?
+[00:00:31.000 --> 00:00:35.000]  Zum Teil sind sie integriert in Programmiersprachen,
+[00:00:35.000 --> 00:00:40.000]  es obietet ja zum Beispiel CSP Sprachkonstrukte für Nachrichtenaustausch,
+[00:00:40.000 --> 00:00:47.000]  während Java intern Sprachkonstrukte für LOX und auch Monitore vorsieht.
+[00:00:47.000 --> 00:00:52.000]  Unterstützung für Synchronisationsverfahren kann es natürlich auch in Bibliotheken geben,
+[00:00:52.000 --> 00:00:55.000]  da haben wir zum Beispiel die P-Thread Bibliothek kennengelernt,
+[00:00:55.000 --> 00:01:00.000]  die Unterstützung für LOX, für Ereignisvariablen und auch für SEMA-Foen bietet.
+[00:01:00.000 --> 00:01:04.000]  Aber auch das Betriebssystem selbst kann solche Mechanismen bereitstellen.
+[00:01:04.000 --> 00:01:13.000]  Und da interessiert uns natürlich vor allem unser Beispiel Betriebssystem UNIX.
+[00:01:13.000 --> 00:01:17.000]  Es gibt verschiedene Synchronisationsverfahren im UNIX-Kern,
+[00:01:17.000 --> 00:01:21.000]  so zum Beispiel die Nicht-Premission in einem Einprozess der UNIX-Systeme,
+[00:01:21.000 --> 00:01:24.000]  auf die wir ja schon mehrfach zu sprechen gekommen sind.
+[00:01:24.000 --> 00:01:28.000]  Im UNIX-Kern wird aber auch hier und dort mit Unterbrechungsausschluss gearbeitet
+[00:01:28.000 --> 00:01:33.000]  und in einem Mehrprozess der UNIX-Systeme wird intern auch mit Spin-LOX gearbeitet.
+[00:01:33.000 --> 00:01:42.000]  Mit den Synchronisationsmaßnahmen im UNIX-Kern
+[00:01:42.000 --> 00:01:48.000]  sind konkurrierende Zugriffe auf Betriebsmittel durch verschiedene Prozesse oder Threads weitgehend vermieden.
+[00:01:48.000 --> 00:01:53.000]  Dennoch können Prozesse oder Threads natürlich miteinander kommunizieren wollen
+[00:01:53.000 --> 00:01:57.000]  und dies können sie bekanntlich über einen gemeinsamen Adressraum machen
+[00:01:57.000 --> 00:02:00.000]  bei verschiedenen Prozessen und der Nutzung des Shared Memory Concepts.
+[00:02:00.000 --> 00:02:03.000]  Sie können über gemeinsame Dateien kommunizieren
+[00:02:03.000 --> 00:02:06.000]  oder eben über explizite Nachrichtenkanäle wie zum Beispiel Pipes.
+[00:02:06.000 --> 00:02:11.000]  Auch hierfür gibt es einige Synchronisationsmechanismen im UNIX-Umfeld.
+[00:02:16.000 --> 00:02:23.000]  Das klassische UNIX hatte keine Synchronisationshilfsmittel für eine Kommunikation über einen gemeinsamen Adressraum,
+[00:02:23.000 --> 00:02:27.000]  aber in System 5 zum Beispiel wurden Semaphore bereitgestellt
+[00:02:27.000 --> 00:02:32.000]  und im Übrigen wird im Kontext von UNIX gerne auf die B-Thread Bibliothek zurückgegriffen,
+[00:02:32.000 --> 00:02:35.000]  die ja Semaphore und LOX bietet.
+[00:02:35.000 --> 00:02:45.000]  Für eine Kommunikation über gemeinsame Dateien bietet UNIX das Konzept der sogenannten LOX-Files.
+[00:02:45.000 --> 00:02:49.000]  Dazu wird der Zugriff auf die eigentliche gemeinsame Datei
+[00:02:49.000 --> 00:02:55.000]  über eine zusätzliche Datei, das sogenannte LOX-File, geschützt, wie in diesem Bildchen angedeutet.
+[00:02:55.000 --> 00:03:00.000]  Bevor man also auf die gemeinsame Datei zugreift, muss man sich zunächst einmal das LOX-File besorgen.
+[00:03:00.000 --> 00:03:05.000]  Hier geht man davon aus, dass das Erzeugen eines solchen LOX-Files unteilbar geschieht
+[00:03:05.000 --> 00:03:08.000]  und dass man es nur dann erzeugen kann, wenn es vorher nicht schon existent war,
+[00:03:08.000 --> 00:03:12.000]  also ein anderer, bezahls derzeit, im Besitzer.
+[00:03:12.000 --> 00:03:15.000]  Wenn man fertig ist mit dem Zugriff auf die gemeinsame Datei,
+[00:03:15.000 --> 00:03:17.000]  muss das LOX-File natürlich wieder gelöscht werden,
+[00:03:17.000 --> 00:03:21.000]  damit danach ein anderer Prozess auf die Datei zugreifen kann.
+[00:03:21.000 --> 00:03:25.000]  Das Ganze funktioniert nur dann, wenn die beteiligten Prozesse einvernehmen
+[00:03:25.000 --> 00:03:31.000]  über den Namen des LOX-Files, zu der eigentlich gemeinsam genutzten Datei haben.
+[00:03:31.000 --> 00:03:34.000]  Ein Problem mit dem Konzept von LOX-Files besteht darin,
+[00:03:34.000 --> 00:03:38.000]  dass bei einem Systemzusammenbruch möglicherweise das LOX-File nicht mehr gelöscht wurde,
+[00:03:38.000 --> 00:03:43.000]  sodass bei mehr Hochfahren die eigentlich zunutzende Datei scheinbar gelockt ist.
+[00:03:43.000 --> 00:03:53.000]  Verschiedene UNIX-Varianten haben dieses Konzept auf unterschiedliche Weise umgesetzt.
+[00:03:53.000 --> 00:03:57.000]  In BSD-UNIX gibt es den System auf Ruf F-LOG,
+[00:03:57.000 --> 00:04:02.000]  der ein explizites LOX bzw. Anlock für die angegebene Datei ermöglicht.
+[00:04:02.000 --> 00:04:06.000]  Falls das LOX-File bereits existiert, wird der Aufrufer entweder blockiert
+[00:04:06.000 --> 00:04:10.000]  oder der System auf Ruf wird mit einer Fehlermeldung abgebrochen.
+[00:04:10.000 --> 00:04:15.000]  Der eigentliche Zugriff auf die gemeinsame Datei in Form von Read und Write aufrufen
+[00:04:15.000 --> 00:04:17.000]  ist davon allerdings unberührt.
+[00:04:17.000 --> 00:04:20.000]  Das heißt, ein Prozess kann auch einfach auf diese Datei zugreifen,
+[00:04:20.000 --> 00:04:22.000]  ohne vorher ein Locking gemacht zu haben,
+[00:04:22.000 --> 00:04:26.000]  und dann funktioniert der ganze Mechanismus natürlich nicht mehr.
+[00:04:26.000 --> 00:04:30.000]  In System 5 UNIX gibt es hingegen den System auf Ruf F-LOG,
+[00:04:30.000 --> 00:04:33.000]  der hat im Grundsatz dieselbe Funktionalität wie F-LOG,
+[00:04:33.000 --> 00:04:36.000]  aber darüber hinaus noch weitere Möglichkeiten.
+[00:04:36.000 --> 00:04:39.000]  So können hier auch Teile von Dateien geschützt werden.
+[00:04:39.000 --> 00:04:41.000]  Das heißt, man kann zum Beispiel zwei Prozesse haben,
+[00:04:41.000 --> 00:04:45.000]  von denen der eine an den Anfang der Datei ändert und der andere im Ende.
+[00:04:45.000 --> 00:04:49.000]  Das natürlich nur funktioniert, wenn sich dabei die Dateilänge nicht ändert.
+[00:04:49.000 --> 00:04:52.000]  Mit LOX F kann man auch ein erzwungenes Locking realisieren,
+[00:04:52.000 --> 00:04:57.000]  sodass bei dem Read und Write Aufruf automatisch ein Locking ausgeführt wird.
+[00:05:02.000 --> 00:05:05.000]  Die Hauptunterstützung für die Interprozesskommunikation
+[00:05:05.000 --> 00:05:09.000]  liefert UNIX aber hinsichtlich der Kommunikation über Nachrichtenkanäle.
+[00:05:09.000 --> 00:05:13.000]  Hier behandelt es sich immer um asynchronen Nachrichtenaustausch.
+[00:05:13.000 --> 00:05:17.000]  Kennengelernt haben wir bisher den Sonderfall der Signale.
+[00:05:17.000 --> 00:05:21.000]  Der ist ja ermöglicht, einem Prozess eine Ausnahmesituation mitzuteilen.
+[00:05:21.000 --> 00:05:25.000]  Und wir haben bereits die Nutzersicht auf die Pipes kennengelernt,
+[00:05:25.000 --> 00:05:30.000]  wie zum Beispiel in dem Shell-Kommando Date-Pipe-LPA.
+[00:05:30.000 --> 00:05:34.000]  Wir werden uns im Folgenden die Umsetzung der Pipes noch etwas genauer anschauen,
+[00:05:34.000 --> 00:05:40.000]  aber danach dann auch noch auf weiterführende Konzepte für Nachrichtenkanäle zu sprechen kommen,
+[00:05:40.000 --> 00:05:43.000]  nämlich die sogenannten "Nemtpipes" oder "Phyphos"
+[00:05:43.000 --> 00:05:46.000]  und im nächsten Teil dann auch noch die Sockets.
+[00:05:46.000 --> 00:05:53.000]  Doch zunächst noch mal zu den Pipes.
+[00:05:53.000 --> 00:05:56.000]  Diese stellen einen sequenziellen Weitstrom dar,
+[00:05:56.000 --> 00:06:02.000]  den Prozess A als Sender, den Prozess B als Empfänger zukommen lassen kann.
+[00:06:02.000 --> 00:06:05.000]  Da es sich um asynchronen Nachrichtenaustausch handelt,
+[00:06:05.000 --> 00:06:07.000]  muss ein Puffer vorhanden sein.
+[00:06:07.000 --> 00:06:10.000]  Dieser wird als Datenstruktur im UNIX Kern verwaltet.
+[00:06:10.000 --> 00:06:13.000]  Die ganze Kommunikation ist unidirektional.
+[00:06:13.000 --> 00:06:17.000]  Das heißt, wenn hier eine bidirektionale Kommunikation erforderlich wäre,
+[00:06:17.000 --> 00:06:22.000]  müsste man eine zweite Pipe aufsetzen, die dann halt von Prozess B zu Prozess A führt.
+[00:06:22.000 --> 00:06:26.000]  Diese beiden Ströme wären aber völlig unabhängig voneinander,
+[00:06:26.000 --> 00:06:28.000]  sind keinsterweise irgendwie synchronisiert.
+[00:06:28.000 --> 00:06:33.000]  Pipes sind also eigentlich nur für unidirektionale Kommunikation wirklich gut geeignet.
+[00:06:33.000 --> 00:06:36.000]  Da die Pipe im UNIX Kern verwaltet wird,
+[00:06:36.000 --> 00:06:39.000]  erfolgt der Zugriff darauf über Systemaufrufe.
+[00:06:39.000 --> 00:06:42.000]  Die Schnittstelle ist sehr ähnlich wie im Datei-System.
+[00:06:42.000 --> 00:06:45.000]  Das heißt, wir haben hier auch wieder diese Systemaufrufe "Read" und "Ride".
+[00:06:45.000 --> 00:06:49.000]  "Ride" entspricht dem Senden, "Read" entspricht dem Empfangen.
+[00:06:49.000 --> 00:06:55.000]  Eine spannende Frage bei der Umsetzung von Pipes ist,
+[00:06:55.000 --> 00:06:58.000]  wie die beteiligten Prozesse eigentlich davon erfahren,
+[00:06:58.000 --> 00:07:01.000]  dass sie Endpunkte einer solchen Pipes sind.
+[00:07:01.000 --> 00:07:05.000]  Bei Pipes geht es nur so, dass die Prozesse verwandt sind.
+[00:07:05.000 --> 00:07:10.000]  So kann also zum Beispiel ein Vaterprozess eine Pipen mit einem Kindprozess betreiben
+[00:07:10.000 --> 00:07:13.000]  oder auch zwei Geschwisterprozesse untereinander.
+[00:07:13.000 --> 00:07:16.000]  Pipes werden hier ganz häufig im Kontext eine Shell-Kommandos erzeugt.
+[00:07:16.000 --> 00:07:19.000]  Schauen wir uns dafür mal ein Beispiel an.
+[00:07:19.000 --> 00:07:23.000]  So könnte es zum Beispiel sein, dass der Nutzer in einem Shell-Fenster
+[00:07:23.000 --> 00:07:25.000]  ein Date-Pipe-LPR getippt hat.
+[00:07:25.000 --> 00:07:29.000]  Daraufhin würde der Shell-Prozess letztlich ja zwei Kindprozesse erzeugen.
+[00:07:29.000 --> 00:07:34.000]  Einen für das Programm Date und einen für das Programm LPR.
+[00:07:34.000 --> 00:07:39.000]  Nach Analyse der eingegiebtenen Zeile würde unser Shell-Prozess allerdings
+[00:07:39.000 --> 00:07:41.000]  jetzt erst einmal ein Pipepiegt erzeugen.
+[00:07:41.000 --> 00:07:44.000]  Und das macht er mit dem Systemophon,
+[00:07:44.000 --> 00:07:46.000]  Pipepiegt.
+[00:07:46.000 --> 00:07:50.000]  Dieser liefert dem Aufrufer zwei Pfeildescriptoren
+[00:07:50.000 --> 00:07:53.000]  in der Deskriptortabelle dieses Prozesses zurück.
+[00:07:53.000 --> 00:07:56.000]  Quasi eine Art Array aus zwei Einträgen.
+[00:07:56.000 --> 00:07:59.000]  Ein Trag 0 ist für das Lesen auf dieser Pipepiegt,
+[00:07:59.000 --> 00:08:01.000]  ein Trag 1 für das Schreiben.
+[00:08:01.000 --> 00:08:06.000]  Erst jetzt erzeugt unser Vaterprozess mit Vorg seiner beiden Kinder.
+[00:08:06.000 --> 00:08:10.000]  Diese erben ja die Pfeildeskriptoren ihres Vaterprozesses,
+[00:08:10.000 --> 00:08:13.000]  besitzen also damit Zugriff auf dieses Pipepiegt.
+[00:08:13.000 --> 00:08:15.000]  Der erste Kindprozess, also Date,
+[00:08:15.000 --> 00:08:19.000]  wird nun den Lesedeskriptor auf dieses Pipepiegt wieder schließen,
+[00:08:19.000 --> 00:08:21.000]  da er diesen nicht benötigt.
+[00:08:21.000 --> 00:08:27.000]  Der zweite Kindprozess LPR wird daraufhin den Schreibzugriff auf diese Pipepiegt schließen.
+[00:08:27.000 --> 00:08:32.000]  Jetzt könnten diese beiden Kindprozesse also direkt auf diesen Pipedeskriptoren
+[00:08:32.000 --> 00:08:34.000]  e-write bzw. read ausführen.
+[00:08:34.000 --> 00:08:39.000]  In unserem Beispiel werden nun aber ja die Programme Date und LPR gestartet
+[00:08:39.000 --> 00:08:42.000]  über ein Exek. Date schreibt auf Standard Output.
+[00:08:42.000 --> 00:08:46.000]  LPR liest ohne weiteren Parameter von Standard Input.
+[00:08:46.000 --> 00:08:50.000]  Das heißt vor dem Starten der Programme würden unsere beiden Deskriptoren
+[00:08:50.000 --> 00:08:55.000]  nun noch auf Standard Output bzw. Standard Input umgelenkt werden,
+[00:08:55.000 --> 00:08:59.000]  sodass die Programme Date und LPR von dieser Pipepiegt eigentlich gar nichts wissen müssen.
+[00:08:59.000 --> 00:09:08.000]  Ein großer Nachteil der Pipes ist ja genau, dass dieser Verwandtschaft erforderlich ist.
+[00:09:08.000 --> 00:09:13.000]  Das Pipepiegt also von einem gemeinsamen Uhrahnen erstmal verabtworten sein muss,
+[00:09:13.000 --> 00:09:15.000]  damit man es nutzen kann.
+[00:09:15.000 --> 00:09:19.000]  Dieses Problem haben nun Named Pipes, sogenannte FIFUS nicht.
+[00:09:19.000 --> 00:09:25.000]  Sie verhalten sich ansonsten wie Pipes, aber sie nutzen einen eindeutigen Kanalbezeichner,
+[00:09:25.000 --> 00:09:30.000]  um den Bestriebsystem mitzuteilen, in welcher Named Pipet nun eigentlich geschrieben
+[00:09:30.000 --> 00:09:32.000]  bzw. aus welcher gelesen werden soll.
+[00:09:32.000 --> 00:09:37.000]  Bei diesem Kanalbezeichner handelt es sich einfach um einen Pfadnamen im Dateisystem.
+[00:09:37.000 --> 00:09:42.000]  Allerdings nicht um eine normale Datei, sondern um einen Datei des Types FIFU.
+[00:09:42.000 --> 00:09:48.000]  Deshalb wird sie auch mit einem speziellen System auf Huf erzeugt, der MakeFifu heißt.
+[00:09:48.000 --> 00:09:51.000]  Und als Parameter eben jeden Pfadnamen bekommt.
+[00:09:51.000 --> 00:09:56.000]  Diesen Pfadnamen müssen die Prozesse natürlich kennen, die über diese FIFU miteinander kommunizieren wollen.
+[00:09:56.000 --> 00:10:00.000]  Aber das ist an sich nichts anderes, als wenn ein Prozessfalt einen Datei öffnet,
+[00:10:00.000 --> 00:10:04.000]  um daraus Informationen zu lesen oder dahin zu schreiben, dann musst du ja auch den Namen kennen.
+[00:10:04.000 --> 00:10:15.000]  So weit zu einem ersten Überblick über die von UNIX bereitgestellten Synchronisationsverfahren.
+[00:10:15.000 --> 00:10:19.000]  [Musik]

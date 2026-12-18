@@ -1,0 +1,132 @@
+﻿[00:00:00.000 --> 00:00:08.000]  In diesem Teil wollen wir uns nun um das zentrale Protokoll IP, das Internet-Protokoll kümmern.
+[00:00:08.000 --> 00:00:27.000]  Bezogen auf unseren Beispiel-Kommunikationsablauf, der ja letztlich das Senden einer Nachricht von einem Web-Clinen zu einem Web-Server modellieren soll, befinden wir uns nun auf der Schicht 3 und schauen uns an, welche Informationen IP-Pakete enthalten.
+[00:00:28.000 --> 00:00:40.000]  Die IP-Kommunikation arbeitet verbindungslos. Die von der darüber liegenden Schicht zu übertragenen Informationseinheiten werden auch Datagramme genannt.
+[00:00:40.000 --> 00:00:47.000]  Im einfachsten Fall werden diese Datagramme 1 zu 1 in die IP-Pakete gepackt, die dann zur anderen Seite transportiert werden.
+[00:00:47.000 --> 00:01:00.000]  IP bietet keine Verzögerungs- oder Durchsatzgarantien. Die Übertragung ist auch nicht zwingend zuverlässig, sondern nur so gut wie der unterliegende Subnetzer. Daten können deshalb auch verfälscht werden, verloren gehen oder dupliziert werden.
+[00:01:00.000 --> 00:01:07.000]  Imso ist die Übertragung nicht zwingend sequenzerhaltend. Dies nennt man auch Best-Effort-Kommunikation.
+[00:01:11.000 --> 00:01:26.000]  Das mag etwas verwunderlich sein, weil IP ein so zentral wichtiges Protokoll ist, aber seinen wesentlicher Dienst besteht in der internetzübergreifenden Adressierung. Die darüber hinausgehende Funktionalität hält sich in Grenzen, solange man IP selbst betrachtet.
+[00:01:26.000 --> 00:01:36.000]  Es gibt mittlerweile auch eine Reihe von Erweiterungen und Zusatzprotokollen, die dann doch noch eine Menge an Zusatzfunktionalität bereitstellen, die wir uns aber jetzt hier nicht weiter anschauen wollen.
+[00:01:40.000 --> 00:01:49.000]  Die klassische Version von IP ist IPv4 und IPv4-Pakete sind so aufgebaut, wie in dieser Tabelle angedeutet.
+[00:01:49.000 --> 00:01:58.000]  Sie beginnen mit einem in der Regel 20-byte langen Header, werden sogenannte Optionen angegeben, kann diese auch länger sein. Daran schließen sich die eigentlichen Daten an.
+[00:01:58.000 --> 00:02:09.000]  Schauen wir uns erstmal die beiden wichtigsten Informationen in einem IP Header an, nämlich die beiden Adressen, eine Quelladresse und eine Zieladresse, in dem Bildchen rot markiert.
+[00:02:09.000 --> 00:02:17.000]  Dabei sollte es sich um eine internetweite eindeutige Adresse des Sender- und Empfängersystems handeln, so die grundlegende Internetphilosophie.
+[00:02:17.000 --> 00:02:24.000]  Jede dieser beiden Adressen besteht aus zwei Teilen, eine Netzbezeichnung und eine Host-Adresse innerhalb des Netzes.
+[00:02:24.000 --> 00:02:32.000]  Diese Unterteilung ist wichtig, sind sie erlaubt, den Routern auf dem Weg zum Ziel erst einmal das richtige Empfängernetz zu finden.
+[00:02:32.000 --> 00:02:39.000]  Gäbe es diese Aufteilung nicht, müsste in den Routing-Tabellen ja für jeden Host ein einzelner Eintrag enthalten sein.
+[00:02:39.000 --> 00:02:44.000]  Die Quell- und Zieladresse in einem IPv4-Paket sind jeweils 32-byte lang.
+[00:02:44.000 --> 00:02:50.000]  Es können also maximal gut 4 Milliarden verschiedene solche Adressen gebildet werden.
+[00:02:50.000 --> 00:03:00.000]  Aufgrund der Aufteilung in einem Netz und einen Host-Teil gibt es allerdings auch eine erhebliche Menge an Verschnitt, so dass nicht alle diese Kombinationen genutzt werden können.
+[00:03:00.000 --> 00:03:07.000]  Genau genommen war das bisher gesagt etwas arg vereinfachend.
+[00:03:07.000 --> 00:03:12.000]  In Wirklichkeit benennt nämlich eine IP-Adresse ein sogenanntes Netz-Interface.
+[00:03:12.000 --> 00:03:17.000]  Wenn ein Host einen Anschluss an mehrere Netze hat, hat er auch mehrere IP-Adressen.
+[00:03:17.000 --> 00:03:22.000]  Das kann man vielleicht grob vergleichen mit einem Szenario aus Straße und Hausnummer.
+[00:03:22.000 --> 00:03:29.000]  Ein Eckhaus könnte Eingänge zu zwei verschiedenen Straßen haben und deshalb eben auch zwei verschiedene Adressen besitzen.
+[00:03:29.000 --> 00:03:35.000]  Also zum Beispiel Schloss Alli 27 und Parkstraße 15.
+[00:03:35.000 --> 00:03:45.000]  Da Netze unterschiedlich groß sein können, gibt es keine starre Grenze zwischen dem Netz-Teil und dem Host-Teil.
+[00:03:45.000 --> 00:03:56.000]  Ein sehr großes Netz könnte also einen kurzen sogenannten Netz-Prefix haben, während der Hauptteileadresse die verschiedenen Hosts innerhalb des Netzes identifiziert.
+[00:03:56.000 --> 00:04:02.000]  In dem Bildchen durch den roten Strich angedeutet, der relativ frei links eingezeichnet ist.
+[00:04:02.000 --> 00:04:12.000]  Demgegenüber könnte in einem kleinen Netz die Grenze zwischen beiden Teilen sehr viel weiter rechts liegen.
+[00:04:12.000 --> 00:04:23.000]  Wir können hiermit also sehr viele verschiedene Netze unterscheiden, weil der Netzanteil sehr groß ist, die aber jeweils nur wenige verschiedene Hosts unterscheiden kann.
+[00:04:23.000 --> 00:04:29.000]  Da der Hostanteil der Adresse in diesem Fall eher klein ist, wie nun in diesem Bildchen angedeutet.
+[00:04:29.000 --> 00:04:37.000]  In der Vollzeit des Internet wurden nur drei verschiedene Grenzen zwischen Netz-Teil und Host-Teil unterstützt,
+[00:04:37.000 --> 00:04:40.000]  sogenannte Klasse A, Klasse B und Klasse C-Netzer.
+[00:04:40.000 --> 00:04:50.000]  Dies hat sich mittlerweile geändert, um die verfügbaren Adressen besser ausnutzen zu können, da IP vor vier Adressen schon seit vielen Jahren knapp geworden sind.
+[00:04:51.000 --> 00:05:00.000]  So weit zu den Grundprinzipien des IP vor vier Adressaufbaus. Es gibt allerdings noch ein paar Besonderheiten.
+[00:05:00.000 --> 00:05:09.000]  Wenn der Host ID die Nummer 0 hat, also nur aus Nullen besteht, handelt es sich nicht um einen einzelnen Host, sondern die Adresse des ganzen Netzes.
+[00:05:09.000 --> 00:05:16.000]  Wenn der Host ID innerhalb eines Netzes nur aus Einzen besteht, handelt es sich um die Broadcast Adresse innerhalb dieses Netzes.
+[00:05:16.000 --> 00:05:21.000]  Diese beiden Host IDs werden also nicht als Unicast Adressen für einzelne Hosts verwendet.
+[00:05:21.000 --> 00:05:35.000]  Da Menschen 32-Bit Nummern in Viennär-Schreibweise im Allgemeinen ziemlich unübersichtlich finden, hat man sich für sie ein etwas anderer Schreibweise überlegt.
+[00:05:35.000 --> 00:05:43.000]  32-Bits sind bekanntlich vier Bytes, also schreibt man jedes Byte in Dezimalnotation mit Punkten getrennt hin.
+[00:05:43.000 --> 00:05:51.000]  Also zum Beispiel 134.102.218.42. Das war wirklich nur eine Notation für Menschen.
+[00:05:51.000 --> 00:05:56.000]  Im IP-Protokoll selber wird natürlich einfach ein Viennärer 32-Bit Wert übertragen.
+[00:05:56.000 --> 00:06:06.000]  Die angegebene Beispieladresse stammt übrigens aus der Uni Bremen. 134.102 ist eine klasse B-Adresse, die die Uni Bremen vor vielen Jahren mal bekommen hat.
+[00:06:06.000 --> 00:06:10.000]  Die 218.42 ist der Netz interne Teil.
+[00:06:10.000 --> 00:06:13.000]  Man könnte ihn einem einzelnen Host direkt so zuweisen.
+[00:06:13.000 --> 00:06:28.000]  Aber in der Uni Bremen hat man sich entschieden, unterhalb des klasse B-Netzanteils noch eine weitere Unterstruktur einzuziehen in Form von einzelnen Subnetzen innerhalb des Campus.
+[00:06:28.000 --> 00:06:35.000]  Das ist dann das dritte Byte und das vierte identifiziert dann tatsächlich einen Host innerhalb eines solchen Subnetzes.
+[00:06:35.000 --> 00:06:40.000]  Das ist bei einem klasse B-Netz vielleicht nicht untypisch, aber keinesfalls zwingend so.
+[00:06:40.000 --> 00:06:50.000]  Um auch mal einen Netz-Prefix in Menschen lesbarer Notation hinschreiben zu können, verwendet man diese Form.
+[00:06:50.000 --> 00:07:00.000]  Auf den ersten Blick sieht es wie eine normale IPv4-Adresse aus, aber durch diese Slash-Notation und die Zahl dahinter wird deutlich, dass nur der Netz-Prefix hier gemeint ist.
+[00:07:00.000 --> 00:07:08.000]  Die ersten 12-Bits sollen die minäre Form von 135.16 haben und der Rest ist sozusagen offen.
+[00:07:08.000 --> 00:07:15.000]  Die Adressen aller Hosts in diesem Netz werden also mit diesem ersten 12-Bit beginnen und dann kommt der eigentliche Host-Bit Zeichner.
+[00:07:15.000 --> 00:07:29.000]  Da die IPv4-Adressen in den letzten Jahrzehnten immer knapper wurden, reichte die Flexibilisierung der Netz-Prefix irgendwann nicht mehr aus, um die Adressen noch besser.
+[00:07:29.000 --> 00:07:32.000]  Also mit noch weniger Verschnitt vergeben zu können.
+[00:07:32.000 --> 00:07:39.000]  Man musste tatsächlich von der Grundphilosophie abweichen, dass jeder Host eine eindeutige IP-Adresse bekommen sollte.
+[00:07:39.000 --> 00:07:52.000]  Deshalb gibt es nun schon seit vielen Jahren auch sogenannte private Adressen, also drei Adressbereiche, die in zum Beispiel Privathaushalten immer wieder verwendet werden können, weil sie hinter einem sogenannten NAT versteckt sind.
+[00:07:52.000 --> 00:07:56.000]  Also gar nicht global geroutet werden innerhalb des Internet.
+[00:07:56.000 --> 00:08:10.000]  HiNAT, ein sogenannte Network-Adress-Translator, ist ein spezieller Router, der eine globale IP-Adresse, die nach außen bekannt ist, auf eine bestimmte Art und Weise abbildet auf im Heimnetz verwendeten privaten Adressen.
+[00:08:10.000 --> 00:08:24.000]  Sobald sich nun ein Empfänger nicht im eigenen Netz des Senders befindet, ist offensichtlich keine direkte Versendung auf Basis des Subnetzes möglich.
+[00:08:24.000 --> 00:08:28.000]  Stattdessen muss ein Router innerhalb des eigenen Netzes angesprochen werden,
+[00:08:28.000 --> 00:08:36.000]  Unternutzung des netzinternen Subnetz-Protokolls, zum Beispiel ein Ethernet oder ein WLAN, und der netzinternen Adresse des Routes.
+[00:08:36.000 --> 00:08:45.000]  Dieser Router bekommt dann halt den Weiterleitungsauftrag für das IP-Paket, das in ein ganz anderes Netz weitergeleitet werden soll.
+[00:08:45.000 --> 00:08:54.000]  Für seine Arbeit benötigt ein Router eine sogenannte Routentabelle. Statt vereinfacht stehen dort Netz-Prefixe mit zugehörigen Output-Port.
+[00:08:54.000 --> 00:09:03.000]  Typischerweise werden die Einträge in dieser Tabelle über einen Routing-Protokoll zwischen den Routern erzeugt oder aktualisiert.
+[00:09:03.000 --> 00:09:13.000]  Wird nun eine IP-Nachricht empfangen, die auf dem richtigen Output-Port weitergeleitet werden muss, werden diese Einträge überprüft und der spezifische Eintrag,
+[00:09:13.000 --> 00:09:21.000]  also jener mit der größten Überlappung von Beginn der Adresse her, gewinnt. Dies kann man sich auch an dem Eintrag default deutlich machen,
+[00:09:21.000 --> 00:09:28.000]  der für alle jener IP-Nachrichten verwendet wird, für die keiner der anderen Einträge zutrifft.
+[00:09:28.000 --> 00:09:41.000]  Im IPv4-Header gibt es neben den beiden Adressen auch noch eine ganze Reihe weiterer Informationen, die aber bei diesem Kurzüberblick zu weit führen würden.
+[00:09:41.000 --> 00:09:52.000]  Dennoch ein Beispiel, das sogenannte Time-to-Lift-Feld, TTL, gibt an, durch wie viele Netze eine IP-Nachricht transportiert werden darf, bevor sie verworfen wird.
+[00:09:52.000 --> 00:10:03.000]  Die soll verhindern, dass Nachrichten endlos in den Netzenkreisen ohne ihr Ziel jemals zu finden, was im Falle von Routing-Fehlern durchaus mal passieren könnte.
+[00:10:07.000 --> 00:10:16.000]  Da sich die 32-Bit-Langen IPv4-Adressen als zu kurz herausgestellt haben, um alle Internetnutzer mit Adressen zu versehen,
+[00:10:16.000 --> 00:10:23.000]  wurde Mitte der 90er Jahre eine neue IP-Version IPv6 standardisiert.
+[00:10:23.000 --> 00:10:30.000]  Da allerdings viele Nutzer auch weiterhin mit ihren IPv4-Adressen arbeiten, ist eine sehr lange Übergangsphase absehbar.
+[00:10:30.000 --> 00:10:35.000]  Seit einigen Jahren werden aber praktisch nur noch IPv6-Adressen neu vergeben.
+[00:10:35.000 --> 00:10:50.000]  In dem Bild ist der Hader eines IPv6-Pakets angegeben worden, er besteht aus 10 32-Bit-Worden und enthält im Wesentlichen 228-Bit-Lange Adressen und nur wenige zusätzliche Informationen.
+[00:10:50.000 --> 00:10:56.000]  Allerdings auch diesmal eine Art TTL-Feld, was hier jetzt allerdings "Hoblement" genannt wird.
+[00:11:00.000 --> 00:11:11.000]  Eine ganze Reihe optionaler Funktionalitäten sind in eigene Subschichten ausgelagert worden, deren jeweiligen Haderinformationen sich an den IPv6-Header anschließen.
+[00:11:11.000 --> 00:11:16.000]  Subschichten, die in einer konkreten Kommunikation nicht erforderlich sind, entfallen komplett.
+[00:11:20.000 --> 00:11:31.000]  Werden also keine Optionen genutzt, würde im IPv6-Header stehen, dass die enthaltenen Daten einfach nur ein TCP oder UDP-Paket sind, wie in diesem Bildchen angedeutet.
+[00:11:31.000 --> 00:11:44.000]  Würde stattdessen auch der Fragmentation-Header im Paket enthalten sein, würde im IPv6-Header selbst erst einmal stehen,
+[00:11:44.000 --> 00:11:55.000]  dass die folgenden Bytes zum Fragmentation-Header gehören und im Fragmentation-Header selber dann stehen, dass die folgenden Bytes dann ein TCP oder UDP-Paket sind.
+[00:11:55.000 --> 00:12:06.000]  Zusätzlich zu den eigentlichen Angaben, dass das zu übertragende IP-Datagramm zu Übertragung in mehrere Fragmente unterteilt werden musste.
+[00:12:10.000 --> 00:12:16.000]  Schauen wir uns nun noch das Hauptelement von IPv6 an, die Adressarchitektur.
+[00:12:16.000 --> 00:12:23.000]  Wie schon gesagt haben IPv6-Adressen eine längere von 128 bits, also 16 Bytes.
+[00:12:23.000 --> 00:12:30.000]  Und auch die menschenlesbare Schreibweise von IPv6-Adressen sieht etwas anders aus als jene der IPv4-Adressen.
+[00:12:30.000 --> 00:12:38.000]  Diesmal also nicht die Zimalzahlen durch Punkte getrennt, sondern Gruppen von jeweils 4 Hexadezimalzahlen durch Doppelpunkte getrennt.
+[00:12:38.000 --> 00:12:40.000]  Wie in dem abstraten Beispiel angedeutet.
+[00:12:40.000 --> 00:12:47.000]  Da 32 Hex-Zahlen dann doch ein bisschen unübersichtlich sind, gibt es zum Glück ein paar Abkürzungsmechanismen.
+[00:12:47.000 --> 00:12:53.000]  Die kürzeste IPv6-Adresse ist die sogenannte "Lookback-Adresse", also von einem Rechner wieder zu sich zurück.
+[00:12:53.000 --> 00:12:56.000]  Und sie besteht nur aus zwei Doppelpunkten und einer 1.
+[00:12:56.000 --> 00:13:00.000]  Das ist eine Abkürzung aus 127 0 bits und einer 1.
+[00:13:00.000 --> 00:13:09.000]  Ein Host kann mehrere IPv4- und/oder IPv6-Adressen haben und natürlich auch an verschiedene Netze angeschlossen sein.
+[00:13:09.000 --> 00:13:19.000]  Auch bei IPv6 gibt es verschiedene Adressarten, die über verschiedene Prefixer ausgedrückt werden.
+[00:13:19.000 --> 00:13:23.000]  Dieses Prinzip ist bei IPv6 sogar noch verfeinert worden.
+[00:13:23.000 --> 00:13:31.000]  Der bekannteste Typ von IPv6-Adressen ist sogenanntes "Global Unicast", also das Ansprechende eines einzelnen Rechners.
+[00:13:31.000 --> 00:13:37.000]  Solche Adressen beginnen mit einer 001 und haben etwas vereinfacht gesprochen, den folgenden Aufbau.
+[00:13:37.000 --> 00:13:44.000]  Um die Einträge in Routing-Tabellen besser bündeln zu können, hat der Netzteil eine ansatzweise hierarchische Struktur.
+[00:13:44.000 --> 00:13:50.000]  Nach dem Prefix folgt ein sogenannter "Top-Level-ISP-Adentifier".
+[00:13:50.000 --> 00:13:55.000]  Das sind ISPs, die ganze Adressbereiche verwalten für andere ISPs.
+[00:13:55.000 --> 00:14:01.000]  Und normalerweise regional umwohl verordnet sind als auf irgendeinem Kontinent oder vielleicht sogar einem Land.
+[00:14:01.000 --> 00:14:12.000]  Es ist typisch, dass sich ISPs in dieser Region dann eben auch bei diesem zuständigen Top-Level-ISP bedienen, wenn sie einen Adressbereich benötigen.
+[00:14:12.000 --> 00:14:21.000]  Der nächste Teil des Netzteils dieser Adresse identifiziert dann den konkreten ISP, gefolgt von einer Identifikation des Kunden.
+[00:14:21.000 --> 00:14:26.000]  Der bisherige Teil der Adresse macht normalerweise die ersten 48-Bit-Haus.
+[00:14:26.000 --> 00:14:34.000]  Und der Kunde hat dann typischerweise noch 16-Bit-Platz, um seine eigene Subnetzstruktur darin zu identifizieren.
+[00:14:34.000 --> 00:14:38.000]  So dass der Netzteil insgesamt 64-Bit jetzt ausmacht.
+[00:14:38.000 --> 00:14:44.000]  Bleiben noch 64 weitere Bits übrig, um die einzelnen Hosts innerhalb des Netzes zu identifizieren.
+[00:14:44.000 --> 00:14:52.000]  Das reicht sogar aus, um die MAC-Adresse von dem jeweiligen Rechner dort unterzubringen, die ja bekanntlich nur 48-Bit lang ist.
+[00:14:52.000 --> 00:14:57.000]  Was in der Frühzeit von IPv6 auch als Vorteil angesehen wurde.
+[00:14:57.000 --> 00:15:08.000]  Da der Router direkt vor dem Empfänger-Adress in der IP-Adresse selber die Subnetz-Adresse vorfindet, die er braucht, um über das Subnetz dann den Empfänger auch ansprechen zu können.
+[00:15:08.000 --> 00:15:15.000]  Allerdings hat dieses Vorgehen noch Nachteile, da es dadurch deutlich einfacher wird, Nutzungsprofil von Nutzern und ihren Rechnern zu erstellen.
+[00:15:15.000 --> 00:15:22.000]  Der gesamte Internetverkehr könnte damit auf eine konkrete Hardware und damit indirekt auch auf den entsprechenden Nutzern zurückgeführt werden.
+[00:15:22.000 --> 00:15:25.000]  Was klar Privacy-Probleme nach sich ziehen würde.
+[00:15:25.000 --> 00:15:31.000]  Daher wird in der IPv6-Adresse von N-Systemen in der Regel doch nicht mit der MAC-Adresse gearbeitet.
+[00:15:31.000 --> 00:15:45.000]  Eine andere Art von IPv6-Adressen sind die sogenannten "Link Local Unicast-Adressen", hier der entsprechende Prifix, die nur innerhalb eines einzelnen Subnetzes Gültigkeit haben.
+[00:15:49.000 --> 00:15:55.000]  Schauen wir uns jetzt mal beispielhaft eine solche IPv6-Adresse in ihrem Aufbau etwas genauer an.
+[00:15:55.000 --> 00:16:00.000]  Es handelt sich um eine Global Unicast-Adresse des TLA Nr. 1.
+[00:16:00.000 --> 00:16:05.000]  Damit bestehen die ersten 16-Bit aus der Hexzahl 2001.
+[00:16:09.000 --> 00:16:25.000]  Da sie vom DFN-Verein stammt, der vor etlichen Jahren mal den Bezeichner 0638 bekommen hat und sich die Uni Bremen vom DFN-Verein die Bezeichner 0708 hat geben lassen,
+[00:16:25.000 --> 00:16:34.000]  könnte man die ersten 48-Bit dieser Adresse als 2001, 0638, 0708 bezeichnen.
+[00:16:34.000 --> 00:16:39.000]  Wie man hier erkennen kann, kann man führende Nullen in den einzelnen Gruppen auch weglassen.
+[00:16:39.000 --> 00:16:48.000]  Mit den nächsten 16-Bits kann sich die Uni Bremen eine eigene Substruktur aufbauen.
+[00:16:48.000 --> 00:16:54.000]  Also zum Beispiel die ersten 4-Bits um den Fachbereich zu identifizieren, hier jetzt die 3.
+[00:16:54.000 --> 00:17:01.000]  Die nächsten 4-Bits um verschiedene Typen von Netzen zu unterscheiden, hier jetzt die 0 als ein Indikator,
+[00:17:01.000 --> 00:17:09.000]  dass es ein FP3-Netz ist, das es bereits in der IPv4-Welt gab und das jetzt eben einfach nur noch eine IPv6-Adresse zusätzlich bekommt.
+[00:17:09.000 --> 00:17:16.000]  Und die nächsten 8-Bits könnten eine Hexadezimal-Codierung von dem entsprechenden IPv4-Subnetz sein.
+[00:17:16.000 --> 00:17:26.000]  Dort gab es zum Beispiel der Subnetz 218, was im MZH in der 5. Ebene ausgerollt war und es würde Hexadezimal als DA-Codiert werden.
+[00:17:30.000 --> 00:17:37.000]  An diesen Netz-Bezeichner würde sich dann eben der Host-Bezeichner anschließen mit den letzten 64-Bit.
+[00:17:37.000 --> 00:17:41.000]  Wie gesagt, das könnte die MAC-Adresse sein, ist aber eigentlich heutzutage nicht mehr so üblich.
+[00:17:41.000 --> 00:17:53.000]  An dieser Stelle bietet sich mal wieder eine kleine Aufgabe an, gegeben sei eine IP-Adresse mit zusätzlicher Angabe der Subnetzmaske.
+[00:17:53.000 --> 00:17:59.000]  Daraus ergeben sich mehrere Fragen, welche binäre Adresse hat das Netz, welche der Host innerhalb des Netzes
+[00:17:59.000 --> 00:18:04.000]  und was steht eigentlich in diesem Fall im Adressfeld innerhalb des IP-Pakets.
+[00:18:04.000 --> 00:18:11.000]  Und hier noch die Verständnisfragen zu Teil 2.
+[00:18:11.000 --> 00:18:13.000]  [Geräusch]

@@ -1,0 +1,171 @@
+In den folgenden Teilen dieses Wohinstapels wollen wir uns mit verschiedenen Nebenläufigkeitsproblemen
+auseinandersetzen.
+In diesem Teil geht es um den Begriff der kritischen Abschnitte und das sogenannte
+Lisaschreibeproblem.
+Am Ende des letzten Teils hatten wir bereits Interprozesskommunikation als mögliche Quelle
+für Nebenläufigkeitsprobleme eingeführt.
+Dies gilt insbesondere beim Zugriff auf gemeinsame Dateien oder gemeinsame Pageframes,
+sofern keine geeigneten Schutzmechanismen vorgesehen wurden.
+In weiteren Wohinstapeln werden wir noch auf verschiedene Synchronisationsmaßnahmen zu
+sprechen kommen.
+Um ihre Eigenschaften und ihre Nutzbarkeit vergleichen zu können, schauen wir uns im
+folgenden verschiedene Kommunikationssituationen an, die wir dann in den späteren Wohinstapeln
+immer wieder aufgreifen können.
+Diese stehen stellvertretend für diverse Varianten, die es natürlich auch gibt.
+Sie sind teilweise durchaus realistisch, stehen teilweise aber auch nur als Metapher für
+ein bestimmtes Problem.
+Im Übrigen wird sich nachher herausstellen, dass die Lösung das einen Problem möglicherweise
+neue andere hervorbringen mag.
+Man kann diese verschiedenen Situationen also auch nicht völlig unabhängig voneinander
+betrachten.
+Unser erstes Beispiel ist der kritische Abschnitt English Critical Section.
+Einem kritischen Abschnitt sind wir in unserem Pipe-Beispiel bereits mehrfach begegnet,
+erzeichnet sich dadurch aus, dass eine verzahnte Ausführung von Kotabschnitten verschiedener
+Prozesse zu unsinnigen Ergebnissen führen kann, wie wir es in diesem Beispiel beim Hochzählenden
+Runterzählen von Count erlebt haben.
+Ein ungeschützter kritischer Abschnitt erzeugt eine sogenannte Wettlaufbedingung, English
+Race Condition, das kann man sich wie in diesem Bild vorstellen.
+Der kritische Abschnitt ist durch den roten Kasten angedeutet, in diesem Fall gibt es
+drei Eingänge und drei Ausgänge und innerhalb dieses Kastens müssen mehrere Schritte durchlaufen
+werden, hier durch die gestrichelten Linien angedeutet.
+Dies könnten die einzelnen Instruktionen in einem Programmablauf sein.
+Die drei Strichmännchen laufen nun unabhängig voneinander durch diesen Abschnitt, entsprechend
+drei Prozessen, die unabhängig voneinander diesen Kot ausführen.
+Das Ergebnis dieser Ausführung hängt von der genauen Ausführungsreihenfolge, also der
+entstandenen Verschachtelung ab.
+Die dabei entstehende Unerwünschte nicht Determiniertheit kann auch unsinnige Ergebnisse
+produzieren.
+Dabei sollte man allerdings bedenken, dass auch verschiedene sequenzielle Schreibvorgänge,
+die dort vielleicht passieren, unter Umständen unterschiedliche Ergebnisse produzieren können.
+Wenn die drei Prozesse eine gemeinsame Variable verwenden und der linke Prozess schreibt da
+eine Eins rein, der Mittler eine zwei und der Dritte eine drei, dann wird in dieser
+Variable am Ende das Ergebnis des letzten Schreibvorgangs stehen.
+Also sozusagen desjenigen, der am langsamsten durch diesen kritischen Abschnitt gelaufen
+ist.
+Dies ist zwar ein nicht deterministisches Ergebnis, aber trotzdem kein Nebenläufigkeitsproblem,
+sondern ist einfach in diesem Code so verankert gewesen.
+Andernfalls hätten die drei vielleicht nicht eine gemeinsame Variable verwenden sollen.
+Um nun allerdings das potenzielle Nebenläufigkeitsproblem eines kritischen Abschnitts zu vermeiden,
+sollte während des Zuprists eines Prozesses kein anderer Prozess in diesem kritischen
+Abschnitt aktiv sein dürfen.
+Wir benötigen hier also eine Unteilbarkeit oder Atomarität gegenüber den anderen Prozessen.
+Das heißt entweder Prozess 1 oder 2 oder 3 dürfen innerhalb des Abschnitts aktiv sein,
+aber nicht mehrere auf einmal.
+Entsprechende Schutzmaßnahmen führen eine sogenannte mehrseitige Synchronisation durch,
+da in diesem Fall die Prozesse gegenseitig voneinander abhängig sind.
+Sie erreichen dadurch einen sogenannten gegenseitigen Ausschluss, das man englisch auch Mutual Exclusion
+nennt.
+Bezogen auf unser Bild, würde sich der kritische Abschnittsdienst mal so darstellen, dass es
+nur einen gemeinsamen Eingang gibt, den die Prozesse nur hintereinander durchlaufen können.
+Der Gang ist einfach so schmal, dass nicht mehrere Prozesse nebeneinander dort reinpassen.
+Bevor man einen Schutzmechanismus anwenden kann, muss man erst mal erkennen, was überhaupt
+geschützt werden muss.
+Interessant sind diesbezüglich vor allen Dingen Veränderungen von gemeinsamen Daten
+aus mehreren Prozessen heraus oder gegebenenfalls auch der Zugriff auf exklusiv zu nutzende
+Geräte.
+Eine Möglichkeit zur Gewährleistung des gegenseitigen Ausschlusses ist ein sogenanntes
+Lockverfahren.
+Dazu kann man sich den kritischen Abschnitt als Raum vorstellen, wobei man mit Eintritt
+eine Tür schließt und damit andere Akteure vom Zugriff ausschließt.
+Das nennt man auch das sogenannte Eintrittsprotokoll.
+Beim Verlassen des kritischen Abschnitts, also dieses Schutzraums, wird ein Austrittsprotokoll
+durchlaufen und darin die Tür wieder geöffnet, sodass wieder jemand anders eintreten kann.
+Die entsprechenden Funktionen werden auch als Lock und Anlock bezeichnet, im Sinne dieser
+Türmetapher.
+Im weiteren Verlauf des Semesters werden wir noch verschiedene Verfahren kennenlernen,
+wie man Lock und Anlock realisieren kann.
+Würde man für unser Beispiel jetzt ein Lockverfahren einsetzen, würde der Schreibzugriff auf die
+variable Count geschützt werden.
+Dazu müssten wir halt vor dem Count++ die Funktion Lock aufrufen und dahinter das entsprechende
+Anlock.
+Da beide Prozesse dies tun, ist sichergestellt, dass das Hochzählen und Runterzählen unteilbar
+wird, also keine verzahnte Ausführung mehr möglich ist.
+Allerdings hat dieser Gesamteigorithmus unserer Warteschlangen-Modellierung auch noch andere
+Nebenläufigkeitsprobleme, wie wir im nächsten Teil noch sehen werden.
+Im Folgenden schauen wir uns erst mal ein zweites Anwendungs-Szenario an, das sogenannte Laser-Schreibberproblem
+oder ein English-Reader-Writer-Problem.
+In diesem Fall geht es um einen Datenbestand, auf den mehrere Prozesse lesend bzw. Schreiben
+zugreifen.
+Das könnte zum Beispiel eine Datenbank sein, die Datensätze enthält, die aus mehreren
+Komponenten bestehen.
+Das Besondere an diesem Beispiel ist, dass lesende Zugriffe sich nicht gegenseitig stören,
+sodass also beliebig viele Leser nebenläufig zulässig sind, während natürlich auch hier
+wieder ein nebenläufiges Schreiben falsche, das heißt, inkonsistente Werte ermöglicht.
+Das heißt, der schreibende Zugriff ist ein kritischer Abschnitt innerhalb dieses Programms.
+Um dies zu verdeutlichen, schauen wir uns auch diesmal ein einfaches Beispiel an, und zwar
+keine Datenbank, sondern verteilte Cursor-Positionierung innerhalb eines Koordinatensystems.
+In unserem Beispiel-Programm, das von mehreren Prozessen durchlaufen werden kann, gibt es
+dazu eine Klasse Point, die einen Koordinatenpunkt beschreibt, bestehen aus einer X-Koordinator
+und einer Y-Koordinator.
+Die Klasse Cursor enthält intern ein solches Point-Objekt.
+Die Methode Cursor ist der Konstruktor, mit dem ein solches Objekt erzeugt werden kann.
+Mit Move kann man unter Angabe eines Point-Objekts den Cursor Wert auf diese Position verschieben.
+Mit Position kann man die aktuelle Position auslesen.
+Beide Methoden bestehen intern aus mehreren Statements, da sowohl die X-Koordinate als
+auch die Y-Koordinate verschoben bzw. ausgelesen werden muss.
+Vielleicht ist das ganze Bestandteil eines einfachen Multi-User-Spiels.
+Der einen Nutzer will mit seinem Prozess die Position des Cursors auf den Punkt P1 verschieben,
+während der andere dies auf Position P2 machen möchte.
+Laufen nun beide Verschiebevorgänge sequenziell ab und zuerst die Verschiebung auf P1 und
+danach die auf P2, so wird im Anschluss die Cursor-Position auf der Position P2 sein.
+Ist die sequenzielle Abfolge an das rumgelaufen, der Cursor also zuerst auf P2 verschoben worden
+und danach auf P1 zu landen, steht er am Schluss natürlich auf P1.
+Das heißt eine nebenläufige Ausführung dieser beiden Prozesse, wobei das Cursor verschieben,
+aber sequenziell geschieht, erzeugt zwei unterschiedliche Ergebnisse, die aber beide zulässig sind.
+Die sieht nun anders aus, wenn das Verschieben der Cursor-Position nun verzahnt ausgeführt wird.
+In dem hier dargestellten Beispiel wird also zunächst einmal die X-Koordinate auf X1 gesetzt werden,
+weil es darum geht den Cursor auf P1 zu setzen.
+Dann wird der Prozess unterbrochen, das Scheduling gibt dem zweiten Prozess die CPU,
+der setzt nun den Cursor Wert auf P2, also die X-Koordinate auf X2 und die Y-Koordinate auf Y2.
+Irgendwann ist auch dessen Zeitschreib wieder zu Ende, der erste kommt wieder dran,
+der macht da weiter, wo er aufgehört hatte und setzt jetzt noch die Y-Koordinate auf Y1.
+Rausgekommen ist jetzt ein Cursor Punkt X2 Y1, den weder der einer Nutzer noch der andere Nutzer hat.
+Setzen wollen also ein unsinniger Wert hier in grün im Koordinatensystem eingezeichnet.
+Bisher haben wir uns nur die nebenwärfigen Zuggriffe von zwei Schreibern angeschaut
+und erneut festgestellt, dass wir es hier mit einem kritischen Abschnitt zu tun haben.
+Abhilfe kann also auch hier ein Lockingverfahren schaffen.
+Bauen wir dies doch einfach mal in unsere Move-Methode ein.
+Rufen also Lock auf, bevor wir anfangen den Cursor zu verschieben und Unlock, nachdem wir damit durch sind.
+Auch in diesem Falle könnte natürlich die Zeitscheibe zu Ende sein,
+nachdem der erste Prozess X1 gesetzt hat.
+Auch diesmal könnte natürlich der zweite Prozess jetzt die CPU erhalten.
+Er wird allerdings feststellen, dass der kritische Abschnitt gerade geschlossen ist,
+bleibt also in dem Lock hängen.
+Sobald unser erster Prozess die CPU zurück hat, kann er also in Ruhe weitermachen und auch noch Y1 setzen.
+Erst dann wird der kritische Abschnitt wieder geöffnet.
+Wenn jetzt das nächste Mal der zweite Prozess an die Reihe kommt,
+wird er den Cursor auf P2 verschieben, was zwar durch Scheduling unterbrochen werden kann,
+aber nicht dazu führt, dass eine verzahnte Ausführung stattfindet.
+Aber eigentlich ging es in diesem Abschnitt ja gar nicht um einen kritischen Abschnitt,
+sondern um das Leserschreibberproblem.
+Um dieses zu durchdringen, kommen nun auch noch Leserentspielen.
+Wie schon erwähnt, mehrere Leser untereinander stören sich nicht,
+aber während des Schreibens ist kein Lesen zulässig und während des Lesens ist auch kein Schreibensulässig.
+Grund dafür ist, dass die komplexe Datenstruktur, um die es hier gerade geht,
+zeitweise inkonsistent sein könnte und dann ein unsinniger Wert gelesen werden könnte.
+Schauen wir uns auch diese Situation mal an unserem Beispiel an.
+Am Anfang befindet sich die Cursorposition auf P1 und ein Leserprozess
+ruft die Methode Position auf, um diesen aktuellen Wert auszulesen.
+Er liest zunächst die X-Koordinate, also X1,
+dann ist auch hier die Zeitscheibe zu Ende, der andere Prozess kommt an die Reihe,
+das ist ein Schreiber, der die Cursorposition auf P2 verschieben will, was er dann auch tut.
+Wenn der Leser das nächste Mal dran kommt, hat sich die Position verschoben,
+er macht aber da weiter, wo er aufgehört hatte, liest also noch die Y-Koordinate und liest damit Y2.
+Er glaubt nun also, dass der Cursorwert auf X1, Y2 steht,
+was in der Grafik durch einen braunen Punkt angedeutet ist.
+Das ist allerdings ein Cursorwert, der unsinnig ist,
+da er weder dem alten Wert vor dem Schreiben noch dem neuen Wert nach dem Schreiben entspricht.
+Dieser Effekt könnte nun nicht mehr passieren, wenn man auch in der Methode Position ein Lockverfahren
+einsetzt. Würde unser Leser jetzt nach dem Lesen von X1 unterbrochen werden und der Schreiber die
+CPU erhalten, so würde in dem Lock hängen bleiben, denn der kritische Abschnitt ist ja immer noch
+belegt. Er könnte die Position zum gegenwärtigen Zeitpunkt also nicht verschieben. Sobald unser
+Leser dann wieder dran ist, kann er in Ruhe sein Lesen beenden und hat dann P1,
+also den alten Cursorwert ausgelesen, der wahrscheinlich dann kurz danach mit P2 überschrieben
+wird. Dies mag ärgerlich sein, ist aber kein fehlerhaftes Ergebnis.
+Die angedeutete Lösung könnte unser Problem also tatsächlich beheben, leider löst sie aber
+noch nicht das Leserschreiberproblem. Auf diese Weise haben wir zwar die Leser gegen die Schreiber
+ausgeschlossen, aber wir haben nun dummerweise auch die Leser gegen andere Leser ausgeschlossen.
+Während der eine Leser Position ausführt, würde ein weiterer Leser in dem Lock hängen bleiben.
+Hier benötigen wir also offensichtlich noch einen anderen Lösungsansatz,
+auf dem wir natürlich später noch zu sprechen kommen werden.
+Und hier noch die Verständnisfragen zu diesem Teil.

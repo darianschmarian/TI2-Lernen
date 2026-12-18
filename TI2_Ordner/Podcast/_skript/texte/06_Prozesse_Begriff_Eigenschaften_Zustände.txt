@@ -1,0 +1,39 @@
+T I 2 Podcast, Folge 6: Prozesse: Begriff, Eigenschaften, Zustände.
+
+
+Kernidee.
+
+Ein Prozess ist ein Programm in Ausführung, das vom Betriebssystem verwaltet wird. Das Programm ist nur die Datei (der Code); der Prozess ist die laufende Instanz mit eigenem Zustand. Das Betriebssystem vermittelt jeden Zugriff des Prozesses auf Betriebsmittel (CPU, Speicher, Dateien, Geräte) über Systemaufrufe.
+
+Was gehört zu einem Prozess? (= „Eigenschaften“, danach wurde gefragt).
+
+Eigener virtueller Adressraum: Text- (Code), Daten- und Stacksegment. Jeder Prozess „glaubt“, den ganzen Adressraum für sich zu haben.
+Verwaltungsdaten im Kern: Eintrag in der Prozesstabelle (proc-Struktur: PID, Zustand, Priorität, Vaterprozess (PPID), Signale ...) und die User Area (geöffnete Dateien, aktuelles Verzeichnis, gesicherter Kontext ...).
+Prozess-ID (PID) und Platz in der Prozesshierarchie (jeder Prozess hat einen Vater; Urahn ist init mit PID 1).
+Zustand (siehe unten), Priorität (nice-Wert plus CPU-Konto).
+Geöffnete Dateien, Umgebungsvariablen, Kommunikationsobjekte (Pipes).
+
+Prozesszustände (Unix-Modell, zusammengesetzt aus Stapel 5, 6, 7).
+
+Zustand: created; Bedeutung: gerade durch fork entstanden, geht sofort über nach ready to run.
+Zustand: ready to run; Bedeutung: lauffähig, wartet nur auf die CPU; steht in der Run Queue.
+Zustand: kernel running; Bedeutung: läuft gerade und führt Kern-Code aus (Systemaufruf, Trap, Interrupt).
+Zustand: user running; Bedeutung: läuft gerade und führt eigenen Programmcode aus.
+Zustand: asleep (sleep); Bedeutung: wartet auf ein Ereignis (Eingabe, Platte, Kindtermination); steht in der Sleep Queue.
+Zustand: stopped; Bedeutung: durch SIGSTOP (Ctrl-Z) angehalten, wird anders verwaltet als sleep; weiter mit SIGCONT.
+Zustand: zombie; Bedeutung: terminiert, nur noch proc-Struktur mit Exit-Status übrig, bis der Vater wait aufruft.
+Übergänge, die du erklären können musst:
+user running , also kernel running: durch Systemaufruf oder Trap (der Prozess selbst löst ihn aus) oder Interrupt (von außen, zum Beispiel Clock).
+kernel running , also asleep: Prozess muss warten , also ruft kernintern sleep(Ereignis) auf, gibt CPU per switch ab.
+asleep , also ready to run: das Ereignis tritt ein (oft in einem Interrupt-Handler erkannt) , also wakeup holt alle auf diesem Ereignis schlafenden Prozesse aus der Sleep Queue in die Run Queue.
+kernel running , also ready to run: Preemption: Zeitscheibe abgelaufen oder ein höher priorisierter Prozess ist lauffähig geworden , also qswitch, der Prozess bleibt in der Run Queue.
+ready to run , also kernel running , also user running: der Scheduler wählt ihn aus (höchste Priorität), Kontextumschaltung durch resume, dann Rücksprung in den User-Mode.
+, also zombie: exit oder nicht abgefangenes Signal.
+Warum gibt es überhaupt Zustände? Weil es (vereinfacht) nur eine CPU gibt, aber viele Prozesse. Das Betriebssystem muss wissen, wer die CPU gebrauchen könnte (ready), wer sie gerade hat (running) und wer sie gar nicht nutzen kann, weil er wartet (sleep). Ein wartender Prozess soll keine CPU verschwenden.
+
+Prüferfrage (kam bei beiden Kommilitonen dran!).
+
+„Wie kommt ein Prozess von ready to run nach running? Wer entscheidet das?“.
+Alle lauffähigen Prozesse stehen in der Run Queue. Der Scheduler entscheidet anhand der Priorität, wer als Nächstes die CPU bekommt. Jeder Prozess bekommt eine Zeitscheibe (einige Clock Ticks, Größenordnung 10–100 ms). Bei jedem Clock-Interrupt prüft der Kern, ob die Zeitscheibe abgelaufen ist; wenn ja, werden die Prioritäten neu berechnet. Hat jetzt ein anderer Prozess eine bessere Priorität, wird ein Flag (runrun) gesetzt. Kurz vor dem Rücksprung in den User-Mode prüft der Prozess dieses Flag und gibt die CPU ab (Preemption, qswitch): er bleibt ready to run, der ausgewählte Prozess wird per resume (Kontext sichern oder wiederherstellen) fortgesetzt. Ein Prozess kann die CPU auch früher abgeben, wenn er auf etwas warten muss (sleep), dann geht er nach asleep statt nach ready.
+
+Ende der Folge.

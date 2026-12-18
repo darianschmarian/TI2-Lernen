@@ -1,0 +1,205 @@
+Kapitel vierzehn. Semaphore.
+
+Ein Semaphor ist ein Zähler, der nie kleiner als null wird, plus eine Warteschlange. Erfunden hat ihn Dijkstra.
+
+Es gibt zwei Operationen. P erniedrigt den Zähler. Ist er schon null, blockiert der Aufrufer. V erhöht den Zähler und weckt, falls jemand wartet, einen Wartenden.
+
+Die Buchstaben kommen aus dem Niederländischen, weil Dijkstra Niederländer war. P steht für passeeren, passieren. V steht für vrijgeven, freigeben.
+
+Der Startwert bestimmt den Zweck. Mit eins schützt man einen kritischen Abschnitt, das ist mehrseitige Synchronisation. Mit null macht man einseitige Synchronisation: A erzeugt und ruft V auf, B ruft P auf und verbraucht. Und mit n verwaltet man n gleichartige Betriebsmittel, zum Beispiel drei Drucker.
+
+Was hat ein Semaphor mehr als ein blockierendes Lock? Zwei Dinge. Erstens den Zähler. Dadurch dürfen n gleichzeitig hinein, und ein V wird gemerkt. Es verpufft nicht wie ein signal. Zweitens ist er klassisch fair: Die Warteschlange ist FIFO, es wird in Ankunftsreihenfolge bedient.
+
+Und jetzt Erzeuger und Verbraucher mit Semaphoren. Das sind drei Semaphore.
+
+voll, mit null. Es zählt die belegten Plätze. Der Verbraucher wartet darauf, wenn der Puffer leer ist.
+
+leer, mit N. Es zählt die freien Plätze. Der Erzeuger wartet darauf, wenn der Puffer voll ist.
+
+Und mutex, mit eins. Es schützt den Puffer.
+
+Der Erzeuger: produzieren. leer punkt P. mutex punkt P. Ablegen. mutex punkt V. voll punkt V.
+
+Der Verbraucher: voll punkt P. mutex punkt P. Entnehmen. mutex punkt V. leer punkt V. Verbrauchen.
+
+Warum reicht voll allein nicht? Nur bei einem unendlichen Puffer. Ein Semaphor hat keine Obergrenze. Also zählt ein zweites Semaphor, leer, den freien Platz.
+
+Und die Reihenfolge ist wichtig. Erst leer punkt P, dann mutex punkt P. Andersherum gibt es eine Verklemmung. Denn dann hält der Erzeuger bei vollem Puffer den mutex und wartet auf leer. Der Verbraucher kommt aber nie an den mutex heran, um Platz zu machen.
+
+Semaphore haben auch Probleme. Ihre Implementierung ist selbst ein kritischer Abschnitt, da braucht man wieder Spinlock und sleepl, sonst droht ein Lost Wakeup. Außerdem sind sie nicht an die Blockstruktur gebunden. Ein vergessenes oder vertauschtes P oder V merkt kein Compiler. Darum gibt es Monitore. Ein Monitor ist ein Modul, in dem höchstens ein Prozess gleichzeitig aktiv ist. Den Ausschluss erzeugt der Compiler automatisch, und für die einseitige Synchronisation gibt es Ereignisvariablen.
+
+Zwei weitere Probleme haben schöne Namen. Konvois: Wegen der FIFO-Fairness laufen alle im Gänsemarsch hintereinander her, mit vielen Kontextwechseln. Und die donnernde Herde: Bei einer Freigabe werden alle geweckt, aber nur einer bekommt das Betriebsmittel, und die anderen schlafen sofort wieder ein.
+
+Eine kleine Aufgabe dazu. Prozess A macht s1 punkt P, dann seinen Abschnitt, dann s2 punkt V. Prozess B macht s2 punkt P, dann seinen Abschnitt, dann s1 punkt V. s1 startet mit eins, s2 mit null. Ist der Ausschluss gewährleistet? Ja. Aber A und B müssen sich streng abwechseln, und A fängt an. Will einer zweimal hintereinander, blockiert er, obwohl der Abschnitt frei ist. Das ist unbefriedigend.
+
+Kapitel vierzehn a. Leser und Schreiber.
+
+Mehrere Prozesse greifen auf einen Datenbestand zu. Manche lesen, manche schreiben.
+
+Lesende Zugriffe stören sich nicht. Also sollen beliebig viele Leser nebenläufig lesen dürfen. Schreiben dagegen ist ein kritischer Abschnitt und muss exklusiv sein. Und während geschrieben wird, darf auch keiner lesen, weil die Daten zwischendurch inkonsistent sein können.
+
+Bergmann zeigt das am Beispiel eines Cursors, eines Punktes mit x und y. move schreibt beide Werte, position liest beide. Wird ein Leser zwischen x und y unterbrochen, liest er vielleicht das alte x und das neue y, also einen Punkt, den es nie gab.
+
+Ein einfaches Lock um Lesen und Schreiben wäre korrekt. Aber es schützt zu viel, denn dann schließen sich auch die Leser gegenseitig aus.
+
+Die Lösung entsteht in drei Schritten.
+
+Erster Schritt: ein Mutex rw. Schreiber und Leser nehmen ihn beide. Jetzt ist Schreiben exklusiv, aber es darf auch nur ein Leser gleichzeitig.
+
+Zweiter Schritt: ein Zähler count für die aktiven Leser. Ein Leser erhöht count. Ist count danach eins, ist er der erste Leser, und er holt rw. Nach dem Lesen verringert er count. Ist count danach null, ist er der letzte Leser, und er gibt rw frei. Alle Leser dazwischen kommen direkt durch. Der erste Leser schließt also die Tür für die Schreiber ab, und der letzte macht das Licht aus.
+
+Dritter Schritt: count ist selbst eine gemeinsame Variable. count plus plus ist wieder LOAD, ADD, STORE. Also schützt man den Zähler mit einem zweiten Mutex, s.
+
+Mit Semaphoren geht es genauso. rw und s sind Semaphore mit eins, und überall wird lock zu P und unlock zu V.
+
+Spielen wir es kurz durch. Leser eins kommt, count wird eins, er holt rw. Leser zwei und drei kommen, count wird zwei und drei, sie lesen sofort mit. Jetzt kommt ein Schreiber. Sein rw punkt lock blockiert, weil rw vom ersten Leser gehalten wird. Erst wenn der letzte Leser count auf null bringt, gibt er rw frei. Dann darf der Schreiber schreiben.
+
+Kommen in der Zwischenzeit immer neue Leser nach, wird count nie null. Dann verhungert der Schreiber. Bevorzugt werden also die Leser.
+
+Im Petrinetz modelliert man das mit einer Stelle mit N Marken. Ein Leser nimmt eine Marke, ein Schreiber nimmt mit Kantengewicht N alle.
+
+Kapitel vierzehn b. Die speisenden Philosophen.
+
+Fünf Philosophen sitzen an einem runden Tisch. Abwechselnd denken sie und essen sie. Zwischen je zwei Tellern liegt ein Stäbchen. Zum Essen braucht man aber zwei. Also können höchstens zwei gleichzeitig essen.
+
+Jedes Stäbchen ist ein kritischer Abschnitt. Man schützt es zum Beispiel mit je einem Semaphor mit eins. Weil man die zwei Stäbchen nacheinander greift, entstehen geschachtelte kritische Abschnitte.
+
+Und jetzt stell dir vor, alle nehmen gleichzeitig ihr linkes Stäbchen. Dann hält jeder eins und wartet auf das rechte. Aber das rechte hält der Nachbar. Niemand kommt weiter. Das ist eine Verklemmung, ein Deadlock.
+
+Die Lösung auf Bergmanns Folie: ein zusätzliches Semaphor chair, mit vier. Es gibt nur vier Stühle. Höchstens vier Philosophen dürfen gleichzeitig an den Tisch. Bei vier Philosophen und fünf Stäbchen bekommt nach dem Schubfachprinzip mindestens einer beide Stäbchen. Er isst, legt sie wieder hin, und es geht weiter.
+
+Den ganzen Tisch als einen einzigen kritischen Abschnitt zu nehmen, wäre auch verklemmungsfrei. Aber dann isst immer nur einer, obwohl zwei gleichzeitig könnten. Das ist unnötig wenig Nebenläufigkeit.
+
+Allgemein entsteht eine Verklemmung nur, wenn vier Bedingungen zusammenkommen. Das sind die sogenannten Coffman-Bedingungen.
+
+Erstens exklusive Belegung: Ein Prozess hat Betriebsmittel exklusiv für sich.
+
+Zweitens Halten und Warten: Jeder Beteiligte hält schon etwas und wartet auf mehr.
+
+Drittens keine Abgabe: Belegtes bleibt belegt, weder freiwillig abgegeben noch zwangsweise entzogen.
+
+Diese drei zusammen sind die geschachtelten kritischen Abschnitte.
+
+Und viertens ein Zyklus von fordert an und belegt durch. Erst dieser Zyklus macht daraus eine Verklemmung.
+
+Wie geht man damit um? Man kann sie ignorieren, wenn sie selten und nicht sicherheitskritisch sind. Man kann sie entdecken und beheben: Man prüft den Betriebsmittelgraphen auf Zyklen und entfernt einen Prozess. Man kann sie verhindern, indem man eine der vier Bedingungen ausschließt. Zum Beispiel ein Diener, der die Philosophen füttert. Oder beide Stäbchen auf einmal nehmen. Oder das erste Stäbchen wieder hinlegen. Oder ein Philosoph ist Linkshänder, dann gibt es keinen Zyklus mehr, weil die Betriebsmittel nach aufsteigender Nummer angefordert werden.
+
+Oder man vermeidet sie zur Laufzeit, mit dem Bankiersalgorithmus. Dabei ist der Maximalbedarf jedes Prozesses vorher bekannt. Man gewährt nur Belegungen, nach denen das System in einem sicheren Zustand bleibt. Sicher heißt: Es gibt eine Reihenfolge, in der alle Prozesse mit ihrem Maximalbedarf fertig werden können.
+
+Kapitel fünfzehn. Petrinetze.
+
+Bei Bergmann ist es gut möglich, dass er ein Petrinetz hinzeichnet und du es erklärst.
+
+Ein Petrinetz besteht aus Stellen, das sind Kreise. Aus Transitionen, das sind Balken. Aus Kanten, und die gehen immer nur von einer Stelle zu einer Transition, oder von einer Transition zu einer Stelle. Und aus Marken, das sind Punkte in den Stellen.
+
+Stellen stehen für Zustände, Bedingungen oder Puffer. Transitionen stehen für Ereignisse oder Aktionen. Und die Marken zeigen den aktuellen Zustand, die Markierung. Zum Beispiel, wo ein Prozess gerade ist, oder wie viele Betriebsmittel frei sind.
+
+Die Schaltregel ist einfach. Eine Transition ist aktiviert, wenn jede ihrer Eingangsstellen mindestens eine Marke hat. Wenn sie schaltet, nimmt sie aus jeder Eingangsstelle eine Marke und legt in jede Ausgangsstelle eine.
+
+Sind mehrere Transitionen aktiviert, ist nicht festgelegt, welche schaltet. Das ist Nichtdeterminismus, so wie beim Scheduler.
+
+Man kann Stellen eine Maximalkapazität geben und Kanten ein Gewicht.
+
+Ein Netz heißt lebendig, wenn es immer eine Transition gibt, die schalten kann. Es heißt todesgefährdet, wenn man eine Markierung erreichen kann, in der keine Transition mehr schalten kann. Das ist eine Verklemmung, wie bei den Philosophen, die alle ihr linkes Stäbchen nehmen.
+
+Und nun der kritische Abschnitt als Petrinetz. Der kam schon in der Prüfung dran.
+
+Links ist Prozess eins. Er läuft im Kreis. Oben eine Stelle: außerhalb des kritischen Abschnitts, mit einer Marke. Die Marke zeigt, wo der Prozess gerade ist. Darunter die Transition lock eins. Darunter die Stelle: im kritischen Abschnitt. Darunter die Transition unlock eins, und von dort eine Kante zurück nach oben.
+
+Rechts ist Prozess zwei, spiegelbildlich genauso.
+
+Noch können beide gleichzeitig hinein, denn nichts verbindet sie.
+
+Jetzt kommt in die Mitte eine Stelle, frei, mit genau einer Marke. Sie ist das Lock, oder ein Semaphor mit eins. Von frei gehen Kanten zu lock eins und zu lock zwei. Und von unlock eins und unlock zwei gehen Kanten zurück nach frei.
+
+Jetzt braucht jede lock-Transition zwei Marken: die vom eigenen Prozess und die aus frei.
+
+Schaltet lock eins, ist die Marke aus frei weg. lock zwei ist nicht mehr aktiviert, weil frei leer ist. Erst wenn unlock eins schaltet, liegt die Marke wieder in frei.
+
+Die Invariante lautet: Marken im kritischen Abschnitt eins, plus Marken im kritischen Abschnitt zwei, plus Marken in frei, ergeben immer eins. Also sind nie beide gleichzeitig drin.
+
+Wer zuerst darf, wenn beide wollen, ist nicht festgelegt. Und das Netz ist lebendig.
+
+Erzeuger und Verbraucher gehen im Petrinetz ganz ähnlich. Der Erzeuger läuft links im Kreis: erzeugen, ablegen, zurück. Der Verbraucher rechts: entnehmen, verbrauchen, zurück. In der Mitte zwei Stellen. Die Stelle belegt beginnt mit null Marken. Ablegen legt eine Marke hinein, entnehmen braucht eine. Und die Stelle frei beginnt mit N Marken. Ablegen braucht eine, entnehmen legt eine zurück.
+
+Ist der Puffer leer, ist entnehmen nicht aktiviert, und der Verbraucher wartet, genau wie beim Semaphor voll mit null. Ist der Puffer voll, ist frei leer, und der Erzeuger wartet, genau wie beim Semaphor leer mit N.
+
+Der Merksatz: Eine Stelle ist wie ein Semaphor. Eine Eingangskante ist wie ein P. Eine Ausgangskante ist wie ein V.
+
+Und beim Zeichnen: Nicht in jede Stelle eine Marke legen. Die Anfangsmarkierung bewusst wählen, eine Stelle pro Sache, und die Markenbilanz prüfen, damit sich nirgends Marken ansammeln.
+
+Kapitel sechzehn. Sichere E-Mail.
+
+Es gibt mehrere Schutzziele. Vertraulichkeit: Keiner liest mit. Integrität: Keiner verändert unbemerkt. Authentizität: Der Absender ist echt. Verfügbarkeit. Und Verbindlichkeit: Der Absender kann nicht abstreiten, dass er es geschickt hat.
+
+Es gibt symmetrische Verschlüsselung, zum Beispiel AES, den Advanced Encryption Standard. Dabei haben beide denselben geheimen Schlüssel. Das ist schnell. Aber man hat das Schlüsselaustausch-Problem. Und bei n Teilnehmern braucht man n mal n minus eins halbe Schlüssel.
+
+Und es gibt asymmetrische Verschlüsselung, zum Beispiel RSA, benannt nach Rivest, Shamir und Adleman. Jeder hat ein Schlüsselpaar aus öffentlichem und privatem Schlüssel. Was mit dem öffentlichen Schlüssel verschlüsselt ist, kann nur der private entschlüsseln. Das ist aber langsam.
+
+Deshalb verschlüsselt man hybrid. Alice will Bob eine Mail schicken. Sie verschlüsselt die Mail symmetrisch, mit einem zufälligen Sitzungsschlüssel. Das ist schnell. Dann verschlüsselt sie nur diesen kurzen Sitzungsschlüssel asymmetrisch, mit Bobs öffentlichem Schlüssel. Nur Bob kann ihn mit seinem privaten Schlüssel auspacken, und dann die Mail lesen. So hat man das Beste aus beiden: schnell, und ohne Schlüsselaustausch-Problem.
+
+Gegen Verändern signiert Alice die Mail. Sie bildet einen Hash der Mail und verschlüsselt ihn mit ihrem eigenen privaten Schlüssel. Bob bildet den Hash selbst und prüft die Signatur mit Alices öffentlichem Schlüssel. Stimmt es überein, ist die Mail unverändert und kommt wirklich von Alice.
+
+Merke dir: Signieren mit dem eigenen privaten Schlüssel. Verschlüsseln mit dem öffentlichen Schlüssel des Empfängers.
+
+Woher weiß Alice, dass der öffentliche Schlüssel wirklich Bob gehört? Durch ein Zertifikat. Eine CA, eine Certification Authority, also Zertifizierungsstelle, bestätigt mit ihrer Signatur, dass ein öffentlicher Schlüssel zu einer Person gehört. Im Zertifikat stehen Name, öffentlicher Schlüssel, Aussteller, Gültigkeit und die Signatur der CA. Ohne Zertifikate könnte ein Angreifer in der Mitte seinen eigenen Schlüssel als Bobs ausgeben, die Mail lesen und weiterverschlüsselt an Bob schicken.
+
+Genau so macht es S/MIME, Secure Multipurpose Internet Mail Extensions, der Standard für verschlüsselte und signierte E-Mail.
+
+Und die Arten der Authentisierung: Wissen, zum Beispiel ein Passwort oder eine PIN, eine persönliche Identifikationsnummer. Besitz, zum Beispiel eine Karte oder ein Handy. Und Sein, zum Beispiel ein Fingerabdruck. Zwei-Faktor-Authentisierung kombiniert zwei verschiedene Arten.
+
+Kapitel siebzehn. IP und das Internet.
+
+Das Internet ist ein Netz aus Netzen, verbunden über Router.
+
+IP, das Internet Protocol, ist die gemeinsame Vermittlungsschicht über allen Netztechniken. Man kann sich das wie eine Sanduhr vorstellen. Oben viele Anwendungen. Unten viele Netztechniken, wie Ethernet, WLAN, also Wireless Local Area Network, oder Mobilfunk. Und in der schmalen Mitte nur IP.
+
+IP gibt jeder Schnittstelle eine Adresse. Sie besteht aus einem Netzanteil und einem Hostanteil. Router schauen nur auf den Netzanteil, dadurch bleiben ihre Routing-Tabellen klein.
+
+IP leitet Datagramme einzeln weiter, von Router zu Router. Jeder Router entscheidet nur den nächsten Schritt. Das geschieht verbindungslos und ohne Garantie, man sagt best effort. Pakete können verloren gehen, sich überholen oder doppelt ankommen.
+
+Damit Pakete nicht ewig im Kreis laufen, gibt es die TTL, die Time To Live. Jeder Router zählt sie herunter, und bei null wird das Paket verworfen.
+
+Wie findet ein Paket seinen Weg? Der Absender prüft, ob das Ziel im eigenen Netz liegt, ob also der Netzanteil gleich ist. Wenn ja, schickt er direkt. Sonst an den Default-Router. Jeder Router sucht in seiner Tabelle den passenden Netzanteil, zählt die TTL herunter und gibt weiter, bis das Paket im Zielnetz ankommt.
+
+IPv4 hat zweiunddreißig Bit Adressen, IPv6 hundertachtundzwanzig Bit. IPv6 behebt die Adressknappheit.
+
+Zuverlässigkeit liefert erst TCP, das Transmission Control Protocol, über IP. Mit Verbindungsaufbau im Drei-Wege-Handshake, mit Sequenznummern, mit Bestätigungen, den ACKs, also Acknowledgements, mit Wiederholung bei Timeout, mit Flusskontrolle und Staukontrolle. UDP, das User Datagram Protocol, ist dagegen nur IP plus Ports, ohne Garantien.
+
+Beim Senden packt jede Schicht ihren Header dazu. Ganz innen die Anwendung, zum Beispiel ein HTTP GET. Darum der TCP-Header mit den Ports. Darum der IP-Header mit den Adressen. Und außen der Ethernet-Header für den nächsten Knoten. Beim Empfänger wird in umgekehrter Reihenfolge ausgepackt.
+
+Kapitel achtzehn. Das World Wide Web.
+
+Das WWW, das World Wide Web, ist ein Dienst auf dem Internet. Es ist nicht das Internet selbst. Es funktioniert nach dem Client-Server-Modell und hat drei Bausteine: URL, HTML und HTTP.
+
+Eine URL, ein Uniform Resource Locator, bezeichnet ein Objekt im Web eindeutig und sagt zugleich, wo es liegt. Sie besteht aus dem Protokoll, zum Beispiel https. Dem Rechnernamen, zum Beispiel www punkt uni minus bremen punkt de. Optional einem Port. Und dem Pfad zum Objekt auf diesem Rechner. Dazu kann noch eine Anfrage nach einem Fragezeichen kommen, und ein Anker nach einer Raute. In der Prüfung reichte es, Protokoll, Host und Pfad zu nennen.
+
+HTML, die Hypertext Markup Language, ist das Dokumentformat. Text mit Auszeichnungen, den Tags, in spitzen Klammern. Es gibt einen Kopf mit dem Titel und einen Rumpf mit dem Inhalt. Bilder sind ausgelagert und per URL eingebunden. Und Links verweisen auf andere Dokumente, das macht den Hypertext aus.
+
+HTTP, das Hypertext Transfer Protocol, ist ein textbasiertes Anfrage-Antwort-Protokoll über TCP. Normalerweise auf Port achtzig, und https auf Port vierhundertdreiundvierzig, verschlüsselt mit TLS, Transport Layer Security. Die Kommandos sind zum Beispiel GET zum Holen, PUT zum Ablegen, POST zum Schicken eines Formulars, und DELETE.
+
+Die Antwort hat einen dreistelligen Statuscode. Zweihundert heißt OK. Vierhundertvier heißt Not Found, also ein Fehler beim Client. Mit fünf beginnen die Serverfehler. Danach kommen Kopfzeilen, mit Typ, Sprache und Länge, und dann der Inhalt.
+
+Was passiert also, wenn du eine Adresse im Browser eingibst? Der Browser löst den Rechnernamen per DNS, dem Domain Name System, in eine IP-Adresse auf. Er baut eine TCP-Verbindung zum Server auf, bei https noch mit TLS. Er schickt GET mit dem Pfad. Der Server antwortet mit zweihundert OK und dem HTML. Der Browser liest das HTML, findet die eingebundenen Bilder und holt sie mit weiteren GETs.
+
+Kapitel neunzehn. Zum Ausklang ein paar kurze Begriffe.
+
+Eine Inode ist der Verwaltungsblock einer Datei. Darin stehen Typ, Rechte, Eigentümer, Größe, Zeiten, die Anzahl der Links und die Blockadressen. Aber kein Name. Der Name steht im Verzeichnis, das Namen auf Inode-Nummern abbildet.
+
+Ein Hard Link ist ein zweiter Verzeichniseintrag auf dieselbe Inode. Ein symbolischer Link ist eine eigene kleine Datei, die einen Pfad enthält. Er kann ins Leere zeigen.
+
+Eine Pipe ist ein Kanal in eine Richtung. Die Standardausgabe des einen Programms wird zur Standardeingabe des anderen.
+
+Und der Puffer-Cache: Der Kern hält kürzlich benutzte Plattenblöcke im Hauptspeicher und schreibt verzögert. So gibt es weniger Plattenzugriffe.
+
+Zum Schluss.
+
+Morgen im Gespräch gilt eine ganz einfache Taktik. Erst die Kernaussage in einem Satz. Dann das Warum. Dann eine Skizze oder ein Beispiel. Nimm gleich den Stift und sprich beim Zeichnen. Und wenn du einmal hängst, dann leite laut vom Bekannten her, statt zu schweigen. Bergmann will sehen, dass du verstehst, nicht dass du auswendig aufsagst. Und du verstehst es.
+
+Ein Prozess ist ein Programm in Ausführung. Blockiert geht immer erst nach bereit. Der Offset wird nie umgerechnet. Ein Page Fault ist ein Trap und kein Fehler. Die Clock-Hand gibt Frames frei, aber der Inhalt bleibt. Der Mutex prüft und belegt in einem unteilbaren Schritt. Erst leer punkt P, dann mutex punkt P. In der Mitte des Petrinetzes liegt die Stelle frei mit genau einer Marke.
+
+Das ist alles. Du hast genug getan. Jetzt darfst du loslassen.
+
+Atme ruhig ein. Und langsam wieder aus.
+
+Schlaf gut. Und viel Erfolg morgen.

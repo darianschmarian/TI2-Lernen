@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 10: Seitenverdrängung: FIFO, LFU, LRU, NRU, Clock (Stapel 9)</h1><h3>Problem</h3>
+<p>Page Fault, aber <strong>kein freier Page Frame</strong> → welche Seite fliegt raus?</p>
+<ul>
+<li><strong>Optimal</strong> wäre: die Seite, die <strong>am längsten in der Zukunft nicht gebraucht</strong> wird. Geht nicht, „Betriebssysteme sind keine Hellseher“.</li>
+<li><strong>Zufall</strong>: einfach, aber zu pessimistisch.</li>
+<li>Also: <strong>aus der jüngeren Vergangenheit auf die Zukunft schließen</strong> (Lokalitätsprinzip). Ziel: das <strong>Working Set</strong> der lauffähigen Prozesse im Speicher halten.</li>
+<li><strong>Warum Working Set?</strong> Zu wenige Frames → hohe Page-Fault-Rate (Seiten des Working Sets fehlen). Zu viele → Page-Fault-Rate sinkt kaum noch, Platz verschwendet. Optimum liegt im <strong>Knick der Kurve</strong> (Page Faults über belegte Frames).</li>
+<li><strong>Harte Randbedingung:</strong> Das Sammeln von Information darf <strong>nicht bei jedem Speicherzugriff weitere Speicherzugriffe</strong> kosten, sonst wird alles um ein Vielfaches langsamer.</li>
+<li><strong>Wann verdrängen?</strong> A) erst beim Page Fault (spätestmöglich) oder B) vorausschauend, sobald eine <strong>Freispeicherreserve</strong> unterschritten wird → Page Faults sind dann schneller behandelbar (Unix macht B).</li>
+</ul>
+<h3>Die drei Grundansätze (jeweils mit „Umkehrschluss“)</h3>
+<table>
+<thead>
+<tr>
+<th>Verfahren</th>
+<th>Idee</th>
+<th>Umsetzung</th>
+<th>Qualität</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FIFO</strong></td>
+<td>am <strong>längsten im Speicher</strong> → wohl überholt</td>
+<td>einfach (Liste nach Ladezeit)</td>
+<td>schlecht: oft gebrauchte Seiten (Daten, Stack, Dienstprogramme) fliegen raus</td>
+</tr>
+<tr>
+<td><strong>LFU</strong> (least frequently used)</td>
+<td>am <strong>seltensten benutzt</strong> → unwichtig</td>
+<td>Zähler bei <em>jedem</em> Zugriff → zu teuer, bräuchte Hardware + Alterung</td>
+<td>schlecht: alte Vielnutzer bleiben, frisch geladene Seiten fliegen sofort</td>
+</tr>
+<tr>
+<td><strong>LRU</strong> (least recently used)</td>
+<td>am <strong>längsten nicht benutzt</strong> → unwichtig</td>
+<td>Zeitpunkt jedes Zugriffs merken → zu teuer</td>
+<td><strong>gut</strong>, erfasst Lokalität (Ausnahme: sehr lange Schleifen)</td>
+</tr>
+</tbody>
+</table>
+<p>→ Ziel: <strong>LRU annähern</strong>, aber billig.</p>
+<p><strong>Beispiel aus der Vorlesung</strong> (3 Frames, Zugriffe 1,2,2,2,2,1,3, dann 4): FIFO verdrängt 1 (am längsten drin), LFU verdrängt 3 (nur 1 Zugriff), LRU verdrängt 2 (letzter Zugriff am längsten her). Beim nächsten Zugriff auf 1 zeigt sich, dass FIFO falsch lag.</p>
+<h3>NRU (not recently used)</h3>
+<ul>
+<li>Bei Zugriff wird im PTE ein <strong>Reference-Bit (R)</strong> gesetzt (nur ein Bit, keine Rechnung).</li>
+<li><strong>Alterung</strong>: R-Bits werden periodisch zurückgesetzt.</li>
+<li>Verdrängt wird eine Seite mit <strong>R = 0</strong> (seit dem letzten Zurücksetzen nicht benutzt).</li>
+</ul>
+<h3>Clock-Algorithmus (Unix, Uhrzeiger)</h3>
+<ul>
+<li>Page Frames im <strong>Kreis</strong> wie ein Ziffernblatt, ein <strong>Zeiger</strong> läuft zyklisch.</li>
+<li>Frame mit R = 1 → R auf 0 setzen, weiter. Frame mit R = 0 → <strong>als frei markieren</strong> (letzter Zugriff ist über einen ganzen Umlauf her).</li>
+<li>Läuft <strong>unabhängig von Page Faults</strong> im Hintergrund (<strong>Page Daemon</strong>) und baut eine <strong>Freispeicherreserve</strong> auf.</li>
+<li><strong>Zeigergeschwindigkeit</strong> passt sich der Länge der Freiliste an: über <em>lotsfree</em> → Zeiger steht; zwischen <em>minfree</em> und <em>lotsfree</em> → zwischen <em>slowscan</em> und <em>fastscan</em> (z. B. 100–200 Frames/s); unter <em>minfree</em> → Paging reicht nicht mehr → <strong>Swapping</strong> (ganze Prozesse auslagern).</li>
+<li>Zu langsam → Reserve läuft leer; zu schnell → riesige, unnötige Reserve, viele falsch verdrängte Seiten.</li>
+<li><strong>Two-Handed Clock</strong>: zwei Zeiger mit festem Abstand und gleicher Geschwindigkeit. Vorderer setzt R zurück, hinterer gibt frei, falls R immer noch 0. Vorteil: Das „kürzlich benutzt“-Fenster ist kürzer als ein ganzer Umlauf (bei vielen GiB Speicher würde ein Umlauf sonst ewig dauern).</li>
+</ul>
+<h3>Reclaim (im Übungsfeedback angemerkt!)</h3>
+<p>Ein freigegebener Frame wird <strong>nicht sofort gelöscht</strong>, sondern kommt in eine <strong>Freiliste</strong> (FIFO-Reihenfolge). Die Daten bleiben drin, bis der Frame neu belegt wird. Greift der Prozess vorher wieder auf die Seite zu, holt man den Frame einfach aus der Freiliste zurück → <strong>Reclaim</strong>, <strong>kein Plattenzugriff</strong> nötig.</p>
+<h3>Trick: Reference-Bit über das Valid-Bit simulieren</h3>
+<p>Unix-PTEs haben <strong>kein R-Bit</strong>, nur Valid-, Dirty- und Schutzbits (dazu die <strong>Core Map</strong>: ein Eintrag pro Frame, belegt/frei/gesperrt, wo die Daten auf der Platte liegen).</p>
+<ul>
+<li>Page Daemon setzt bei einem gültigen Eintrag einfach <strong>Valid = 0</strong>, lässt aber die Frame-Nummer stehen.</li>
+<li>Nächster Zugriff → MMU löst <strong>Page Fault</strong> aus → Handler sieht: Frame-Nummer steht noch da → setzt Valid wieder auf 1, fertig (kein Plattenzugriff). Damit ist „wurde benutzt“ vermerkt.</li>
+<li>Alle weiteren Zugriffe bis zur nächsten Runde kosten <strong>nichts extra</strong>. Weil Zugriffe sich auf das Working Set konzentrieren, ist das effizient.</li>
+<li>Fand der Daemon Valid = 0 vor (also seit der letzten Runde nicht benutzt) → Frame in die Freiliste, Frame-Nummer im PTE gelöscht. Späterer Zugriff → Handler sucht in der Freiliste → <strong>Reclaim</strong> oder, wenn schon überschrieben, echtes Nachladen.</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Wie funktioniert der Clock-Algorithmus, und warum nimmt man nicht einfach LRU?“</strong></p>
+<blockquote>
+<p>LRU würde gut funktionieren, weil es die Lokalität erfasst, aber man müsste bei jedem Speicherzugriff den Zeitpunkt speichern, das sind zusätzliche Speicherzugriffe und viel zu teuer. Clock nähert LRU mit nur einem Bit pro Seite an: Ein Zeiger läuft im Kreis über die Frames. Ist das Referenzbit gesetzt, wird es gelöscht (die Seite bekommt eine zweite Chance); ist es schon 0, wurde die Seite einen ganzen Umlauf lang nicht benutzt und der Frame wird freigegeben. Freigegebene Frames behalten ihren Inhalt in einer Freiliste, sodass ein erneuter Zugriff per Reclaim ohne Plattenzugriff möglich ist.</p>
+</blockquote>
+<h3>Thrashing und Swapping (Stapel 9.3)</h3>
+<ul>
+<li><strong>Thrashing (Seitenflattern):</strong> Die Working Sets aller aktiven Prozesse passen nicht mehr in den Speicher. Seiten werden verdrängt und kurz darauf wieder gebraucht, es entstehen ständig Page Faults. Die Platte kommt nicht hinterher, und der <strong>Durchsatz bricht ein</strong>. Den Clock-Zeiger noch schneller laufen zu lassen hilft unterhalb von <em>minfree</em> nicht mehr.</li>
+<li><strong>Swapping:</strong> Man <strong>reduziert die Zahl der aktiven Prozesse</strong>, lagert ganze Prozesse aus und gibt deren Kacheln frei. Strategie:</li>
+<li>Zuerst inaktive Prozesse, die trotzdem Speicher belegen.</li>
+<li>Sonst große Prozesse, damit die Mehrheit weiterläuft.</li>
+<li>Wegen der Antwortzeiten muss nach einer Weile <strong>getauscht</strong> werden.</li>
+<li>Dafür gibt es zwei neue Zustände: <strong>asleep swapped</strong> (schlafend ausgelagert) und <strong>ready to run swapped</strong>. Ein schlafend ausgelagerter Prozess wechselt beim Wakeup nach <em>ready to run swapped</em>.</li>
+</ul>
+<h3>Weitere Paging-Fragen</h3>
+<ul>
+<li><strong>Seitengröße:</strong></li>
+<li><strong>Kleine Seiten</strong> bringen wenig Information pro Nachladen, also viele Plattenzugriffe, und dazu <strong>große Page-Tabellen</strong>.</li>
+<li><strong>Große Seiten</strong> erzeugen <strong>interne Fragmentierung</strong>, und Seiten liegen evtl. nur teilweise im Working Set.</li>
+<li>Klassisch sind 4 KiB, heute auch 16 KiB.</li>
+<li><strong>Wann nachladen?</strong></li>
+<li><strong>On demand</strong>, also beim Page Fault (spätester Zeitpunkt).</li>
+<li><strong>Prefetching:</strong> Wenn man wegen eines Page Faults ohnehin im Kern ist, lädt man gleich ein, zwei Folgeseiten mit. Das lohnt sich bei sequenzieller Abarbeitung.</li>
+<li><strong>Prepaging:</strong> Beim Zurückholen eines geswappten Prozesses lädt man sein altes Working Set mit. <strong>Unix macht das nicht</strong>, weil die Reaktivierung dadurch langsamer wird und unsicher ist, ob die Seiten noch gebraucht werden.</li>
+<li><strong>Nicht verdrängbare Seiten:</strong> z. B. gerade zu füllende E/A-Puffer im Kern oder der Plattentreiber-Code.</li>
+</ul>
+<h3>TLB (Translation Lookaside Buffer)</h3>
+<ul>
+<li>Läge die Page-Tabelle nur im Hauptspeicher, bräuchte jeder Zugriff einen <strong>zusätzlichen</strong> Speicherzugriff.</li>
+<li>Die ganze Tabelle in einen schnellen Cache zu legen geht aber auch nicht: Bei 32 Bit und 4 KiB hat sie 2^20, also über eine Million Einträge. Das wäre zu teuer und müsste bei jedem Prozesswechsel ausgetauscht werden.</li>
+<li><strong>Lokalität</strong> hilft: Man cacht nur die PTEs des aktuellen Working Sets.</li>
+<li><strong>Treffer:</strong> schnelle Umsetzung.</li>
+<li><strong>Fehlschlag:</strong> Der PTE wird aus der Tabelle im Speicher nachgeladen und verdrängt einen alten Eintrag, wieder nach einer <strong>NRU-Variante</strong>.</li>
+<li>Weil nicht mehr die ganze Tabelle im Cache steht, kann man nicht über die Seitennummer indizieren. Der TLB ist deshalb ein <strong>Assoziativspeicher</strong>: Jeder Eintrag enthält Seitennummer und PTE, und alle Einträge werden <strong>parallel</strong> mit der gesuchten Seitennummer verglichen.</li>
+</ul>
+<h3>Mehrstufiges Paging / Regionen</h3>
+<p><strong>Problem:</strong> Beim reinen Paging zerhacken feste Seiten die logischen Segmente. Eine Seite kann halb Text und halb Daten sein.</p>
+<p><strong>Lösung:</strong> Die Adresse wird <strong>dreiteilig</strong>, z. B. <strong>10 Bit Region | 10 Bit Seite | 12 Bit Offset</strong>. Regionen entsprechen den Segmenten (Text, Daten, Stack), also bleibt die <strong>logische Gliederung</strong> erhalten. Innerhalb jeder Region gibt es feste <strong>Seiten</strong> mit einer eigenen Page-Tabelle. So ist die feste Zuteilungsgröße erhalten.</p>
+<p>Die Umsetzung läuft über die <strong>Regionstabelle</strong>. Deren Eintrag zeigt auf die Page-Tabelle der Region, deren Eintrag auf die Kachel, und dazu kommt der Offset.</p>
+<h3>Paging und fork: Copy-on-Write und vfork</h3>
+<ul>
+<li><strong>Copy-on-Write:</strong> <code>fork</code> kopiert nicht die Seiten, sondern nur die <strong>Page-Tabelle</strong>. Vater und Kind teilen sich zunächst dieselben Kacheln. Erst beim <strong>ersten Schreibzugriff</strong> auf eine Seite löst ein Page Fault aus, und der Trap-Handler legt eine Kopie an.</li>
+<li><strong>vfork:</strong> Oft macht das Kind sofort <code>exec</code>, dann lohnt nicht einmal das Kopieren der Page-Tabelle. Bei <code>vfork</code> <strong>leiht sich das Kind den Adressraum des Vaters</strong>, und der <strong>Vater schläft</strong>, bis das Kind <code>exec</code> oder <code>exit</code> macht. Weil der Vater schläft, gibt es keine Nebenläufigkeitsprobleme. Der Vater findet danach evtl. einen vom Kind veränderten Adressraum vor.</li>
+</ul>
+<p><strong>Prüferfragen:</strong></p>
+<ul>
+<li><em>„Was ist Thrashing, und was tut Unix dagegen?“</em> Thrashing heißt: Die Working Sets passen nicht mehr in den Speicher, und das System ist nur noch mit Nachladen beschäftigt. Unix reagiert mit Swapping, also weniger aktiven Prozessen.</li>
+<li><em>„Wozu dient der TLB?“</em> Er ist ein assoziativer Cache für die Page-Table-Einträge des Working Sets. Er spart den zusätzlichen Speicherzugriff pro Adressumsetzung.</li>
+</ul>
+<hr /></html>

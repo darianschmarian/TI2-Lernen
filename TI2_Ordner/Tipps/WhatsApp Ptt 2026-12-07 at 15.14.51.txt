@@ -1,0 +1,25 @@
+Ich hoffe man hört mich gut. Ich kann dir kurz erklären was alles gefragt wurde.
+Und zwar hat er angefangen mit was ist ein Prozess und dann habe ich halt gesagt
+Programmen auch. Hier ist ein krasser Ferrari. Auf jeden Fall. Dann hat der
+gefragt ja was der Eigenschaften haben Prozesse. Dann habe ich angefangen mit
+ja. Prozesse haben Zustände. Dann habe ich die ganzen Zustände erklärt.
+Da meinte er okay wenn wir jetzt ready to run haben und running so bekommt ein
+Prozess von ready to run off running. Da muss man einfach nur erklären das
+Dingstab. Der Scheduler entscheidet halt wer die CPU bekommt und da muss sich auch
+erklären dass sozusagen jeder Prozess eine Zeitscheibe hat und wenn dieser
+halt abgelaufen ist das sozusagen ausgetauscht wird. Also ein Prozess
+hat keine Ahnung. Eine Zeitscheibe von 100 Millisekunden und nach 100 Millisekunden
+wird er verdrängt und dann wird ein anderer. Dann weht der Scheduler einen anderen
+Prozess aus. Das war auf jeden Fall das. Ich glaube zu Betriebssystem hat er mich
+nicht mehr gefragt. Das war nur genau die Prozesssache wie bei dir. Dann ist ja
+auch direkt zu Petrinnetze gegangen. Dann hat er mir ein Petrinnetz aufgezeichnet.
+Das kannst du sogar in der Vorlesung sehen. Das Petrinnetz für kritische
+Abschnitte. Das musste ich auf jeden Fall erklären. Das meiste konnte ich erklären.
+Nur ein zwei Sachen habe ich gefed fingert. Ja für ihn hat es wohl gereicht. Also ich glaube eine
+Sache konnte ich nicht erklären. Den Rest konnte ich erklären. Dann war auch schon Petrinnetze
+fertig und nach Petrinnetz hat er mich noch zu kriptografischen Nachrichten austauscht.
+Also wie kann man sicher gehen, dass wenn jemand eine Mail verschickt, dass die Mail auf dem
+Weg nicht von jemandem anderen abgefangen wird. Da hat er dann auf jeden Fall ich glaube Personal Key
+und noch ein Key, Group Key oder so. Und dann musste man das so auf jeden Fall erklären. Das habe
+ich auch nicht gecheckt. Das kommt sich auch gar nicht. Und ja das waren eigentlich die Fragen.
+Also in 20 Minuten war das Ding auch durch.

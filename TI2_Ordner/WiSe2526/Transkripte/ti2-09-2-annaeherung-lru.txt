@@ -1,0 +1,201 @@
+In diesem Teil wollen wir uns damit beschäftigen, wie man eine brauchbare Annäherung an LRU
+realisieren kann.
+Zur Erinnerung nochmal die wesentlichen Eigenschaften von LRU, also dem Verdrängungsalgorithmus
+Least Recently Used.
+Er entfernt die Seite im Hauptspeicher, auf die am längsten nicht mehr zugegriffen wurde,
+was im Allgemeinen das Lokalitätsprinzip gut erfasst, aber bei einer Umsetzung erforderlich
+machen würde, dass bei allen Speicherzugriffen mitgeführt wird, wann sie stattgefunden
+haben und was in der Regel viel zu aufwendig ist.
+Wie kann man es nun einfacher machen?
+Um ein LRU ähnliches Prinzip umzusetzen, müssen offensichtlich kürzlich referenzierte Seiten
+von lange nicht referenzierten Seiten unterschieden werden.
+Wie das genau gehen soll und wie aufwendig das ist, hängt stark davon ab, mit welchem
+konkreten Annäherungsalgorithmus wir es zu tun haben.
+Diese unterscheiden sich nämlich zwischen dem konkreten Auswahlverfahren, aber auch
+dem Alterungsprozess.
+Anschauen wollen wir uns zunächst mal eine sehr einfache Variante, die NRU heißt Not
+Recently Used.
+NRU, das Not Recently Used Verfahren, ist eine sehr einfache LRU-Aproximation.
+Das Vorgehen ist etwa wie folgt.
+Wenn auf einer Seite zugegriffen wird, wird im betreffenden Page-Tabellen Eintrag ein
+Reference-Bit gesetzt.
+Das bedeutet natürlich zunächst mal einen weiteren Speicherzugriff, den wir eigentlich
+vermeiden wollten.
+Allerdings geht es hier nur um ein einzelnes Bit und nicht irgendwelche Berechnungen.
+Trotzdem bräuchten wir hier weitere Hardware-Unterstützung, um das wirklich umzusetzen.
+Oder wir schaffen es doch noch eine weitere Optimierung hinzukriegen und da kommt noch
+ein Beispiel für.
+Bleiben wir erst mal bei dieser Idee eines Reference-Bits.
+L genannt.
+Dann gibt es ein Alterungsprozess, ein bestimmtes Verfahren, wie man dieses Erbit auch wieder
+zurücksetzen kann.
+Dies könnte z.B. periodisch geschehen, auch dazu kommt später noch ein genauer Beispiel.
+Dann läuft unser Prozess weiter und hat weitere Seitenzugriffe, sodass dann also im Zweifel
+auch wieder das Erbit neu gesetzt werden kann.
+Und wenn dann eine Verdrängung ansteht, wird eine Seite ausgewählt, deren Erbit nicht
+wieder gesetzt wurde.
+Dies ist ein Indiz dafür, dass diese Seite länger nicht benötigt wurde.
+Beim einfachen NRU-Algorithmus würde man jetzt zufällig eine Seite auswählen, deren
+Erbit nicht gesetzt ist.
+Es gibt verfeinerte Verfahren, wie man dann trotzdem unter dieser Menge von Seiten noch
+irgendeine andere Auswahl trifft.
+Das bringt uns jetzt zum Seitenverdrängungsalgorithmus von UNIX, der heißt Clockhint-Algorithmus.
+Ist im Prinzip nichts anderes als eine einfache NRU-Variante, die allerdings relativ pfiffig
+funktioniert.
+Als erstes nehmen wir unseren Hauptspeicher mit seinen N-Pageframes, hier in dem kleinen
+Bildchen jetzt mal mit 8 Pageframes angedeutet von 0 bis 7, und stellen uns diese Pageframes
+zyklisch vor wie so ein Ziffernblatt einer Uhr.
+Des Weiteren wird ein Zeiger verwaltet, der zyklisch dieses gedachtes Ziffernblatt
+durchläuft, und immer wenn er zum nächsten Ziffer weitergeschaltet wird und ersucht er
+diesen entsprechenden Pageframe.
+Wenn das Erbit der Page, die sich gerade in diesem Pageframe befindet, auf 1 steht, wird
+es zurückgesetzt auf 0 und gegebenenfalls zum nächsten Pageframe weitergeschaltet, abhängig
+von der aktuellen Geschwindigkeit des Zeigers.
+Wenn das Erbit der Seite im Pageframe gerade auf 0 gesetzt ist, wird dieser Pageframe
+als freimarkiert.
+Denn der letzte Zugriff auf diese Seite ist ja länger als ein ganzer Zeigerumlauf her.
+Dieses Verfahren könnte man natürlich bei Bedarf anwerfen, wenn eine Page nachgeladen
+werden muss, aber der Algorithmus eignet sich sehr gut dazu, auch einfach automatisch zu
+laufen, also gar nicht an einen Pagefold gekoppelt zu sein und wird in der Regel auch in dieser
+Form verwendet.
+Dies erlaubt es, eine Freispeicherreserve aufzubauen, um dann zukünftige Nachladevorgänge beschleunigen
+zu können.
+Hier nochmal die entsprechende Folie dazu.
+Ein wichtiger Parameter des Algorithmus ist natürlich die Geschwindigkeit des Zeigers.
+Wenn er sehr langsam läuft, könnte die Freispeicherreserve wieder leer laufen, weil nach einem Zeigerumlauf
+dann vielleicht doch alle Pageframes wieder referenziert wurden, sodass man nach diesem
+Prinzip gar keine Verdrängung realisieren könnte.
+Wenn der Zeiger allerdings zu schnell läuft, sind viele Pageframes nach einem Umlauf unreferenziert
+und man macht sich eine riesige Freispeicherreserve, die wahrscheinlich völlig unnötig ist,
+zumal viele der Inhalte vielleicht kurz danach doch noch benötigt werden, sodass sie sowohl
+unnötig wie auch fehlerhaft verdrängt worden sind.
+Dieser Effekt wird allerdings dadurch reduziert, dass die Inhalte nicht sofort gelöscht werden,
+sondern das passiert erst, wenn man sie mit neuen Inhalten überschreibt.
+Die so verdrängten Pageframes werden lediglich in eine Art Freispeicherliste gepackt, die
+danach Vivo-Prinzip wieder neu vergeben werden, sodass dann der Pageframe mit der Seite,
+die als erstes verdrängt wurde, auch als erstes wieder mit neuem Inhalt überschrieben
+wird.
+Sollte nun auf einer dieser Seiten in dieser Freispeicherliste ein weiterer Zugriff erfolgen,
+kann man ein sogenanntes Reclaim durchführen, also einfach den entsprechenden Pageframe
+wieder aus der Freispeicherliste entnehmen und mit dem alten Inhalt weiter nutzen.
+Das spart dann einen weiteren Plattenzugriff, da sich die Informationen hier immer noch
+dem Hauptspeicher befinden.
+Bei der Geschwindigkeit des Zeigers handelt es sich auch nicht um einen festen Wert,
+sondern die Geschwindigkeit wird dynamisch an die aktuelle Länge der Freispeicherliste
+angepasst.
+Ist die aktuelle Anzahl von freien Pageframes größer als eine einstellbare Obergrenze
+namens Lotz-Free, würde der Zeiger komplett stoppen.
+Liegt die Anzahl der freien Pageframes zwischen Min-Free und Lotz-Free, läuft der Zeiger mit
+einer Geschwindigkeit zwischen den beiden einstellbaren Werten Slow-Scan und Fast-Scan, ist die Anzahl
+der freien Pageframes sogar geringer als Min-Free, würde eine weitere Beschleunigung des Zeigers
+das System viel zu stark belasten.
+Hier konnte man jetzt mit einem Pagingverfahren tatsächlich nicht mehr richtig weiter, also
+ein System, wo einfach zu viele aktive Prozesse einen zu großen Platzbedarf haben und in
+einem solchen Fall wird noch eine weitere Speicherverwaltungstechnik eingesetzt namens Swapping, zu der werden wir im
+nächsten Teil noch kurz kommen.
+Bleibt noch die Frage, mit welcher Geschwindigkeit man denn jetzt tatsächlich ungefähr rechnen
+könnte?
+Das hängt natürlich vom System ab, aber so eine Größenordnung könnte sein, dass Slow-Scan
+vielleicht 100 Pageframes pro Sekunde untersucht und mit der Fast-Scan-Geschwindigkeit wären
+es dann vielleicht 200 Pageframes pro Sekunde.
+Bei einem heutigen Hauptspeicher von vielleicht mehreren Gigabytes und einer klassischen Pageframe-Große
+von vier Ghibibytes würde so ein Zeigerumlauf mit den genannten Geschwindigkeiten sehr lange
+dauern und entsprechend eine ziemlich trägere Aktion nach sich ziehen.
+Es gibt daher auch noch eine Variante dieses Algorithmuses namens Two-Handed Clock Algorithmus.
+In diesem Fall hat unsere gedachte Uhr tatsächlich zwei Zeiger, aber nicht in dem Sinne, dass
+es dann Stunden und Minutenzeiger gäbe, also mit unterschiedlichen Geschwindigkeiten,
+sondern die beiden Zeiger bewegen sich mit derselben Geschwindigkeit, also in einem
+festen Abstand zueinander, durch unsere Pageframes.
+Der erste Zeiger würde die AirBits zurücksetzen und der Zweige Zeiger würde die Pageframes
+als frei markieren, falls sie seither noch nicht wieder referenziert wurden.
+Hier ist also das Zeitintervall für einen kürzlichen Zugriff deutlich kürzer als eine gesamte
+Zeigerumlaufzeit.
+An dieser Stelle lohnt es sich nochmal kurz in die Datenstrukturen hineinzuschauen,
+die UNIX für diese Paging-Speicherverwaltung vorhält.
+Jeder Prozess hat ja seine eigene Page-Tabelle, die pro Seite einen eigenen Page-Tabellen-Eintrag
+besitzt.
+In diesem Eintrag gibt es ein sogenanntes Valid-Bit, was besagt, ob der Eintrag gerade
+gültig ist, also sich die entsprechende Seite gerade im Hauptspeicher befindet.
+In diesem Fall ist natürlich die Pageframe-Nummer enthalten, das sogenannte Dirty-Bit besagt,
+die Seite verändert wurde, also beim Verdrängen wieder auf die Platte gerettet werden muss,
+sowie ein paar Schutzbits, die sagen, ob man sie nur überschreiben darf und ähnliches.
+Außerdem gibt es pro Pageframe einen Eintrag in der sogenannten Core-Map, der Zustandsinformation
+enthält, also zum Beispiel, ob dieser Pageframe gerade belegt oder frei ist, aber gesperrt
+ist für ein Verdrängen oder ähnliches und auch, wo diese entsprechenden Informationen
+auf der Platte stehen und im Zweifel dann auch wieder dahin gerettet werden müssten,
+was letztlich eine Information darüber ist, was überhaupt in diesem Pageframe gerade
+drinsteht.
+Was man in diesen Datenstrukturen vergeblich sucht, ist das Reference-Bit, was wir eigentlich
+für unseren Verdrängungsalgorithmus bräuchten.
+Wie wir gleich noch sehen werden, wird dieses über das Valid-Bit simuliert.
+Schauen wir uns nun etwas genauer an, wie die Seitenverdrängung in Unix funktioniert.
+Zwei Betriebssystem-Komponenten spielen dabei zusammen.
+Das erste ist ein Dienstprogramm namens PageDemon, das entsprechend der aktuellen Geschwindigkeit
+unseres Clockhand-Algorithmus zeigert, immer mal wieder die CPU bekommt, um sich den nächsten
+Pageframe auf unserem Zifferblatt anzuschauen.
+Befindet sich dort gerade eine Page mit einem Valid-Bit von 1 dran, wird dieses Valid-Bit
+einfach auf 0 gesetzt als Simulation des Reference-Bits und dieser Durchlauf ist jetzt erst mal wieder
+zu Ende.
+Beim nächsten sozusagen Paging-Clock-Tick schaut sich der Page-Demon dann halt den nächsten
+Pageframe an.
+Befindet sich in dem untersuchten Pageframe hingegen eine Page mit Valid-Bit 0, ist diese
+Page seit dem letzten Zurücksetzen dieses Bits offensichtlich nicht wieder verwendet
+worden, sodass dieser Pageframe jetzt in die Freispeicher-Lester eingereit wird und die
+Pageframe-Nummer im page-stabellen Eintrag gelöscht wird.
+Diese Schritte entfallen natürlich, falls der Pageframe schon vorher in der Freispeicher-Liste
+war.
+Anschließend ist natürlich auch dieser Durchlauf jetzt beendet und der Page-Demon wartet bis
+zum nächsten Paging-Clock-Tick, um sich dann den nächsten Pageframe anzuschauen.
+Der Page-Demon realisiert also offensichtlich das Veralterungskonzept unseres Clockhand-Algorithmus
+Der zweite Teil des Verfahrens wird im Kontext der Adressumrechnung realisiert, wie wir sie
+uns ja grob auch vorher schon mal angeschaut hatten und wie sie unten links auch noch mal
+in klein angedeutet ist.
+Die MMU nimmt ja die virtuelle Adresse, die als nächstes umgerechnet werden soll, extrahiert
+die Seitenummer, indiziert die Page-Stabelle damit und fragt sich dann, ob diese Seite
+sich gerade im Hauptspeicher befindet.
+Diese Information wird über das Valid-Bit realisiert.
+Das heißt, wenn das Valid-Bit auf Null gesetzt ist, würde die MMU einen Page-Fold auslösen.
+Wir springen also in den Kern, in den entsprechenden Page-Fold-Handler, also den Trap-Handler.
+Doch dieser stößt jetzt nicht sofort das Nachladen der entsprechenden Seite an, sondern
+schaut im page-stabellen Eintrag einfach nochmal nach, ob der nicht vielleicht eine
+Page-Frame-Nummer dort drin steht.
+Denn in der Tat, wenn der Page-Demon eine Page mit Valid-Bit 1 untersucht hat, hat er ja
+einfach nur das Valid-Bit auf Null gesetzt, aber die Page-Frame-Nummer nicht gelöscht.
+Nach dieser Veralterung wird also der nächste Zugriff auf diese Page ziemlich lange dauern,
+weil da jetzt plötzlich der Trap-Handler ins Spiel kommt, der das Valid-Bit dann einfach
+wieder auf 1 setzt und damit seine Arbeit fertig ist.
+Alle weiteren Zugriffen auf dieselbe Page bis zur nächsten Veralterungsrunde erfordern
+in diesem Algorithmus also keine weiteren Speicherzugriffe.
+In der Annahme, dass ganz häufig schnell hintereinander oft auf dieselbe Seite zugegriffen
+wird, die sich innerhalb des Working-Sets unseres Prozesses befindet, ist dies also ein relativ
+effizientes Verfahren, einen LRU-Algorithmus zu approximieren.
+Nun könnte es natürlich auch sein, dass unser Page-Demon bei der letzten Untersuchung
+dieses Page-Frames festgestellt hat, dass die Seite seit dem letzten Löschen des Valid-Bits
+nicht wieder referenziert worden ist und entsprechend den Page-Frame nun in der Freispeicher-Liste
+verortet hat.
+In diesem Fall ist also die Page-Frame nun mal gelöscht, wir landen unserem Trap-Handler
+also offensichtlich in dem rechten Pfad, stoßen aber immer noch nicht das Nachladen
+dieser Seite an, denn wir fragen uns jetzt nochmal, ob es nicht vielleicht in der Freispeicher-Liste
+also im Datensegment des Kernadressraums innerhalb des Hauptspeichers einen Eintrag für diesen
+Page-Frame mit dem richtigen Inhalt gibt.
+Ist dies der Fall, müssen wir die Platte also gar nicht anwerfen, sondern nur diesen Eintrag
+wieder aus der Freispeicher-Liste entfernen, den page-tabellen Eintrag wieder aktualisieren,
+indem wir das Valid-Bit auf Einsetzen und die Page-Frame nun mal wieder eintragen und
+alles ist gut, das nennt man ein Reclaim.
+Ein wirkliches Nachladen ist es erforderlich, wenn auch diese Frage mit Nein beantwortet
+wird.
+Dann müssen wir einen freien Page-Frame aus unserer Freispeicher-Liste suchen.
+Unser Clockhand-Algorithmus hat hoffentlich mit einer Geschwindigkeit gearbeitet, dass
+es tatsächlich auch solche freien Page-Frames gerade gibt, müssen das Einlesen anstoßen
+auf das Ergebnis wahr, also in den Sleep-Modus gehen.
+Wenn wir dann wieder aufgeweckt werden, gibt es eine kleine Wahrscheinlichkeit, dass die
+gerade eingelesene Seite dann doch wieder verdrängt worden ist, weil andere Prozesse
+diesen Platz gebraucht haben.
+Man würde also nochmal schnell fragen, ist denn jetzt wirklich alles in Ordnung und wenn
+ja, dann kann die Adressumsetzungen nun wirklich stattfinden.
+Zusammenfassend, der Clockhand-Algorithmus bietet eine LRU-Aproximation durch die Simulation
+des Referenz-Bits.
+Über das Valid-Bit sind häufige Zugriffen auf dieselben Seiten dennoch effizient umsetzbar.
+Wir können auf eine einfache Art und Weise eine Freispeicher-Liste realisieren und über
+den Reklamechanismus unnötige Plattenzugriffe vermeiden.
+Abschließend noch die Verständnisfragen zu diesem Teil.

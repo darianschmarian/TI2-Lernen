@@ -1,0 +1,118 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil soll es um die Konsistenzprüfung eines Dateisystems gehen.
+[00:00:07.000 --> 00:00:15.000]  Ein Systemzusammenbruch kann ein inkonsistentes Dateisystem hinterlassen.
+[00:00:15.000 --> 00:00:21.000]  Zum Beispiel könnte es sein, dass ein Dateiblock in den Buffercache gelesen wurde, dort modifiziert wurde,
+[00:00:21.000 --> 00:00:28.000]  aber noch nicht auf die Platte zurückgeschrieben wurde, weil die Freigabel des Buffercache-Puffers mit BD-Ride erfolgte.
+[00:00:28.000 --> 00:00:32.000]  Bei dem Systemzusammenbruch wird nun der Inhalt des Hauptspeichers verloren gehen,
+[00:00:32.000 --> 00:00:35.000]  d.h. diese letzten Änderungen wären dann hinterher nicht mehr gerettet.
+[00:00:35.000 --> 00:00:40.000]  Wenn man diese Gefahr reduzieren, sollte man regelmäßig Sync aufrufen.
+[00:00:40.000 --> 00:00:46.000]  Betrifft dieses Problem einen Datenblock einer Datei, wird der entsprechende Nutzer sich ärgern,
+[00:00:46.000 --> 00:00:52.000]  dass er bestimmte Sachen vielleicht noch mal eintippen muss oder so, aber das ist dem Betriebssystem noch relativ egal.
+[00:00:52.000 --> 00:00:59.000]  Kritisch werden solche Inkonsistenzen erst, wenn sie wirklich die Verwaltungsblocker eines Dateisystems betreffen.
+[00:00:59.000 --> 00:01:05.000]  Also die Plattenblocker, in denen Einots, Verzeichnisse oder auch die Freispeicherverwaltung abgelegt sind.
+[00:01:05.000 --> 00:01:08.000]  Dadurch können beispielsweise die folgenden Effekte entstehen.
+[00:01:08.000 --> 00:01:14.000]  Es kann Datenblocker geben, die nirgends zugewiesen sind oder vielleicht sogar an mehreren Dateien gleichzeitig.
+[00:01:14.000 --> 00:01:17.000]  Es kann einen falschen Ref-Count im Einot geben,
+[00:01:17.000 --> 00:01:22.000]  vielleicht hängen Dateien noch in der Luft, weil sie in keinem Verzeichnis mehr rufgeführt werden.
+[00:01:22.000 --> 00:01:34.000]  Welche Effekte dann tatsächlich entstehen, wenn mitten in einer Dateisystemoperation das System zusammenbricht?
+[00:01:34.000 --> 00:01:42.000]  Hängt nicht zuletzt auch davon ab, in welcher Reihenfolge die einzelnen Schritte der entsprechenden Operationen durchgeführt werden.
+[00:01:42.000 --> 00:01:45.000]  Dazu schauen wir uns mal ein paar einfache Beispiele an.
+[00:01:45.000 --> 00:01:51.000]  Nehmen wir an, wir haben den letzten Teil einer Datei gelöscht, so dass ein Datenblock freigegeben werden kann.
+[00:01:51.000 --> 00:01:55.000]  Dann muss dieser Datenblock in die Freispeicherliste eingetragen werden
+[00:01:55.000 --> 00:02:00.000]  und natürlich auch der Verweis auf diesen Datenblock aus dem Einot gelöscht werden.
+[00:02:00.000 --> 00:02:09.000]  Ist der erste Schritt bereits ausgeführt worden, der zweite aber noch nicht,
+[00:02:09.000 --> 00:02:16.000]  und inzwischen kommt es nun zum Systemzusammenbruch, haben wir ohne weitere Gegenmaßnahmen beim Wiederhochfahren des Systems,
+[00:02:16.000 --> 00:02:20.000]  einen Datenblock, der sich sowohl in der Freispeicherliste befindet,
+[00:02:20.000 --> 00:02:24.000]  als auch in dem Einot der Datei, zu der er bisher gehört hat.
+[00:02:24.000 --> 00:02:30.000]  Würde man jetzt einfach weiterarbeiten, würde dieser Block dann irgendwann eine andere Datei zugeordnet werden
+[00:02:30.000 --> 00:02:35.000]  und wir hätten ein schönes Chaos mit einem Datenblock, der zu zwei Dateien gehört.
+[00:02:35.000 --> 00:02:39.000]  Möglicherweise würde der Nutzer der anderen Datei Inhalte vorfinden,
+[00:02:39.000 --> 00:02:42.000]  die auch gar nicht für seine Augen bestimmt waren.
+[00:02:42.000 --> 00:02:51.000]  Hätte man das freigeben meines Datenblocks anders implementiert,
+[00:02:51.000 --> 00:02:56.000]  mich diese beiden Schritte einfach umgedreht, dann würde zunächst der Datenblock aus dem Einot gelöscht werden
+[00:02:56.000 --> 00:03:00.000]  und einen zweiten Schritt dann in die Freispeicherliste gehängt werden.
+[00:03:00.000 --> 00:03:05.000]  Stützt das System nun nach dem ersten Schritt ab? Ist das immer noch ärgerlich?
+[00:03:05.000 --> 00:03:09.000]  Denn nun haben wir nach dem Wiederhochfahren des Systems einen Datenblock,
+[00:03:09.000 --> 00:03:13.000]  der keiner Datei und auch nicht der Freispeicherliste zugeordnet ist.
+[00:03:13.000 --> 00:03:15.000]  Er existiert praktisch nicht mehr.
+[00:03:15.000 --> 00:03:19.000]  Dennoch wäre dieser Effekt weniger fatal als der vorrückten.
+[00:03:19.000 --> 00:03:23.000]  Könnte ohne weitere Gegenmaßnahmen und natürlich dazu führen,
+[00:03:23.000 --> 00:03:26.000]  dass die Platte scheinbar immer kleiner wird.
+[00:03:27.000 --> 00:03:30.000]  Schauen wir uns noch ein zweites Beispiel an.
+[00:03:30.000 --> 00:03:34.000]  Diesmal hat unser Nutzer weiteren Text in die Datei eingetippt,
+[00:03:34.000 --> 00:03:37.000]  d.h. es muss ein neuer Datenblock alluziert werden.
+[00:03:37.000 --> 00:03:39.000]  Auch dies erfolgt in mehreren Schritten.
+[00:03:39.000 --> 00:03:42.000]  Man muss den Datenblock im Einot eintragen,
+[00:03:42.000 --> 00:03:44.000]  muss ihn mit den richtigen Informationen füllen
+[00:03:44.000 --> 00:03:47.000]  und natürlich auch aus der Freispeicherliste entfernen.
+[00:03:47.000 --> 00:03:51.000]  In der hier angegebenen Reihenfolge kann nun maximales Chaos entstehen.
+[00:03:51.000 --> 00:03:54.000]  Stützt nun das System nach dem ersten Schritt,
+[00:03:54.000 --> 00:03:58.000]  gehört der Datenblock scheinbar schon zu der neuen Datei,
+[00:03:58.000 --> 00:04:00.000]  ist aber noch nicht mit dem neuen Inhalt gefüllt
+[00:04:00.000 --> 00:04:03.000]  und ist auch nicht aus der Freispeicherliste entfernt.
+[00:04:03.000 --> 00:04:05.000]  Könnte man wieder hochfahren,
+[00:04:05.000 --> 00:04:08.000]  also sehr wohl auch noch eine weiteren Datei zugeordnet werden.
+[00:04:08.000 --> 00:04:11.000]  Im schlimmsten Fall hätten wir also falschen Inhalt,
+[00:04:11.000 --> 00:04:14.000]  der zwei anderen Dateien zugeordnet wird.
+[00:04:14.000 --> 00:04:21.000]  Die negativen Effekte einer Datenblock
+[00:04:21.000 --> 00:04:25.000]  werden erheblich reduziert, wenn man diese Reihenfolge verwendet.
+[00:04:25.000 --> 00:04:28.000]  Man besorgt sich einen Block aus der Freispeicherliste
+[00:04:28.000 --> 00:04:30.000]  und füllt ihn schon mal mit den richtigen Daten,
+[00:04:30.000 --> 00:04:33.000]  trägt ihn aber erst dann aus der Freispeicherliste wirklich aus
+[00:04:33.000 --> 00:04:37.000]  und in einem dritten Schritt dann in den Einot der betreffenden Datei ein.
+[00:04:37.000 --> 00:04:40.000]  Wenn nun das System zwischendurch zusammenbricht,
+[00:04:40.000 --> 00:04:45.000]  kann schlimmstenfalls der Block vergeblich mit dem richtigen Inhalt gefüllt worden sein
+[00:04:45.000 --> 00:04:48.000]  und vielleicht aus der freien Begründung der Datenblock
+[00:04:48.000 --> 00:04:51.000]  schon entfernt worden sein, ohne im Einot vermerkt worden zu sein.
+[00:04:51.000 --> 00:04:54.000]  Wird also auch in diesem Falle einfach in der Luft hängen.
+[00:04:54.000 --> 00:05:02.000]  Üblich ist jedoch auch diese Reihenfolge.
+[00:05:02.000 --> 00:05:05.000]  Er ist den Datenblock aus der Freispeicherliste entfernt
+[00:05:05.000 --> 00:05:09.000]  und dann im Einot eintragen, aber den Inhalt erst am Schluss reinschreiben.
+[00:05:09.000 --> 00:05:13.000]  Was natürlich deutlich besser zu dem üblichen Modus eines Delay-Rates passt.
+[00:05:13.000 --> 00:05:19.000]  Aber im schlimmsten Fall den Effekt haben kann,
+[00:05:19.000 --> 00:05:23.000]  dass noch alte Daten in diesem Block standen und nicht überschrieben wurden.
+[00:05:23.000 --> 00:05:27.000]  Wie man dies vermeiden kann man ihn auch am Anfang erst einmal löschen
+[00:05:27.000 --> 00:05:31.000]  und am Ende dann eben mit den tatsächlichen Daten überschreiben.
+[00:05:31.000 --> 00:05:34.000]  Was bei einer SSD natürlich automatisch passiert,
+[00:05:34.000 --> 00:05:38.000]  weil dort die aber im Verschreiben immer erst mal ein leerer Block genommen wird.
+[00:05:38.000 --> 00:05:43.000]  Die bisherigen Beispiele bezogen sich ja nur auf das Freigeben
+[00:05:43.000 --> 00:05:46.000]  oder Alloziieren eines einzelnen Datenblocks.
+[00:05:46.000 --> 00:05:50.000]  Man kann sich nun noch eine ganze Menge weiterer solcher Effekte vorstellen,
+[00:05:50.000 --> 00:05:53.000]  wenn man überlegt, in welchen Schritten das Anlegen oder löschen
+[00:05:53.000 --> 00:05:55.000]  einer ganzen Datei vonstatten geht.
+[00:05:55.000 --> 00:05:59.000]  Dazu muss hier ein Einot alloziiert beziehungsweise freigegeben werden.
+[00:05:59.000 --> 00:06:04.000]  Der Dateiname und der Einot müssen im zugehörigenen Verzeichnis eingetragen,
+[00:06:04.000 --> 00:06:06.000]  beziehungsweise ausgetragen werden.
+[00:06:06.000 --> 00:06:11.000]  Und es müssen möglicherweise viele Datenblöcke alloziiert oder freigegeben werden,
+[00:06:11.000 --> 00:06:15.000]  gegebenenfalls sogar noch über Indirektblöcke hinweg.
+[00:06:15.000 --> 00:06:20.000]  Man kann mit einer geschickten Reihenfolge der einzelnen Schritte
+[00:06:20.000 --> 00:06:24.000]  die Effekte eines solchen Systemzusammenbruchs natürlich reduzieren.
+[00:06:24.000 --> 00:06:33.080]  Aber die Probleme sind im Grundsatz mit dem
+[00:06:33.080 --> 00:06:36.080]  klassischen Datei-System nicht völlig vermeidbar.
+[00:06:36.080 --> 00:06:40.080]  Deshalb gibt es in Junix seit Jahrzehnten ein Dienstprogramm,
+[00:06:40.080 --> 00:06:45.080]  das beim Wiederhochfahren des Systems überprüft, ob in dem Datei-System
+[00:06:45.080 --> 00:06:47.080]  Inkonsistenzen entstanden sind.
+[00:06:47.080 --> 00:06:50.080]  Das Programm ist unter dem Namen FSCheck bekannt.
+[00:06:50.080 --> 00:06:56.080]  Für jede Datei zählt es, wie oft der entsprechende Einot in Verzeichnissen auftaucht
+[00:06:56.080 --> 00:07:00.080]  und ob diese Zahl mit dem RefCount im Einot selber übereinstimmt,
+[00:07:00.080 --> 00:07:02.080]  also dem Hardlink-Zehler.
+[00:07:02.080 --> 00:07:05.080]  Und es durchsucht auch alle Verweise auf Datenblöcke und schaut nach,
+[00:07:05.080 --> 00:07:09.080]  ob jeder Datenblock genau einmal referenziert wird.
+[00:07:09.080 --> 00:07:12.080]  Also entweder in einem Einot oder in einem Indirektblock
+[00:07:12.080 --> 00:07:14.080]  oder in der Freispeicherliste.
+[00:07:14.080 --> 00:07:18.080]  Bei manchen Inkonsistenzen kann FSCheck selbst das System
+[00:07:18.080 --> 00:07:21.080]  wieder in einen konsistenten Zustand führen.
+[00:07:21.080 --> 00:07:24.080]  Wenn zum Beispiel ein Datenblock verloren gegangen ist,
+[00:07:24.080 --> 00:07:26.080]  kann er ihn einfach in die Freispeicherliste packen.
+[00:07:26.080 --> 00:07:30.080]  Wenn es zum Beispiel drei Verweise auf einen Einot in Verzeichnissen gibt,
+[00:07:30.080 --> 00:07:32.080]  kann er den RefCount einfach auf 3 setzen.
+[00:07:32.080 --> 00:07:37.080]  Das muss natürlich nicht wirklich der ursprünglich intendierte Zustand sein.
+[00:07:37.080 --> 00:07:40.080]  Vielleicht war man ja gerade dabei, einen Namen zu löschen
+[00:07:40.080 --> 00:07:44.080]  und hatte den RefCount schon aktualisiert, aber den Namen selbst noch nicht gelöscht.
+[00:07:44.080 --> 00:07:47.080]  Aber das kann FSCheck natürlich nicht wissen.
+[00:07:47.080 --> 00:07:49.080]  Das System ist jedenfalls wieder konsistent.
+[00:07:49.080 --> 00:07:52.080]  Es gibt natürlich auch Inkonsistenzen,
+[00:07:52.080 --> 00:07:56.080]  die nicht von FSCheck automatisch aufgelöst werden können.
+[00:07:56.080 --> 00:08:00.080]  Wenn ein Datenblock zum Beispiel zwei verschiedenen Dateien zugeordnet ist,
+[00:08:00.080 --> 00:08:04.080]  dann kann allenfalls ein Systemadministrator eine Entscheidung fällen.
+[00:08:04.080 --> 00:08:12.080]  Soweit die Ausführungen zu Teil 4.
+[00:08:12.080 --> 00:08:15.080]  [Geräusch]

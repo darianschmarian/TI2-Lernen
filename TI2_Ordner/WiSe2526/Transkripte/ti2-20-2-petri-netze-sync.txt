@@ -1,0 +1,306 @@
+In diesem Teil schauen wir uns etwas genauer an, wie man mit Petri-Netzen solche Sinkronisationsaussagen
+treffen kann.
+Will man den Ablauf eines einzelnen sequenziellen Programms als Petri-Netz darstellen, würde
+es ungefähr so aussehen.
+Die einzelnen Statements werden einfach der Reihe nach sequenziell abgearbeitet.
+Sobald ein Statement ausgeführt wurde, würde die entsprechende Marke von der Eingangstelle
+zur Ausgangsstelle wandern und dann ist halt das nächste Statement dran.
+Petri-Netz-technisch ist das natürlich relativ langweilig, ist aber dennoch ein wichtiger
+Baustein für die Petri-Netze, die wir gleich noch designen wollen, um dann tatsächlich
+Sinkronisationsbedingungen auszudrücken.
+An die gewisse Form von Nebenläufigkeit bekommen wir natürlich, wenn wir Multi-Thrilling
+in unserem Prozess verwenden, an einer bestimmten Stelle innerhalb des Scots würde
+sowas wie ein P3-At-Create aufgerufen werden, dann haben wir für einen gewissen Side-Horm
+nebenläufige Ablaufstrenger, die in einem späteren P-Thread-Join wieder zusammengeführt
+würden.
+Solange diese nebenläufigen Strenger keinerlei Interaktionen miteinander haben, ist das
+immer noch relativ langweilig.
+Interessant wird es, wenn es Sinkronisationsbedingungen zwischen diesen Prozessen und Threads gibt,
+die die möglichen Ablaufreihenfolgen einschränken.
+Wenn wir zum Beispiel zwei Threads haben, wobei Thread 1 erst eine A ausgeführt haben muss,
+bevor Thread 2 ein B ausführen kann, die beiden Funktionen also in einer gewissen Sequenz ausgeführt
+werden müssen, also eine einseitige Sinkronisation benötigen, kann man das innerhalb des Petri-Netz
+mit einem Baustein ausdrücken, der so aussieht wie in diesem Bildchen hier.
+Wir haben also zunächst eine Marke vor der Funktion A und erst wenn die ausgeführt
+wird, wird dann Funktion B ausführbar.
+Wenn wir ausdrücken wollen, dass an einer bestimmten Stelle eines Programmablaufs zwischen
+zwei Threads 1 und 2 nur eine alternative Funktionausführung möglich ist, also entweder
+A oder B, wie man es beim kritischen Abschnitt ja hat, benötigt man eine Eingangsstelle
+für beide Funktionen A und B, die nur eine einzige Marke enthält, sodass man sich bei
+der Ausführung halt entscheiden muss, ob man eigentlich an A oder ein B ausgeführt werden
+soll.
+Eine nebenläufige Ausführung von A und B ist dadurch verhindert.
+Und hier als dritter Baustein noch die beschränkte Nebenläufigkeit in der Annahme, dass wir vielleicht
+nur drei nebenläufige Ausführungen eines Programmabschnitts zulassen wollen, weil es
+vielleicht nur drei Ressourcen gibt, die von dieser Ausführung benötigt werden.
+In diesem Fall brauchen wir eine Eingangsstelle, die drei Marken enthält, wobei jede Ausführung
+von A erst mal eine Marke abzieht und die gebenenfalls auch später wieder zurückführt,
+was jetzt hier in dem Bild nicht mehr dargestellt ist.
+Bisher waren dies nur isolierte Bausteine.
+In den folgenden Folien wollen wir uns anschauen, wie man sie nutzen kann, um dann tatsächlich
+unsere verschiedenen Anwendungs-Szenarien auf diese Weise zu beschreiben.
+Beginnen wir zunächst mit zwei Prozessen, die einen gemeinsamen kritischen Abschnitt
+haben.
+Vor dem Eintreten diesen kritischen Abschnitt also erst mal ein Eintrittsprotokoll durchlaufen
+müssen und hinterher wieder ein Austrittsprotokoll.
+Diese drei Transitionen sind jetzt hier angedeutet, der ganze Rest vom Programm, den können
+Sie dazudenken, ist aber natürlich jetzt nicht mitgemalt.
+In diesem Bildchen ist der kritische Abschnitt noch nicht geschützt.
+Beide Prozesse könnten unabhängig voneinander durch ihren Kot laufen und auch nebenläufig
+in den kritischen Abschnitt eintreten.
+Der hier als eine einzige Transition angedeutet ist, aber in realiter natürlich normalerweise
+aus mehr oder weniger vielen Instruktionen bestehen wird.
+Um nun zu verhindern, dass beide Prozesse gleichzeitig in den kritischen Abschnitt eintreten, muss
+dafür gesorgt werden, dass nur einer von beiden zu einem Zeitpunkt das LOG durchführen
+kann, also die LOG-Transition darf nur entweder bei Prozess 1 oder bei Prozess 2 ausgeführt
+werden dürfen.
+Hierzu verwenden wir nun die gemeinsame Synchronisationseingangstelle in der Mitte, die auch nur eine
+Marke besitzt und damit entweder das LOG von Prozess 1 oder das LOG von Prozess 2 schaltbar
+macht.
+Nehmen wir an, das LOG von Prozess 1 schaltet, dann wird die Marke aus der Mitte abgezogen
+und natürlich auch die Marke aus der eigentlichen Eingangstelle des Programmablaufs von Prozess
+1.
+Nun kann Prozess 1 in den kritischen Abschnitt eintreten, die entsprechende Eingangsbedingung
+ist jetzt hier erfüllt.
+Nachdem er seine Arbeit im kritischen Abschnitt erledigt hat, ist die Marke jetzt in der
+Eingangsbedingung vom kritischen Abschnitt gelandet und damit ist die Eingangsbedingung
+für das LOG erfüllt.
+Wird auch dieses ausgeführt, befindet sich danach eine Marke in der Ausgangsstelle vom
+LOG als Bedingung für den weiteren Programmablauf von Prozess 1, sowie natürlich auch wieder
+in unserer Synchronisationenstelle zwischen Prozess 1 und 2.
+Als nächstes könnte also Prozess 2 sein LOG ausführen, denn jetzt sind beide Eingangsbedingungen
+dafür wieder erfüllt.
+Sollte sich der Programmabschnitt, der hier dargestellt ist, in einer Schleife befinden,
+könnten unsere Prozesse das auch immer wieder tun.
+Hier nochmal farblich visualisiert wie unser Baustein einer Alternative unten rechts.
+Hier in diesem Beispiel eingesetzt wurde, um dann tatsächlich einen kritischen Abschnitt
+zu schützen.
+Unsere Synchronisationsstelle zwischen Prozess 1 und Prozess 2 ist also gleichermaßen die
+Eingangsstelle für diese alternative Ausführung wie auch die Ausgangsstelle.
+Schauen wir uns als nächstes mal die Leserschreiber an.
+Noch mal zur Erinnerung, beliebig viele Leser können lesen, aber immer nur Einschreiber
+schreiben und wenn der Schreiber schreibt dürfen auch keine Leser lesen.
+Oder in kurz beliebig viele Leser alternativ zu einem Schreiber.
+Dies ist durch eine feste Anzahl von Marken nicht beschreibbar, denn ich habe ja gerade
+gesagt beliebig viele Leser, deshalb gehen wir im Folgenden davon aus, dass es maximal
+N-Prozesse geben kann, die gerade lesen wollen, in der Annahme, dass in jedem realen System
+die maximale Anzahl von Prozessen irgendwie begrenzt ist.
+Und ist der Tatsache mal abgesehen, sieht die Lösung eigentlich ganz ähnlich aus wie
+bei dem kritischen Abschnitt vorher auch.
+Wir haben auch hier den sequenziellen Ablauf unserer Leser- und Schreiberprogrammer, das
+eigentliche Lesen und Schreiben als Transition angedeutet, wahrscheinlich intern noch irgendwie
+unterstrukturiert und auch hier eine Eintritts- und Austrittsphase.
+Auch hier gibt es eine gemeinsame Synchronisation Stelle, diesmal befindet sich allerdings
+nicht eine Marke, sondern initial N-Marke, N gleich die maximale Anzahl von Lesen.
+Ein Schreiber muss alle diese N-Marke auf einmal abziehen, um Leser oder auch andere
+Schreiber ausschließen zu können, während ein Leser immer nur eine Marke abzieht.
+Damit können nun also N-Leser nebenläufig jeweils eine Marke abziehen und dann anfangen
+zu lesen.
+Aber schon der erste Leser macht ja aus der Synchronisation Stelle einer Stelle mit
+weniger als N-Marke, sodass der Schreiber die N-Marke nicht bekommt, hier für seinen
+Eintritt benötigt.
+Natürlich muss beim Austreten aus dem Lesen wieder eine Marke zurückgeschrieben werden,
+weil hier wieder ein Leser weniger da ist und beim Austreten aus dem Schreiben müssen
+alle N-Marken wieder zurückgeschrieben werden, weil jetzt der Schreiber wieder raus ist.
+Diese Lösung ist die einfachste Form der Modellierung des Leserschreiberproblems mit Petrinnetzen.
+Auch hier werden ähnlich wie in unseren bisherigen Leserschreiberproblemlösungen die Leser
+bevorzugt.
+Es können also immer wieder neue Leser nachtrapfeln, wenn die Zahl der Leser niemals auf Null
+sinkt, wird niemals ein Schreiber aktiv werden kann.
+Man kann dieses Petrinnetz noch erweitern, um weitere Stellen und Transitionen um dieses
+Problem zu lösen.
+Schauen wir uns als drittes Beispiel nun ein Erzeuger-Verbraucher-Szenario an, diesmal
+sogar bestehend aus drei Prozessen.
+Ein erster Prozess liest irgendetwas ein, um welche Daten, ein zweiter Prozess verarbeitet
+diese Daten, indem er sie in irgendeiner Weise verbucht und ein dritter Prozess trockt das
+Ergebnis dann aus.
+In diesem Bildchen sind diese drei Prozesse offensichtlich noch unsynchronisiert.
+Das weitere nehmen wir an, dass unsere drei Prozesse dies immer wieder in eine Schleife
+tun und wir fügen weitere Transitionen ein, die letztlich dazu dienen sollen, diese Synchronisation
+dieser Prozesse zu modellieren.
+Das heißt Prozess 1 legt die gelesenen Informationen in irgendeiner Art von Puffer ab.
+Prozess 2 muss diese Informationen erstmal entgegennehmen, dann verbuchen und dann in
+einem zweiten Puffer ablegen und Prozess 3 nimmt diese Informationen aus dem zweiten
+Puffer und druckt dann.
+Initial befinden sich diese drei Prozesse in dem Zustand, der durch die Marke angedeutet
+ist.
+Aber auch in diesem Bildchen sind die Prozesse noch nicht synchronisiert.
+Dies kann man nun dadurch realisieren, dass man jeweils zwischen den benachbarten Prozessen
+einer weitere Stelle einbaut, die in gewisser Weise den Zustand des Puffers modelliert.
+Am Anfang ist die der Puffer noch leer, das befindet sich keine Marke in der Stelle.
+Man kann insgesamt erkennen, dass die Synchronisationen stellen, die zwischen die Prozessabläufe
+gesetzt worden sind, die Synchronisationsbedingung der Sequenzialität sicherstellen, wie in
+unserem entsprechenden Baustein, hier bereits vorgesehen.
+Die Umsetzung unseres Synchronisationsbausteins im Erzeuger Verbraucherproblem ist hier farblich
+markiert.
+Wenn nun Prozess 1 sein Lesen durchgeführt hat, hat er nun Daten, die er in dem Puffer
+ablegen kann.
+Dies hat er nun getan, das heißt, der erste Datenwert befindet sich im Puffer und Prozess
+1, das wieder in dem Zustand weitere Daten lesen zu können.
+Bei Prozess 2 sind nun beide Eingangsbedingungen erfüllt für die Transition abnehmen.
+Als nächstes könnte also Prozess 2 diese Transition ausführen, die Marke wandert nun
+in die Eingangsstelle von Buchen.
+Bleibt noch die Frage, wie man einen beschränkten Pufferplatz modellieren würde?
+Dies ist im Grunde sehr einfach, man muss nur diese Synchronisationenstelle mit einer
+Maximalkapazität versehen, hier im Beispiel 4 Plätze.
+An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+Gegeben ist das Petri-Netz hier in diesem Bildchen, was bewirkt ist.
+Nachdem wir nun kritische Abschnitte, das Leserschreiberproblem und das Erzeuger Verbraucherproblem
+mithilfe von Petri-Netzen modelliert haben, stellt sich natürlich die Frage, wie es bei
+den speisenden Philosophen aussieht.
+Hier nochmal zur Erinnerung, das entsprechende Bildchen sowie die Simmervorlösung.
+Um zu verhindern, hat das die Philosophen einen Deadlock geraten, indem sie sich alle 5 an
+den Tisch setzen und jeweils das linke Stäbchen in die Hand nehmen und auf das rechte warten,
+ist unsere Simmervorlösung davon ausgegangen, dass es nur 4 Stühle gibt, sich also nur
+4 Philosophen gleichzeitig an den Tisch setzen können, sodass ein linkes Stäbchen als
+rechtes Stäbchen des Nachbarphilosophen übrig bleibt und der tatsächlich beide Stäbchen
+bekommt und anfangen kann zu essen, woraufhin er dann natürlich seine Stäbchen wieder hinlegt
+und der Nachbar essen kann und so weiter.
+Diese Lösung erinnert an den sogenannten Banquetsalgorithmus, den wir uns ja vor einiger Zeit
+zur Vermeidung von Deadlocks angeschaut haben.
+Und dessen Kernansatz ist, Ressourcen nur dann zu vergeben, wenn sie nicht zu einem
+Deadlock führen können, hier halt sichergestellt dadurch, dass es nur 4 Stühle gibt.
+Aber wie ist dieses Problem nun als Petri-Netz modellierbar?
+Dazu werden wir uns letztlich zwei Lösungsansätze anschauen und in den ersten davon schrittweise
+entwickeln.
+Bezogen auf unsere Synchronisationsbedarfe, kann jeder Philosoph in zwei Zuständen sein.
+Entweder er denkt gerade oder er ist und die entsprechenden Zustandsübergänge, also
+die Transitionen, bestehen eben darin, die beiden Stäbchen zu nehmen bzw. wieder hinzulegen.
+Diese Transitionen müssen offensichtlich noch mehr Eingangsstellen bzw. Ausgangstellen
+haben als jetzt hier bisher angedeutet.
+Wir nehmen also noch zwei Stellen hinzu, die den Zustand beschreiben sollen das Stäbchen
+0 bzw. Stäbchen 1 gerade auf dem Tisch liegt.
+Im gegenwärtigen Zustand sind also alle Eingangsbedingungen für das Hochnehmen der Stäbchen und das
+Übergehen in den Essenszustand erfüllt.
+Also kann die Transitionen-Stäbchen hochnehmen nun ausgeführt werden und die drei bisherigen
+Marken verschwenden.
+Dafür entsteht jetzt eine Marke in der Ausgangsstelle der Transition, also im Zustand Philosoph ist.
+Sobald der Philosoph fertig ist mit Essen, schaltet die zweite Transition und die drei
+Marken entstehen wieder in den Ausgangstellen.
+Bezogen auf Philosoph 0 ist dieses Petrin jetzt natürlich sehr minimalistisch.
+Interessant wird es nun, wenn die anderen Philosophen dazukommen.
+Da sich immer zwei benachbarte Philosophen ein Stäbchen teilen, hängen diese fünf
+Teilennetze offensichtlich jetzt an diesen fünf Stellen zusammen, sodass das hier abgebildete
+Netz entsteht.
+Ein Deadlock entsteht in diesem Modell nicht, da jeder Philosoph immer beide Stäbchen auf
+einmal nimmt.
+Die entsprechende Transition ja nur schalten kann, wenn wirklich alle Bedingungen gleichzeitig
+erfüllt sind.
+Das Petrin jetzt modelliert also gewissermaßen das Wunschverhalten in dieser Situation.
+Die Petrin jetzt dargestellte Lösung setzt also für das Behandeln von Verklemmungen auf
+einen Verhindern, indem die zweite Randbedingungen für eine Verklemmung vermieden wird.
+Diese besagte, dass man einen Betriebsmittel bereits hat und ein zweites noch anfordert,
+aber in diesem Fall wird hier alles auf einmal angefordert.
+Wir haben also eine Unteilbarkeit des Betretens aller relevanten kritischen Abschnitte.
+Und hier jetzt noch der zweite Lösungsansatz.
+Eigentlich müssen die Philosophen selbst gar nicht mitmodelliert werden, um das Problem
+zu beschreiben, denn eigentlich geht es nur um die Synchronisation der Stäbchen.
+In der hier dargestellten Lösung gibt es einerseits die fünf Zustände, in denen sich die Stäbchen
+jeweils auf dem Tisch befinden und weitere fünf Zustände, in denen sich jeweils zwei
+benachbarte Stäbchen in der Hand des zuständigen Philosophen befinden und dazwischen die entsprechenden
+Transitionen.
+Beide Stäbchen hochnehmen, beide Stäbchen wieder hinlegen.
+Nimmt nun Philosoph Null seine Stäbchen hoch, so schaltet die entsprechende Transition
+und die beiden Marken der Stäbchen Null und Eins werden abgezogen und stehen daher im
+Moment nicht für die benachbarten Philosophen zur Verfügung.
+Wenn der Philosoph mit Essen fertig ist, schaltet die andere Transitionen und die Stäbchenmarken
+sind wieder verhanden.
+Auch in dieser Lösung wird also das gleichzeitige Hochnehmen der Stäbchen modelliert und damit
+die Verklemmung verhindert.
+Also auch hier geht es um die Modellierung des Wunschverhaltens.
+Wie wir an diesen Beispielen gesehen haben, können wir die Petri-Netze als grafisches
+Hilfsmittel verwenden, um Synchronisationsbedingungen auszudrücken.
+Davon sind unsere Programme aber natürlich noch nicht gegen unerwünschte Nebenläufigkeiten
+geschützt.
+Dazu brauchen wir in unseren Programmen entsprechende Log-Verfahrens immer vorn, Monitore, Ereignis-Variabeln
+oder was immer man verwenden mag.
+Es stellt sich also die Frage, wie man von den Synchronisationsaussagen in den Petri-Netsen
+zu diesen Schutzmechanismen kommt.
+Und da kommen wir nun wieder auf unsere Synchronisationsbausteine zurück, die wir im Folgenden durch Simmer-Fohre
+umsetzen wollen.
+Alternativ könnte man dies natürlich auch mit Logs- und Ereignis-Variabeln und gedenen
+falls einem Zähler tun.
+Wenn in einem Petri-Netz also zum Beispiel irgendwo eine einseitige Synchronisation modelliert
+ist, also in der Form Thread1 führt eine Funktion a aus und erst danach darf Thread2
+eine Funktion b ausführen, dann kann man natürlich ein entsprechendes Simmer-Fohre verwenden,
+was mit 0 initialisiert ist.
+Hinter dem a wird in Thread1 dann das entsprechende v ausgeführt und vor dem b in Thread2 das
+entsprechende p.
+Wenn man nun irgendwo in einem Petri-Netz eine Synchronisationsstelle hat, die dafür sorgt,
+dass entweder ein a oder ein b ausgeführt werden kann, wie in diesem Bildchen nochmal
+angedeutet, dann kann man halt ein Simmer vor m einsetzen, was mit 1 initialisiert ist und
+vor dem a und b wird das entsprechende p ausgeführt und dahinter das entsprechende v.
+Natürlich kann es sich dabei auch um eine ganze Ausführungsfolge handeln, wie in dieser
+Verfeinerung angedeutet.
+Zum Schluss noch die Ressourcenverwaltung.
+Nehmen wir an mehr als drei Threads durchlaufen das entsprechende Programmstück, aber wir
+haben nur drei Ressourcen zur Verfügung.
+Dann würde man in dem Petri-Netz ja eine Synchronisationenstelle mit drei Marken haben,
+die dafür sorgt, dass es nicht mehr als drei nebenläufige Ausführungen gibt.
+Dies könnte man durch ein Simmervormodellieren, was mit 3 initialisiert ist und vor dem Aufruf
+von a muss das entsprechende p ausgeführt werden und danach das entsprechende v.
+Der Programmabschnitt, für den die Ressource benötigt wird, kann natürlich auch noch feiner
+unterteilt sein, also zum Beispiel aus einer Funktion a und einer Funktion m bestehen.
+Natürlich könnte die Situation auch noch etwas komplexer sein, wenn das a zum Beispiel
+von dem einen Thread ausgeführt wird und die Funktion m vielleicht von einem anderen
+Thread.
+In diesem Beispiel wäre ja außerdem auch noch eine Sequenz zwischen a und m zu modellieren,
+sodass dieses Szenario jetzt sogar auf der Basis von zwei Simmervoren ausgedrückt werden
+müsste.
+Solange unsere Synchronisationsbedingungen sich auf diese drei Bausteine beziehen, ist
+es also relativ einfach, entsprechende Simmervormsetzungen zu realisieren.
+Die Grenze dieses Ansatzes sieht man sehr schön an den speisenen Philosophen, denn hier wurden
+ja zwei Ressourcen gleichzeitig genommen, was durch Simmervoren nicht direkt so umsetzbar
+ist.
+Für unsere einfachen Beispiele waren die Petri-Netzler ein sehr schönes Visualisierungsmittel,
+allerdings sind sie nicht immer so einfach direkt in Kot umsetzbar, wie wir an den Beispielen
+mit den speisenen Philosophen gesehen haben, außerdem werden sie bei realen Szenarien
+gerne sehr groß und damit auch unübersichtlich und wir haben bisher auch nur die Grundform
+kennengelernt, da fehlen bisher also auch noch die weiteren Randbedingungen, Zeitaussagen,
+die man möglicherweise noch dazu spezifizieren möchte.
+Dafür gibt es allerdings auch Varianten mit entsprechenden Ergänzungen.
+Mit den Petri-Netzen haben wir uns eine grafische Darstellung für die Visualisierung von Synchronisationsbedingungen
+geschaffen, um zu zeigen, dass man das auch in einer textuellen Notation machen kann.
+Schauen wir uns hier mal in einem kleinen Exkurs das Konzept der Pfadausdrücke ganz
+kurz an.
+Bei denen handelt es sich um eine Notation für explizite Synchronisationsvorschriften
+zwischen Prozessen oder Threads.
+Sie enthalten Aussagen über Einschränkungen der möglichen Nebenläufigkeit der Operationen
+innerhalb der entsprechenden Programme.
+Und sie sind so gebaut worden, dass man eine automatische Umsetzung in Simmervoren möglich
+macht, ganz ähnlich wie wir es für die Petri-Netzen ja zumindest angedeutet haben.
+Für das Konzept der Pfadausdrücke gibt es verschiedene Notationen.
+Eine davon wollen wir uns im Folgenden kurz anschauen.
+Ein erster solcher Operator ist das Semikohlen, was eine Sequenz ausdrücken soll und daher
+für Erzeuger verbraucher Szenarien geeignet ist.
+Der hier angegebene Ausdruck soll aussagen, dass wir es erst erzeugt werden, dann kann
+verbraucht werden.
+Ein zweiter Operator ist eine Zahl gefolgt von einem Doppelpunkt, hiermit wird eine Ressourceneinschränkung
+ausgedrückt.
+In diesem Fall also praktisch die Einschränkung auf fünf Pufferplätze, es können damit maximal
+fünf Erzeugungsvorgänge durchgeführt werden, bevor der Puffer voll ist und dann erst wieder
+verbraucht werden muss, um wieder freie Pufferplätze für erneute Erzeugungsvorgänge zur Verfügung
+zu haben.
+In der ersten Seite darüber gibt es eine solche Einschränkung nicht, das heißt hier würde
+man von einem unendlich großen Pufferplatz ausgehen.
+Um einen kritischen Abschnitt auszutrücken, also zu spezifizieren, dass an einer bestimmten
+Stelle eines Programmablaufs entweder ein A oder ein B ausgeführt werden kann, kann
+man einen der hier angegebenen Ausdrücke verwenden.
+Dabei sind zwei Operatoren verwendet worden, das entweder oder ist hier über einen Plus-Symbol
+angedeutet, ein bisschen ähnlich wie es teilweise ja auch für ein XOR eingesetzt wird und um
+zu sagen, wie viele Dinge parallel oder nebenläufig zu sich selbst passieren können, wird eine
+Zahl gefolgt von einem Doppelpunkt verwendet.
+Also steht da in der ersten Zeile maximal ein A alternativ zu maximal einem B und in der
+zweiten Zeile maximal eine Ausführung, nebenläufig zu sich selbst, also keine Nebenläufigkeit
+und bei dieser Ausführung kann es sich entweder um ein A oder ein B handeln.
+Diese beiden Operatoren kann man wunderbar für das Leserschreiberproblem einsetzen, um
+in der Welt der Fahrtausdrücke, der mit der hier vorgestellten Notation zu sagen, dass
+es beliebig viele Leser alternativ zu maximal einem Schreiber geben kann, muss man lediglich
+den hier angegebenen Ausdruck hinschreiben.
+Und hier noch die Verständnisfragen zu Teil 2.
+Zusammenfassend haben wir in diesem Folienstapel das Konzept der Petrinetze kennengelernt,
+also deren Bestandteile aus Stellen, Transitionen und Markierungen.
+Wir haben gesehen, wie man in Hilfe von Petrinetzen, Synchronisationsbedingungen visualisieren kann
+und auch eine Umsetzung mit dem hervor und zumindest angerissen.
+Außerdem haben wir einen ganz kleinen Exkurs in die Welt von Fahrtausdrücken unternommen.
+Abschließend nochmal die Verständnisfragen zu diesem Folienstapel insgesamt.

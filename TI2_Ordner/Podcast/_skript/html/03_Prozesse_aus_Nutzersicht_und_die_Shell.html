@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 3: Prozesse aus Nutzersicht und die Shell (Stapel 3)</h1><h3>Kernidee</h3>
+<p>Ein Prozess ist ein Programm in Ausführung, das vom BS verwaltet wird. Auch die <strong>Shell ist nur ein Prozess</strong>: Sie liest ein Kommando, erzeugt dafür einen <strong>Kindprozess</strong> und wartet (oder nicht). So entsteht eine <strong>Prozesshierarchie</strong> (Baum: <code>init</code> → <code>login</code> → <code>bash</code> → Kinder …). Nur wenige Kommandos laufen in der Shell selbst, z. B. <code>cd</code>, weil es den Zustand <em>der Shell</em> (ihr Arbeitsverzeichnis) ändern muss. Ein Kindprozess könnte das nicht.</p>
+<h3>Vordergrund und Hintergrund</h3>
+<ul>
+<li><strong>Vordergrund</strong> (<code>date</code>): Die Shell gibt die Kontrolle über die Tastatur an das Kind ab und wartet auf dessen Ende. Erst dann erscheint wieder der Prompt <code>$</code>. Es läuft immer nur ein Kommando, was z. B. bei einem langen Compilerlauf lästig ist.</li>
+<li><strong>Hintergrund</strong> (<code>cc prog.c &amp;</code>): Die Shell gibt sofort wieder einen Prompt aus. Die Shell hat dann mehrere Kinder gleichzeitig.</li>
+<li>Hintergrund passt nur für Programme, die <strong>nicht von der Tastatur lesen</strong> (ein <code>sort &amp;</code> ohne Datei wird angehalten, weil es keine Tastatur bekommt) und möglichst <strong>nicht auf den Bildschirm schreiben</strong> (sonst mischen sich die Ausgaben). In Fenstersystemen bekommt jedes Programm ein eigenes Fenster, damit entschärft sich das Problem.</li>
+</ul>
+<h3>Prozessverwaltung an der Shell</h3>
+<ul>
+<li><strong>Ctrl-Z</strong> schickt das Signal <strong>SIGSTOP/SIGTSTP</strong>: Der Vordergrundprozess wird <em>angehalten</em> (nicht beendet). <strong>Ctrl-C</strong> schickt <strong>SIGINT</strong> und bricht ihn typischerweise ab (was genau passiert, entscheidet der Prozess). Danach bekommt die Shell die Tastatur zurück. Das Kind meldet sich mit <strong>SIGCHLD</strong> beim Vater, der dadurch wieder aktiv wird.</li>
+<li><code>fg</code> / <code>bg</code> setzen einen gestoppten Job im Vorder- bzw. Hintergrund fort (die Shell schickt <strong>SIGCONT</strong>). <code>wait</code> wartet, bis alle Hintergrundkinder fertig sind.</li>
+<li><strong>Zwei Nummernräume:</strong> Die <strong>Jobnummer</strong> (<code>jobs</code>, <code>%2</code>) gehört der Shell. Die <strong>PID</strong> (<code>ps</code>) vergibt der Unix-Kern. <code>ps -e</code> zeigt alle Prozesse, <code>-f</code> zusätzlich Besitzer, Startzeit und <strong>PPID</strong> (daraus ergibt sich der Baum), <code>-l</code> zeigt Zustand, Priorität, Größe usw.</li>
+<li><code>kill -STOP %1</code> bzw. <code>kill -KILL 4711</code> schickt einem Prozess ein <strong>Signal</strong>.</li>
+</ul>
+<h3>Signale (erste Sicht)</h3>
+<p>Ein Signal ist die <strong>Meldung einer Ausnahmesituation an einen Prozess</strong>, also eine sehr einfache Form der Interprozesskommunikation. Der Empfänger bekommt eine Information und wird zu einer Reaktion veranlasst (abbrechen, anhalten, weitermachen). Normale Zeichen von der Tastatur gehen an den Vordergrundprozess. <strong>Steuersequenzen fängt das BS ab und wandelt sie in Signale um.</strong></p>
+<h3>Pipes</h3>
+<p>Ziel: Die Ausgabe von <code>date</code> soll die Eingabe von <code>lpr</code> werden. Schlechte Lösungen sind abtippen oder der Umweg über eine Datei (<code>date &gt; blubb; lpr &lt; blubb</code>). Die gute Lösung ist <strong><code>date | lpr</code></strong>: ein Kommunikationskanal im Kern. Der eine Prozess schreibt sequenziell hinein (<code>write</code>), der andere liest sequenziell heraus (<code>read</code>). <strong>Lesen kann schon beginnen, bevor das Schreiben fertig ist.</strong> Es lässt sich aber nur lesen, was schon drin ist. Pipes lassen sich mit Umlenkung kombinieren, z. B. <code>cat f1 f2 | sort &gt; f3</code>.</p>
+<h3>Effizient mit der Shell arbeiten (Stapel 3.3)</h3>
+<ul>
+<li><strong>History:</strong> <code>history</code>, Pfeiltasten, <code>!!</code> (letztes Kommando), <code>!n</code>, <code>!-2</code>, <code>!r</code> (letztes Kommando, das mit r beginnt), <code>!!:2</code> (Token 2 des vorigen Kommandos; Token 0 ist der Kommandoname, <code>$</code> der letzte Parameter).</li>
+<li><strong>Wildcards:</strong> <code>*</code> steht für eine beliebige Zeichenfolge (auch leer), <code>?</code> für genau ein Zeichen, <code>[abc]</code> und <code>[a-z]</code> für Alternativen, <code>~</code> für das Heimverzeichnis. Beispiel: <code>mv *.c C</code> verschiebt alle C-Dateien. Sonderzeichen und Leerzeichen in Dateinamen schützt man mit <code>"…"</code> oder <code>\</code>.</li>
+<li><strong>Umgebungsvariablen:</strong> <code>h=rechner.uni-bremen.de</code>, später <code>ssh $h</code>. Man legt sie in <code>.bash_profile</code> ab, und sie werden an Kindprozesse <strong>vererbt</strong> (z. B. der Standarddrucker).</li>
+<li><strong>Shellskripte:</strong> Eine Datei mit Kommandos wird mit <code>chmod +x</code> zu einem neuen Kommando. Parameter heißen <code>$1</code>, <code>$2</code>, es gibt <code>while</code> und <code>case</code>. Sogar <code>cc</code> ist ein Shellskript (Compiler → <code>as</code> → <code>ld</code> mit <code>crt0.o</code> und <code>-lc</code>).</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Was passiert, wenn ich in der Shell <code>date</code> eintippe?“</strong>
+Die Shell (selbst ein Prozess) liest die Zeile und erzeugt mit <code>fork</code> einen Kindprozess. Das Kind lädt mit <code>exec</code> das Programm <code>date</code>, und die Shell wartet mit <code>wait</code>. <code>date</code> schreibt per <code>write</code> auf das Terminal und terminiert mit <code>exit</code>. Die Shell wird wieder aktiv und gibt den Prompt aus. Mit <code>&amp;</code> würde die Shell nicht warten.</p>
+<hr /></html>

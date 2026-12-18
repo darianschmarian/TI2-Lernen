@@ -1,0 +1,98 @@
+In der ersten Hälfte des Semesters haben wir uns im Wesentlichen um die verschiedenen Komponenten unseres UNIX Betriebssystems gekümmert.
+Ab jetzt werden wir uns vor allen Dingen mit Nebenläufigkeitsproblemen und möglichen Lösungsansätzen beschäftigen.
+In diesem ersten Folienstapel geht es vor allen Dingen um Brickerpflichten und verschiedene typische Nebenläufigkeitsprobleme.
+Zunächst ein paar grundlegende Beobachtungen.
+Wie wir in den vorangegangenen Folienstapeln gesehen haben, kümmert sich ein Betriebssystem vor allem um die Verwaltung der verschiedenen Betriebsmittel dieses Systems,
+sorgt also für die CPU-Zuteilung, kümmert sich um die Abbildung der virtuellen Adressräume auf den Hauptspeicher und um die Geräteansteuerung,
+sowie um die Verwaltung des Dateisystems, das typischerweise auf dem Hintergrundmedium abgelegt ist.
+Solange nur ein einzelner Prozess aktiv ist, kann er diese Betriebsmittel exklusiv für sich nutzen.
+Ein einzelnes Programm wird dann sequenziell abgearbeitet, wie es in der klassischen Programmierung üblich war.
+Die Ausführung des Programms ist dann komplett deterministisch, also vorhersehbar.
+Das heißt, eine gleiche Eingabe führt zu einem gleichen Programmablauf und einem gleichen Ergebnis.
+Aber ein solches Einprozesssystem ist in der Regel zu inflexibel, da der Prozess zum Beispiel hin und wieder auf eine und Ausgabe warten muss,
+würde die CPU mitwarten müssen, obwohl es vielleicht andere Prozesse gibt, die auch laufen wollen, aber jetzt in diesem Modell so lange warten müssten, bis der erste beendet ist.
+Zum Beispiel im Sinne eines FIFO Schedulings.
+Sobald über mehrere Prozesse im Grundsatz aktiv sein können, muss unser Betriebssystem auch eine echte Prozessverwaltung vornehmen
+und die CPU nach einem mehr oder weniger komplexen Schedulingverfahren immer mal wieder zwischen diesen Prozessen hin und her schalten.
+Dies hat erhebliche Auswirkungen für die Programmabläufe, denn nun teilen sich mehrere möglicherweise weiterhin sequenzielle Prozesse die CPU.
+Der Scheduler entscheidet über die Zuteilung zum Beispiel nach Prioritäten und es entsteht in der Regel eine verschartelte Ausführung.
+Damit sind die CPU-Umschaltung aber in der Regel nicht mehr genau vorhersehbar.
+Der Gesamtablauf wird jetzt nicht deterministisch.
+Das heißt, wenn man einmal Prozess 1 und 2 gestartet hat, würde vielleicht Ablauf 1 zustande kommen und bei einem zweiten Durchlauf dieser beiden Prozesse würde vielleicht Ablauf 2 zustande kommen.
+Die Zeitpunkte der Umschaltung haben sich also geändert, die grundsätzlichen Programmabläufe intern allerdings nicht.
+Trotzdem ist jetzt Nebenläufigkeit entstanden, Englisch auch Concurrency genannt.
+Solange wir nur eine CPU haben, entsteht aber allerdings keine zeitgleiche Ausführung, sondern lediglich eine quasi Parallelität.
+Solange sich die Prozesse nicht gegenseitig beeinflussen bei ihrer Ausführung, würde der Einzelablauf allerdings weiterhin deterministisch sein.
+Blatt also die Frage, wie wahrscheinlich es ist, dass sich die Prozesse nicht gegenseitig beeinflussen.
+Das hängt insbesondere von ihrem Zugriff auf verschiedene Ressourcen, also Betriebsmittel, ab.
+Es kann sehr unterschiedliche Wechselwirkungen zwischen Prozessen geben und die kann man ganz grob in zwei Klassen unterteilen.
+In der ersten Klasse geht es um unbeabsichtigte Wechselwirkungen, also Prozesse, die beim Zugriff auf bestimmte Betriebsmittel in Konkurrenz treten.
+Welche Auswirkungen das hat, hängt nicht zuletzt von der Art des Betriebsmittels ab und der Frage, ob es sich um einen Lesenden- oder Schreibendenzugriff handelt.
+Schauen wir uns zunächst die Lesendenzugriff an.
+Hier ist ein nebenläufiger Zugriff so lange unkritisch, solange das, was gelesen wird, reproduzierbar ist.
+In der Tabelle sind einige Beispiele genannt.
+Wenn zwei Prozesse nebenläufig auf denselben Plattenblock lesend zugreifen, dann lesen sie dieselben Influg.
+Dies ist also unproblematisch.
+Das Gleiche gilt auch bei einem Lesendenzugriff auf eine bestimmte Speicherzelle, also einen Teil des Hauptspeichers.
+Bei einem Lesenzugriff auf eine Datei ist dies nicht mehr so eindeutig.
+Handelt es sich um unabhängige Dateiöffnungen derselben Datei?
+Existieren zwei verschiedene Einträge in der Falltabelle und damit auch unabhängige aktuelle Positionen innerhalb der Datei?
+Handelt es sich hingegen um dieselbe Dateiöffnung, weil vielleicht der eine Prozess, der Kindprozess des anderen ist und diese offene Datei mitgeabt hat?
+Arbeiten sie auf dem selben Eintrag der Falltabelle?
+Das heißt, jeder Lesenvorgang verschiebt die aktuelle Position auch für den anderen Prozess?
+Bei einem sequenziellen Lesen aus dieser Datei können also je nach Umschaltzeitpunkten des Schedule Links den betroffenen Prozessen ganz unterschiedlicher sein.
+Es werden unterschiedliche Anteile der Datei zur weiteren Bearbeitung gegeben.
+Ein ähnlicher Effekt würde auch entstehen, wenn mehrere Prozesse nebenläufig von derselben Tastatur lesen könnten.
+Jedes vom Betriebssystem geretteter eingegebene Zeichen, das an den zuständigen Anwendungsprozess weitergereicht worden ist,
+ist in diesem Moment verbraucht und steht für weitere Lesevorgänge eben nicht mehr zur Verfügung.
+Abhängig von den Umschaltzeitpunkten des Schedule Links könnten also diese beiden Prozesse dann hinterher ganz unterschiedliche Eingaben erhalten.
+Beim Drucker ist diese Frage irrelevant, da von einem Drucker nicht gelesen werden kann.
+Schauen wir uns das Ganze nun auch noch mal für eine Schreiboperation an.
+Nebenläufiges Schreiben auf einem Plattenblock, eine Speicherzelle oder auch den Drucker.
+Das kann sehr leicht zu nicht deterministischen Ergebnissen führen.
+Bei dem Schreibzugriff auf eine Datei kann man wieder unterscheiden zwischen zwei unabhängigen Dateiöffnungen oder auch einer gemeinsamen Dateiöffnung.
+In beiden Fällen ist die Wahrscheinlichkeit für nicht deterministische Ergebnisse dennoch hoch.
+Da auf eine Tastatur nicht geschrieben werden kann, entfällt dieses Beispiel hier.
+Um sich noch mal klar zu machen, ob ein nicht deterministisches Ergebnis tatsächlich auch ein Nebenläufigkeitsproblem bedeutet,
+wollen wir uns noch mal das Beispiel mit der Pipe anschauen, was wir bereits aus Folienstapel 7 kennen.
+Hier also nochmal der Pseudocode, der zum Füllen bzw. leeren einer gemeinsamen Warteschlange verwendet werden könnte.
+Die variable count enthält einen Füllstandszehler, der zunächst darauf abgefragt wird, ob die Warteschlange vielleicht gerade voll ist oder leer ist.
+Weswegen man derzeit nichts hinzufügen oder entfernen könnte.
+Andernfalls wird ein Element angehängt bzw. das erste Element entfernt und der Füllstandszehler angepasst.
+Zerlegt man nun das Statement count plus plus bzw. count minus minus in seine unteilbaren Maschineninstruktion,
+so kann sich eine verzahnte Ausführung dieser Instruktionen ergeben.
+Die zum Beispiel darin bestehen kann, dass beide Prozesse zunächst den aktuellen Wert von Count lesen,
+dann unabhängig voneinander erhöhen und abspeichen.
+Eine solche Ausführungsreinfolge erzeugt ein unsinniges Ergebnis, da ausgehend von dem Wert 7 sowohl einmal erhöht als auch einmal runtergezählt wurde
+und trotzdem am Schluss nicht 7 in dem Count entsteht.
+In diesem Beispiel hat die nebenläufige Ausführung dieses Programm kurz nicht nur zu einem nicht deterministerischen Ablauf geführt,
+sondern auch ein unsinniges Ergebnis produziert.
+Glücklicherweise reduziert das Betriebssystem viele dieser Probleme,
+lässt einen reinen konkurrierenden Zugriff auf Betriebsmittel unter Umständen gar nicht zu.
+So hat jeder Prozess schon mal seinen eigenen Prozessadressraum, greift also in der Regel gar nicht auf die Speicherbereiche anderer Prozesse zu.
+Auch beim Zugriff auf Dateien ermöglicht Unix natürlich einen Zugriffsschutz, der sich allerdings auf andere Nutzer bezieht.
+Wenn ich als Besitzer einer Datei mehrere Prozesse starte, die auf dieser Datei arbeiten und grundsätzlich für mich selber einen schreibenden Zugriff zulasse,
+dann könnten natürlich meine Prozesse auch nebenläufig darauf zugreifen und unsinniger Inhalte produzieren.
+Ein weitergehenden diesbezüglichen Schutzmechanismus ist das sogenannte File Locking, auf das wir später nochmal zurückkommen werden.
+Das Weiteren lässt Unix keinen direkten Zugriff von Anwendungsprozessen auf Geräte und auch auf die Datenstrukturen innerhalb des Kerns zu.
+Und im Übrigen gibt es auch Reservierungsmechanismen für Betriebsmittel, so dass man einen exklusiven Betriebsmittelzugang realisieren kann.
+Eine Alternative ist das sogenannte Spooling beim Zugriff auf den Drucker. Auch darauf kommen wir später nochmal zurück.
+Anwendungsprozesse sind durch diese Maßnahmen also relativ gut gegen konkurrierende, also unbeabsichtigte, nebenläufige Zugriffe auf Betriebsmittel geschützt.
+Allerdings sind die Betriebssysteme internen Verwaltungsstrukturen natürlich auch gemeinsam genutzte Betriebsmittel.
+Hier hilft es natürlich schon mal, dass in einem Einprozessor-Unix-Kern nicht Präemption betrieben wird, wie wir es uns in Folientapel 7 ja schon mal kurz angeschaut haben.
+Es gibt also nicht zwei Systemaufrufe, die gleichzeitig aktiv sind und sich bei dem Zugriff auf Betriebsmittel gegenseitig in die Quere kommen können,
+wodurch dann auch die Realisierung der Pipes in der Einprozessor-Unix-Welt geschützt ist.
+Wo immer dies nicht ausreicht, müssen Sonkonisationsmaßnahmen verwendet werden, die wir im Laufe des weiteren Semesters noch kennenlernen werden.
+Relevant wird dies zum Beispiel, wenn die Behandlung eines Systemaufrufs durch einen Interabt unterbrochen wird und Systemaufruf und Interabthändler gemeinsame Datenstrukturen nutzen.
+Begegnet ist uns ein solches Beispiel schon mal bei der Behandlung der Gerätetreiber.
+Im Rahmen der Ausführung eines Rietsystemaufrufs muss möglicherweise im Gerätetreiber des betreffenden Geräts ein Leseauftrag in einer Auftragswarteschlange abgelegt werden.
+Andererseits mag dieses Gerät auch Interabts liefern, wenn ein Auftrag zu Ende abgearbeitet wurde und im Rahmen dieser Interabtbehandlung wird möglicherweise aus der Auftragswarteschlange ein nächster Auftrag entnommen und dem Gerät übergeben.
+Ohne weitere Schutzmechanismen könnten diese beiden Aktivitäten nebenläufig ausgeführt werden und vielleicht auch hier ein Füllstandszeler plötzlich einen falschen Wert bekommen.
+Also ein ganz ähnliches Szenario, wie es in unserem Pipe-Meispel der Fall war.
+Im Übrigen gibt es nicht nur unbeabsichtigte Wechselwirkungen zwischen Prozessen, sondern die Prozesse könnten auch eine gemeinsame Aufgabe ausführen müssen und zu diesem Zweck einige Formen von Interprozesskommunikation durchführen wollen.
+Hier handelt es sich also um eine beabsichtigte Wechselwirkung.
+Eine Interprozesskommunikation könnte zum Beispiel über gemeinsame Dateien erfolgen, über gemeinsame Page Frames innerhalb des Datensequents dieser Prozesse, sogenanntes Shared Memory, oder auch über explizite Kommunikationsobjekte wie Pipes oder eben auch Sockets.
+Die Kommunikationsobjekte sind explizit durch das Betriebssystem geschützt, das heißt beim Zugriff auf Pipes und Sockets wird die eigentliche Kommunikation keine Nebenläufigkeitsprobleme verursachen.
+Bei einer Kommunikation über gemeinsame Dateien oder gemeinsame Page Frames müssten allerdings in den Prozessen selbst Synchronisationsmaßnahmen durchgeführt werden, die gegebenenfalls vom Betriebssystem unterstützt werden.
+Daher lohnt es sich auch für Anwendungsprogrammierer Wissen über solche Synchronisationsmaßnahmen zu haben.
+Und hier noch die Verständnisfragen zu diesem Teil 1.

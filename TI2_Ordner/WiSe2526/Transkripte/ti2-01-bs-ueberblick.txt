@@ -1,0 +1,216 @@
+﻿[00:00:00.000 --> 00:00:08.000]  Dieser erste Folienstapel gibt einen groben Überblick über die Aufgaben von Betriebssystemen
+[00:00:08.000 --> 00:00:13.000]  und warum wir uns in dieser Veranstaltung dafür entschieden haben, als Beispielsystem
+[00:00:13.000 --> 00:00:14.000]  UNIX zu nehmen.
+[00:00:14.000 --> 00:00:22.000]  Ein typischer Rechner besteht aus vielen verschiedenen Komponenten.
+[00:00:22.000 --> 00:00:26.000]  Da gibt es einerseits eine oder auch mehrere CPUs.
+[00:00:26.000 --> 00:00:31.000]  Die einen sind den flüchtigen RAM, im folgenden als Hauptspeicher bezeichnet,
+[00:00:31.000 --> 00:00:37.000]  oder auch Arbeitsspeicher, angeschlossene Platten, vielleicht angeschlossene Arbeitsstationen,
+[00:00:37.000 --> 00:00:42.000]  bestehendes Monitor und Tastatur und vielleicht Maus in einem Notpunkt natürlich auch integriert,
+[00:00:42.000 --> 00:00:47.000]  vielleicht ein angeschlossener Drucker und heutzutage auch fast immer ein Netzanschluss,
+[00:00:47.000 --> 00:00:50.000]  um nur die wichtigsten Komponenten zu nennen.
+[00:00:50.000 --> 00:00:55.000]  Auf diesen Komponenten kommen dann letztlich Anwendungsprogramme zur Ausführung.
+[00:00:55.000 --> 00:01:01.000]  In Formatik 1 und 2 ging es ja vor allen Dingen darum, solche Anwendungsprogramme in Java zu entwickeln
+[00:01:01.000 --> 00:01:08.000]  und in technischer Informatik 1 ging es vor allen Dingen um die Komponenten des Rechners und wie sie grob arbeiten.
+[00:01:08.000 --> 00:01:15.000]  In dieser Veranstaltung, Technischer Informatik 2, geht es nun darum, diese beiden Sichtweisen zusammenzubringen.
+[00:01:19.000 --> 00:01:25.000]  Bei der Ausführung der Anwendungsprogramme muss letztlich auf die Hardware-Ressourcen zugegriffen werden.
+[00:01:25.000 --> 00:01:33.000]  Die Programme werden auf der CPU ausgeführt, die zugehörigen Informationen im Speicher bzw. auf der Platte gespeichert.
+[00:01:33.000 --> 00:01:39.000]  Interaktion mit dem Nutzer findet klassisch über Monitor und Tastatur statt.
+[00:01:39.000 --> 00:01:43.000]  Die konkrete Schnittstelle zu diesen Komponenten ist stark hardwareabhängig,
+[00:01:43.000 --> 00:01:47.000]  würde man also aus den Anwendungen heraus direkt auf die Hardware zugreifen,
+[00:01:47.000 --> 00:01:51.000]  müssten diese Schnittstellen in den Anwendungen selbst bedient werden.
+[00:01:51.000 --> 00:01:58.000]  Die Anwendungsprogramme würden dadurch deutlich komplexer und auch abhängig von der konkret verwendeten Hardware.
+[00:01:58.000 --> 00:02:04.000]  Doch glücklicherweise gibt es Betriebssysteme.
+[00:02:04.000 --> 00:02:13.000]  Ein Betriebssystem ist hardwarenahe Software, die unter anderem die Zugriffsschnittstellen auf die verschiedenen Hardware-Komponenten bedient.
+[00:02:13.000 --> 00:02:20.000]  Den Anwendungen aber eine deutlich abstrakter und damit vereinfachte Schnittstelle zur Verfügung stellt.
+[00:02:20.000 --> 00:02:32.000]  Will man nun auch zulassen, dass auf einem Rechner zu einem Zeitpunkt nicht nur ein Anwendungsprogramm aktiv sein kann,
+[00:02:32.000 --> 00:02:36.000]  sondern mehrere, die möglicherweise sogar von verschiedenen Nutzern gestartet wurden,
+[00:02:36.000 --> 00:02:40.000]  so bekommt das Betriebssystem noch eine weitere wesentliche Aufgabe.
+[00:02:40.000 --> 00:02:46.000]  Nämlich die Hardware-Ressourcen den Anwendungen zuzuteilen und dabei dafür zu sorgen,
+[00:02:46.000 --> 00:02:49.000]  dass diese sich dabei nicht in die Quere kommen.
+[00:02:49.000 --> 00:02:58.000]  Zusammenfassend die Aufgaben eines Betriebssystems sind einerseits den Anwendungsprogramm,
+[00:02:58.000 --> 00:03:02.000]  einer Abstraktion von Geräteigenschaften zur Verfügung zu stellen,
+[00:03:02.000 --> 00:03:05.000]  also eine geräteunabhängige Zugriffsschnittstelle anzubieten,
+[00:03:05.000 --> 00:03:08.000]  gewissermaßen eine virtuelle Maschine.
+[00:03:08.000 --> 00:03:13.000]  Den tatsächlichen Gerätezugriff also vor den Anwendungen abzuschirmen, zu kapseln.
+[00:03:13.000 --> 00:03:21.000]  Das Betriebssystem nimmt nun den Gerätezugriff selbst vor und sorgt im Allgemeinen auch für eine Geräteüberwachung und Steuerung.
+[00:03:21.000 --> 00:03:24.000]  In der Regel kümmert es sich auch um die langfristige Datenhaltung.
+[00:03:24.000 --> 00:03:33.000]  Umfassende Betriebssysteme unterstützen der Regel auch einen Mehrbenutzerbetrieb
+[00:03:33.000 --> 00:03:41.000]  und übernehmen dabei die Betriebsmittelverwaltung und damit die Zuteilung von Ressourcen an die einzelnen Programme in Ausführung.
+[00:03:41.000 --> 00:03:44.000]  Bei Bedarf könnten sie auch eine kostende Abrechnung machen
+[00:03:44.000 --> 00:03:51.000]  und sie stellen im Allgemeinen auch sicher, dass Anwendungsprogramme nur auf Ressourcen zugreifen dürfen, für die sie berechtigt sind.
+[00:03:51.000 --> 00:03:53.000]  Haben also auch eine Schutzfunktion.
+[00:03:53.000 --> 00:03:59.000]  Damit entlasten Betriebssysteme die Anwendungsprogramme von einer Menge komplexer Aufgaben,
+[00:03:59.000 --> 00:04:04.000]  sind aber nun selber komplex und hart-wehrnah, denn die Aufgaben müssen ja trotzdem gelöst werden.
+[00:04:04.000 --> 00:04:09.000]  Die Komplexität ist also lediglich in das Betriebssystem selbst verlagert worden.
+[00:04:09.000 --> 00:04:17.000]  Allerdings gibt es auch eine ganze Reihe von Betriebssystemen nahen Aufgaben,
+[00:04:17.000 --> 00:04:21.000]  die gar nicht im eigentlichen Betriebssystem kerrenausgeführt werden müssen,
+[00:04:21.000 --> 00:04:24.000]  sondern in sogenannte Dienstprogramme ausgelagert werden können.
+[00:04:24.000 --> 00:04:30.000]  Diese Separation of Concerns trägt maßgeblich dazu bei, die Komplexität dann auch im Griff zu behalten.
+[00:04:30.000 --> 00:04:41.000]  Da das Betriebssystem und also eine entscheidende Grundlage für die Ausführung der Anwendungsprogramme ist,
+[00:04:41.000 --> 00:04:48.000]  unterliegt der Entwurf vom Betriebssystem offensichtlich sehr hohen Qualitätsanforderungen in mehrfacher Hinsicht.
+[00:04:48.000 --> 00:04:56.000]  Ein Betriebssystem sollte also zuverlässig, benutzerfreundlich, wartbar und flexibel und sehr leistungsfähig sein
+[00:04:56.000 --> 00:05:00.000]  und seine Entwicklung sollte natürlich auch nicht exorbitant viel kosten.
+[00:05:00.000 --> 00:05:08.000]  geeignete Betriebssystemkonzepte sind natürlich auch nicht einfach vom Himmel gefallen,
+[00:05:08.000 --> 00:05:12.000]  sondern mussten sich über Jahrzehnte hinweg erst einmal herausbilden.
+[00:05:12.000 --> 00:05:16.000]  Schauen wir uns dazu jetzt erstmal einen kleinen geschichtlichen Überblick an.
+[00:05:16.000 --> 00:05:22.000]  Um 1960 herum wurden Anwendungsprogramme in der Regel dadurch zum Laufen gebracht,
+[00:05:22.000 --> 00:05:26.000]  dass man sie als Lochkartenstapel in den Rechner einlas.
+[00:05:26.000 --> 00:05:31.000]  In dem Rechner selber war nur ein einfaches Bootstrapping-Programm festinstalliert,
+[00:05:31.000 --> 00:05:34.000]  was in der Lage war, eben jene Lochkartenstapel einzulesen.
+[00:05:34.000 --> 00:05:42.000]  Im einfachsten Falle wurde einfach jedes auszuführende Programm, also jeder sogenannte Job einzeln eingelesen und ausgeführt.
+[00:05:42.000 --> 00:05:49.000]  Das heißt, die Programme hatten währenddessen die komplette Hardware des Systems exklusiv für sich zur Verfügung.
+[00:05:49.000 --> 00:05:57.000]  Häufig wurde auch gleich hardwarenah programmiert oder ein zusätzliches Compiler-Programm sorgte für die Umsetzung auf Maschinen-Ebene.
+[00:05:57.000 --> 00:06:02.000]  Betriebssystemfunktionalität im engeren Sinne war damals noch nicht wirklich erforderlich.
+[00:06:06.000 --> 00:06:12.000]  Ab Anfang der 1960er Jahre gab es dann allerdings auch den Mehrfachstapelbetrieb.
+[00:06:12.000 --> 00:06:17.000]  Da die Hardware sehr teuer war, konnte man die Ressourcen auf diese Weise etwas besser ausnutzen.
+[00:06:17.000 --> 00:06:21.000]  Allerdings war nun auch eine komplexere Verwaltungssoftware erforderlich,
+[00:06:21.000 --> 00:06:28.000]  um die Verteilung der Programme in Ausführung auf die einzelnen Betriebsmittel vorzunehmen.
+[00:06:28.000 --> 00:06:34.000]  Insbesondere musste entschieden werden, wie die CPU-Laufzeit auf die einzelnen Programme verteilt werden sollte.
+[00:06:36.000 --> 00:06:41.000]  Ein solcher Batch-Betrieb hat allerdings einen entscheidenden Nachteil.
+[00:06:41.000 --> 00:06:45.000]  Die Nutzer konnten nicht direkt mit dem Rechner interagieren,
+[00:06:45.000 --> 00:06:51.000]  mussten also Programm und auch alle Eingaben im Vorfeld in diesen Nochkartenstapeln unterbringen
+[00:06:51.000 --> 00:06:57.000]  und konnten nur nach erfolgten Programmablauf sich das Ergebnis vielleicht in einem Ausdruck anzeigen lassen.
+[00:06:57.000 --> 00:07:00.000]  Entsprechend hatte man exorbitant hohe Antwortzeiten.
+[00:07:00.000 --> 00:07:04.000]  Schnell war also der Ruf laut nach einem interaktiven Zugang zum Rechner
+[00:07:04.000 --> 00:07:09.000]  und in diesem Kontext ist der sogenannte Dialogbetrieb entstanden, was man auch Englisch "Time-Sharing" nennt.
+[00:07:09.000 --> 00:07:12.000]  Anfänge ungefähr ab Mitte der 60er Jahre.
+[00:07:12.000 --> 00:07:18.000]  Nun musste aber jeder Nutzer auch eine entsprechende Arbeitsstation haben, um interaktiv mit dem Rechner kommunizieren zu können.
+[00:07:18.000 --> 00:07:23.000]  Andererseits waren die Rechner sehr teuer, das heißt viele Nutzer haben sich denselben Rechner geteilt.
+[00:07:23.000 --> 00:07:26.000]  Man hatte nun also einen echten Mehrbenutzerbetrieb
+[00:07:26.000 --> 00:07:33.000]  und damit den Bedarf nach umfassenden Betriebssystemen zur Ressourcenverwaltung und zum Schutz vor Unberechtigten zu greifen.
+[00:07:33.000 --> 00:07:37.000]  In dieser Zeit entstanden die ersten richtig komplexen Betriebssysteme.
+[00:07:37.000 --> 00:07:42.000]  Sehr fulche Vertreter waren das OS 360 von IBM oder auch Multix.
+[00:07:42.000 --> 00:07:47.000]  Man hatte zum damaligen Zeitpunkt aber noch nicht verstanden, wie man diese Komplexität wirklich beherrschbar machte.
+[00:07:47.000 --> 00:07:50.000]  Entsprechend waren diese Betriebssysteme so kompliziert,
+[00:07:50.000 --> 00:07:55.000]  dass sie nur von wenigen Experten halbwegs verstanden wurden und entsprechend auch viele Fehler enthielten.
+[00:07:56.000 --> 00:08:00.000]  [Musik]
+[00:08:00.000 --> 00:08:04.000]  Glücklicherweise gab es mit Unix ab Anfang der 70er Jahre ein Betriebssystem,
+[00:08:04.000 --> 00:08:08.000]  das deutlich einfacher strukturiert war und damit auch besser verständlich.
+[00:08:08.000 --> 00:08:15.000]  Anfang der 80er Jahre kamen dann die PCs auf den Markt, die zunächst einmal gar keinen Mehrbenutzerbetrieb angeboten haben
+[00:08:15.000 --> 00:08:20.000]  und damit zu weiteren Vereinfachungen in der Betriebssystementwicklung beigetragen haben.
+[00:08:20.000 --> 00:08:24.000]  [Musik]
+[00:08:24.000 --> 00:08:31.000]  Die Grundprinzipien der Betriebssysteme aus den 70er Jahren sind auch Grundlage der meisten heutigen Betriebssysteme.
+[00:08:31.000 --> 00:08:35.000]  Seither gibt es vor allem drei wesentliche Ergänzungen.
+[00:08:35.000 --> 00:08:39.000]  Erstens Netzwerkbetriebssysteme ungefähr seit Mitte der 80er,
+[00:08:39.000 --> 00:08:44.000]  die der tatsache Rechnung tragen, dass heutige Rechnungen typischerweise vernetzt sind
+[00:08:44.000 --> 00:08:49.000]  und deshalb im Betriebssystem auch Kommunikationsschnittstellen bedient werden müssen.
+[00:08:49.000 --> 00:08:54.000]  Viele Kommunikationsanwendungen basieren dabei auf einem kleinen Server-Konzept,
+[00:08:54.000 --> 00:09:01.000]  wobei Server-Rechner in der Lage sein müssen, Anfragen von Clients entgegenzunehmen und entsprechend zu beantworten.
+[00:09:01.000 --> 00:09:05.000]  [Musik]
+[00:09:05.000 --> 00:09:11.000]  Eine zweite Ergänzung bezieht sich darauf, dass man es zunehmend mit Multi-Prozessor-Systemen zu tun hat.
+[00:09:11.000 --> 00:09:14.000]  Die Anfänge davon sind auch in den Mitte 80er Jahren zu sehen.
+[00:09:14.000 --> 00:09:17.000]  Ein solches verteiltes Betriebssystem muss jetzt also in der Lage sein,
+[00:09:17.000 --> 00:09:22.000]  die gerade anstehenden Aufgaben auf mehrere Prozessoren zu verteilen
+[00:09:22.000 --> 00:09:26.000]  und dies in der Regel vor den Anwendungsprogrammen selber zu verstecken.
+[00:09:26.000 --> 00:09:30.000]  [Musik]
+[00:09:30.000 --> 00:09:36.000]  Drittens sind immer mehr eingebettete Systeme in Nutzung zum Beispiel bei einer Flugzeug- oder Autosteuerung.
+[00:09:36.000 --> 00:09:40.000]  Diese erfordern naheliegenderweise ein Echtzeitbetriebssystem.
+[00:09:40.000 --> 00:09:47.000]  Das heißt, zeitkritische Aufgaben müssen auch garantiert umgehend ausgeführt werden können.
+[00:09:47.000 --> 00:09:54.000]  Was ganz andere Verfahren zur Zuteilung der Prozessoren erfordert, als bei einem klassischen Betriebssystem.
+[00:09:54.000 --> 00:09:58.000]  [Musik]
+[00:09:58.000 --> 00:10:04.000]  Bleibt die Frage, warum es sich anbietet, Junix als Beispielsystem für diese Veranstaltung zu nutzen.
+[00:10:04.000 --> 00:10:09.000]  Junix ist gewissermaßen der Urvater vieler heutiger Betriebssysteme.
+[00:10:09.000 --> 00:10:14.000]  Das heißt, in vielen heutigen Betriebssystemen stecken auch eine Reihe von Junix-Konzepten.
+[00:10:14.000 --> 00:10:20.000]  Es handelt sich um ein universelles Betriebssystem aus der Klasse der Timesharing- und Netzwerkbetriebssysteme.
+[00:10:20.000 --> 00:10:24.000]  Es ist herstellerunabhängig und für sehr viele verschiedenen Rechnertypen verfügbar.
+[00:10:24.000 --> 00:10:31.000]  Von An-Begin-An war der Source-Gurts verfügbar, sehr früh in einer höheren Programmiersprache, nämlich C geschrieben.
+[00:10:31.000 --> 00:10:35.000]  Die Kernkonzepte sind vergleichsweise übersichtlich und damit gut zu erläutern.
+[00:10:35.000 --> 00:10:45.000]  Es ist seit Jahrzehnten im akademischen Bereich verbreitet und bietet eine ideale Entwicklungsumgebung für Software aufgrund der Vielzahl von Portierungen und Reimplementierungen.
+[00:10:45.000 --> 00:10:49.000]  [Musik]
+[00:10:49.000 --> 00:10:56.000]  Aber es ist auch ein reales Betriebssystem und deshalb auch nicht perfekt für eine solche Lehrveranstaltungsumgebung geeignet.
+[00:10:56.000 --> 00:11:00.000]  Die Originalkonzepte stellen keine perfekte Sicherheit zur Verfügung,
+[00:11:00.000 --> 00:11:05.000]  bieten noch keine grafische Nutzeroberfläche und auch keine Echtzeitunterstützung.
+[00:11:05.000 --> 00:11:12.000]  Und im Übrigen ist es ein reales System, was es in vielen Versionen gibt, deren Feinheiten sich durchaus unterscheiden.
+[00:11:12.000 --> 00:11:19.000]  Aber es ist dennoch sehr gut geeignet, um Betriebssystemen Grundkonzepte an einem realen Beispiel zu veranschaulichen.
+[00:11:19.000 --> 00:11:23.000]  [Musik]
+[00:11:23.000 --> 00:11:27.000]  Schauen wir uns nun noch kurz die Geschichte von Yonex an.
+[00:11:27.000 --> 00:11:37.000]  Es begann in den AT&T Bell Labs, wo zwei Betriebssystemen Entwickler Ken Thompson und Dennis Ritchie einen Mondlandesimulator schreiben wollten.
+[00:11:37.000 --> 00:11:43.000]  Dies aber aufgrund der Komplexität des unterliegenden Multix-Betriebssystems nicht so recht hingekriegt haben.
+[00:11:43.000 --> 00:11:49.000]  Sie dachten sich, dass man ein durchaus mächtiges Betriebssystem auch deutlich einfacher konzipieren können müsste
+[00:11:49.000 --> 00:11:57.000]  und schafften es etwa zwei Jahre später eine erste Yonex-Implementierung auf einer PDP-1120 zum Laufen zu bringen.
+[00:11:57.000 --> 00:12:03.000]  Diese erste Version war wie damals üblich noch in der Semna geschrieben, also nicht besonders lesbar.
+[00:12:03.000 --> 00:12:09.000]  Das änderte sich als kurz darauf, die Programmiersprache C verfügbar wurde, also eine höhere Programmiersprache,
+[00:12:09.000 --> 00:12:14.000]  die gleichzeitig noch den direkten Zugriff auf Hardware-Ressourcen ermöglichte.
+[00:12:14.000 --> 00:12:20.000]  1972/73 wurde Yonex also dann in C noch mal reimplementiert.
+[00:12:20.000 --> 00:12:28.000]  Mitte der 70er Jahre, spätestens mit Yonex Version 6,
+[00:12:28.000 --> 00:12:35.000]  fand Yonex zunehmend in Betriebssystemgruppen verschiedene Universitäten in den USA, aber auch Europa, Verwendung.
+[00:12:35.000 --> 00:12:40.000]  So zum Beispiel auch an der TU Berlin, wo es auf einer PDP L40 lief
+[00:12:40.000 --> 00:12:45.000]  und wo ich in der zweiten Hälfte der 70er Jahre erstmals damit in Berührung kam.
+[00:12:45.000 --> 00:12:50.000]  Ungefähr zu dieser Zeit fing man an der Universität of California at Berkeley,
+[00:12:50.000 --> 00:12:56.000]  an die aktuelle Yonex Version weiterzuentwickeln, zu etwas, was Yonex 2 BSD genannt wurde.
+[00:12:56.000 --> 00:13:02.000]  In diesem Kontext entstand dort in jener Zeit zum Beispiel aber auch der C-Shell oder der Editor VI.
+[00:13:02.000 --> 00:13:06.000]  Ab jetzt gab es praktisch zwei parallele Entwicklungstrenger,
+[00:13:06.000 --> 00:13:13.000]  einerseits die Weiterentwicklung in den AT&T Bell Apps, wo eher eine Kommerzialisierung von Yonex im Vordergrund stand,
+[00:13:13.000 --> 00:13:17.000]  die 1983 in Yonex System 5 resultierte,
+[00:13:17.000 --> 00:13:25.000]  und andererseits die eher akademische Weiterentwicklung an der UCB, wo etwa zeitgleich Yonex 4.2 BSD entstand.
+[00:13:25.000 --> 00:13:29.000]  Diese beiden Versionen waren nicht mehr vollständig kompatibel zueinander.
+[00:13:29.000 --> 00:13:32.000]  Kurz darauf tauchten noch ein dritter Akteur auf.
+[00:13:32.000 --> 00:13:39.000]  Die Firma Sun Microsystems hatte eine neue Workstation entwickelt und benötigte dafür ein Betriebssystem.
+[00:13:39.000 --> 00:13:47.000]  Für die Entwicklung ihrer Yonex Variante SunOS haben sie sich dabei sowohl bei Konzepten von Yonex System 5,
+[00:13:47.000 --> 00:13:51.000]  als auch bei Konzepten von Yonex 4.2 BSD bedient.
+[00:13:51.000 --> 00:13:55.000]  Das Bildchen deutet auch den weiteren wechselseitigen Einfluss an.
+[00:13:59.000 --> 00:14:04.000]  Wenig später sprangen auch eine ganze Reihe weiterer Hersteller auf den Yonex Zug auf,
+[00:14:04.000 --> 00:14:12.000]  und so entstand zum Beispiel ein Cinex von Siemens, ein Xenix von Microsoft, ein AIX von IBM und noch einige weitere mehr.
+[00:14:12.000 --> 00:14:16.000]  Dann diese vielen verschiedenen Versionen zunehmend inkompatibel zueinander waren,
+[00:14:16.000 --> 00:14:21.000]  entstand letztlich der Wunsch gewisse Schnittstellen dann dennoch zu standardisieren,
+[00:14:21.000 --> 00:14:24.000]  auch wenn sich die interne Arbeitsweise unterschied.
+[00:14:24.000 --> 00:14:27.000]  Erste solche Absprachen entstanden im Rahmen von X Open,
+[00:14:27.000 --> 00:14:31.000]  letztlich resultierte dies aber in der sogenannten POSIX Standardisierung,
+[00:14:31.000 --> 00:14:37.000]  die insbesondere die Systemaufrufe zwischen Anwendungsprogrammen und Betriebssystem umfasst.
+[00:14:37.000 --> 00:14:46.000]  Die zunehmende Commercialisierung wurde von vielen allerdings auch als problematisch angesehen,
+[00:14:46.000 --> 00:14:50.000]  und es wurde der Ruf nach einem eher freien Yonex immer lauter.
+[00:14:50.000 --> 00:14:57.000]  So sind dann auf der Basis der BSD-Variante drei alternative Yonex-Versionen entstanden,
+[00:14:57.000 --> 00:15:00.000]  FreeBSD, NetBSD und OpenBSD.
+[00:15:00.000 --> 00:15:06.000]  Unabhängig davon hat Linus Torwalds einen eigenen Betriebssystem Kern entwickelt,
+[00:15:06.000 --> 00:15:11.000]  der nicht direkt auf Yonex aufsetzt, aber dennoch viele Yonex-Konzepte aufgreift.
+[00:15:11.000 --> 00:15:16.000]  Diese Entwicklung wurde Linux genannt, gibt es mittlerweile auch in diversen Varianten
+[00:15:16.000 --> 00:15:19.000]  und ist insbesondere auch die Basis von Android.
+[00:15:19.000 --> 00:15:25.000]  Apple nun wiederum hat sich für sein OS X einerseits bei FreeBSD
+[00:15:25.000 --> 00:15:30.000]  und andererseits bei einer ganz anderen Betriebssystementwicklung namens Mach bedient.
+[00:15:30.000 --> 00:15:37.000]  OS X ist einerseits die Basis von MacOS, aber auch von iOS, also den mobilen Betriebssystem von Apple.
+[00:15:41.000 --> 00:15:48.000]  Abschließend wollen wir in diesem Folienstapel noch drei zentrale Begriffe einführen,
+[00:15:48.000 --> 00:15:50.000]  die wir im Folgenden immer wieder gebrauchen werden.
+[00:15:50.000 --> 00:15:53.000]  Erstens der Begriff des Prozesses.
+[00:15:53.000 --> 00:15:58.000]  Sobald sich in einem System mehrere Programme in Ausführung befinden können,
+[00:15:58.000 --> 00:16:04.000]  muss das Betriebssystem, der sogenannte Betriebssystem Kern, diese Ausführungen auseinanderhalten können.
+[00:16:04.000 --> 00:16:09.000]  Sie also irgendwie identifizieren den aktuellen Verarbeitungszustand verwalten,
+[00:16:09.000 --> 00:16:14.000]  die Datensätze die möglicherweise in den Programmen bearbeitet werden, irgendwie verwalten.
+[00:16:14.000 --> 00:16:21.000]  Und deshalb ist es wichtig, dass so eine Programmausführung im Betriebssystem Kern als Einheit bekannt ist.
+[00:16:21.000 --> 00:16:26.000]  Ein solches Programm in Ausführung nennt man im Betriebssystem in Chagong auch Prozess.
+[00:16:26.000 --> 00:16:29.000]  Die Programmausführung muss ich mal auch einen Kontroll faden,
+[00:16:29.000 --> 00:16:33.000]  vor dem Hintergrund einer sequenziellen Ausführung eines Programms.
+[00:16:33.000 --> 00:16:38.000]  In einem Mehr-Bunschtersystem könnte sich das selbe Programm mehrfach in Ausführung befinden,
+[00:16:38.000 --> 00:16:43.000]  in unterschiedlichen Verarbeitungszuständen auf der Basis unterschiedlicher Datensätze.
+[00:16:43.000 --> 00:16:47.000]  Für das Betriebssystem sind das dann eben völlig getrennte Prozesse.
+[00:16:47.000 --> 00:16:58.000]  Programme arbeiten typischerweise auf Daten, die entweder während des Programmlaufs eingegeben werden von einem Nutzer
+[00:16:58.000 --> 00:17:02.000]  oder vielleicht auch statisch in dem Programmcode mit verankert sind
+[00:17:02.000 --> 00:17:06.000]  oder auch über die Programmlaufzeit hinaus Bestand haben sollen.
+[00:17:06.000 --> 00:17:12.000]  Und in letzteren Falle werden diese Informationen in Dateien gespeichert, Englisch files.
+[00:17:12.000 --> 00:17:17.000]  Diese langlebigen Datenobjekte müssen vom Betriebssystem ebenfalls verwaltet werden.
+[00:17:17.000 --> 00:17:23.000]  Dazu besitzen sie eindeutige Namen, werden typischerweise hierarchisch in sogenannte Verzeichnisse,
+[00:17:23.000 --> 00:17:26.000]  English directories, gegliedert.
+[00:17:26.000 --> 00:17:33.000]  Unternutzung des Betriebssystems kann nun aus den Prozessen heraus, also aus den Programmen in Ausführung heraus,
+[00:17:33.000 --> 00:17:37.000]  auf solche Datenobjekte zugegriffen werden und diese auch modifiziert werden.
+[00:17:37.000 --> 00:17:44.000]  Als drittes noch der Kommando-Interpreter.
+[00:17:44.000 --> 00:17:51.000]  Hierbei handelt es sich um eine Schnittstelle, die ein Nutzer Aufträge an das Betriebssystem absetzen kann.
+[00:17:51.000 --> 00:18:01.000]  Die klassische Unix Form eines Kommando-Interpreters heißt "Gel" und arbeitet zeilenorientiert.
+[00:18:01.000 --> 00:18:06.000]  Wenn der zugrunde liegende Shell-Prozess bereit ist, ein weiteres Kommando entgegenzunehmen,
+[00:18:06.000 --> 00:18:11.000]  wird ein sogenannter Prompt ausgegeben, in diesem Falle hier ein Dollarzeichen
+[00:18:11.000 --> 00:18:14.000]  und dann kann der Nutzer das nächste Kommando eingeben.
+[00:18:14.000 --> 00:18:20.000]  In diesem Fall heißt es "Date" und bewirkt, dass das aktuelle Datum und die Uhrzeit ausgegeben wird
+[00:18:20.000 --> 00:18:22.000]  und danach wieder der nächste Prompt.
+[00:18:26.000 --> 00:18:35.000]  Unser Beispiel-Nutzer gibt jetzt als nächstes das Kommando-LS ein und bekommt die Namen der Dateien im aktuellen Verzeichnis ausgegeben.
+[00:18:35.000 --> 00:18:37.000]  Und so weiter und so fort.
+[00:18:37.000 --> 00:18:49.000]  Obwohl die Shell-Schnittstelle natürlich weiterhin verfügbar ist, wird heutzutage vornehmlich mit grafischen Nutzungsschnittstellen gearbeitet.
+[00:18:49.000 --> 00:18:52.000]  Sie hat mittlerweile also deutlich an Bedeutung verloren.
+[00:18:52.000 --> 00:18:56.000]  Wir werden dieser Veranstaltung allerdings immer mal wieder auf sie zurückgreifen.
+[00:18:56.000 --> 00:19:03.000]  Am Schluss dieses Folienstapels noch eine kurze Zusammenfassung.
+[00:19:03.000 --> 00:19:06.000]  Wir haben uns die Hauptaufgaben vom Betriebssystem angeschaut,
+[00:19:06.000 --> 00:19:11.000]  gefolgt von einem kleinen geschichtlichen Überblick über die Entwicklung von Betriebssystemen.
+[00:19:11.000 --> 00:19:17.000]  Ich habe erläutert, warum Unix ein gutes Beispielbetriebssystem ist für eine Veranstaltung wie D2.
+[00:19:17.000 --> 00:19:26.000]  Und am Schluss haben wir mit Prozessen, Dateien und dem Shell Kommando Interpreter drei wichtige Betriebssystemkonzepte kennengelernt,
+[00:19:26.000 --> 00:19:29.000]  auf die wir im weiteren Verlauf immer wieder zurückkommen werden.
+[00:19:29.000 --> 00:19:37.000]  Jeder Folienstapel endet mit einer Liste von Verständnisfragen,
+[00:19:37.000 --> 00:19:41.000]  mithilfe derer man den jeweiligen Inhalt noch mal reflektieren kann.
+[00:19:41.000 --> 00:19:48.000]  Die Beantwortung der Fragen kann auch eine Hilfe bei der Vorbereitung auf das Fachgespräch sein.
+[00:19:48.000 --> 00:19:50.000]  [Geräusch]

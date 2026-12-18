@@ -1,0 +1,179 @@
+In diesem Folienstapel steigen wir in das Themenfeld der Geräteverwaltung ein.
+Wir werden allerdings sehen, dass das auch noch wieder Auswirkungen auf Dateisysteme haben kann.
+Bezogen auf die Gesamtbetrachtung unseres UNIX-Systems sind wir mittlerweile
+bei dem vierten Themenfeld angekommen der Geräteverwaltung.
+Entsprechend ist auch dieser Folienstapel in mehrere Teile unterteilt.
+Im ersten Teil kümmern wir uns nach einigen einleitenden Worten
+um die Organisationen der klassischen Festplatter.
+Ein UNIX-System besteht typischerweise aus einer Vielzahl von Hardware-Komponenten,
+die mehr oder weniger eng miteinander verbunden sind.
+Damit so ein die CPU, eine oder vielleicht auch mehrere,
+und dann natürlich den Hauptspeicher unserer Hardware-Uhr,
+die die regelmäßigen Clockticks abgibt, eine oder mehr integrierte oder angeschlossene Platten,
+vielleicht ein Drucker und dann Arbeitsstationen mit Monitor und Tastatur und Maus,
+um mal nur die wichtigsten zu nennen.
+Diese Komponenten sind, wie gesagt, miteinander verbunden, hier jetzt mal über Busse eingezeichnet.
+Dabei kann es Komponenten geben, die sich auf demselben Chip befinden,
+vielleicht auf derselben Platine, vielleicht im selben Gehäuse oder auch in verschiedenen Gehäusen.
+Entsprechend können diese Busabschnitte sehr unterschiedlich beschaffen sein
+und natürlich auch unterschiedlich lang sein.
+Natürlich ist es möglich, dass es mehrere Geräte des selben Typs gibt,
+zum Beispiel mehrere angeschlossene Platten oder eben auch mehrere Arbeitsstationen mit Tastatur, Maus und Monitor.
+Viele dieser Geräte können in Grenzen auch eigenständig arbeiten,
+müssen dann aber immer mal wieder mit der CPU interagieren.
+Um Geräte ansteuern zu können, besitzen diese Geräteadressen,
+die im Betriebssystem Kern für die Ansteuerungsoftware verwendet werden können.
+Auf Ebene der Anwendungsprozesse erfolgt ja die Identifikation normalerweise über entsprechende Gerätedateien und deren Dateinamen.
+Die Geräteanschlussleitungen können unterschiedlich beschaffen sein und auch unterschiedlich lang sein.
+Und die Geräte haben Geräteabhängige Schnittstellen,
+sodass es normalerweise noch zusätzliche Komponenten namens Gerätekontroller gibt,
+die den Adapter zu dem eigentlichen Busanschluss des Systems darstellen,
+aber auch die Ansteuerungsoftware realisieren, zunimmt,
+so und solcher Gerätekontrolle auch in die Geräte selbst integriert.
+Die Geräte Hardware interessiert uns in diesem Kurs nur am Rande.
+Es geht ja vor allen Dingen um die Betriebssystemsoftware zur Gerätesteuerung an dieser Stelle.
+In Unix wird dabei grob zwischen sogenannten Blockgeräten und Charaktergeräten unterschieden.
+Bei Blockgeräten ist die Zugriffseinheit ein blockfester Größe.
+Die klassische Blockgröße waren 512 bytes.
+In den letzten Jahren ist das zunehmend auf 4GB erweitert worden.
+Diese Blöcke sind in der Regel wahlfrei adressierbar über eine Blocknummer.
+Und typische Beispiele sind hier platten, früher auch Diskettenlaufwerker.
+Auf der anderen Seite, die Charaktergeräte, dort ist die Zugriffseinheit ein Folge von bytes.
+In der Regel kann auch nur ein Sequenzialer Zugriff erfolgen,
+also ein Bytestrom praktisch gelesen und geschrieben werden.
+Typische Gerätebeispiele sind hier Monitor, Drucker und auch Tastaturen.
+Tatsächlich unterscheidet sich auch die Ansteuerungssoftware des Unix-Betriebssystems
+für Blockgeräte und Charaktergeräte ein bisschen,
+sodass es sich durchaus lohnt, erst einmal einen kleinen Blick in ein typisches Blockgerät,
+nämlich eine Platte, und später auch in ein typisches Charaktergerät,
+nämlich Monitor und Tastatur, zu werfen, um ein grobes Gefühl für deren Eigenschaften zu bekommen
+und dieses Wissen dann für die Betriebssystembetrachtung nutzen zu können.
+Entsprechend beginnen wir zunächst mit einem Blick auf die Organisation einer Platte.
+Da dies auch Auswirkungen auf das Dateisystem hat, kommen wir eben auf dieses Thema auch nochmal wieder zurück.
+Im nächsten Folienstapel geht es dann um die Organisation von Monitor und Tastatur.
+Kurz über die Aufgaben von Gerätekontrollern.
+Dann schauen wir uns auch die Systemaufrufe an, die Anwendungsprozesse nutzen können, um auf Geräte zuzugreifen.
+Und last but not least natürlich auch die Betriebssysteme interner zur Ansteuerung von Geräten.
+Als erstes schauen wir uns also den Aufbau einer Platte an.
+Beispielhaft stellen wir uns mal eine Platte vor, die eine Kapazität von 500 Gigabytes hat,
+also heutzutage eher klein gelten würde.
+Unsere Platte besteht aus drei beieinander liegenden Platten,
+hat also insgesamt sechs Oberflächen mit jeweils einem eigenen Schreiblesekopf.
+Jede dieser Oberflächen ist unterteilt in Spuren.
+In unserem Beispiel mögen das 200.000 sein.
+Jede der Spuren wiederum ist unterteilt in Sektoren,
+da die inneren Spuren natürlich eine kürzere Länge haben als die äußeren,
+unterscheidet sich die Anzahl der Sektoren pro Spur.
+Sagen wir zwischen 500 und 1000.
+Jeder Sektor kann einen physischen Plattenblock aufnehmen.
+Dieser besteht zunächst einmal aus einem Kopf,
+in dem die Nummer des Sektors eingetragen ist, zusammen mit einer Prüfsumme
+und Platz für die Daten dieses Blocks.
+Die Sektorerzeugung und Sektonumerierung findet bei der Plattenformatierung statt.
+Der Datenbereich könnte eine klassische Länge von 512 bytes haben,
+ebenfalls abgeschlossen mit einer Prüfsumme als Fehlererkennungskot.
+Der Datenblock ist nur als Ganzes lesbar oder schreibbar
+und da man nicht unbedingt eine perfekte Positionierung hinbekommt,
+ist der Bereich für den Datenblock etwas größer als der Datenblock selbst.
+Es bleiben also kleine Löcher über sogenannte Gaps.
+In diesem Bildchen ist nun unser Plattenstapel visualisiert,
+der sich um eine Mittelachsel dreht, eine sogenannte Spindel.
+Die Schreibleseköpfe sind an einem Arm befestigt,
+der hin und her bewegt werden kann, von Spur zu Spur.
+Wenn nun auf den Datenblock x zugegriffen werden soll,
+muss ermittelt werden, wo er sich befindet.
+Nehmen wir an auf der Oberfläche i, der Spur j und dem Sektor k,
+dann muss also offensichtlich der Arm auf die Spur j geschoben werden.
+Man muss warten, bis die Platte auf Sektor k gedreht wurde
+und kann dann den Schreiblesekopf der Oberfläche i aktivieren,
+um an den Inhalt zu kommen.
+Es gibt im Grundsatz verschiedene Verfahren so eine Armpositionierung vorzunehmen.
+Früher war das zum Teil ein Schrittmotor,
+d.h. der Arm ist wirklich mit einer gleichmäßigen Geschwindigkeit
+von Spur zu Spur gewandert.
+Das war natürlich sehr langsam.
+Dann gab es Platten mit einer sogenannten Servo-Oberfläche.
+In diesem Fall wurde zunächst eine Gruppositionierung
+durch einen Impuls realisiert.
+Und die Servo-Oberfläche war dazu da,
+eine Nachregulierung möglich zu machen
+durch entsprechende Informationen da drauf.
+Solche Platten hatten entsprechend
+eine ungerade Anzahl von Nutzoberflächen.
+Heute ist es jedoch üblich,
+dass die Nachregulierungsinformationen sich auf jeder Oberfläche befinden
+und man entsprechend die Schreibleseköpfe unabhängig voneinander regulieren kann.
+Nehmen wir an, dass unsere Platte eine Umdrehungsgeschwindigkeit
+von 7200 Umdrehungen pro Minute hat,
+was 120 Umdrehungen pro Sekunde entspricht.
+Dann dauert eine vollständige Umdrehung 8,33 Millisekunden
+und damit die durchschnittliche Wartezeit auf einen Sektor
+eine halbe Umdrehung, also 4,17 Millisekunden.
+Das Weiteren nehmen wir an, dass die Armpositionierung
+2 Millisekunden benötigt, um zur nächsten Spur zu kommen
+und 15 Millisekunden, um von der ersten zur letzten Spur zu kommen.
+Aufgrund dieses Impulsmodells mit der Nachregulierung
+haben wir es hier also nicht mit einem linearen Verhältnis zu tun.
+Etwas vereinfacht können wir also annehmen,
+dass die Positionierung des Arms im Mittel 8,5 Millisekunden dauert.
+Diese Wartezeiten sind der Hauptgrund,
+warum der Zugriff auf eine Platte so langsam ist.
+Es ist also sinnvoll, Armverschiebungen und Umdrehungen
+möglichst zu reduzieren, da sie also vergleichsweise teuer sind
+im Sinne von Wartezeit.
+Die kürzesten Wartezeiten entstehen,
+wenn man ein sequenziales Lesen der Sektoren einer Spur,
+gegebenenfalls über alle Oberflächen hinweg, durchführt.
+Eine Gruppierung der Spur I aller Oberflächen
+nennt man auch einen Zylinder.
+Vor diesem Hintergrund wäre eine sequenzielle Ablage
+der Datenblöcke einer Datei in benachbarten Plattenblöcken
+dann doch wieder angesagt, was wir in Fuhinstapel
+10 Jahre als zu inflexibel und mit zu hohem Verschnitt versehen
+verworfen hatten.
+Allerdings könnte man ja bei einer Verlängerung der Datei
+einfach einen zweiten solchen zusammenhängenden Bereich
+von Plattenblöcken zuteilen.
+Heutige Platten haben typischerweise noch einen zusätzlichen Datenpuffer
+von, sagen wir, 1024 Blöcken.
+Lesen beim Warten auf den richtigen Sektor einfach all die Blöcke
+auf dem Weg dorthin und schreiben sie in den Puffer in der Hoffnung,
+dass vielleicht irgendeiner von diesen Blöcken auch gleich benötigt wird.
+Dies zusammen mit einer etwas strukturierten Ablage der Datenblöcke
+auf der Platte kann die Wartezeiten dann schon erheblich reduzieren.
+Bleibt die Frage, wieso eine etwas strukturiertere Ablage
+von Datenblöcken in einem Dateisystem eigentlich aussehen könnte?
+Als erste Maßnahme kann man mehrere nebeneinander liegende
+Plattenblöcke zu logischen Blöcken zusammenfassen
+und die Interaktion mit der Platte damit auf größeren Einheiten
+passieren lassen, also mehr Informationen auf einmal transferieren.
+Dies wirkt sich natürlich negativ auf die interne Fragmentierung aus,
+denn größere Einheiten bedeuten natürlich auch eine größere
+Wahrscheinlichkeit für nicht genutzten Platz innerhalb des Blöcks.
+Dies kann man dadurch reduzieren, dass man im Dateisystem
+auch variable Blockgrößen zulässt.
+Darüber hinaus sollte man die Datenblöcke einer Datei
+nicht beliebig über die Platte verteilen
+und auch die Einots- und die Verzeichnisinformationen nicht beliebig
+von den zugehörigen Dateien trennen.
+All dies kann dazu beitragen, die nötigen Armbewegungen zu reduzieren.
+Diese Prinzipien sind in einer Weiterentwicklung des
+UNIX-Dateisystems umgesetzt worden, dem sogenannten
+UNIX Fast-File-System UFS.
+Dieses sieht 4 bzw. 8-Kibibit große Datenblöcke vor,
+wobei der letzte Block auch aus 512 Byte-Fragmenten bestehen kann.
+Was bei der Zwischenspeicherung im Buffer-Cache natürlich
+entsprechend berücksichtigt werden muss.
+Die Platte wird in sogenannte Zylindergruppen unterteilt,
+also mehrere benachbarte Spuren.
+Jede Zylindergruppe hat nun einen Einot und einen Datenbereich
+und man versucht bei der Platzierung der Informationen
+den Dateienhalt und den zugehörigen Einot möglichst
+in derselben Zylindergruppe zu behalten.
+Die Plane-Files innerhalb eines Verzeichnisses
+sollen auch möglichst in derselben Zylindergruppe
+mit dem Verzeichnis landen,
+während Unterverzeichnisse typischerweise
+in anderen Zylindergruppen landen,
+damit man natürlich auch die ganze Platte irgendwie nutzt.
+Und hier noch die Verständnisfragen zu Teil 1.

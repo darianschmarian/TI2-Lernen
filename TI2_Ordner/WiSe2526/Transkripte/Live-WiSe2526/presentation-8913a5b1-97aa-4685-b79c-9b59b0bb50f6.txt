@@ -1,0 +1,1003 @@
+﻿[00:00:00.000 --> 00:00:04.000]  Ich möchte noch ein bisschen was über Geräteverwaltung sagen.
+[00:00:04.000 --> 00:00:12.000]  Wir befinden uns also in unserer Agenda an dem Punkt 4 bei den Dingen, die ein Betriebssystem verwaltet.
+[00:00:12.000 --> 00:00:18.000]  Ein Betriebssystem hat ja zwei Aufgaben, einmal von Dingen, insbesondere unser Hardware,
+[00:00:18.000 --> 00:00:23.000]  aber eben auch von den Ressourcen, die es zu verwalten hat, zu abstrahieren
+[00:00:23.000 --> 00:00:25.000]  und auf der anderen Seite sie eben zu verwalten.
+[00:00:25.000 --> 00:00:30.000]  Also das haben wir an verschiedener Beispiele schon durchgenommen, also die Prozessverwaltung.
+[00:00:30.000 --> 00:00:36.000]  Da geht es ja im Wesentlichen darum, Anwendungsprogramme, die gerade laufen, gegeneinander abzuschotten
+[00:00:36.000 --> 00:00:43.000]  und sie eben auf faire, aber sinnvolle Weise eben immer mal mit Rechenzeit auszustatten.
+[00:00:43.000 --> 00:00:49.000]  Und diese Anwendungsprogramme brauchen natürlich auch Speicher, mit dem sie arbeiten können.
+[00:00:49.000 --> 00:00:54.000]  Wir haben eine knappe Ressource, den Hauptspeicher, der verwaltet werden muss,
+[00:00:54.000 --> 00:01:00.000]  aber auch Prozessintern gibt es im Datensegment Speicher zu verwalten, das haben wir uns angeschaut.
+[00:01:00.000 --> 00:01:08.000]  Dann unseren sogenannten Sekundärspeicher, also wenn wir Daten insbesondere auf Festplatten oder SSDs persistieren wollen,
+[00:01:08.000 --> 00:01:12.000]  es gibt natürlich auch noch andere Speichermedien und wenn man ganz genau hinschaut,
+[00:01:12.000 --> 00:01:18.000]  gibt es auch Dateisysteme, die einfach im Ramm nur leben, als sogenannte Rammdisk,
+[00:01:18.000 --> 00:01:23.000]  wo wir dann ein Dateisystem haben, das natürlich sehr schnelle Zugriffszeiten hat,
+[00:01:23.000 --> 00:01:28.000]  aber eben dann auch nur so lange existiert, wie unser Ramm mit Strom versorgt wird,
+[00:01:28.000 --> 00:01:34.000]  solange man es nicht im Hintergrund dann eben auch immer mal auf Festplatte wegspeichert.
+[00:01:34.000 --> 00:01:42.000]  So und schließlich jetzt zum Abschluss ein kleiner Blick auf die unterschiedlichen Arten von Geräte,
+[00:01:42.000 --> 00:01:46.000]  die es zum einen zu verwalten gibt, da haben wir jetzt nicht so wahnsinnig viel zu tun,
+[00:01:46.000 --> 00:01:53.000]  aber von denen es eben auch zu abstrahieren gilt und das wird ein Fokus des heutigen Termins sein.
+[00:01:53.000 --> 00:02:02.000]  Noch ein kleiner Ausblick in Zukunft, sozusagen im zweiten Teil dieser Veranstaltung werden wir auf das,
+[00:02:02.000 --> 00:02:09.000]  was dann im Titel auch bereits angedeutet ist, die Veranstaltung heißt "Der Betriebssysteme und Nebenläufigkeit",
+[00:02:09.000 --> 00:02:18.000]  eben die Effekte anschauen, die man berücksichtigen muss, wenn mehrere Prozesse oder Ausführungsstränge
+[00:02:18.000 --> 00:02:25.000]  innerhalb von Prozessen gleichzeitig ablaufen und dann unter Umständen eben sich auch in die Quere kommen können.
+[00:02:25.000 --> 00:02:32.000]  Und diese Situation haben wir eigentlich immer dann, wenn Prozesse miteinander kommunizieren wollen,
+[00:02:32.000 --> 00:02:38.000]  sei es auf demselben System oder über die Grenzen des Computers hinweg, also über ein Rechnarnetz.
+[00:02:38.000 --> 00:02:42.000]  So, für heute aber die drei Punkte.
+[00:02:42.000 --> 00:02:48.000]  Verschiedene Geräte, Treiber oder beziehungsweise verschiedene Arten von Geräten kamen schon vor.
+[00:02:48.000 --> 00:02:59.000]  Wir haben geschaut ganz zu Anfang schon, wie man mit dem Terminal, also der Tastatur und dem angeschlossenen Ausgabemedium kommunizieren kann.
+[00:02:59.000 --> 00:03:03.000]  Blockgeräte haben wir angeschaut, als es um die Platten ging.
+[00:03:03.000 --> 00:03:11.000]  Und jetzt geht es eben so ein bisschen darum, wie das Betriebssystem intern, also die interne Sicht des Betriebssystems auf diese Geräte.
+[00:03:11.000 --> 00:03:22.000]  Und dazu passend zum Schluss dann noch einmal einen kurzer Blick auf das, was eigentlich passiert, wenn so ein System hochgefahren wird, also gebutet.
+[00:03:22.000 --> 00:03:33.000]  So klassischerweise bildet den Kern unseres Computers ein Hauptspeicher, ein Central Processing Unit.
+[00:03:33.000 --> 00:03:37.000]  Je nach System kann das mehr als eine CPU sein.
+[00:03:37.000 --> 00:03:44.000]  Und was wir heute ganz häufig bei modernen Prozessoren haben, ist, dass sie eben über mehrere Kerne verfügt.
+[00:03:44.000 --> 00:04:00.000]  Das heißt also, wir haben eigentlich in Einhäuse eingebaut mehrere Ausführungseinheiten, die eben über ihren eigenen Register Satz und damit letztendlich auch über ihren eigenen Fetch Execute Zeikel verfügen.
+[00:04:00.000 --> 00:04:09.000]  Und diese CPU arbeitet, ja, wie wir schon ganz oft gesehen haben, sehr eng mit dem Hauptspeicher zusammen,
+[00:04:09.000 --> 00:04:16.000]  weil in der CPU und den Registern, die wir da zur Verfügung haben, eben einfach nicht genügend Speicherplatz zur Verfügung steht,
+[00:04:16.000 --> 00:04:21.000]  um das, was wir in Anwendungsprogrammen typischerweise tun, dort unterzubringen.
+[00:04:21.000 --> 00:04:28.000]  Also brauchen wir eben eine große Menge schnellen Speicher-Mediums, und das ist unser Hauptspeicher.
+[00:04:28.000 --> 00:04:42.000]  Und der ist deswegen normalerweise sehr, also auf der Hauptplatine eines Computers, sehr dicht an der CPU, um einen sehr kurzen Kommunikationsweg zu haben.
+[00:04:42.000 --> 00:04:53.000]  Da ist eine sehr schnelle Art von Kommunikationsbus, sagt man, also ein System ähnlich wie ein Bus im Straßenverkehr,
+[00:04:53.000 --> 00:04:59.000]  nur dass wir nicht von einem Ort zum anderen fahren und da können da mal Leute einsteigen oder nicht,
+[00:04:59.000 --> 00:05:05.000]  sondern wir haben Leitungen, ein physisches Medium, über das BITZ übertragen werden können,
+[00:05:05.000 --> 00:05:15.000]  je nach Art des Buses auf unterschiedliche Weise und auch unterschiedlich, wie viele BITZ parallel, also genau gleichzeitig übertragen werden können.
+[00:05:15.000 --> 00:05:27.000]  Und wie ihr hier seht, haben wir eben eine Art, das ist jetzt wie so ein Bus hier angedeutet, also eine Verbindung zu eben auch den anderen Geräten in unserem Computer.
+[00:05:27.000 --> 00:05:36.000]  Also hier ist die schon angesprochene Platte, also der Massenspeicher angedeutet, Drucker, Tastatur, Monitor usw.
+[00:05:36.000 --> 00:05:47.000]  Und die Länge dieser Verbindungen soll eben auch so ein bisschen andeuten, dass sie unterschiedlich dicht und unterschiedlich schnell angebunden sind.
+[00:05:47.000 --> 00:05:56.000]  Also bei Druckern wisst ihr, die sind nicht in einen Computertyp, sondern da gibt es dann eben ein Kabel oder beim modernen Geräten macht man das sogar über das Netz,
+[00:05:56.000 --> 00:06:00.000]  dann haben wir sogar nur eine virtuelle Verbindung und keine direkte Kabelverbindung.
+[00:06:00.000 --> 00:06:12.000]  Und diese Unterschiede spiegeln auch schon wieder zum einen, dass unterschiedlich schnelle Kommunikation und unterschiedlich häufige Kommunikation notwendig ist.
+[00:06:12.000 --> 00:06:27.000]  Und unter anderem eben auch, ja, wie wichtig die jeweilige Peripherie sagt man, also die Geräte für die Abläufe innerhalb des Computers, also von der CPU gesteuert, sind.
+[00:06:27.000 --> 00:06:37.000]  So, deswegen ist anders als auf dieser, in dieser Grafik angedeutet, wo wir praktisch logisch irgendwie eine Straße haben, über die kommuniziert wird.
+[00:06:37.000 --> 00:06:45.000]  In Wirklichkeit ist so, dass wir viele unterschiedliche Harten, so genanter Kommunikationsbusse haben, einen habe ich angedeutet zwischen dem Hauptspeicher.
+[00:06:45.000 --> 00:06:50.000]  Die Uhr ist nochmal wieder anders angeschlossen.
+[00:06:50.000 --> 00:06:54.000]  Da ist eben wichtig, dass wir eine sehr hochauflösende System Uhr haben.
+[00:06:54.000 --> 00:07:09.000]  Das heißt für bestimmte Prozesse, zum Beispiel die Kommunikation über das Netz braucht man eben eine sehr schnelle Taktfrequenz oder eben auch für die CPU, für den CPU Takt selber und den Zugriff auf den Hauptspeicher entsprechend.
+[00:07:09.000 --> 00:07:18.000]  Und deswegen reicht es da nicht aus irgendwie Sekunden Auflösung zu haben, sondern wir müssen deutlich im Nanosekundenbereich sein, eher noch darunter.
+[00:07:18.000 --> 00:07:38.000]  Und deswegen wäre die Uhr eben auch, obwohl relativ wenig Daten übertragen werden müssen, nämlich eigentlich immer nur in der Geschwindigkeit unseres Betriebstaktes einmal ein Interrupt, der da ausgelöst wird, dieser ClockTick Interrupt, der aber eben sehr zeitnah dann auch behandelt werden muss.
+[00:07:38.000 --> 00:07:47.000]  Anders eben bei Geräten, bei Festplatten ist es so, dass wir schon daran interessiert sind, kurze Kommunikationswege und schnelle Reaktionszeiten zu haben.
+[00:07:47.000 --> 00:07:55.000]  Denn natürlich werden ja die Programmausführungen langsamer, je länger die Plattenoperationen benötigen.
+[00:07:55.000 --> 00:08:03.000]  Es hatten wir in der letzten Woche ja auch schon kurz besprochen, was man eben auf der logischen und administrativen Sicht tun kann.
+[00:08:03.000 --> 00:08:08.000]  Und hardwaremäßig kann man eben dafür sorgen, dass da ein sehr schneller Kommunikationsbus ist.
+[00:08:08.000 --> 00:08:25.000]  So und bei den anderen Geräten, jetzt mal eben Monitor ausgenommen, haben wir eigentlich eher wenig Daten, die relativ, also verglichen zu den anderen, relativ langsam übertragen werden können, wo man also keine so hohe Datenrate benötigt.
+[00:08:25.000 --> 00:08:36.000]  Tastatur, es hängt eben davon ab, wie schnell wir tippen können und bei der Maus, die Mausbewegungen, die sollen eben flüssig erscheinen, so dass wir es als Menschen noch brauchbar wahrnehmen können.
+[00:08:36.000 --> 00:08:41.000]  Aber das ist eben verglichen mit den anderen Operationen, vergleichsweise langsam.
+[00:08:41.000 --> 00:08:44.000]  Monitor ist eine kleine Ausnahme, zu denen sage ich gleich noch ein bisschen mehr.
+[00:08:44.000 --> 00:08:54.000]  Aber auch da haben wir normalerweise eben sehr große Datenmengen, insbesondere mit den heutigen sehr hochauflösenden Monitoren.
+[00:08:54.000 --> 00:09:11.000]  Und damit wir eben auch zum Beispiel Videos ruckelfrei anschauen können in sehr hoher Auflösung, braucht man dort natürlich auch entsprechend gute Datenübertragungsraten und damit eben schnelle Kommunikationsbusse.
+[00:09:11.000 --> 00:09:24.000]  Was hier nicht so deutlich zu sehen ist, das könnte man jetzt überlegen, ich kann mehr als ein Monitor anschließen oder eben auch das Beispiel hatten wir letzte Woche kurz, mehr als eine Festplatte in meinem Rechner haben.
+[00:09:24.000 --> 00:09:36.000]  Und insofern muss das Betriebssystem natürlich auch damit umgehen können, dass mehrere Geräte der gleichen Art an diesen Kommunikationsbussen angeschlossen sind.
+[00:09:36.000 --> 00:09:41.000]  Und das bedeutet natürlich auch, dass es eine Art von Adressierungsmechanismus gibt.
+[00:09:41.000 --> 00:09:50.000]  Eine Sorte Adressierung haben wir schon gesehen, wenn die CPU mit dem Hauptspeicher redet, da wollen wir jedes Beid adressieren können im physischen Speicher.
+[00:09:50.000 --> 00:09:59.000]  Und es muss natürlich auch klar sein, hier ist es durch die physische Trennung klar, weil wir einen Kommunikationsbus zwischen CPU und Hauptspeicher haben.
+[00:09:59.000 --> 00:10:10.000]  Aber bei den Geräten, die eben vielleicht an dem selben Bus angeschlossen sind, das könnte für bestimmte Platten und Drucker der Fall sein oder Drucker und Maus sind,
+[00:10:10.000 --> 00:10:21.000]  vielleicht am selben Kommunikationsbus angeschlossen sein, da muss also immer klar sein, welche Daten zum einen vom Betriebssystem für welches Gerät bestimmt sind.
+[00:10:21.000 --> 00:10:26.000]  Das heißt also, in diese Richtung müssen wir Geräte adressieren können.
+[00:10:26.000 --> 00:10:34.000]  Und anders herum, wenn zum Beispiel dadurch, dass ich die Maus bewege, ein neues Maus-Event, dem Betriebssystem signalisiert werden soll,
+[00:10:34.000 --> 00:10:40.000]  muss es dann natürlich auch feststellen können, es kommt von der Maus und nicht etwa vom Drucker oder von der Tastatur.
+[00:10:40.000 --> 00:10:50.000]  So das bedeutet, also unsere Kommunikationsbusse haben grundsätzlich eben den Mechanismus, dass es ein paar Steuerleitungen gibt,
+[00:10:50.000 --> 00:10:54.000]  die zum Beispiel sagen, soll jetzt gerade geschrieben oder gelesen werden.
+[00:10:54.000 --> 00:10:59.000]  Dann Adressleitungen, die sagen, welches Gerät ist gemeint.
+[00:10:59.000 --> 00:11:07.000]  Und wenn wir eben so was wie den Hauptspeicher haben, dann eben auch die Adressen, die praktisch innerhalb dieses Geräts liegt, also wirklich beidweise Adressierung.
+[00:11:07.000 --> 00:11:10.000]  Und dann die Daten an sich.
+[00:11:10.000 --> 00:11:19.000]  Und dann gibt es eben Mechanismen wie auf der elektrischen, also bei der physikalischen Kommunikation klargemacht wird,
+[00:11:19.000 --> 00:11:23.000]  wann denn jetzt eigentlich welche Daten fließen und wie lange ein Bit ist und so weiter.
+[00:11:23.000 --> 00:11:30.000]  Das schauen wir uns eher in Rechnernetzen an als bei den Betriebssystemen.
+[00:11:30.000 --> 00:11:39.000]  Also, wir halten fest, es gibt unterschiedliche Anschlussleitungen, also unterschiedliche Kommunikationsbusse und unterschiedliche Geräte.
+[00:11:39.000 --> 00:11:54.000]  Und damit das Betriebssystem jetzt nicht jedes Gerät dieser Welt, das vielleicht an so ein Computer angeschlossen werden könnte, kennen und Software zum Ansteuern dieser Geräte vorhalten muss, wissen muss,
+[00:11:54.000 --> 00:11:58.000]  haben wir noch eine Zwischenschicht.
+[00:11:58.000 --> 00:12:11.000]  Zum einen liefert typischerweise jeder Hardware-Hersteller für ein Gerät ein bisschen Hardware mit, wie ein eigenen Prozessor hat.
+[00:12:11.000 --> 00:12:18.000]  Das ist dann nicht so ein großer Prozessor wie unsere CPU im Computer, sondern ein eher sehr kleines, beschränktes System,
+[00:12:18.000 --> 00:12:25.000]  das genau auf diese eine Aufgabe ausgelegt ist, mit der jeweiligen Hardware zu sprechen.
+[00:12:25.000 --> 00:12:29.000]  Bei Festplatten hatten wir das schon kurz angesprochen.
+[00:12:29.000 --> 00:12:38.000]  Da befindet sich zum Beispiel dann eben auch noch ein bisschen lokaler Speicherplatz, also ein Cache, um die Daten, die insbesondere auf die Platte zu schreiben sind,
+[00:12:38.000 --> 00:12:49.000]  erst einmal entgegenzunehmen, so dass sich das Betriebssystem gar nicht weiter darum kümmern muss, dass dort noch nicht alles wirklich jetzt physisch auf das Speichermedium gebracht worden ist.
+[00:12:49.000 --> 00:12:58.000]  Und hier eben noch ein paar andere Aufgaben übernehmen. Ein Beispiel bei den SSDs war dieses Wear-Leveling, das normalerweise eben Platten intern gesteuert wird,
+[00:12:58.000 --> 00:13:02.000]  wo ein Betriebssystem eigentlich wenig damit zu tun hat.
+[00:13:02.000 --> 00:13:12.000]  Das wird über Hardware gemacht und es gibt System-Schnittstellen, die von den Hardware-Herstellern bekannt gemacht werden, mehr oder weniger je nachdem,
+[00:13:12.000 --> 00:13:20.000]  wie offensiv mit ihren Systemen umgehen, aber sie haben natürlich ein Interesse, dass es breite Unterstützung in den bekannten Betriebssystemen gibt,
+[00:13:20.000 --> 00:13:23.000]  weil dann mehr von diesen Geräten verkauft werden können.
+[00:13:23.000 --> 00:13:34.000]  Und deswegen ist diese Schnittstelle eben normalerweise bekannt und ansprechbar und kann dann benutzt werden, um mit den jeweiligen Geräten zu kommunizieren.
+[00:13:34.000 --> 00:13:43.000]  Und in den allermeisten Fällen liefert der Hardware-Hersteller auch noch ein bisschen Betriebssystem-Code mit, der benutzt werden kann,
+[00:13:43.000 --> 00:13:52.000]  der also praktisch die richtigen Register und richtigen Werte in diesen Kontrollern setzt und auf der anderen Seite eine vom Betriebssystem vorgegeben,
+[00:13:52.000 --> 00:14:03.000]  eine Schnittstelle definiert, die dann eben zum Beispiel benutzt werden kann, um Lese- oder Schreiboperationen vorzunehmen und vielleicht zu signalisieren,
+[00:14:03.000 --> 00:14:06.000]  dass jetzt eine Operation beendet ist.
+[00:14:06.000 --> 00:14:12.000]  So, und das ist zum einen das Stück Hardware und die Software-Seite.
+[00:14:12.000 --> 00:14:22.000]  Und dann haben wir natürlich auch noch rein physisch, dass so ein Controller eben wirklich über die physikalischen Anschlussmöglichkeiten verfügen muss.
+[00:14:22.000 --> 00:14:34.000]  Das heißt also, je nach Art des Kommunikationsbuses, der unterstützt werden soll, gibt es dann eben einfach hardwaremäßig einen Stecker oder bei Festplatten.
+[00:14:34.000 --> 00:14:44.000]  Heute ist das typischerweise eine Steckkarte, die dann vielleicht irgendwo auf einen entsprechenden Slot auf der Hauptplatine gesteckt werden kann.
+[00:14:44.000 --> 00:14:47.000]  So, oder eben Tastaturen.
+[00:14:47.000 --> 00:14:53.000]  Wenn es externe Tastaturen sind, gibt es unterschiedliche Arten von Kabeln mit unterschiedlichen Steckertypen.
+[00:14:53.000 --> 00:14:56.000]  Heute vordringlich natürlich USB.
+[00:14:56.000 --> 00:14:58.000]  Wir können sie vielleicht auch über Funk angebunden haben.
+[00:14:58.000 --> 00:15:02.000]  Dann gibt es irgendwo im Computer noch eine entsprechende Gegenstelle.
+[00:15:02.000 --> 00:15:08.000]  Da wird dann ganz oft die Kommunikationstechnologie Bluetooth verwendet.
+[00:15:08.000 --> 00:15:14.000]  Im Gegensatz zu anderen Sachen, Drucker, der vielleicht über WLAN angeschlossen ist, der braucht dann eben entsprechend,
+[00:15:14.000 --> 00:15:24.000]  oder der Computer braucht dann eben entsprechend auch eine Netzwerkkarte, die WLAN unterstützt.
+[00:15:24.000 --> 00:15:33.000]  Zurück zu den Betriebssystemen. Die grobe Unterscheidung zwischen blockorientierten Geräten und zeichenorientierten Geräten hat mir bereits angesprochen.
+[00:15:33.000 --> 00:15:42.000]  Insbesondere eben Blockgeräte. Einzelne Blöcke werden adressiert und dann entsprechend geschrieben oder gelesen.
+[00:15:42.000 --> 00:15:49.000]  Bei zeichenorientierten Geräten ist es typischerweise so, dass wir einen Beit Strom haben.
+[00:15:49.000 --> 00:15:57.000]  Das heißt, wir bekommen einen Beit nach dem anderen in der richtigen Reihenfolge geliefert und können jetzt nicht wild in diesem Zeichenstrom herumspringen.
+[00:15:57.000 --> 00:16:07.000]  Ein Beispiel ist eben die Eingabe von Tastendrücken über die Tastatur, die wir in der Reihenfolge ausgeliefert bekommen, in der sie gedrückt worden sind.
+[00:16:07.000 --> 00:16:10.000]  Das haben wir aber auch an anderen Beispielen.
+[00:16:10.000 --> 00:16:26.000]  Ein Drucker kann zum Beispiel, wenn er über ein USB-Kabel angeschlossen ist, würde man da eben die zu druckenden Daten wirklich beidweise über diese Schnittstelle schicken.
+[00:16:26.000 --> 00:16:33.000]  So, um das nochmal in unsere Grafik, die uns schon einige Wochen begleitet, einzuordnen.
+[00:16:33.000 --> 00:16:41.000]  Wir hatten letzte Woche eben die Blockorientierten Geräte angeschaut. Auch dort sieht man, sind ja ein Gerätecontroller.
+[00:16:41.000 --> 00:16:56.000]  Und heute eben kurz die Zeichenorientierten Geräte noch etwas genauer, auch mit dem Gerätecontroller an unsere Betriebssystemsoftware, die dieser große blaue Kreis symbolisieren soll, angeschlossen.
+[00:16:56.000 --> 00:17:06.000]  Das heißt, also die, was ich eben gesagt habe, die Software zum Ansprechen dieser Gerätecontroller wird sich hier hinter diesen Fragezeichen verbergen.
+[00:17:06.000 --> 00:17:25.000]  Und dann haben wir natürlich das, was schon mehrfach vorkam, die Systemaufrufe, die sich eben aus Sicht unserer laufenden Prozesse dann zur Interaktion mit diesen Geräten bzw. über diese Treibersoftware mit den Geräten dann eben bietet.
+[00:17:25.000 --> 00:17:42.000]  So, Zeichenorientierte Geräte. Dazu hatte ich schon kurz was gesagt, als es im ersten Termin darum ging, woher eigentlich die Bezeichnung TTY kommt, eben von den Teletypes, also den schreibenden Terminals, die sich die auf die Fernschreiber zurückgehen.
+[00:17:42.000 --> 00:17:54.000]  Es war sozusagen das erste Ausgabegerät, was man eben hatte und entsprechend auch die Eingabeschnittstelle, indem man einfach einen Fernschreiber an einen Computer angeschlossen hat.
+[00:17:54.000 --> 00:18:00.000]  Und dann konnte man eben auf Papier, auf eine lange Rolle dann die Zeichen nacheinander drucken.
+[00:18:00.000 --> 00:18:04.000]  Und die Modernerinnen konnten dann eben sogar zeilenweise arbeiten.
+[00:18:04.000 --> 00:18:15.000]  Und dann konnte man wie bei einer Schreibmaschine eben auch noch in die nächste Zeile wieder an den Anfang wechseln und dann zumindest etwas strukturiertere Texte ausgeben.
+[00:18:15.000 --> 00:18:28.000]  Und dieses Modell wurde übernommen, als die Ausgabe nicht mehr auf Papier erfolgte, sondern man angefangen hat, einen Bildschirm an die Computer anzuschließen.
+[00:18:28.000 --> 00:18:31.000]  Und das hat letztendlich einfach nur das logische Modell übernommen hat.
+[00:18:31.000 --> 00:18:35.000]  Das heißt, das hat gesagt, wir haben eine gewisse Breite.
+[00:18:35.000 --> 00:18:38.000]  Wie viele Zeichen wir damals eben monospace?
+[00:18:38.000 --> 00:18:42.000]  Also alle Zeichen sind gleich breit nebeneinander unterbringen kann.
+[00:18:42.000 --> 00:18:46.000]  Da war die ganz typische Größe 80 Zeichen.
+[00:18:46.000 --> 00:18:54.000]  Und dann hat man 24 oder 25 Zeilen untereinander auf eine Seite bringen können.
+[00:18:54.000 --> 00:19:06.000]  Und das scrollen, was wir heute kennen, wenn man also eben so langsam Zeilenweise durchblättert durch seinen Text, das hat eben einfach dieses weiterschieden der Papierrolle simuliert.
+[00:19:06.000 --> 00:19:09.000]  Und deswegen ist das bis heute eigentlich geblieben.
+[00:19:09.000 --> 00:19:22.000]  Anschlussmäßig wurde damals eine Schnittstelle, eine serielle Schnittstelle, also wirklich bittweise, wurden die Daten übertragen bzw. als logische Einheit dann eben weitweise übertragen.
+[00:19:22.000 --> 00:19:35.000]  Nach einem Standard, der uns später bei Analog Modems nochmal wieder unterkam und der letztendlich bis heute sich in der Art, wie mit solchen Terminals gearbeitet wird, dann eben auch noch gehalten hat.
+[00:19:35.000 --> 00:19:49.000]  Diese Standardbezeichnung V24 kommt daher, dass eine Vorläufer-Standardisierungsorganisation der heutigen ITU, der International Telecommunication Union, damals eben Kommunikations-Schnittstelle,
+[00:19:49.000 --> 00:20:01.000]  dann CCI-TT, hieß diese Organisation, Kommunikations-Schnittstellen standardisiert hat und die haben einen Namensformat gehabt, wo dann in den meisten Fällen ein Buchstabe kam.
+[00:20:01.000 --> 00:20:13.000]  Es gab ein paar Ausnahmen und dann eben einfach eine Nummer, anhand der man dann eben die Arten dieser Schnittstellen, die da definiert worden sind, dann unterscheiden konnte.
+[00:20:13.000 --> 00:20:24.000]  Eine Sache, die man noch überlegen muss und die natürlich dann eben sehr schnell dazu geführt hat, dass es auch da entsprechend Standardisierungen gab, ist, wie man jetzt eigentlich Bitt folgen.
+[00:20:24.000 --> 00:20:32.000]  Zu der Zeit war schon klar, dass ein Bitt acht Bitt haben soll. Das war nicht bei allen Computerherstellern immer so.
+[00:20:32.000 --> 00:20:40.000]  Da gab es durchaus auch abweichende Werte, aber relativ lange haben wir schon diese Aufteilung ein Bitt enthält acht Bitt.
+[00:20:40.000 --> 00:20:50.000]  Und dann musste man sich überlegen, welche Bittfolge soll jetzt eigentlich für jedes Zeichen stehen, weil wir ja nicht binäre Folgen als Menschen dekodieren wollen,
+[00:20:50.000 --> 00:20:52.000]  sondern wir wollen natürlich Schriftzeichen benutzen.
+[00:20:52.000 --> 00:21:04.000]  Dann hat man eben einen Zeichenvorrat angelegt aus, ich glaube, 95, druckbaren Zeichen und um eben diese Arbeit zum Beispiel auf diesen Teletypes,
+[00:21:04.000 --> 00:21:11.000]  also zum Beispiel das Umschalten in eine neue Zeile noch steuern zu können und sagen zu können, jetzt beginnt eine neue Zeile,
+[00:21:11.000 --> 00:21:22.000]  gab es dann eben noch verschiedene Steuerzeichen, die hier angedeutet sind, 33 an der Zahl Carriage Return, also wirklich der Wagenrücklauf,
+[00:21:22.000 --> 00:21:32.000]  der noch getrennt ist von dem Line Feed, also bei einer alten Schreibmaschine konnte man den Wagen an den Anfang einer Zeile zurückschieben
+[00:21:32.000 --> 00:21:39.000]  und dann wurde die auf die neue Zeile geschaltet und das hat sich durch diese zwei Steuerzeichen jetzt praktisch gehalten
+[00:21:39.000 --> 00:21:49.000]  und ist in der Windows-Welt heute noch so, dass wenn man eben wirklich eine neue Zeile, am Anfang einer neuen Zeile beginnen will,
+[00:21:49.000 --> 00:21:53.000]  weiterzuschreiben, dass man dann die beiden Zeichen Carriage Return Line Feed ausgeben muss.
+[00:21:53.000 --> 00:21:59.000]  In der Unix-Welt ist das so ein bisschen vereinfacht worden, da es ist nur Line Feed
+[00:21:59.000 --> 00:22:06.000]  und es gibt im Prinzip auch noch oder gab früher andere Kombinationen, wo die zum Beispiel umgetauscht waren,
+[00:22:06.000 --> 00:22:11.000]  das natürlich für portables Programmieren unglaublich anstrengend ist.
+[00:22:11.000 --> 00:22:21.000]  Deswegen haben wir in C++ ja diesen Manipulator-Endel für neue Zeile auf dem jeweiligen System, damit man sich damit eben nicht so viel home ärgern muss.
+[00:22:21.000 --> 00:22:31.000]  BS steht hier noch, Backspace, also man konnte dann eben auch anders als bei der papierbasierten Ausgabe bei den Bildschirmen
+[00:22:31.000 --> 00:22:37.000]  dann eben auch sagen, dass man jetzt ein Zeichen zurückgehen will und dabei vielleicht eben das, was da drunter ist, dann auch löschen will.
+[00:22:37.000 --> 00:22:55.000]  Eine der ersten wirklich bedeutungen erhaltenen Standardisierungen dieses Zeichenvorrats ist der American Standard Code for Information Interchange, ASCII,
+[00:22:55.000 --> 00:23:02.000]  also eine lokale US-amerikanische Standardisierungsorganisation, hat sich das damals ausgedacht
+[00:23:02.000 --> 00:23:11.000]  und weil natürlich die Computerentwicklung damals vor allen Dingen in den USA stattfand und damit eben sehr in der westlichen Welt verankert war,
+[00:23:11.000 --> 00:23:18.000]  haben wir bis heute als Kern der meisten Zeichenvorräte, die standardisiert worden sind.
+[00:23:18.000 --> 00:23:31.000]  Heute ist der Standard, an dem wir uns orientieren, der Unicode-Standard, hat man die untersten 128 Zeichen tatsächlich kompatibel zu diesem ASCII-Standard gehalten.
+[00:23:31.000 --> 00:23:39.000]  Das heißt also in ganz vielen Fällen könnte man mit diesem Zeichenvorrat eben sehr gut kommunizieren
+[00:23:39.000 --> 00:23:43.000]  und schwierig wird es dann eben immer bei Zeichen, die dort nicht enthalten sind.
+[00:23:43.000 --> 00:23:49.000]  Für uns wären das die Umlaute oder das "SZ". Das Eurozeichen ist dann natürlich nicht drin
+[00:23:49.000 --> 00:23:59.000]  und für andere sprachenslavische Sprachen eben entsprechend Zeichen, die dann eben noch die Haken unter dem Buchstaben oder auf dem Buchstaben haben,
+[00:23:59.000 --> 00:24:07.000]  auch was wir im spanischen oder französischen als Akzentzeichen haben, die sind alle eben in diesem Kern-ASCII-Standard nicht drin
+[00:24:07.000 --> 00:24:11.000]  und deswegen gab es verschiedene Möglichkeiten, das zu erweitern.
+[00:24:11.000 --> 00:24:21.000]  Die erste Erweiterung, die man vornehmen kann, ist, wenn wir einen Beid haben, das hat ja 256 unterschiedliche Werte, die es annehmen kann
+[00:24:21.000 --> 00:24:32.000]  und nur 128 sind hier in diesem Uhr ASCII-Standard definiert worden, dann hat man diese zusätzlichen Sonderzeichen eben in den höheren Bereich,
+[00:24:32.000 --> 00:24:43.000]  wenn also das höchstwertige Bid auf 1 gesetzt ist, ab dem Wert 128 dann untergebracht und so könnt ihr jetzt zum Beispiel auf euren Systemen,
+[00:24:43.000 --> 00:24:52.000]  wenn ihr sie einrichtet, wählen, ob ihr den westlichen europäischen Standard haben wollt, in dem zum Beispiel die deutschen Umlaute mit drin sind
+[00:24:52.000 --> 00:24:58.000]  oder lieber Ost-Europäisch oder was Südeuropäisches, da gibt es entsprechend unterschiedliche Varianten
+[00:24:58.000 --> 00:25:07.000]  und je nach Variante sind dann diese höheren Positionen teilweise anders belegt.
+[00:25:07.000 --> 00:25:21.000]  In Unicode hat man das anders gemacht, dort hat man versucht, erstmal die 65.536 gängigsten Zeichen zu definieren,
+[00:25:21.000 --> 00:25:27.000]  diese Zahl kann man immerhin in zwei Beids unterbringen, sorry, also 16 Bit,
+[00:25:27.000 --> 00:25:33.000]  das heißt also wenn man dann seine Zeichenbreite auf 16 Bit erhöht, dann kann man schon ziemlich viel ausdrücken,
+[00:25:33.000 --> 00:25:42.000]  was eben in dieser Ein-Weit-Variante das Umschalten zwischen Zeichensätzen mindestens voraussetzen würde,
+[00:25:42.000 --> 00:25:46.000]  auch dafür gab es Möglichkeiten, wenn man das hätte hinschreiben können.
+[00:25:46.000 --> 00:25:52.000]  Darüber hinaus, ihr kennt das über Emojis und sonstige kleine Pictogramme,
+[00:25:52.000 --> 00:25:57.000]  haben wir im Unicode Standard eben noch deutlich mehr Zeichen
+[00:25:57.000 --> 00:26:06.000]  und dort gibt es einfach ein oder mehrere Kulierungschematar, die es eben erlauben, Zeichen, die häufiger vorkommen,
+[00:26:06.000 --> 00:26:09.000]  in weniger Bits auszudrücken.
+[00:26:09.000 --> 00:26:16.000]  Und das hat man so clever gemacht, dass für den heute sehr häufig verwendete Zeichenkulierung UTF-8,
+[00:26:16.000 --> 00:26:24.000]  also eben eine Vorschrift, wie man Unicode Zeichen jetzt als Beidfolge serialisiert,
+[00:26:24.000 --> 00:26:33.000]  hat man dafür gesorgt, dass alles, was in diesem unteren 7-Bit ASCII-Code standardisiert worden ist,
+[00:26:33.000 --> 00:26:41.000]  genau so aussieht man würde, also dann eben dort ein Beid bekommen, was einfach dem ASCII-Zeichensatz entspricht
+[00:26:41.000 --> 00:26:47.000]  und erst bei Zeichen, die darüber hinausgehen, also Beispielumlaute, würde man ein zweites Beid hinzunehmen müssen
+[00:26:47.000 --> 00:26:55.000]  und da ist natürlich klar, dieses oberste Bit wird dafür verwendet, anzuzeigen beim Empfänger,
+[00:26:55.000 --> 00:27:01.000]  dass jetzt noch ein oder zwei Beids mehr kommen, also UTF-8 kann bis zu drei Beids lang sein
+[00:27:01.000 --> 00:27:06.000]  und kann eben diese ersten 65.536 Zeichen codieren.
+[00:27:06.000 --> 00:27:14.000]  Da hat man also quasi in Kauf genommen, dass es Zeichen gibt, die dann mit drei Beids codiert werden müssen,
+[00:27:14.000 --> 00:27:19.000]  während man dann eben bei ganz vielen Zeichen mit einem Beid auskommt.
+[00:27:19.000 --> 00:27:22.000]  So, das ist es heute.
+[00:27:22.000 --> 00:27:30.000]  Was wir eben auch haben, ist ja, dass wir nicht notwendigerweise immer Zeichen auf der Konsole ausgeben,
+[00:27:30.000 --> 00:27:38.000]  sondern wir können im Prinzip beliebige Grafiken auf unsere heutigen Monitore bringen
+[00:27:38.000 --> 00:27:46.000]  und das hat man eben, es ist so realisiert, dass es intern einen Bildspeicher gibt, der jetzt von der Tastatur entkoppelt,
+[00:27:46.000 --> 00:27:52.000]  also nicht jedes Zeichen, das ich eingebe, taucht automatisch auf dem Monitor auf,
+[00:27:52.000 --> 00:27:57.000]  sondern das Betriebssystem verarbeitet die Zeichen erst mal beziehungsweise.
+[00:27:57.000 --> 00:28:04.000]  Da haben wir auch noch eine Komponente, die sogenannte Grafikkarte typischerweise,
+[00:28:04.000 --> 00:28:11.000]  die eben intern sehr schnellen Rammspeicher enthält, in dem ein Bild erst mal aufgebaut werden kann
+[00:28:11.000 --> 00:28:18.000]  und das dann eben ausgegeben wird mit der richtigen Auflösung und der richtigen Wiederholfrequenz.
+[00:28:18.000 --> 00:28:21.000]  Das heißt, also da haben wir eine Entkoppelung.
+[00:28:21.000 --> 00:28:29.000]  Diese Monitor oder die Grafikkarten, die bieten uns eine Abstraktion, eine Punktmatrix,
+[00:28:29.000 --> 00:28:37.000]  dass wir praktisch auf der zur Verfügung stehenden Ausgabefläche für jedes Bildelement,
+[00:28:37.000 --> 00:28:44.000]  Pictureelement, kurz Pixel, angeben können, welche Eigenschaften es haben soll, also heute eben auch Farbe.
+[00:28:44.000 --> 00:28:52.000]  Anfangs tatsächlich auch Monochrome, also diese Bildschirme, die ihr unter B genannt sind,
+[00:28:52.000 --> 00:28:59.000]  die haben eben als Monochrome Bildschirme angefangen, wo man im Prinzip nur sagen konnte,
+[00:28:59.000 --> 00:29:06.000]  dieser Punkt auf dem Bildschirm ist an oder nicht an und wurden später dann eben natürlich auch durch Farbe ergänzt,
+[00:29:06.000 --> 00:29:09.000]  wo man dann eben auch noch sagen konnte, welche Farbe er hatte.
+[00:29:09.000 --> 00:29:16.000]  So, und ein paar Auflösungen, die wir heute als Bildauflösungen haben, sind hier rechts unten in dem Kasten nochmal angedeutet.
+[00:29:16.000 --> 00:29:23.000]  Wenn wir also sehr mit sehr alten, zum Beispiel Projektoren, rückwärtskompatibel sein wollen,
+[00:29:23.000 --> 00:29:36.000]  dann ist 1024 mal 768 Pixel, also 1024 sind die Zeilen breit, 768 Zeilen haben wir, würde man diesen Wert wählen.
+[00:29:36.000 --> 00:29:46.000]  Die ersten grafisch wirklich ansprechbaren Monitore, bzw. die dahinter liegende Grafikkarte, die ja die Controller-Hardware darstellt,
+[00:29:46.000 --> 00:29:54.000]  hatten sogar noch deutlich geringere Auflösungen, also da waren wir, wenn wir 640 mal 480 hatten,
+[00:29:54.000 --> 00:30:00.000]  was man heute in der Liste der zur Verfügung stehenden Auflösungen manchmal auch noch findet, wirklich froh darum.
+[00:30:00.000 --> 00:30:05.000]  Und das findet man aber auch heute dann noch wieder bei kleinen eingebetteten Geräten.
+[00:30:05.000 --> 00:30:11.000]  Also wenn wir dann eben, das weiß ich zum Mensa-Karten aufladen, da ist ja auch ein Bildschirm drin,
+[00:30:11.000 --> 00:30:16.000]  der hat möglicherweise, ich habe es nicht nachgeprüft, eine geringere Auflösung als das, was wir hier haben.
+[00:30:16.000 --> 00:30:25.000]  Also das sieht man durchaus auch noch bei dieser Art von Systemen, die eben nur das nötigste an Informationen ausgeben müssen
+[00:30:25.000 --> 00:30:29.000]  und das dann vielleicht auch nicht in der höchsten Bildqualität.
+[00:30:29.000 --> 00:30:37.000]  So und heute sind wir bei modernen Laptops mindestens bei 3840 mal 2160.
+[00:30:37.000 --> 00:30:41.000]  Das ist glaube ich auch die Auflösung, die der Projektor gerade macht.
+[00:30:41.000 --> 00:30:47.000]  Ein großes Problem und deswegen kam natürlich das auch jetzt erst in den letzten Jahren,
+[00:30:47.000 --> 00:30:55.000]  dass wir so hohe Auflösungen bekommen haben, ist zum einen, dass man dann natürlich viel Speicherplatz in dem System benötigt,
+[00:30:55.000 --> 00:31:03.000]  um Bilder dieser Größe überhaupt ablegen zu können, damit sie im nächsten Moment angezeigt werden können.
+[00:31:03.000 --> 00:31:15.000]  Und das zweite ist, dass der Speicher und auch die Anbindung des Monitors an diese Grafikkarte entsprechend schnell diese Daten auch übertragen können muss.
+[00:31:15.000 --> 00:31:20.000]  Das heißt also früher hat da eben auch einfach die Übertragungstechnik ausgebremst,
+[00:31:20.000 --> 00:31:25.000]  so dass man gar keine 4K oder gar 8K Videos über sein Monitor abspielen konnte.
+[00:31:25.000 --> 00:31:33.000]  Da seht ihr heute zum Teil auch noch, dass es eben ein 8K Video nicht über jedes HDMI-Kabel auch abgespielt werden kann,
+[00:31:33.000 --> 00:31:42.000]  weil das einfach nicht die physikalischen Eigenschaften mitbringt, die diese hohe Übertragungsrate erlauben würde.
+[00:31:42.000 --> 00:31:48.000]  So und damit sind wir auch schon bei der Entwicklung der Videosignalschnittstellen.
+[00:31:48.000 --> 00:31:55.000]  In der Anfangszeit hatten wir letztendlich die analoge Fernsehtechnik zur Verfügung.
+[00:31:55.000 --> 00:32:03.000]  Also das Anschließen von Bildschirmen an Computer ging natürlich zeitlich parallel zu der Entwicklung des Fernsehens,
+[00:32:03.000 --> 00:32:08.000]  weil da entsprechend die Ausgabemunitoren überhaupt erst entstanden sind.
+[00:32:08.000 --> 00:32:11.000]  Und die Fernsehtechnik damals war analog.
+[00:32:11.000 --> 00:32:18.000]  Das heißt also man hat eben analoge Signale in die Hardware eingespielt.
+[00:32:18.000 --> 00:32:21.000]  Bei Videokameras sieht man das heute teilweise noch.
+[00:32:21.000 --> 00:32:29.000]  Da gibt es dann eine Schnittstelle über die analoge Signale, die letztendlich rot, grün und blau,
+[00:32:29.000 --> 00:32:37.000]  die drei Grundfarben für die Darstellung von, in diesem Fall, Licht, also von allen Farben,
+[00:32:37.000 --> 00:32:40.000]  die wir mit Licht darstellen können, dann realisiert haben.
+[00:32:40.000 --> 00:32:47.000]  Das wurde damals so gemacht, dass man eine Quelle von Elektronen hatte.
+[00:32:47.000 --> 00:32:52.000]  Das heißt also da wurde ein Elektronenüberschuss im Fernseher erzeugt.
+[00:32:52.000 --> 00:32:58.000]  Und der wurde über Magnetismus, der natürlich dann auch durch Strom gesteuert werden konnte,
+[00:32:58.000 --> 00:33:05.000]  auf diesen Ausgabeschirmen, den wir gesehen haben, geschossen,
+[00:33:05.000 --> 00:33:07.000]  also wirklich in die Richtung beschleunigt.
+[00:33:07.000 --> 00:33:13.000]  Und wenn er dann auf diese Fläche auftraf, dann hat er dort einen Teil zum Glühnen gebracht
+[00:33:13.000 --> 00:33:15.000]  oder zum Leuchten gebracht.
+[00:33:15.000 --> 00:33:19.000]  Anfangs eben wirklich nur, gab es nur die Unterscheidung an und aus,
+[00:33:19.000 --> 00:33:23.000]  damit hatten wir Monochrome-Ausgabe unserer Grafiken.
+[00:33:23.000 --> 00:33:29.000]  Und später dann eben auch je nachdem, welche Stelle genau getroffen worden ist,
+[00:33:29.000 --> 00:33:34.000]  konnten dann eben die drei Farben, rot, grün und blau, erzeugt werden.
+[00:33:34.000 --> 00:33:39.000]  Und durch die Mischung, da das sich hier ja um Licht, das sich über Lagert handelte,
+[00:33:39.000 --> 00:33:43.000]  konnten damit dann im Prinzip auch andere Farben realisiert werden.
+[00:33:43.000 --> 00:33:50.000]  So, und das dieser Mechanismus hat natürlich auch großen Einfluss darauf gehabt,
+[00:33:50.000 --> 00:33:59.000]  wie die Ausgabe der Bilder, vor allen Dingen eben auch in welcher Frequenz neue Bilder angezeigt werden,
+[00:33:59.000 --> 00:34:04.000]  hat sich darauf ausgewirkt.
+[00:34:04.000 --> 00:34:10.000]  Also zum Beispiel hatte ich ja gesagt, es wird praktisch ein Elektronenstrahl geschossen.
+[00:34:10.000 --> 00:34:12.000]  Und wenn man jetzt ein ganzes Bild aufbauen möchte,
+[00:34:12.000 --> 00:34:15.000]  bedeutet das natürlich, dass man den bewegen muss.
+[00:34:15.000 --> 00:34:20.000]  Und da war es so, dass der dann eben wirklich von links oben nach rechts oben bewegt worden ist
+[00:34:20.000 --> 00:34:24.000]  und dann in die nächste Zeile, genau genommen, in die übernächste und so weiter.
+[00:34:24.000 --> 00:34:28.000]  Und so weiter, und dadurch, dass dieses Leuchten eine gewisse Trägheit hat,
+[00:34:28.000 --> 00:34:32.000]  waren diese Bildpunkte nicht sofort wieder aus, sondern leuchteten nach.
+[00:34:32.000 --> 00:34:37.000]  Und dadurch, dass dieser Elektronenstrahl sich sehr schnell bewegt,
+[00:34:37.000 --> 00:34:41.000]  hatte man dann eben das Gefühl, ein Bild zu sehen.
+[00:34:41.000 --> 00:34:46.000]  Und bei den ersten Monitoren dieser Art, und auch Fernsehen dieser Art war es so,
+[00:34:46.000 --> 00:34:51.000]  dass erstmal jede zweite Zeile auf dieser Art angeregt worden ist.
+[00:34:51.000 --> 00:34:54.000]  Das wurde also praktisch ein halbes Bild gezeigt.
+[00:34:54.000 --> 00:35:00.000]  Und in der nächsten Wiederholung dann die zweite Hälfte, also um eine Zeile versetzt,
+[00:35:00.000 --> 00:35:02.000]  sodass man dann praktisch zwei Halbbilder hatte.
+[00:35:02.000 --> 00:35:05.000]  Und die Trägheit des menschlichen Auges hat dazu geführt,
+[00:35:05.000 --> 00:35:09.000]  dass man äußerst wenig Flimmern wahrnehmen konnte.
+[00:35:09.000 --> 00:35:13.000]  Und insbesondere im Gegensatz zu uns heute war man damals auch nicht gewohnt,
+[00:35:13.000 --> 00:35:15.000]  dass das Bild besser sein kann.
+[00:35:15.000 --> 00:35:21.000]  Das heißt, man hat dieses Flimmern eben auch kognitiv weniger wahrgenommen,
+[00:35:21.000 --> 00:35:23.000]  als wir das heute merken.
+[00:35:23.000 --> 00:35:27.000]  Also heute sehen wir sofort, dass so ein alter Fernseher ganz schön flimmert.
+[00:35:27.000 --> 00:35:32.000]  Hat das Gehirn früher, als man es nicht anders kannte, eben auch nicht so stark wahrgenommen.
+[00:35:32.000 --> 00:35:38.000]  So, aber daher kommt auch unter anderem diese Bild-Wiederholsequenz 60 Hertz,
+[00:35:38.000 --> 00:35:43.000]  die wir heute als das Minimum für ein flimmerfreies Bild haben.
+[00:35:43.000 --> 00:35:49.000]  Damals wurde eben mit 29 oder 30 Hertz, also Wiederholung pro Sekunde,
+[00:35:49.000 --> 00:35:51.000]  ein halbes Bild erzeugt.
+[00:35:51.000 --> 00:35:54.000]  Und dann hatte man eben nach zwei Wiederholungen ein ganzes Bild.
+[00:35:54.000 --> 00:36:01.000]  Und das ist das, wenn man in niedrigere Wiederholraten kommt für das gesamte Bild,
+[00:36:01.000 --> 00:36:06.000]  dann merkt das Auge, dass die Trägheit dann eben nicht stark genug,
+[00:36:06.000 --> 00:36:09.000]  sodass man dann tatsächlich auch Flimmern wahrnehmen würde.
+[00:36:09.000 --> 00:36:16.000]  Und heutige Monitore haben eher das Doppelte und teilweise bei sehr hochauflösenden Videos
+[00:36:16.000 --> 00:36:19.000]  sogar eine höhere Wiederholsequenz.
+[00:36:19.000 --> 00:36:27.000]  Und das bedeutet natürlich auch, dass Bewegungen, die über diese Teilbilder erzeugt werden,
+[00:36:27.000 --> 00:36:32.000]  dann auch flüssiger wirken, weil man eben dann nicht mehr, das Auge ist nicht mehr schafft,
+[00:36:32.000 --> 00:36:35.000]  die einzelnen kleinen Ruckler wahrzunehmen.
+[00:36:35.000 --> 00:36:43.000]  So, das war die, also eine Entwicklung von Analog zu letztendlich der heutigen Digitaltechnik
+[00:36:43.000 --> 00:36:48.000]  und die Schnittstellen, die wir da hatten, um Rechner anzuschließen,
+[00:36:48.000 --> 00:36:52.000]  bzw. Monitore anrechner anzuschließen, die geben das auch wieder eher,
+[00:36:52.000 --> 00:36:57.000]  also zwischen RGB, der ganz einfachen Analogenschnittstelle und VGA,
+[00:36:57.000 --> 00:37:01.000]  was man teilweise heute noch findet, insbesondere bei älteren Projektoren.
+[00:37:01.000 --> 00:37:06.000]  Dazwischen gab es noch mehrere Stufen, also unter anderem CGA und EGA,
+[00:37:06.000 --> 00:37:14.000]  ganz viel von dem damals führenden Computerhersteller IBM mit geprägt.
+[00:37:14.000 --> 00:37:21.000]  Ein wirklich standardisiertes Steckerformat und eben auch Übertragungsprotokoll,
+[00:37:21.000 --> 00:37:25.000]  das sich bis heute so ein bisschen zumindest gehalten hat, ist eben VGA.
+[00:37:25.000 --> 00:37:33.000]  Das letzte Analogiformat und das nächste, was es dann unter anderem für Computerrelevant gab,
+[00:37:33.000 --> 00:37:36.000]  war dann DVI als digitale Übertragung.
+[00:37:36.000 --> 00:37:39.000]  Das heißt, dort wurde nicht mehr Analogenwählen,
+[00:37:39.000 --> 00:37:42.000]  irgendwie der rot-grün-und-blau-anteil übertragen,
+[00:37:42.000 --> 00:37:48.000]  sondern jetzt wirklich als Bittkombination gesagt, folgende Pixel haben, folgende Farbe.
+[00:37:48.000 --> 00:37:57.000]  Und das sehen wir heute fortgesetzt als HDMI, gerade in der Videotechnik,
+[00:37:57.000 --> 00:38:00.000]  bei Computern vermehrt Displayport.
+[00:38:00.000 --> 00:38:04.000]  Und weil diese Stecker relativ breit sind und unsere Computer und vor allen Dingen
+[00:38:04.000 --> 00:38:09.000]  aus Smartphones immer flacher werden, hat man dann irgendwann eben auch
+[00:38:09.000 --> 00:38:17.000]  das Steckerformat USB-C und im Prinzip auch letztendlich das Übertragungsmedium USB
+[00:38:17.000 --> 00:38:24.000]  in dieser Variante, die dann eben mit USB-C Steckern kommt, standardisiert.
+[00:38:24.000 --> 00:38:28.000]  Und deswegen finden wir heute vor allen Dingen diese drei Varianten
+[00:38:28.000 --> 00:38:33.000]  an modernen Computern, Monitoren und Projektoren auch wieder.
+[00:38:33.000 --> 00:38:36.000]  So inhaltlich ist es im Prinzip geblieben.
+[00:38:36.000 --> 00:38:39.000]  Wir haben einen Monitor, wir haben eine Grafikkarte,
+[00:38:39.000 --> 00:38:45.000]  hinter der sich eben unser Controller verbirgt, der einen großen Bildspeicher hat,
+[00:38:45.000 --> 00:38:52.000]  der über unsere Anwendung und damit eben letztendlich ausgesteuert von der CPU gefüllt wird
+[00:38:52.000 --> 00:38:57.000]  und dann in der richtigen Auflösung und richtigen Bildwiederholfrequenz
+[00:38:57.000 --> 00:39:00.000]  Dinge auf unserem Monitor sichtbar macht.
+[00:39:00.000 --> 00:39:07.000]  So, das ist sozusagen das, was wir heute typischerweise vorfinden
+[00:39:07.000 --> 00:39:12.000]  und historisch, deswegen haben wir das eben bei der Konsolausgabe immer noch mal wieder.
+[00:39:12.000 --> 00:39:16.000]  Gab es eben diesen Bildspeicher, der jetzt nicht mehr auf 25 mal 80
+[00:39:16.000 --> 00:39:22.000]  mit modernen Monitoren begrenzt ist und der entsprechenden Konsolenimplementierung.
+[00:39:22.000 --> 00:39:26.000]  Aber dort hatte man dann letztendlich zu jedem Beid,
+[00:39:26.000 --> 00:39:30.000]  ein auszugebendes Zeichen oder ein Steuerzeichen repräsentiert,
+[00:39:30.000 --> 00:39:35.000]  dann auch noch Attribute typischerweise die Farbe gespeichert
+[00:39:35.000 --> 00:39:38.000]  und später gab es dann eben auch, dass wenn nicht mehr,
+[00:39:38.000 --> 00:39:41.000]  dass nicht mehr jedes Zeichen unbedingt gleich breit sein musste.
+[00:39:41.000 --> 00:39:44.000]  Hier ist noch ein Beispiel, dass das wirklich ein "i" links und rechts
+[00:39:44.000 --> 00:39:47.000]  sehr viel Weißraum auch noch hat.
+[00:39:47.000 --> 00:39:51.000]  Das haben wir natürlich bei der heutigen Ausgabe nicht mehr notwendigerweise.
+[00:39:51.000 --> 00:39:57.000]  Aber die ist dann eben über den Grafikmode und nicht mehr im Textmode.
+[00:39:57.000 --> 00:40:04.000]  So, das sind die Gerätekontroller, die also sehr unterschiedliche Aufgaben haben,
+[00:40:04.000 --> 00:40:07.000]  abhängig von dem jeweiligen Gerät
+[00:40:07.000 --> 00:40:14.000]  und dazu aber eben in ganz vielen Fällen zum einen Prozessorigista
+[00:40:14.000 --> 00:40:16.000]  jetzt wirklich in dem Controller mitbringen,
+[00:40:16.000 --> 00:40:20.000]  über die gesteuert wird, was dieses Gerät tun soll
+[00:40:20.000 --> 00:40:26.000]  und dann eben auch noch ganz oft eingebauten Speicher haben
+[00:40:26.000 --> 00:40:29.000]  für die Daten, die sie entweder lesen und dem Computer,
+[00:40:29.000 --> 00:40:33.000]  also dem Betriebssystem letztendlich zur Verfügung stellen
+[00:40:33.000 --> 00:40:37.000]  oder eben wenn sie Schreibaufträge entgegennehmen,
+[00:40:37.000 --> 00:40:41.000]  zum Beispiel Grafiken auf dem Monitor darstellen.
+[00:40:41.000 --> 00:40:43.000]  So was wir heute noch oft finden,
+[00:40:43.000 --> 00:40:52.000]  ist ein Standard für die Übertragung unserer Bytes
+[00:40:52.000 --> 00:40:54.000]  über serielle Kommunikation.
+[00:40:54.000 --> 00:40:57.000]  Seriell heißt in diesem Fall "Bitweise"
+[00:40:57.000 --> 00:41:02.000]  und das sehen wir zum Beispiel in der Tastatur.
+[00:41:02.000 --> 00:41:07.000]  Dort wird eigentlich, die Tastatur hat letztendlich unter den Tasten
+[00:41:07.000 --> 00:41:12.000]  eigentlich eine Matrix, wo wir Zeilen und Spalten unterscheiden können
+[00:41:12.000 --> 00:41:14.000]  und wenn eine Taste gedrückt wird,
+[00:41:14.000 --> 00:41:19.000]  dann wird eben ein Bitmuster letztendlich erzeugt.
+[00:41:19.000 --> 00:41:26.000]  Das sagt, welche dieser Leitungen sind aus und welche sind an,
+[00:41:26.000 --> 00:41:28.000]  sowohl Zeilenweise als auch Spaltenweise,
+[00:41:28.000 --> 00:41:32.000]  das heißt, wir haben irgendwie eine parallele Bitfolge,
+[00:41:32.000 --> 00:41:37.000]  die aber letztendlich als serieller Weitstrom
+[00:41:37.000 --> 00:41:39.000]  letztendlich an den Computer übergeben wird.
+[00:41:39.000 --> 00:41:43.000]  Und da gibt es dann zum Beispiel in dem Tastatur Controller
+[00:41:43.000 --> 00:41:46.000]  einen bestimmten Baustein, der es eben erlaubt,
+[00:41:46.000 --> 00:41:49.000]  zwischen parallel und seriell umzuwandeln.
+[00:41:49.000 --> 00:41:53.000]  Also zum Beispiel parallel beschreiben wir alle diese Bits
+[00:41:53.000 --> 00:41:56.000]  und das könnte dann seriell rausgelesen werden
+[00:41:56.000 --> 00:41:59.000]  und tatsächlich bei, oder zumindest in vielen Fällen
+[00:41:59.000 --> 00:42:01.000]  bei Tastaturanbindungen ist das eben auch so,
+[00:42:01.000 --> 00:42:05.000]  dass da dieses UART-Protokoll verwendet wird,
+[00:42:05.000 --> 00:42:10.000]  was dann eben serielle Übertragung über so ein Kabel M möglich.
+[00:42:10.000 --> 00:42:15.000]  Das haben wir auch oft bei, wenn man irgendwann
+[00:42:15.000 --> 00:42:18.000]  vielleicht in den Bereich Embedded Entwicklung geht,
+[00:42:18.000 --> 00:42:23.000]  zum Flächen von Arduino- oder ähnlichen Geräten,
+[00:42:23.000 --> 00:42:26.000]  da hat man dann oft die Möglichkeit,
+[00:42:26.000 --> 00:42:30.000]  dieses UART-Protokoll über USB zu sprechen
+[00:42:30.000 --> 00:42:33.000]  und dann eben eine serielle Schnittstelle,
+[00:42:33.000 --> 00:42:37.000]  die Bidweise, die Daten überträgt, dann zur Verfügung hat.
+[00:42:37.000 --> 00:42:43.000]  So, was wir natürlich noch haben, ist die Rückmeldung.
+[00:42:43.000 --> 00:42:48.000]  Ich hatte gesagt, diese Gerätecontroller verfügen über Register,
+[00:42:48.000 --> 00:42:51.000]  über die man eben steuern kann, was das Gerät tut
+[00:42:51.000 --> 00:42:55.000]  oder auslesen kann, den Status, zum Beispiel,
+[00:42:55.000 --> 00:42:57.000]  ob ein Gerät fertig ist mit dem, was es tun sollte,
+[00:42:57.000 --> 00:43:00.000]  da würde man dann eben immer ein bestimmtes Bit
+[00:43:00.000 --> 00:43:03.000]  in einem Register anschauen oder eben sagen,
+[00:43:03.000 --> 00:43:07.000]  "Liebes Gerät, wenn du fertig bist, dann löse mal einen Interrupt aus."
+[00:43:07.000 --> 00:43:12.000]  Und der Hersteller dieser Hardware würde in seinem Datenblatt
+[00:43:12.000 --> 00:43:18.000]  dann eben verraten, welche Kommandos man in diese Register reinschreiben kann,
+[00:43:18.000 --> 00:43:21.000]  welche Interrupts gegebenenfalls ausgelöst werden
+[00:43:21.000 --> 00:43:26.000]  und wie man erkennen kann, dass jetzt der Auftrag abgearbeitet ist.
+[00:43:26.000 --> 00:43:28.000]  Das muss man dann wirklich für jedes Gerät
+[00:43:28.000 --> 00:43:31.000]  und jeden Gerätecontroller, den dieses Gerät mitbringt,
+[00:43:31.000 --> 00:43:34.000]  in Datenblatt nachlesen.
+[00:43:34.000 --> 00:43:39.000]  So, also Gerätecontroller, ganz wichtig, dient eben als Hardware-Schnittstelle
+[00:43:39.000 --> 00:43:42.000]  zwischen dem überweiligen Gerät
+[00:43:42.000 --> 00:43:46.000]  und wie sich der Hersteller dieses Gerät gedacht hat
+[00:43:46.000 --> 00:43:50.000]  und letztendlich den Betriebssystem aber hardwaremäßig
+[00:43:50.000 --> 00:43:54.000]  auch um es überhaupt an den Computer anschließen zu können.
+[00:43:54.000 --> 00:43:58.000]  So, und um jetzt unsere generischen Systemaufrufe zu unterstützen,
+[00:43:58.000 --> 00:44:02.000]  brauchen wir noch ein Stück Software im Betriebssystem Kern,
+[00:44:02.000 --> 00:44:06.000]  das mit dem jeweiligen Gerätecontroller sprechen kann.
+[00:44:06.000 --> 00:44:11.000]  Und die Systemaufruf-Schnittstelle zur Geräteansteuerung
+[00:44:11.000 --> 00:44:14.000]  ist natürlich Betriebssystem abhängig.
+[00:44:14.000 --> 00:44:20.000]  In der UNIX-Welt hat man ja gesagt, wir benutzen die Datei,
+[00:44:20.000 --> 00:44:25.000]  also die Schnittstelle, die wir auch zum Zugriff auf das Dateisystem haben.
+[00:44:25.000 --> 00:44:29.000]  Also insbesondere kann man mit Open and Close
+[00:44:29.000 --> 00:44:33.000]  irgendwie eine Geräte-Kommunikation initiieren
+[00:44:33.000 --> 00:44:38.000]  und belegte Ressourcen mit Close dann anschließend wieder freigeben,
+[00:44:38.000 --> 00:44:40.000]  wenn man sie nicht mehr braucht.
+[00:44:40.000 --> 00:44:44.000]  Und die Hauptoperationen um Daten zwischen Gerät und Betriebssystem
+[00:44:44.000 --> 00:44:48.000]  und letztendlich dann auch dem Anwendungsprozess zu übertragen,
+[00:44:48.000 --> 00:44:50.000]  sind Read and Write.
+[00:44:50.000 --> 00:44:55.000]  Also diese vier Operationen sind auch die, die ein Geräte treibbar,
+[00:44:55.000 --> 00:45:00.000]  also diese Stück Klebstoffcode, wirklich Software,
+[00:45:00.000 --> 00:45:04.000]  die das Betriebssystem braucht, um mit dem jeweiligen Gerätecontroller
+[00:45:04.000 --> 00:45:07.000]  zu sprechen und die eben damit auch Geräte abhängig ist,
+[00:45:07.000 --> 00:45:10.000]  den Betriebssystem anbieten muss.
+[00:45:10.000 --> 00:45:13.000]  Und da habe ich jetzt gesagt, das ist in der UNIX-Welt so,
+[00:45:13.000 --> 00:45:16.000]  im Prinzip machen natürlich andere Betriebssysteme
+[00:45:16.000 --> 00:45:19.000]  wie Windows, das auch so,
+[00:45:19.000 --> 00:45:22.000]  nur das unter Umständen die Operationen dort anders heißen.
+[00:45:22.000 --> 00:45:26.000]  Aber dieses Muster findet man eigentlich überall.
+[00:45:26.000 --> 00:45:30.000]  In UNIX gibt es dann noch einen Systemaufruf,
+[00:45:30.000 --> 00:45:33.000]  Magnote, der es erlaubt,
+[00:45:33.000 --> 00:45:38.000]  eine neue Geräte-Datei für ein betreffendes Gerät zu erzeugen.
+[00:45:38.000 --> 00:45:43.000]  Und damit würde man dann eben so etwas vorfinden,
+[00:45:43.000 --> 00:45:50.000]  wie wir das mal eben anschauen, minus L unter UNIX sind die Geräte,
+[00:45:50.000 --> 00:45:54.000]  und da ist der Steff.
+[00:45:54.000 --> 00:45:59.000]  Und da sehen wir zum Beispiel, haben wir die erste Buchstabe sagt,
+[00:45:59.000 --> 00:46:02.000]  ja, ob das ein Zeichen oder ein blockorientiertes Gerät ist,
+[00:46:02.000 --> 00:46:05.000]  also C ist Zeichen orientiert.
+[00:46:05.000 --> 00:46:09.000]  Und dort, wo normalerweise die Größe steht,
+[00:46:09.000 --> 00:46:14.000]  haben wir jetzt zwei Zahlen, das sind letztendlich die Kennzeichnungen,
+[00:46:14.000 --> 00:46:18.000]  was für eine Art von Gerät das ist, das ist diese erste Zahl,
+[00:46:18.000 --> 00:46:22.000]  die Major-Number, und dann die Instanz dieses Geräts.
+[00:46:22.000 --> 00:46:24.000]  Also ihr seht, hier ist ganz viel mit sieben.
+[00:46:24.000 --> 00:46:27.000]  Und um die dann intern unterscheiden zu können,
+[00:46:27.000 --> 00:46:29.000]  gibt es da andere Zahlen.
+[00:46:29.000 --> 00:46:32.000]  Hier unten sehen wir auch eine andere Art von Geräten.
+[00:46:32.000 --> 00:46:36.000]  Dann können wir mal schauen, unsere TTYs sind dann eben Nummer vier,
+[00:46:36.000 --> 00:46:38.000]  die sind auch Zeichen orientiert.
+[00:46:38.000 --> 00:46:42.000]  Man sieht auch, es gibt unterschiedliche Berechtigungen auch auf Geräte,
+[00:46:42.000 --> 00:46:48.000]  also zum Beispiel, sorry, gehören,
+[00:46:48.000 --> 00:46:52.000]  das geht hier nicht in der virtuellen Maschine, schade auch,
+[00:46:52.000 --> 00:46:58.000]  also unsere Geräte gehören hier alle unserem Super-User,
+[00:46:58.000 --> 00:47:00.000]  hat der UNIX den Namen Root,
+[00:47:00.000 --> 00:47:03.000]  und aber über die Gruppe kann man dann eben auch so ein bisschen steuern,
+[00:47:03.000 --> 00:47:05.000]  wer was tun darf.
+[00:47:05.000 --> 00:47:07.000]  Also weil mein User in der Gruppe Dial-Out ist,
+[00:47:07.000 --> 00:47:12.000]  dürfte ich jetzt auf die seriellen Schnittstellen TTYS 0 bis S3,
+[00:47:12.000 --> 00:47:14.000]  an dem S habe ich jetzt erkannt,
+[00:47:14.000 --> 00:47:17.000]  dass es serielle Kommunikation anbietet per Konvention,
+[00:47:17.000 --> 00:47:23.000]  dann eben auch arbeiten und mit den anderen möglicherweise nicht,
+[00:47:23.000 --> 00:47:26.000]  weil ich mal hochfahre, in der Liste.
+[00:47:26.000 --> 00:47:29.000]  Dann sehen wir auch an anderer Stelle,
+[00:47:29.000 --> 00:47:33.000]  dass theoretisch dort gibt es mal einen für die Disk,
+[00:47:33.000 --> 00:47:40.000]  auch mal ein blockorientiertes Gerät, also dort SDA und SDA 1,
+[00:47:40.000 --> 00:47:42.000]  also das ist letztendlich dieselbe Platte,
+[00:47:42.000 --> 00:47:48.000]  SDA 1 ist die Partitionsnummer auf der Platte SDA per Konvention.
+[00:47:48.000 --> 00:47:53.000]  So, also das sind die Geräte-Dateien,
+[00:47:53.000 --> 00:47:58.000]  die dort auf diese Weise dann eben auch im Verzeichnislisting zu erkennen sind,
+[00:47:58.000 --> 00:48:03.000]  und dadurch das Geräte auch über die Datei-Schnittstelle repräsentiert werden,
+[00:48:03.000 --> 00:48:06.000]  können wir dann auf der Schellebene recht leicht
+[00:48:06.000 --> 00:48:09.000]  diese Einausgabe-Umlenkung realisieren,
+[00:48:09.000 --> 00:48:11.000]  die wir vorher schon gesehen haben.
+[00:48:11.000 --> 00:48:14.000]  Und ich könnte jetzt im Prinzip, wenn ich die Berechtigungen habe,
+[00:48:14.000 --> 00:48:16.000]  diese Geräte-Dateien, die eben gesehen habe,
+[00:48:16.000 --> 00:48:19.000]  wirklich mit Open in meinem Programm öffnen
+[00:48:19.000 --> 00:48:22.000]  und versuchen daraus zu lesen oder da reinzuschreiben.
+[00:48:22.000 --> 00:48:26.000]  Bei manchen wird das eben gehen, also z.B. die serielle Schnittstelle,
+[00:48:26.000 --> 00:48:29.000]  wenn ich auf der anderen Seite den Gerät angeschlossen habe,
+[00:48:29.000 --> 00:48:34.000]  das Daten liefert, dann könnte ich die Daten auf diese Weise einfach auslesen,
+[00:48:34.000 --> 00:48:37.000]  wenn ich die richtige Parametrisierung treffe.
+[00:48:37.000 --> 00:48:42.000]  So, also das Open ist im Prinzip das Gleiche,
+[00:48:42.000 --> 00:48:46.000]  wenn ich zurückkomme auf die Tabellen,
+[00:48:46.000 --> 00:48:48.000]  die wir im Betriebssystem Kern haben,
+[00:48:48.000 --> 00:48:50.000]  die wir letzte Woche besprochen haben,
+[00:48:50.000 --> 00:48:55.000]  dann würde das Open natürlich versuchen, den Betreffenden Einot,
+[00:48:55.000 --> 00:49:02.000]  im Dateisystem zu finden und damit auch diesen Einot in die Einot-Tabelle,
+[00:49:02.000 --> 00:49:07.000]  die wir im Kern haben, reinladen, dort eben anhand des Types erkennen,
+[00:49:07.000 --> 00:49:12.000]  dass es ein Geräte-Einot ist und keine reguläre Datei.
+[00:49:12.000 --> 00:49:16.000]  Für das Öffnen einer Datei gibt es dann ja eben auch entsprechend
+[00:49:16.000 --> 00:49:21.000]  einen Eintrag in die Dateitabelle, der auf diesen Einot verweist
+[00:49:21.000 --> 00:49:24.000]  und wo unter anderem der Positionszeiger zu finden ist,
+[00:49:24.000 --> 00:49:27.000]  macht natürlich nur bei den Geräten wirklich einen Unterschied,
+[00:49:27.000 --> 00:49:30.000]  wo ich auch wahlfreien Zugriff habe,
+[00:49:30.000 --> 00:49:33.000]  aber die Position würde natürlich für nachfolgende Reads oder Rights
+[00:49:33.000 --> 00:49:35.000]  dann immer aktualisiert werden.
+[00:49:35.000 --> 00:49:41.000]  Und in der Descriptor-Tabelle, die ja spezifisch für den jeweiligen Prozess ist,
+[00:49:41.000 --> 00:49:44.000]  würde entsprechend dann auch auf die Dateitabelle,
+[00:49:44.000 --> 00:49:47.000]  auf den jeweiligen Eintrag, verwiesen werden.
+[00:49:47.000 --> 00:49:50.000]  Gut, so, wir waren gerade beim Open
+[00:49:50.000 --> 00:49:56.000]  und bei den Füllen der entsprechenden Tabellen,
+[00:49:56.000 --> 00:49:59.000]  die wir im Mitrübssystem Kern haben.
+[00:49:59.000 --> 00:50:04.000]  Und der einzige Unterschied ist hier eben, dass die Blocknummern,
+[00:50:04.000 --> 00:50:07.000]  also normalerweise hat der Einot ja Verweise auf die Datenblöcke,
+[00:50:07.000 --> 00:50:12.000]  die zu dem Verzeichnis oder eben zu der regulären Datei gehören.
+[00:50:12.000 --> 00:50:15.000]  Und dort wären eben genau diese beiden Zahlen,
+[00:50:15.000 --> 00:50:18.000]  die Major-Number und meiner Nummer,
+[00:50:18.000 --> 00:50:21.000]  die im Vertreten oder aufgeführt.
+[00:50:21.000 --> 00:50:29.000]  So, diese Geräte, sorry, diese Nummern kann das Betriebssystem nun verwenden,
+[00:50:29.000 --> 00:50:32.000]  um über eine entsprechende Tabelle, die Device Switch-Table,
+[00:50:32.000 --> 00:50:34.000]  so heißt sie einfach, rauszufinden,
+[00:50:34.000 --> 00:50:39.000]  welcher Gerätetreiber ist jetzt für diese Art von Gerät zuständig,
+[00:50:39.000 --> 00:50:43.000]  um dort eben diese Zugriffsoperationen, vor allen Dingen eben
+[00:50:43.000 --> 00:50:46.000]  Open-Close-Read-Ride und dann vielleicht
+[00:50:46.000 --> 00:50:51.000]  eine geräte-spezifische weitere Art von Zugriffsfunktionen zu finden.
+[00:50:51.000 --> 00:50:56.000]  Also für Blockgerätetreiber kann man dann eben noch bestimmte Werte setzen.
+[00:50:56.000 --> 00:50:58.000]  Da gibt es dann eine Funktion "Strategy".
+[00:50:58.000 --> 00:51:03.000]  Bei zeichenorientierten Geräten haben wir insbesondere dann noch so was wie
+[00:51:03.000 --> 00:51:07.000]  eine generische Schnittstelle im Betriebssystem, hier heißt "Io-Control",
+[00:51:07.000 --> 00:51:11.000]  wo man dann für den jeweiligen Gerätetreiber
+[00:51:11.000 --> 00:51:15.000]  bestimmte Werte setzen oder auch auslesen kann.
+[00:51:15.000 --> 00:51:18.000]  Also eine Sache, die man dort zum Beispiel setzen kann,
+[00:51:18.000 --> 00:51:22.000]  ist typischerweise, ob man, wenn man jetzt zum Beispiel
+[00:51:22.000 --> 00:51:26.000]  ein Read von dem Gerät versucht,
+[00:51:26.000 --> 00:51:28.000]  das aber noch nicht erfüllt werden kann,
+[00:51:28.000 --> 00:51:30.000]  weil zum Beispiel Daten noch nicht vorliegen,
+[00:51:30.000 --> 00:51:34.000]  dann würde, hatte ich ja gesagt, würde der Prozess normalerweise
+[00:51:34.000 --> 00:51:38.000]  schlafen gelegt werden und erst mal passieren, erst mal andere Dinge.
+[00:51:38.000 --> 00:51:42.000]  Nun mag es aber Situationen geben, wo dieser Prozess
+[00:51:42.000 --> 00:51:44.000]  auch genug andere Dinge zu tun hätte, zum Beispiel,
+[00:51:44.000 --> 00:51:48.000]  weil er über mehrere Eingabekanäle multiplexen will.
+[00:51:48.000 --> 00:51:49.000]  Und dann ist es gar nicht so nützlich,
+[00:51:49.000 --> 00:51:52.000]  wenn er dann auf unbestimmte Zeit in den Zustand ist,
+[00:51:52.000 --> 00:51:54.000]  lieb versetzt wird.
+[00:51:54.000 --> 00:51:57.000]  Oder über diese Schnittstelle könnte man jetzt bestimmen,
+[00:51:57.000 --> 00:52:00.000]  dass das Betriebssystem, wenn gerade keine Daten anliegen,
+[00:52:00.000 --> 00:52:03.000]  die von dem Gerät gelesen werden können,
+[00:52:03.000 --> 00:52:06.000]  dass man das dann als, dass das Read sofort zurückkehrt,
+[00:52:06.000 --> 00:52:09.000]  den entsprechenden Fehlercode setzt, so dass man sieht,
+[00:52:09.000 --> 00:52:13.000]  okay, es gab noch keine Daten, ich mache erst mal was anderes
+[00:52:13.000 --> 00:52:15.000]  und versuche das Read später noch.
+[00:52:15.000 --> 00:52:18.000]  Also das sogenannte nicht blockierende Lesen
+[00:52:18.000 --> 00:52:21.000]  und analog dann eben auch schreiben,
+[00:52:21.000 --> 00:52:25.000]  könnte man dann zum Beispiel über diese I/O Control Funktion setzen.
+[00:52:25.000 --> 00:52:31.000]  So, damit haben wir die Grafiken ein kleines bisschen aktualisiert.
+[00:52:31.000 --> 00:52:34.000]  Das heißt also von unserer Einotstabeil
+[00:52:34.000 --> 00:52:38.000]  oder über unserer Incore-Einotstabeille könnte das Betriebssystem
+[00:52:38.000 --> 00:52:42.000]  dann eben für die Gerätedateien über diese Device Switch Table,
+[00:52:42.000 --> 00:52:46.000]  wo dann die Major-Number als Index benutzt wird,
+[00:52:46.000 --> 00:52:50.000]  herausfinden, welcher Gerätetreiber ist für das betreffende Gerät
+[00:52:50.000 --> 00:52:54.000]  gerade zuständig und dann kann es eben angesprochen werden,
+[00:52:54.000 --> 00:52:58.000]  um dann mit der Festplatte oder dem Terminal
+[00:52:58.000 --> 00:53:01.000]  oder weiteren Geräten, die wir zur Verfügung haben, zu sprechen.
+[00:53:04.000 --> 00:53:09.000]  Also wir halten fest, es gibt die Unterscheidung Controller und Gerätetreiber.
+[00:53:09.000 --> 00:53:12.000]  Der Treiber ist wirklich Software
+[00:53:12.000 --> 00:53:18.000]  und für gängige Geräte finden wir in unseren heutigen Betriebssystemen
+[00:53:18.000 --> 00:53:23.000]  ganz oft diese Software schon vor, beziehungsweise können sie dann über das Netz nachladen.
+[00:53:23.000 --> 00:53:29.000]  Bei älteren Geräten hatte man das dann eben auch mal das eine DVD oder eine CD-ROM
+[00:53:29.000 --> 00:53:33.000]  mit dem Gerät mitgeliefert worden ist, wo eben dieser Gerätetreiber drauf war.
+[00:53:33.000 --> 00:53:38.000]  Also das ist natürlich dann eben für jedes Betriebssystem im Prinzip gleich,
+[00:53:38.000 --> 00:53:40.000]  nur dass die Software unterschiedlich ist.
+[00:53:40.000 --> 00:53:44.000]  Da musste man dann schauen, ist das gerade der Gerätetreiber für Windows,
+[00:53:44.000 --> 00:53:48.000]  für MacOS oder entsprechend für Linux.
+[00:53:48.000 --> 00:53:52.000]  Heute typischerweise über das Netz realisiert beziehungsweise
+[00:53:52.000 --> 00:53:56.000]  sind Schnittstellen oft so, dass man mit einem generischen Treiber,
+[00:53:56.000 --> 00:54:00.000]  den das Betriebssystem schon hat, dann eben auch arbeiten kann.
+[00:54:00.000 --> 00:54:10.000]  So, einen kleinen Blick möchte ich noch in die Arbeitsweise eines ganz typischen Controllers
+[00:54:10.000 --> 00:54:16.000]  einmal eben nochmal grafisch aufbereitet bieten.
+[00:54:16.000 --> 00:54:21.000]  Also wir haben den Systemaufruf READ, der vom Betriebssystem kommt
+[00:54:21.000 --> 00:54:27.000]  und im Gerätetreiber werden diese Aufträge jetzt in irgendeiner Weise verwaltet.
+[00:54:27.000 --> 00:54:34.000]  Das kann FASCAM FASSERVE sein, das ist bei vielen Geräten ganz typisch.
+[00:54:34.000 --> 00:54:37.000]  Bei Platten haben wir zum Beispiel gesehen, kann das auch mal anders sein,
+[00:54:37.000 --> 00:54:40.000]  weil da dann vielleicht der Fahrstuhlergorithmus implementiert wird,
+[00:54:40.000 --> 00:54:43.000]  um die Aufträge so ein bisschen danach zu sortieren,
+[00:54:43.000 --> 00:54:47.000]  welche Spuren auf der Platte gerade angefahren werden müssen
+[00:54:47.000 --> 00:54:50.000]  und was dann vielleicht effizienter ist.
+[00:54:50.000 --> 00:54:56.000]  Aber ansonsten ist der Ablauf eben so, dass die verschiedenen Aufträge
+[00:54:56.000 --> 00:55:01.000]  in der entsprechenden Abarbeitungsreinfolge entgegengenommen werden
+[00:55:01.000 --> 00:55:05.000]  von dem Gerätetreiber, Gerätetreiber intern verwaltet werden
+[00:55:05.000 --> 00:55:09.000]  und das Betriebssystem typischerweise eben auch weiß,
+[00:55:09.000 --> 00:55:15.000]  dass es den bewartenden Prozess jetzt erst einmal schlafen liegen muss,
+[00:55:15.000 --> 00:55:17.000]  bis denn dieser Auftrag abgearbeitet ist
+[00:55:17.000 --> 00:55:20.000]  und würde ihn dann unter Umständen wieder aufwecken.
+[00:55:20.000 --> 00:55:25.000]  Und der Gerätetreiber als Software kümmert sich jetzt darum,
+[00:55:25.000 --> 00:55:31.000]  dass der Auftrag an die Gerätehardware, also an den Controller,
+[00:55:31.000 --> 00:55:33.000]  der in die Hardware eingebaut ist,
+[00:55:33.000 --> 00:55:36.000]  oder typischerweise dort eingebaut ist, übergeben wird
+[00:55:36.000 --> 00:55:42.000]  und dann müsste der Gerätetreiber entweder regelmäßig überwachen.
+[00:55:42.000 --> 00:55:46.000]  Also immer nachschauen, ist dieser Auftrag fertig.
+[00:55:46.000 --> 00:55:50.000]  Das würde Rechenzeit verschwenden, weil Software heißt ja,
+[00:55:50.000 --> 00:55:53.000]  dass die CPU Dinge tun muss.
+[00:55:53.000 --> 00:55:59.000]  Und deswegen sind viele moderne Geräte natürlich dann auch über eine,
+[00:55:59.000 --> 00:56:02.000]  verfügen über eine Möglichkeit, einen Interrupt auszulösen
+[00:56:02.000 --> 00:56:07.000]  und würden dann eben, wenn sie fertig sind mit dem Auftrag,
+[00:56:07.000 --> 00:56:11.000]  den Interrupt auslösen und die Interrupt-Behandlung,
+[00:56:11.000 --> 00:56:14.000]  würde wiederum den Gerätetreiber anspringen.
+[00:56:14.000 --> 00:56:18.000]  Der sieht, welcher Auftrag jetzt beendet ist, fertiggestellt ist.
+[00:56:18.000 --> 00:56:21.000]  Und in diesem Fall ist es read.
+[00:56:21.000 --> 00:56:26.000]  Dann die gelesenen Daten dann den Betriebssystem bereitstellen,
+[00:56:26.000 --> 00:56:30.000]  dass dann eben weiß, dass es den wartenen Prozess jetzt aufwecken kann
+[00:56:30.000 --> 00:56:33.000]  und entsprechend dann wieder gescalierelt wird
+[00:56:33.000 --> 00:56:37.000]  und dann kann dieser Prozess die Daten hier herauslesen.
+[00:56:37.000 --> 00:56:42.000]  Beim Write ist es im Prinzip vom grundsätzlichen Ablauf genauso.
+[00:56:42.000 --> 00:56:47.000]  Da sind zu jedem Auftrag dann natürlich auch die Daten mitgespeichert,
+[00:56:47.000 --> 00:56:51.000]  die an das Gerät übergeben werden sollen, damit es die dann weggeschreibt,
+[00:56:51.000 --> 00:56:56.000]  entweder auf Platte oder über das Netz oder auf dem Monitor ausgibt.
+[00:56:56.000 --> 00:57:00.000]  Und wenn der Schreibauftrag abgewickelt worden ist,
+[00:57:00.000 --> 00:57:04.000]  dann gibt es eben vor allen Dingen den Interrupt, der dem Gerätetreiber sagt,
+[00:57:04.000 --> 00:57:07.000]  er kann jetzt mit dem nächsten Auftrag weitermachen,
+[00:57:07.000 --> 00:57:12.000]  aber natürlich dann auch die Rückmeldung an den schlafenden Prozess
+[00:57:12.000 --> 00:57:16.000]  oder den Prozess, der wahrgenommen hat,
+[00:57:16.000 --> 00:57:21.000]  dass der Schreibauftrag abgesetzt worden ist, dann eben zu signalisieren.
+[00:57:21.000 --> 00:57:25.000]  Da haben wir ganz oft ja die Situation,
+[00:57:25.000 --> 00:57:28.000]  dass vom Betriebssystem her weggekapselt wird,
+[00:57:28.000 --> 00:57:32.000]  dass der Write-Auftrag es eigentlich als bearbeitet,
+[00:57:32.000 --> 00:57:35.000]  schon realisiert, wenn die Daten hier zwischengespeichert
+[00:57:35.000 --> 00:57:37.000]  und im Kontroller übergeben worden sind.
+[00:57:37.000 --> 00:57:40.000]  Und dann würde das Write normalerweise schon zurückkehren,
+[00:57:40.000 --> 00:57:44.000]  auch wenn die Daten vielleicht noch gar nicht weggeschickt worden sind.
+[00:57:44.000 --> 00:57:50.000]  Das ist jetzt eben auch wieder eine Frage, ob oder der Schnittstelle.
+[00:57:50.000 --> 00:57:54.000]  Was wir beim Write allerdings haben, ist, dass es sein kann,
+[00:57:54.000 --> 00:57:59.000]  dass das Gerät, zum Beispiel, weil der Speicher hier voll ist,
+[00:57:59.000 --> 00:58:03.000]  noch gar nicht in der Lage ist, weitere Aufträge entgegenzunehmen,
+[00:58:03.000 --> 00:58:06.000]  immer nur einen Auftrag zur Zeit verarbeiten kann.
+[00:58:06.000 --> 00:58:10.000]  Und dann würde so ein Write tatsächlich blockierend sein
+[00:58:10.000 --> 00:58:13.000]  und der Prozess wird auf jeden Fall schlafen gelegt.
+[00:58:13.000 --> 00:58:17.000]  Und auch da können wir steuern über diesen I/O-Control-Mechanismus,
+[00:58:17.000 --> 00:58:21.000]  dass das nicht passiert, sondern dann das Write mit einer Fehlermeldung
+[00:58:21.000 --> 00:58:24.000]  als nicht blockierendes Schreiben zurückkommen würde.
+[00:58:24.000 --> 00:58:28.000]  Und der Prozess erst mal andere Dinge tut
+[00:58:28.000 --> 00:58:30.000]  und das dann vielleicht nochmal versucht
+[00:58:30.000 --> 00:58:33.000]  aber selber die Datenmanaging und weiß aber zum Beispiel,
+[00:58:33.000 --> 00:58:36.000]  dass sie noch nicht gespeichert sind.
+[00:58:36.000 --> 00:58:41.000]  So, und in beiden Fällen für das Lesen, aber auch das Schreiben,
+[00:58:41.000 --> 00:58:46.000]  mag es sinnvoll sein, ein bisschen Flusskontrolle vorzunehmen.
+[00:58:46.000 --> 00:58:50.000]  Flusskontrolle heißt in der Kommunikationstechnik,
+[00:58:50.000 --> 00:58:54.000]  dass wir einen Empfänger nicht überlasten wollen.
+[00:58:54.000 --> 00:58:57.000]  Und Empfänger für das Write ist typischerweise
+[00:58:57.000 --> 00:59:00.000]  das Gerät zu dem geschrieben wird.
+[00:59:00.000 --> 00:59:03.000]  Was wir aber auch machen wollen, ist,
+[00:59:03.000 --> 00:59:06.000]  dass wir es möglichst gut auslasten.
+[00:59:06.000 --> 00:59:11.000]  Also, das nicht zu viel schreiben, haben wir abgepuffert zum einen
+[00:59:11.000 --> 00:59:15.000]  über den Auftrag beziehungsweise die Anzahl der Aufträge,
+[00:59:15.000 --> 00:59:21.000]  die da vielleicht angesammelt werden können.
+[00:59:21.000 --> 00:59:24.000]  Was unter Umständen nicht so schön ist,
+[00:59:24.000 --> 00:59:28.000]  wenn es eben von Anwendungseite her eigentlich zu schreibende Daten
+[00:59:28.000 --> 00:59:32.000]  gäbe, aber dass der Gerätekontroller hier leer läuft,
+[00:59:32.000 --> 00:59:36.000]  also keine Aufträge mehr hat, obwohl es Prozesse gäbe,
+[00:59:36.000 --> 00:59:40.000]  die was zu tun haben, dann haben wir das Gerät nicht gut ausgelastet.
+[00:59:40.000 --> 00:59:43.000]  Das ist manchmal einfach nur eine Effizienzfrage,
+[00:59:43.000 --> 00:59:46.000]  manchmal aber auch extrem wichtig bei zum Beispiel
+[00:59:46.000 --> 00:59:50.000]  Schreiboperationen, die wir am Stück machen müssen.
+[00:59:50.000 --> 00:59:54.000]  Ein klasse Beispiel ist das Beschreiben von CD-ROMs
+[00:59:54.000 --> 00:59:58.000]  und zu einem gewissen Grad auch DVDs.
+[00:59:58.000 --> 01:00:02.000]  Und zwar war, als diese Technologie aufkam,
+[01:00:02.000 --> 01:00:07.000]  waren diese Gerätekontroller und eben die Hardware,
+[01:00:07.000 --> 01:00:11.000]  die wirklich die Oberfläche der CDs dann so verändert hat,
+[01:00:11.000 --> 01:00:14.000]  dass die Daten da persistent gespeichert sind,
+[01:00:14.000 --> 01:00:17.000]  so dass sie das nur am Stück machen konnten.
+[01:00:17.000 --> 01:00:21.000]  Das heißt, wenn der Datenfluss aus dem System abgebrochen ist,
+[01:00:21.000 --> 01:00:24.000]  zum Beispiel, weil es zu langsam ist, das war natürlich
+[01:00:24.000 --> 01:00:28.000]  in der Zeitmitte der 1990er Jahre häufiger der Fall,
+[01:00:28.000 --> 01:00:32.000]  dann war dieser CD-Rolling hinüber und die waren damals echt teuer,
+[01:00:32.000 --> 01:00:35.000]  das war also unheimlich ärgerlich.
+[01:00:35.000 --> 01:00:38.000]  Und deswegen musste man dafür sorgen,
+[01:00:38.000 --> 01:00:42.000]  dass entweder auf dem System praktisch nichts anderes passiert,
+[01:00:42.000 --> 01:00:45.000]  als dieser Prozess des CD-Brennens
+[01:00:45.000 --> 01:00:47.000]  oder aber dafür gesorgt werden,
+[01:00:47.000 --> 01:00:49.000]  dass der Prozess, den die Daten liefert,
+[01:00:49.000 --> 01:00:51.000]  die da draufgeschrieben werden sollen,
+[01:00:51.000 --> 01:00:53.000]  so bevorzugt behandelt wird,
+[01:00:53.000 --> 01:00:56.000]  dass er dann eben auch immer nachliefern kann.
+[01:00:56.000 --> 01:01:00.000]  Und dafür wurde eine Füllstandsmarke gesetzt,
+[01:01:00.000 --> 01:01:03.000]  die sogenannte Low Water Mark,
+[01:01:03.000 --> 01:01:11.000]  die auf irgendeinen Wert mitten in dieser Auftrags-Queue gesetzt wird.
+[01:01:11.000 --> 01:01:16.000]  Und wenn der Stapel an Aufträgen soweit abgearbeitet ist,
+[01:01:16.000 --> 01:01:21.000]  dass diese untere Wasserstandsmarke erreicht wird,
+[01:01:21.000 --> 01:01:24.000]  dann wurde ein Interrupt ausgelöst,
+[01:01:24.000 --> 01:01:27.000]  der es dem Betriebssystem erlaubt, den Prozess aufzuwecken,
+[01:01:27.000 --> 01:01:30.000]  der jetzt neue Daten nachliefern soll.
+[01:01:30.000 --> 01:01:33.000]  Das ist die sogenannte Low Water Mark.
+[01:01:33.000 --> 01:01:37.000]  Umgekehrt, insbesondere für das Lesen interessant,
+[01:01:37.000 --> 01:01:40.000]  konnte man auch eine High Water Mark setzen,
+[01:01:40.000 --> 01:01:45.000]  die eben jetzt eher beim Lesen davor warnt,
+[01:01:45.000 --> 01:01:47.000]  dass der Puffer vollgelaufen ist
+[01:01:47.000 --> 01:01:50.000]  und es jetzt mal an der Zeit wäre für das Betriebssystem,
+[01:01:50.000 --> 01:01:52.000]  diese Daten abzuholen,
+[01:01:52.000 --> 01:01:54.000]  weil sonst neue Daten, die das Gerät gerade ließ,
+[01:01:54.000 --> 01:01:57.000]  nicht mehr abgeholt werden können.
+[01:01:57.000 --> 01:01:59.000]  Ein Beispiel ist der Tastaturpuffer.
+[01:01:59.000 --> 01:02:01.000]  Wenn ich es schaffe, so schnell zu tippen
+[01:02:01.000 --> 01:02:03.000]  und das Betriebssystem ist vielleicht gerade irgendwie
+[01:02:03.000 --> 01:02:05.000]  sehr stark ausgelastet ist,
+[01:02:05.000 --> 01:02:13.000]  dann vielleicht keine, ja, nicht schnell genug
+[01:02:13.000 --> 01:02:15.000]  von der Tastatur liest,
+[01:02:15.000 --> 01:02:17.000]  dann wäre es eben sinnvoll,
+[01:02:17.000 --> 01:02:20.000]  vor dem Erreichen der, oder mit dem Erreichen der High Water Mark,
+[01:02:20.000 --> 01:02:22.000]  den Betriebssystem zu sagen, der Prozess,
+[01:02:22.000 --> 01:02:24.000]  der gerade Standard in hat,
+[01:02:24.000 --> 01:02:26.000]  muss jetzt diese Daten abholen,
+[01:02:26.000 --> 01:02:28.000]  ansonsten gehen, Tasten, Drücke verloren,
+[01:02:28.000 --> 01:02:30.000]  weil sie nicht mehr in den Puffer passen.
+[01:02:30.000 --> 01:02:33.000]  Und typischerweise, weil das ein Ringpuffer ist,
+[01:02:33.000 --> 01:02:36.000]  würden dann eben die neuesten Tasten-Drücke noch da sein
+[01:02:36.000 --> 01:02:39.000]  und die älteren gehen verloren.
+[01:02:39.000 --> 01:02:42.000]  Das mag bei manchen Sachen nicht so schlimm sein,
+[01:02:42.000 --> 01:02:44.000]  bei anderen Sachen, wenn dann im Text irgendwie was fehlt,
+[01:02:44.000 --> 01:02:46.000]  was man eigentlich gezippt hat,
+[01:02:46.000 --> 01:02:48.000]  ist das immer ein bisschen merkwürdig.
+[01:02:48.000 --> 01:02:52.000]  So dafür, also dann ganz typischerweise die High Water Mark.
+[01:02:52.000 --> 01:02:57.000]  So, der Gerätetreiber hat damit zusammenfassend,
+[01:02:57.000 --> 01:03:01.000]  vor allen Dingen die Aufgabe mit der Hardware zu kommunizieren
+[01:03:01.000 --> 01:03:06.000]  und dann in modernen Systemen interuptgesteuert zum einen
+[01:03:06.000 --> 01:03:10.000]  festzustellen, dass jetzt der nächste Auftrag bearbeitet werden kann,
+[01:03:10.000 --> 01:03:12.000]  auf der anderen Seite dann aber eben Prozesse,
+[01:03:12.000 --> 01:03:15.000]  die darauf warten, dass ein Auftrag fertiggestellt ist,
+[01:03:15.000 --> 01:03:18.000]  dann vom Betriebssystem wecken zu lassen.
+[01:03:18.000 --> 01:03:23.000]  So, da ist eben wichtig unsere Mechanismen,
+[01:03:23.000 --> 01:03:28.000]  darüber, ob er jetzt langsam der Puffer leer läuft,
+[01:03:28.000 --> 01:03:32.000]  mit der Low Water Mark, die dann eben ein Wert größer als Null
+[01:03:32.000 --> 01:03:35.000]  sinnvollerweise haben muss, damit wir rechtzeitig den
+[01:03:35.000 --> 01:03:38.000]  Prozessaufwecken der neue Daten liefern sollen.
+[01:03:38.000 --> 01:03:42.000]  Und umgekehrt beim Lesen ganz typischerweise die High Water Mark,
+[01:03:42.000 --> 01:03:46.000]  die davor warnt, dass die Puffer-Speicher im Gerätekontroller
+[01:03:46.000 --> 01:03:50.000]  langsam voll werden und wer jetzt eben die Daten,
+[01:03:50.000 --> 01:03:53.000]  also das Betriebssystem die Daten abnehmen muss.
+[01:03:53.000 --> 01:04:00.000]  So, die eigentliche Kommunikation mit Gerätekontrollern
+[01:04:00.000 --> 01:04:03.000]  passiert heute im Wesentlichen über zwei unterschiedliche
+[01:04:03.000 --> 01:04:07.000]  Mechanismen. In einen nennen wir Programmed I/O,
+[01:04:07.000 --> 01:04:14.000]  also I/O für Input/Output, wo wir die Situation haben,
+[01:04:14.000 --> 01:04:17.000]  die ich gerade geschildert habe, also insbesondere,
+[01:04:17.000 --> 01:04:23.000]  ist eigentlich die CPU, das oder zumindest ein CPU-Kern,
+[01:04:23.000 --> 01:04:28.000]  gerade dafür zuständig, die Daten an das Gerät zu liefern
+[01:04:28.000 --> 01:04:33.000]  und bei Leser-Operationen Daten entgegenzunehmen.
+[01:04:33.000 --> 01:04:36.000]  Und im Prinzip würde, also CPU in diesem Fall der laufende
+[01:04:36.000 --> 01:04:39.000]  Anwendungsprozess, bzw. ein bisschen Betriebssystem-Code,
+[01:04:39.000 --> 01:04:44.000]  der das macht. Und die Hauptoperation in dieser Situation
+[01:04:44.000 --> 01:04:47.000]  ist ja das Hin- und Herrschaufeln von Daten.
+[01:04:47.000 --> 01:04:50.000]  Also wenn ich sage Daten anders Gerät schicken oder
+[01:04:50.000 --> 01:04:54.000]  von dem Gerät lesen, bedeutet das ja eine Kopier-Operation
+[01:04:54.000 --> 01:04:58.000]  aus dem Gerätekontroller in den Hauptspeicher und umgekehrt.
+[01:04:58.000 --> 01:05:01.000]  Denn das ist ja der Platz, wo das Betriebssystem Daten
+[01:05:01.000 --> 01:05:04.000]  unterbringen kann. Und damit haben wir natürlich
+[01:05:04.000 --> 01:05:08.000]  unseren teuren, sehr schnellen Prozessor mit einer ziemlich
+[01:05:08.000 --> 01:05:12.000]  unsinnigen, oder nicht unsinnigen, aber ziemlich
+[01:05:12.000 --> 01:05:18.000]  einfachen Aufgabe belastet. Und eigentlich gibt es viel günstigere
+[01:05:18.000 --> 01:05:22.000]  Hardware, die das Kopieren von A nach B übernehmen kann.
+[01:05:22.000 --> 01:05:27.000]  Und das machen wir bei dem sogenannten Direct Memory Access,
+[01:05:27.000 --> 01:05:31.000]  was eben darum geht, dass die Kommunikation zwischen dem Gerät
+[01:05:31.000 --> 01:05:34.000]  und dem Hauptspeicher, was hier mit Memory gemeint ist,
+[01:05:34.000 --> 01:05:38.000]  direkt erfolgt, ohne dass die CPU dazwischen hin und her
+[01:05:38.000 --> 01:05:43.000]  verhindern muss. Sondern es würde so gehen, dass wir einen
+[01:05:43.000 --> 01:05:47.000]  DMR Controller haben, also einen Hardware-Bausstein,
+[01:05:47.000 --> 01:05:52.000]  dem aus dem Betriebssystem gesagt wird, von Gerät X,
+[01:05:52.000 --> 01:05:56.000]  bitte an Speicherstelle Y im Hauptspeicher die Daten
+[01:05:56.000 --> 01:05:59.000]  kopieren oder eben aus Hauptspeicherstelle Y
+[01:05:59.000 --> 01:06:03.000]  an das Gerät X zu schicken und ein Interrupt auszulösen,
+[01:06:03.000 --> 01:06:07.000]  den sogenannten DMR Interrupt, wenn dieser Auftrag fertig ist.
+[01:06:07.000 --> 01:06:12.000]  Sondern würde die Logik im Betriebssystem eben nur dafür sorgen,
+[01:06:12.000 --> 01:06:16.000]  dass Speicher, also genügend freier Speicherplatz im
+[01:06:16.000 --> 01:06:20.000]  Hauptspeicher zur Verfügung steht und dieser Auftrag entsprechend
+[01:06:20.000 --> 01:06:23.000]  parametrisiert an das Programm übergeben wird.
+[01:06:23.000 --> 01:06:27.000]  Und das elastet die CPU, die nämlich während dieser
+[01:06:27.000 --> 01:06:31.000]  Kopieroperationen andere Dinge tun kann, die lediglich eben nicht
+[01:06:31.000 --> 01:06:35.000]  mit diesem Hauptspeicher und diesem Gerät vielleicht arbeiten können,
+[01:06:35.000 --> 01:06:39.000]  wobei das Gerät, wenn es clever genug ist, neue Aufträge parallel
+[01:06:39.000 --> 01:06:43.000]  tatsächlich noch entgegennehmen kann und bei Festplatten oder auch
+[01:06:43.000 --> 01:06:47.000]  SSDs ist das typischerweise der Fall. Und das ist eine so wesentliche
+[01:06:47.000 --> 01:06:51.000]  Operation, dass dieser DMR Controller auf modernen
+[01:06:51.000 --> 01:06:54.000]  Festplatten normalerweise schon mitkommt.
+[01:06:54.000 --> 01:06:58.000]  Und der kann in dem Moment die Kontrolle über den
+[01:06:58.000 --> 01:07:03.000]  Kommunikationsbus übernehmen, um diese Kopieroperation zum
+[01:07:03.000 --> 01:07:07.000]  Hauptspeicher zu erledigen, ohne dass da andere Systeme dazwischenfunken können.
+[01:07:07.000 --> 01:07:12.000]  Also das ist dann der sogenannte DMR Controller auf der jeweiligen
+[01:07:12.000 --> 01:07:19.000]  Festplatte, man nennt diesen Mechanismus, dann Bus-Mastered DMR, also
+[01:07:19.000 --> 01:07:23.000]  das Gerät übernimmt die Herrschaft über den Kommunikationsbus
+[01:07:23.000 --> 01:07:25.000]  in dem Moment.
+[01:07:25.000 --> 01:07:31.000]  So, damit haben wir natürlich sehr effiziente Kopieroperationen.
+[01:07:31.000 --> 01:07:39.000]  Ein Blick auf die Terminal-Treiber, jetzt sind wir dabei, wie wir den
+[01:07:39.000 --> 01:07:44.000]  Gerätetreiber parametrisieren können, um mit der bestimmten Hardware
+[01:07:44.000 --> 01:07:47.000]  auf bestimmte Art zu kommunizieren.
+[01:07:47.000 --> 01:07:52.000]  Und da haben wir schon gesehen, gibt es eigentlich die Situation,
+[01:07:52.000 --> 01:07:58.000]  wo die Treibersoftware bestimmte, zum Beispiel, Tastendrücke beim
+[01:07:58.000 --> 01:08:03.000]  Terminal interpretiert und daraus andere Dinge macht, nämlich Signale.
+[01:08:03.000 --> 01:08:08.000]  Also im Terminal, wenn ich Steuerung C drücke, dann wird ein Signal
+[01:08:08.000 --> 01:08:14.000]  ausgelöst, und zwar, weil die Treibersoftware für dieses Gerät
+[01:08:14.000 --> 01:08:19.000]  bestimmte Zeichenkombinationen oder bestimmte Tastenkombinationen
+[01:08:19.000 --> 01:08:24.000]  selber interpretieren kann und sie nicht roh, sondern gekocht ans
+[01:08:24.000 --> 01:08:27.000]  Betriebssystem weiter liefert.
+[01:08:27.000 --> 01:08:31.000]  Und deswegen unterscheiden wir auch eben diese beiden Modi, den Raw-Modus.
+[01:08:31.000 --> 01:08:36.000]  Da würde Steuerung C jetzt wirklich als Tastenkombination durchgereicht,
+[01:08:36.000 --> 01:08:41.000]  oder das, was wir typischerweise in unserer Shell, in der Software,
+[01:08:41.000 --> 01:08:46.000]  die die Shell benutzt, vorfinden, ist eben dieser Kuck-Modus, wo wir auch
+[01:08:46.000 --> 01:08:49.000]  normalerweise eine zeilenweise Pufferung haben.
+[01:08:49.000 --> 01:08:53.000]  Das heißt also, erst wenn wir Enter drücken, wird normalerweise dann
+[01:08:53.000 --> 01:08:56.000]  eben auch wirklich die Aktion ausgelöst.
+[01:08:56.000 --> 01:09:00.000]  Da kann die Software, wenn sie das will, natürlich zeichenweise lesen,
+[01:09:00.000 --> 01:09:04.000]  das geht durchaus, aber muss nicht so sein.
+[01:09:04.000 --> 01:09:08.000]  Und dann haben wir eben ja die Unterstützung für auch das
+[01:09:08.000 --> 01:09:13.000]  Editieren von Zeilen, Backspace und Delete, haben dann eben auf einmal
+[01:09:13.000 --> 01:09:18.000]  diese Semantik, die wir gewohnt sind, dass dann ein Zeichen, also das letzte
+[01:09:18.000 --> 01:09:22.000]  Zeichen gelöscht wird, neue Zeile beginnen.
+[01:09:22.000 --> 01:09:26.000]  Und dann haben wir eben auch die beiden Flusskontrollmechanismen,
+[01:09:26.000 --> 01:09:30.000]  die ich ganz kurz schon erwähnt hatte, Anfangs Steuerung S und Steuerung Q,
+[01:09:30.000 --> 01:09:34.000]  die, wenn gerade eine Ausgabe auf dem Terminal passiert und sie Zeilen
+[01:09:34.000 --> 01:09:38.000]  nur so durchrauschen und wir wollen da irgendwas genauer lesen,
+[01:09:38.000 --> 01:09:42.000]  dann können wir mit Steuerung S die Ausgabe anhalten, also das Programm,
+[01:09:42.000 --> 01:09:45.000]  das die Ausgabe erzeugt, läuft durchaus weiter.
+[01:09:45.000 --> 01:09:48.000]  Die können wir anhalten und dann genauer lesen.
+[01:09:48.000 --> 01:09:51.000]  Und wenn wir damit fertig sind, drücken wir Steuerung Q und dann geht es weiter.
+[01:09:51.000 --> 01:09:54.000]  Das ist natürlich ein bisschen tricky, weil wir aus ganz vielen Anwendungen
+[01:09:54.000 --> 01:09:57.000]  gewohnt sind, dass Steuerung S eine andere Funktion hat,
+[01:09:57.000 --> 01:10:00.000]  vielleicht das Suchen oder so, das ist bei mir im Edit war so.
+[01:10:00.000 --> 01:10:04.000]  Und dann muss man aufpassen, wenn man im Terminal Steuerung S gedrückt hat
+[01:10:04.000 --> 01:10:07.000]  und sich wundert, dass nichts mehr passiert, wenn man was eingibt,
+[01:10:07.000 --> 01:10:10.000]  dann hilft einfach mal Steuerung Q drücken.
+[01:10:10.000 --> 01:10:16.000]  So, dieser Kuck-Modus hat aber noch einen Vorteil, nämlich,
+[01:10:16.000 --> 01:10:20.000]  dass wir damit für unterschiedliche Arten von Terminals
+[01:10:20.000 --> 01:10:24.000]  einfach den selben Terminal treibbar, also die selbe Software zum Ansteuern
+[01:10:24.000 --> 01:10:29.000]  verwenden können und lediglich entsprechend dieser Hardware
+[01:10:29.000 --> 01:10:31.000]  parametrisieren müssen.
+[01:10:31.000 --> 01:10:35.000]  Das nennt sich dann Line Discipline, also für die unterschiedlichen Ausgabe
+[01:10:35.000 --> 01:10:38.000]  Ströme, die wir unterscheiden.
+[01:10:38.000 --> 01:10:43.000]  Und auch diese Parametrisierung würde über diesen Systemaufruf I/O Control
+[01:10:43.000 --> 01:10:45.000]  realisiert werden.
+[01:10:45.000 --> 01:10:48.000]  Und wir hatten ganz zu Anfang auch schon kurz gesehen im Shell,
+[01:10:48.000 --> 01:10:53.000]  zum Beispiel kann man mit STDY-A sich diese Einstellungen,
+[01:10:53.000 --> 01:10:56.000]  die davor genommen worden sind, anzeigen lassen.
+[01:10:56.000 --> 01:10:58.000]  Also zur Erinnerung.
+[01:10:58.000 --> 01:11:04.000]  STDY-A liefert dann sowas.
+[01:11:04.000 --> 01:11:10.000]  Da wird zum Beispiel gesagt, dass wir gerade mit 38.400 Boot kommunizieren,
+[01:11:10.000 --> 01:11:14.000]  also 38,400 Signale oder Symbole, sagt man,
+[01:11:14.000 --> 01:11:19.000]  in der Kommunikationstechnik pro Sekunde sind das, ein Symbol kann
+[01:11:19.000 --> 01:11:23.000]  ein oder mehr Bit kodieren.
+[01:11:23.000 --> 01:11:27.000]  In diesem Fall können wir davon ausgehen, dass es wirklich ein Bit pro
+[01:11:27.000 --> 01:11:31.000]  Symbol sind, das heißt also, wir übertragen hier mit 38.400 Bit pro
+[01:11:31.000 --> 01:11:33.000]  Sekunde gleichzeitig.
+[01:11:33.000 --> 01:11:38.000]  Dann, ja die Ausmaße sind offensichtlich gerade 21 Zeilen,
+[01:11:38.000 --> 01:11:41.000]  65 Spalten.
+[01:11:41.000 --> 01:11:47.000]  Und da haben wir Steuerung C würde ein Interrupt-Signal auslösen
+[01:11:47.000 --> 01:11:53.000]  und so weiter, die ganzen Parameter, die eben dieses Terminal
+[01:11:53.000 --> 01:11:55.000]  gerade erhalten hat.
+[01:11:55.000 --> 01:11:58.000]  Also unter anderem sehen wir auch, dass eine Zeichenkodierung für,
+[01:11:58.000 --> 01:12:00.000]  also I ist die Inputrichtung,
+[01:12:00.000 --> 01:12:02.000]  UTF-8 verwendet worden ist.
+[01:12:02.000 --> 01:12:07.000]  Also da dann noch die Frage ist, wie eigentlich die Zeichen kodiert
+[01:12:07.000 --> 01:12:09.000]  werden, kann man da auch nachschauen.
+[01:12:09.000 --> 01:12:13.000]  So, diese Beispiele sieht man hier Echo verhalten.
+[01:12:13.000 --> 01:12:17.000]  Es macht einen Unterschied, wenn ich ein entferntes Gerät angeschlossen
+[01:12:17.000 --> 01:12:22.000]  habe, ob ich ein Zeichentippe, und mir zeigt mein lokaler Schelb-
+[01:12:22.000 --> 01:12:25.000]  prozess das getippte Zeichen an, dann weiß ich nicht, ob es auf
+[01:12:25.000 --> 01:12:28.000]  einer anderen Seite angekommen ist oder ob wegen falscher
+[01:12:28.000 --> 01:12:32.000]  Parametrisierung da vielleicht ein Bit zu viel interpretiert oder
+[01:12:32.000 --> 01:12:35.000]  verloren gegangen ist und dann würde ein anderes Zeichen angegeben.
+[01:12:35.000 --> 01:12:39.000]  Oder ob das Zeichen rüber geschickt wird, die Gegenstelle ist mir
+[01:12:39.000 --> 01:12:43.000]  zurückspiegelt und ich, mein lokaler Schelb-Prozess,
+[01:12:43.000 --> 01:12:46.000]  es dann anzeigt, dann sehe ich nämlich, was wirklich auf der anderen
+[01:12:46.000 --> 01:12:48.000]  Seite für ein Zeichen angekommen ist.
+[01:12:48.000 --> 01:12:53.000]  Das kann man über lokales und entferntes Echo einstellen.
+[01:12:53.000 --> 01:12:57.000]  Dann Zeichenkodierung, Umwandlungen, hatte ich eben schon gesagt,
+[01:12:57.000 --> 01:13:00.000]  die Flusskontrollmechanismen und so weiter.
+[01:13:00.000 --> 01:13:03.000]  Das sind also die ganz typischen Parameter, die wir hier haben.
+[01:13:03.000 --> 01:13:07.000]  Und zum Üben könnt ihr ja mal drauf schauen, was das hier wohl
+[01:13:07.000 --> 01:13:09.000]  bedeutet.
+[01:13:09.000 --> 01:13:14.000]  Auch wieder eine Sache fürs Tutorium.
+[01:13:14.000 --> 01:13:19.000]  So, damit sind wir durch die Geräte durch und zum Abschluss
+[01:13:19.000 --> 01:13:23.000]  noch eben ganz schnell ein kurzer Blick auf das Hoch- und
+[01:13:23.000 --> 01:13:28.000]  runterfahren, das Buten und den Shutdown unseres Betriebssystems
+[01:13:28.000 --> 01:13:32.000]  ist im Prinzip sehr stark systemabhängig.
+[01:13:32.000 --> 01:13:36.000]  Also was ich jetzt zeige, ist ein Grundschema, das in den Details
+[01:13:36.000 --> 01:13:40.000]  natürlich von jedem System und auch von Systemversionen
+[01:13:40.000 --> 01:13:43.000]  untereinander sehr unterschiedlich ist.
+[01:13:43.000 --> 01:13:49.000]  Also zum Beispiel haben wir eine Stelle, wo bestimmte Start-up
+[01:13:49.000 --> 01:13:54.000]  Skripte getriggert werden, die man eben dann in seinem Betriebssystem
+[01:13:54.000 --> 01:13:56.000]  einstellen kann.
+[01:13:56.000 --> 01:13:58.000]  Soll jetzt ein SSH-Server auf meinem System gestartet werden
+[01:13:58.000 --> 01:14:05.000]  oder bestimmte Rate-Mechanismen oder so, das ist dann alles systemabhängig
+[01:14:05.000 --> 01:14:12.000]  und bei UNIX oder auch dann Linux auch sehr stark abhängig von der
+[01:14:12.000 --> 01:14:15.000]  Distribution, die man verwendet und wie man diese wiederum gerade
+[01:14:15.000 --> 01:14:17.000]  eingestellt und eingerichtet hat.
+[01:14:17.000 --> 01:14:21.000]  Das heißt also, wir können vor allen Dingen das Grundschema einmal
+[01:14:21.000 --> 01:14:24.000]  festhalten, nämlich, dass wir an irgendeiner Stelle anfangen
+[01:14:24.000 --> 01:14:29.000]  müssen und dafür gibt es auf dem System ein Speicherbaustein, hier ist
+[01:14:29.000 --> 01:14:37.000]  jetzt eProm genannt, das ist im Prinzip ein Rombaustein, also
+[01:14:37.000 --> 01:14:45.000]  wir kennen ja bislang das RAM, das ist unser lesbarer und beschreibbarer
+[01:14:45.000 --> 01:14:48.000]  Speicher, auf dem wir zugreifen können, um Daten abzulegen
+[01:14:48.000 --> 01:14:50.000]  und wieder auszulesen.
+[01:14:50.000 --> 01:14:53.000]  Und dann gibt es eben Dinge, die sind read only, zum Beispiel
+[01:14:53.000 --> 01:14:57.000]  eben der Bootstrapcode in unserem System, der wird vom Systemhersteller
+[01:14:57.000 --> 01:15:04.000]  darauf gespielt, weil er tatsächlich ähnlich wie es, wie wir es bei
+[01:15:04.000 --> 01:15:12.000]  einer CD-ROM oder so haben, mit Hilfe von, ja, von optisch, in
+[01:15:12.000 --> 01:15:16.000]  diesem Fall, optischen Mechanismen geschrieben werden kann, heißt
+[01:15:16.000 --> 01:15:22.000]  er jetzt eProm, also ein erasable programma ROM, aber das ist im
+[01:15:22.000 --> 01:15:26.000]  Prinzip jetzt eine Feinheit, die uns nicht so interessieren muss,
+[01:15:26.000 --> 01:15:29.000]  jedenfalls haben wir einen Baustein, in dem steht der Programmcode,
+[01:15:29.000 --> 01:15:33.000]  der ausgeführt wird, wenn wir den Stromschalter drücken und
+[01:15:33.000 --> 01:15:38.000]  jetzt überhaupt erstmal diesen Rechner zum starten bringen.
+[01:15:38.000 --> 01:15:42.000]  Und der hat allerdings noch nicht das Betriebssystem, sondern der weiß
+[01:15:42.000 --> 01:15:47.000]  einfach nur, wo er zum einen Speicherplatz findet.
+[01:15:47.000 --> 01:15:51.000]  Er guckt nämlich, habe ich einen Lokal auf meinem System,
+[01:15:51.000 --> 01:15:55.000]  einen Massenspeicher, auf dem denn jetzt ein Betriebssystem sein
+[01:15:55.000 --> 01:15:57.000]  könnte.
+[01:15:57.000 --> 01:16:02.000]  Und wenn ja, dann würde er diesen ersten Block von der als, als
+[01:16:02.000 --> 01:16:06.000]  Bootbares System, gekennzeichnet, ein Blatt lesen, beziehungsweise,
+[01:16:06.000 --> 01:16:09.000]  sorry, er liest den ersten Block, um dort erstmal rauszufinden,
+[01:16:09.000 --> 01:16:12.000]  in welcher der Partition ist, als Bootbares gekennzeichnet.
+[01:16:12.000 --> 01:16:18.000]  Und auf der würde er dann entsprechend die, hier als Bootpartition
+[01:16:18.000 --> 01:16:21.000]  gelesene Partition lesen.
+[01:16:21.000 --> 01:16:27.000]  Und dort dann den Betriebssystem Kern, der da als Programm vorliegt,
+[01:16:27.000 --> 01:16:33.000]  in Linux heißt das, Vm Linux, und ist letztendlich ein Symboliklink
+[01:16:33.000 --> 01:16:36.000]  eben auf diese Bootpartition.
+[01:16:36.000 --> 01:16:41.000]  Und das ist dann der Betriebssystem Kern, der geladen wird.
+[01:16:41.000 --> 01:16:46.000]  Und damit er ausgeführt werden kann, wird es eben ein Prozess Null,
+[01:16:46.000 --> 01:16:51.000]  ein Wurzelprozess für alle anschließend folgenden Prozesse dann
+[01:16:51.000 --> 01:16:54.000]  eben initialisiert.
+[01:16:54.000 --> 01:16:58.000]  Und dieser Prozess Null kann dann Fog aufrufen und die nächsten
+[01:16:58.000 --> 01:17:00.000]  Dinge tun, die wir schon gesehen haben.
+[01:17:00.000 --> 01:17:05.000]  Also vielleicht ein Prozess für das Auswoppen von
+[01:17:05.000 --> 01:17:10.000]  Prozessen zu erledigen, dann diese Initialisierung, also das
+[01:17:10.000 --> 01:17:15.000]  nennen wir klassischerweise Innet, Prozess auf modernen Linux-Systemen,
+[01:17:15.000 --> 01:17:19.000]  zum Beispiel heißt das SystemD, und hat die Aufgabe von Innet,
+[01:17:19.000 --> 01:17:22.000]  und dann haben wir den Page-Deam, der sich um das Paging kümmert.
+[01:17:22.000 --> 01:17:27.000]  Und gerade dieser Prozess 1, der würde dann eben jetzt über diese
+[01:17:27.000 --> 01:17:31.000]  Initialisierungskripte dann alle weiteren Prozesse erzeugen,
+[01:17:31.000 --> 01:17:33.000]  die für dieses System eine Rolle spielen.
+[01:17:33.000 --> 01:17:36.000]  Und später auch irgendwann die grafische Nutzungsüberfläche starten,
+[01:17:36.000 --> 01:17:38.000]  wenn wir dann eine haben.
+[01:17:38.000 --> 01:17:41.000]  Es gibt es noch den Zweig, was passiert eigentlich,
+[01:17:41.000 --> 01:17:44.000]  wenn wir keine lokale Platte haben, das hängt dann letztendlich
+[01:17:44.000 --> 01:17:47.000]  so ein bisschen von dem Bootstrap Code ab.
+[01:17:47.000 --> 01:17:50.000]  Aber eine Möglichkeit, die ganz oft angeboten wird, ist,
+[01:17:50.000 --> 01:17:56.000]  dass wenn das System auch über, der wiedererweise, dann eine Ivernet-Karte,
+[01:17:56.000 --> 01:18:01.000]  also ein Netzadapter, der über Kabel angeschlossen wird, verfügt,
+[01:18:01.000 --> 01:18:06.000]  dann kann dieser Netzadapter eben auch noch eine Anfrage
+[01:18:06.000 --> 01:18:09.000]  auf das angeschlossene Rechnernetz schicken und zu sagen,
+[01:18:09.000 --> 01:18:13.000]  hat jemand ein Boot-Image für mich, und dann würde man über das Netz
+[01:18:13.000 --> 01:18:16.000]  dieses Image bekommen können.
+[01:18:16.000 --> 01:18:21.000]  Das sieht man bei den Find-Clients, die in den Verwaltungsbüros stehen,
+[01:18:21.000 --> 01:18:24.000]  häufig ist, dass sie das so machen, die dann eben kein Betriebssystem
+[01:18:24.000 --> 01:18:28.000]  auf ihrer Platte selber haben, sondern das Initial aus dem Netz bekommen.
+[01:18:28.000 --> 01:18:34.000]  Oder zum Beispiel in den Büros, die wir hier ganz oft, da sieht man ganz oft,
+[01:18:34.000 --> 01:18:38.000]  diese Cisco-IP-Telefone, die machen das auch so.
+[01:18:38.000 --> 01:18:41.000]  Wenn man sie startet, dann fragen sie im Netz erst mal nach,
+[01:18:41.000 --> 01:18:43.000]  ob es da eine neue Firmen mehr gibt.
+[01:18:43.000 --> 01:18:45.000]  Das ist natürlich nett, weil man dann eben Updates und Ähnliches
+[01:18:45.000 --> 01:18:47.000]  wirklich über das Netz machen kann.
+[01:18:47.000 --> 01:18:52.000]  Der Nachteil ist, dass dieser Mechanismus nicht ganz so sicher ist
+[01:18:52.000 --> 01:18:55.000]  und natürlich länger dauert, weil Übertragung über das Netz
+[01:18:55.000 --> 01:19:01.000]  typischerweise langsamer ist, als wenn man lokal von der schnellen Festplatte lesen kann.
+[01:19:01.000 --> 01:19:07.000]  So, unsere Init-Skripte werden eben insbesondere so realisiert,
+[01:19:07.000 --> 01:19:10.000]  dass wir entweder einen solchen Verzeichnis haben,
+[01:19:10.000 --> 01:19:13.000]  etc. "RC" hieß das früher.
+[01:19:13.000 --> 01:19:16.000]  Heute finden wir Dinge unter etc. System-D.
+[01:19:16.000 --> 01:19:20.000]  Und da gibt es dann auch noch eine andere, oder gibt es noch Varianten,
+[01:19:20.000 --> 01:19:25.000]  wo sich jetzt diese verschiedenen System-D-Initialisierungs-Skripte befinden,
+[01:19:25.000 --> 01:19:29.000]  die aber typischerweise, unabhängig davon, welchen dieser Mechanismus
+[01:19:29.000 --> 01:19:32.000]  in konkret euer System verwendet, dazu führen,
+[01:19:32.000 --> 01:19:37.000]  dass jetzt für die speziellen weiteren Aufgaben, die dieses System erledigen soll,
+[01:19:37.000 --> 01:19:41.000]  dann entsprechend Software ausgeführt wird.
+[01:19:41.000 --> 01:19:45.000]  Also zum Beispiel initialisieren der angeschlossenen Geräte.
+[01:19:45.000 --> 01:19:49.000]  Da hatten wir gesagt, der Thigh-System-Check wird normalerweise
+[01:19:49.000 --> 01:19:53.000]  beim Starten zumindest immer mal wieder ausgeführt.
+[01:19:53.000 --> 01:19:57.000]  Die Thigh-Systeme werden ran gemountet und dann für die Anwendungsprozesse
+[01:19:57.000 --> 01:19:59.000]  sichtbar gemacht.
+[01:19:59.000 --> 01:20:04.000]  Und weitere Hilfsprogramme, also hier ist jetzt der Druck-Demen zum Beispiel genannt,
+[01:20:04.000 --> 01:20:09.000]  damit ich meinem System sagen kann, drückt mir das mal bitte folgendes Dokument aus
+[01:20:09.000 --> 01:20:13.000]  und dann sorgt mein System dafür, dass das an Drucker übertragen wird,
+[01:20:13.000 --> 01:20:17.000]  unabhängig davon, ob der jetzt im Netz steht oder direkt angeschlossen ist
+[01:20:17.000 --> 01:20:21.000]  und meine Textverarbeitung kann einfach weitermachen.
+[01:20:21.000 --> 01:20:25.000]  So, und an irgendeiner Stelle werden dann typischerweise von diesem Innenprozess
+[01:20:25.000 --> 01:20:29.000]  auch die Prozesse gestartet, die es mir erlauben,
+[01:20:29.000 --> 01:20:33.000]  mich auf meinem System mit username/password einzuloggen
+[01:20:33.000 --> 01:20:38.000]  und dann wird da eben ein Shell-Prozess ausgeführt.
+[01:20:38.000 --> 01:20:41.000]  So, das Gegenstück ist, das runterfahren.
+[01:20:41.000 --> 01:20:45.000]  Also wenn ich entweder im Knopf drücke
+[01:20:45.000 --> 01:20:50.000]  auf meiner grafischen Nutzungsschnittstelle oder auf der Shell-Ebene-Shutdown eingebe,
+[01:20:50.000 --> 01:20:55.000]  dann würde entsprechend das Signal an den Innit-Prozess gesendet
+[01:20:55.000 --> 01:20:59.000]  und der hört dann auf neue Prozesse zu forken,
+[01:20:59.000 --> 01:21:03.000]  damit das System dann eben auch langsam zur Ruhe kommt.
+[01:21:03.000 --> 01:21:09.000]  Wird die laufenden Prozesse, denen entsprechend auch Signale zum Terminieren schicken,
+[01:21:09.000 --> 01:21:13.000]  so als würde ich die alle per Hand ausmachen wollen,
+[01:21:13.000 --> 01:21:18.000]  nochmal sicherstellen, dass alle Daten, die noch in den Pufern im Betriebssystem kehren,
+[01:21:18.000 --> 01:21:22.000]  sind auch auf die angeschlossenen Massenspeicher rausgeschrieben werden,
+[01:21:22.000 --> 01:21:26.000]  damit wir dann im Moment keinen Datenverlust bekommen
+[01:21:26.000 --> 01:21:31.000]  und Halt würde dann dafür sorgen, dass das System wirklich steht
+[01:21:31.000 --> 01:21:36.000]  und wenn das der Fall ist, würde normalerweise die Hardware dafür sorgen,
+[01:21:36.000 --> 01:21:38.000]  dass dann eben auch der Strom ausgeschaltet wird
+[01:21:38.000 --> 01:21:43.000]  und das System dann wirklich auch physisch angehalten ist
+[01:21:43.000 --> 01:21:48.000]  und nicht, dass dann wirklich per Knopfdruck erst mal wieder starten muss,
+[01:21:48.000 --> 01:21:51.000]  damit es dann in den Bootprozess übergeht.
+[01:21:51.000 --> 01:21:57.000]  Das war also das Buten des Systems.
+[01:21:57.000 --> 01:21:59.000]  Ein kleiner Rückblick.
+[01:21:59.000 --> 01:22:04.000]  Heute ging es also um einmal die Unterscheidung nochmal aufgenommen,
+[01:22:04.000 --> 01:22:07.000]  um zeichenorientierte, blockorientierte Geräte
+[01:22:07.000 --> 01:22:11.000]  und die zeichenorientierten Geräte habe ich dann am Beispiel von den Terminals,
+[01:22:11.000 --> 01:22:14.000]  ein kleines bisschen genauer betrachtet,
+[01:22:14.000 --> 01:22:17.000]  um die verschiedenen Arten angeschlossener Geräte ging es,
+[01:22:17.000 --> 01:22:22.000]  unter anderem eben auch die Monitore und deren Entwicklung
+[01:22:22.000 --> 01:22:26.000]  und natürlich die ganz wichtige Unterscheidung Gerätecontroller,
+[01:22:26.000 --> 01:22:30.000]  also die Hardware, die typischerweise im Gerät verbaut ist
+[01:22:30.000 --> 01:22:37.000]  und dann die Software, die zum Ansteuern der Hardware dient,
+[01:22:37.000 --> 01:22:41.000]  also die Gerätetreiber ganz oft von dem Gerät Hersteller mitgeliefert
+[01:22:41.000 --> 01:22:44.000]  oder eben auf Basis der Informationen,
+[01:22:44.000 --> 01:22:47.000]  die der Hersteller über seinen Gerätekontroller liefert,
+[01:22:47.000 --> 01:22:49.000]  dann eben entwickelt
+[01:22:49.000 --> 01:22:54.000]  und zum Abschluss noch das Hochfahren und runterfahren des Systems.

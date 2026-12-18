@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 15: Multithreading (Stapel 15)</h1><h3>Wozu Threads?</h3>
+<p><strong>Beispiel:</strong> ein Editor mit drei Teilaufgaben: Nutzereingaben (höchste Priorität), Seitenformatierung (mittlere) und Garbage Collection (niedrigste). Alle arbeiten auf gemeinsamen Daten.</p>
+<ul>
+<li><strong>Ein sequenzieller Prozess:</strong> keine Nebenläufigkeit. Der Programmierer müsste vorher planen, wann was drankommt, aber das Nutzerverhalten ist unbekannt.</li>
+<li><strong>Mehrere Prozesse:</strong> gut abgeschottet und vom Scheduling priorisierbar, aber <strong>getrennte Adressräume</strong>. Man braucht Shared Memory oder IPC.</li>
+<li><strong>Multithreading:</strong> <strong>mehrere Kontrollfäden in einer Prozesshülle</strong>.</li>
+<li>Jeder Thread hat <strong>eigenen PC, eigene Register und eigenen Stack</strong>, also eigene lokale Variablen.</li>
+<li>Alle teilen sich <strong>Adressraum, offene Dateien und Betriebsmittel</strong>.</li>
+<li>Ein Hauptfaden spaltet Threads ab und sammelt sie wieder ein.</li>
+<li>Die Abarbeitung ist <strong>nichtdeterministisch</strong>, man will aber meist <strong>E/A-Determinismus</strong> (gleiche Eingabe, gleiche Ausgabe). Deshalb braucht man <strong>Synchronisation innerhalb des Prozesses</strong>. Damit ist Multithreading die ideale Spielwiese für den Rest der Vorlesung und die Übungen. Auf Mehrprozessoren bringt es echte Parallelität und damit Geschwindigkeit.</li>
+</ul>
+<h3>User-Threads vs. Kernel-Threads</h3>
+<ul>
+<li><strong>User-Threads:</strong> Der Kern weiß nichts davon und plant weiterhin ganze Prozesse ein. Scheduling und Umschaltung muss eine Bibliothek im User-Mode erledigen. Das ist <strong>selten sinnvoll</strong>: zusätzlicher Aufwand in der Anwendung, keine echte Parallelität, und blockiert ein Thread, blockiert der ganze Prozess.</li>
+<li><strong>Kernel-Threads / LWP</strong> (<em>lightweight processes</em>): Die Threads sind <strong>Grundlage des Kern-Schedulings</strong>, und der Prozess wird zur <strong>passiven Hülle</strong>, die den Adressraum bereitstellt. Threads lassen sich auf mehrere CPUs verteilen. User-Threads werden auf LWPs abgebildet, naheliegend <strong>1:1</strong>. Das ist das Modell der Übungen. Der Kern kann so auch eigene Aufgaben als Threads laufen lassen (vgl. Kernel-Threads statt Softwareinterrupts).</li>
+</ul>
+<h3>Notationen</h3>
+<ul>
+<li>Frühe Sprachen hatten <code>cobegin … || … coend</code> (<em>concurrent</em>), z. B. erst <code>h = x</code>, dann parallel <code>v = h || w = h</code>.</li>
+<li><strong>Java:</strong> eine Klasse mit <code>Runnable.run()</code>, ein <code>new Thread(obj).start()</code> führt <code>run</code> nebenläufig aus.</li>
+<li><strong>C++</strong> hatte lange nichts Eigenes, seit <strong>C++11</strong> gibt es <code>std::thread t(run, args); t.join();</code>, intern über Pthreads.</li>
+<li><strong>Unix: POSIX-Threads (Pthreads)</strong>, seit Mitte der 90er, standardisiert.</li>
+</ul>
+<h3>Pthreads</h3>
+<ul>
+<li><strong><code>pthread_create(&amp;t, attr(=0), prozedur, parameter)</code></strong> erzeugt einen Thread, der die Prozedur im <strong>selben Adressraum</strong> ausführt.</li>
+<li><strong><code>pthread_join(t, &amp;rueckgabe | 0)</code></strong> sammelt ihn ein und wartet, falls er noch läuft. Ein fertiger, nicht eingesammelter Thread ist eine Art <strong>Zombie</strong>.</li>
+<li><strong><code>pthread_exit</code></strong> beendet vorzeitig.</li>
+<li><strong>Vergleich mit fork/exit/wait:</strong> <code>fork</code> erzeugt eine <strong>Kopie</strong> des Adressraums, ein Thread läuft <strong>im</strong> Adressraum des Prozesses. Kindprozesse können den Vater überleben. <strong>Threads sterben mit dem Prozess</strong>: Was am Prozessende nicht eingesammelt ist, wird vernichtet.</li>
+</ul>
+<p><strong>Beispielprogramm aus der Vorlesung:</strong> Zwei Threads („Hello World“ und „Hallo Welt“) teilen sich den globalen Zähler <code>z</code>. Es sollen <strong>insgesamt genau 10 Zeilen</strong> ausgegeben werden, die Reihenfolge ist egal.</p>
+<pre><code>for(;;) { if (z &lt; 10) { z++; cout &lt;&lt; text; } else break; }
+</code></pre>
+<p><strong>Zwei Fehler:</strong></p>
+<ol>
+<li><strong>Lost Update</strong> bei <code>z++</code>: Beide lesen denselben Wert, also wird zu wenig gezählt und es entstehen zu viele Zeilen.</li>
+<li><strong>Check-then-act:</strong> Bei <code>z == 9</code> prüfen beide „&lt; 10“ und zählen beide hoch. Es entstehen <strong>11 Zeilen</strong>.</li>
+</ol>
+<p><strong>Lösung:</strong> <code>pthread_mutex_t zMutex;</code> mit <code>pthread_mutex_lock</code> vor dem <code>if</code> und <code>unlock</code> im then-Teil. <strong>Typischer Fehler:</strong> das <code>unlock</code> im <strong>else-Zweig vergessen</strong>. Hier ist das harmlos, weil der Thread ohnehin endet, im Allgemeinen ist es ein Hänger. Merke: <em>Ein <code>lock</code> vor einer Verzweigung braucht ein <code>unlock</code> in jedem Zweig.</em></p>
+<p>In den Folien steckt das in einer C++-Hülle: Klasse <code>Mutex</code> mit <code>lock()</code> und <code>unlock()</code>.</p>
+<p><em>Übungsaufgabe:</em> Zwei Threads lesen aus derselben offenen Datei und addieren Ergebnisse auf einem Einprozessor. Gibt es Probleme? Ja: gemeinsame Dateiposition, gemeinsame Variablen. Man muss begründen können, wo.</p>
+<h3>Prüferfragen</h3>
+<ul>
+<li><strong>„Was ist der Unterschied zwischen Prozess und Thread?“</strong> Ein Prozess ist die Hülle mit eigenem Adressraum und eigenen Betriebsmitteln. Ein Thread ist ein Ausführungsstrang darin mit eigenem PC, Registern und Stack. Threads eines Prozesses teilen sich Adressraum und Dateien. Das macht Kommunikation billig, aber Synchronisation nötig.</li>
+<li><strong>„Warum sind Kernel-Threads meist besser als User-Threads?“</strong> Der Kern kann sie auf mehrere CPUs verteilen und einzeln blockieren lassen. Bei reinen User-Threads blockiert ein Systemaufruf den ganzen Prozess, und es gibt keine echte Parallelität.</li>
+</ul>
+<hr /></html>

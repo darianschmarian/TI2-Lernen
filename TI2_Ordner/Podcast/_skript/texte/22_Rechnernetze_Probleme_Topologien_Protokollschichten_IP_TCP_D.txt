@@ -1,0 +1,184 @@
+T I 2 Podcast, Folge 22: Rechnernetze: Probleme, Topologien, Protokollschichten, IP, TCP, DNS, Web (Stapel 23, 24).
+
+
+Kommunikationsprobleme (23.1).
+
+Systemübergreifende Kommunikation ist immer asynchron. Ein echtes Rendezvous ist unmöglich, weil Senden immer vor dem Empfangen passiert und der Sender nicht weiß, was aus der Nachricht wurde. Eine Bestätigung hilft, aber dann weiß der Empfänger nicht, ob seine Bestätigung ankam. Folgende Probleme muss man lösen:
+1. Signalisierung / Kodierung:
+Medien: Kupfer (Spannung), Glasfaser (Licht), Funk (elektromagnetische Wellen).
+Kodierung: zum Beispiel High gleich 1 / Low gleich 0, oder die Flanke Low, also High gleich 1 und High, also Low gleich 0.
+Man braucht einen Bittakt, damit der Empfänger jedes Bit genau einmal abgreift.
+2. Übertragungsfehler (Bitkipper): Erkennen durch Redundanz (Prüfsumme), dann ablehnen oder wiederholen.
+3. Überlast des Empfängers: Flusskontrolle, zum Beispiel „Stop“ und „Weiter“.
+4. Adressierung des Zielsystems (und später des Prozesses darin) und Wegewahl (Routing).
+Topologien:
+Topologie: Vollvermascht; Eigenschaften: direkte Leitung je Paar, eigentlich keine Adresse nötig, aber viel zu viele Leitungen.
+Topologie: Stern; Eigenschaften: Zentrale leitet weiter, wenige Leitungen, Zentrale ist ein Flaschenhals beziehungsweise Single Point of Failure, genau ein Weg.
+Topologie: Baum; Eigenschaften: Verallgemeinerung des Sterns, genau ein Weg, ein Ausfall zerlegt das Netz.
+Topologie: Ring; Eigenschaften: jeder ist Zwischenknoten, Broadcast einfach, der Sender bekommt seine Nachricht zurück (Kontrolle), sehr störanfällig (darum Zusatzleitungen).
+Topologie: Bus; Eigenschaften: gemeinsames Medium, Broadcast einfach, weniger störanfällig als der Ring.
+Topologie: Funkzelle; Eigenschaften: broadcastfähig, nicht alle erreichen sich, oft als virtueller Stern mit Basisstation beziehungsweise Access Point betrieben.
+Topologie: Satellit; Eigenschaften: Bodenstation sendet hoch, der Satellit spiegelt es im Footprint auf einem anderen Frequenzband zurück.
+Topologie: Gerichteter azyklischer Graph; Eigenschaften: IoT oder Sensornetze, alles fließt zum Wurzelknoten.
+Topologie: Allgemeines Netz; Eigenschaften: mehrere Wege mit verschiedener Güte (Verzögerung, Kosten), braucht Routing, Alternativwege bei Ausfall.
+Verbindungsorientiert versus verbindungslos:
+Verbindungsorientiert (wie ein Telefonat): Verbindungsaufbau, Weg durchschalten, Bit- oder Nachrichtenströme, Abbau.
+Verbindungslos (wie die Paketpost): jede Nachricht einzeln mit Zieladresse, eventuell auf verschiedenen Wegen und nicht reihenfolgetreu.
+Heterogene Netzkopplung:
+Router verbinden unterschiedliche Netze, zum Beispiel LAN mit 48-Bit-MAC-Adressen, verbindungslos, mit 100 Mbit oder s oder 1 Gbit oder s, und ein WAN mit Telefonnummern, verbindungsorientiert.
+Router gleichen die Unterschiede aus: Verbindungsauf- und -abbau, Zwischenpuffern bei unterschiedlicher Rate, notfalls Pakete verwerfen.
+Kernproblem ist die Adressierung über Netzgrenzen. Die Lösung sind IP-Adressen aus Netzteil und Hostteil.
+Weil IPv4-Adressen knapp sind, gibt es NAT (Network Address Translator). Er verdeckt ein Netz hinter einer globalen Adresse, dahinter liegen private Adressen, die mehrfach verwendet werden.
+
+Anwendungen und Protokollhierarchien (23.2).
+
+Informationsrepräsentation: Beide Seiten müssen sich einig sein.
+Bit-Order: In der Praxis ist es fast immer LSB-first, das Problem gilt als gelöst.
+Byte-Order: Big- versus Little-Endian. Wird ein 32-Bit-Wort ohne Absprache übertragen, sortiert der Empfänger die Bytes falsch ein.
+Außerdem: Zeichensätze, Integerlängen, Gleitkommaformate.
+Client-Server-Modell: Der Client schickt einen Auftrag, der Server wartet auf Aufträge, führt sie aus und antwortet. Das sind zwei asynchrone Nachrichten, die sich wie synchrone Kommunikation anfühlen.
+RPC (Remote Procedure Call):
+Das Ganze fühlt sich an wie ein lokaler Prozeduraufruf. Der Client ruft einen Client-Stub auf, der den Auftrag in eine Nachricht verpackt (Marshalling). Der Server-Stub packt aus und ruft die Prozedur lokal auf. Die Antwort läuft umgekehrt zurück.
+Es gibt synchrone und asynchrone RPCs. Die Kommunikation darunter ist immer asynchron.
+Inhalt der Anfrage: Programm (und Version), Prozedur, Parameter, Authentisierung, Aufrufnummer (um Antworten zuzuordnen). Inhalt der Antwort: Rückgabewert oder Fehler, Aufrufnummer.
+Beispiele für Client-Server-Anwendungen:
+NFS: RPC-basiert, Server ist nfsd auf Port 2049. Ein Teilbaum des Servers (zum Beispiel Slash export Slash ...) wird per mount in den Baum des Clients eingeblendet. Greift man auf eine Datei darin zu, schickt der Kern einen RPC statt die Platte anzusprechen.
+SSH: ssh B geht über den lokalen ssh-Client an den sshd auf B (Port 22). Nach der Authentisierung startet sshd eine Shell an einem Pseudo-TTY (virtuelles Terminal). Die Shell merkt nicht, dass es ein Fernzugriff ist. Alle Ein- und Ausgaben laufen über die Socket-Verbindung.
+Protokolle:
+Protokolle sind standardisierte Absprachen über Ablauf und Nachrichtenformate: Repräsentation, Fehlersicherung, Flusskontrolle, Adressierung, Netzkopplung.
+Das ist zu viel für eines, deshalb gibt es eine Hierarchie.
+OSI-Modell (ISO) mit 7 Schichten:
+Nr.: 1; Schicht: Bitübertragung (Physical); Aufgabe: Bitströme, Takt.
+Nr.: 2; Schicht: Sicherung (Data Link); Aufgabe: Rahmen bilden, Fehlererkennung (eventuell -behebung), Flusskontrolle, MAC (wer darf wann senden).
+Nr.: 3; Schicht: Vermittlung (Network); Aufgabe: Endsystem über mehrere Knoten und Netze erreichen.
+Nr.: 4; Schicht: Transport; Aufgabe: ergänzt, was die Anwendung braucht und das Netz nicht liefert.
+Nr.: 5; Schicht: Kommunikationssteuerung (Session); Aufgabe: hat sich nicht durchgesetzt.
+Nr.: 6; Schicht: Darstellung (Presentation); Aufgabe: Repräsentation, heute meist in der Anwendung.
+Nr.: 7; Schicht: Anwendung; Aufgabe: Web, E-Mail, Conferencing.
+Internet-Modell (vereinfacht, die Netzkopplung steht im Mittelpunkt):
+unten die Subnetze (Ethernet, WLAN ...).
+darüber IP.
+darüber Transport mit TCP oder UDP.
+darüber die Anwendung (Session und Presentation sind entfallen beziehungsweise in die Anwendung gewandert).
+
+Beispielszenario: HTTP-PUT vom Browser zum Webserver (24.1).
+
+IP ist die Taille der „Eieruhr“: Darunter liegen viele Netztechnologien, darüber viele Anwendungen. IP abstrahiert von den Netzen (netzübergreifende Adressierung, Paketströme). Dazu kommt „Klebstoff“ darunter (Anpassung an das Subnetz) und darüber (Transportschicht).
+Protokollstapel im Szenario:
+HTTP (Anwendung), DNS (Name , also IP-Adresse).
+TCP (Transport), IP.
+ARP oder ND (IP- , also MAC-Adresse, nicht weiter behandelt).
+Ethernet.
+Die Router packen bis zur IP-Ebene aus, analysieren und verpacken für das nächste Netz neu. TCP ist Ende-zu-Ende: Router schauen nicht hinein.
+Verkapselung wie ineinandergesteckte Briefumschläge:
+Innen das HTML-Dokument bla.html, dann HTTP-Header, TCP-Header, IP-Header, außen Ethernet-Header und Ethernet-Trailer.
+Beim Empfänger nimmt jede Schicht ihren Umschlag ab, wertet die Steuerinformationen aus und gibt den Inhalt nach oben.
+Ethernet (Schichten 1 und 2, MAC):
+früher ein Bus, heute ein Stern oder Baum, verbindungslos.
+Rahmenaufbau: Präambel (zur Taktsynchronisation), Start-Delimiter, 48-Bit-Ziel- und Quelladresse, 16-Bit-Typfeld (was oben drin steckt), bis 1500 Byte Daten, 32-Bit-CRC, End-Delimiter.
+Adressen: Das erste Bit unterscheidet Einzel- und Gruppenadresse, alles Einsen ist Broadcast.
+Bei falscher CRC wird verworfen, es gibt keine Fehlerbehebung.
+
+IP (24.2).
+
+Verbindungslos, Best Effort:
+Ein Datagramm geht in ein Paket.
+Keine Garantien für Verzögerung, Durchsatz, Zuverlässigkeit oder Reihenfolge: Verfälschung, Verlust und Duplikate sind möglich.
+Der eigentliche Dienst ist die netzübergreifende Adressierung.
+IPv4-Header: meist 20 Byte (mehr mit Optionen), dazu 32-Bit-Quell- und -Zieladresse, also knapp 4 Milliarden Adressen, durch Verschnitt weniger nutzbar.
+Netzteil plus Hostteil: Router müssen nur das Zielnetz kennen, nicht jeden Host. Sonst bräuchte die Routingtabelle einen Eintrag pro Host.
+Genau genommen benennt eine IP-Adresse ein Netz-Interface. Ein Host an zwei Netzen hat zwei Adressen, wie ein Eckhaus mit zwei Eingängen.
+Die Grenze ist variabel: Ein großes Netz hat einen kurzen Präfix und viele Hosts. Früher gab es starre Klassen A oder B oder C, heute ist es flexibel.
+Sonderadressen: Hostteil nur Nullen ist die Netzadresse, nur Einsen ist der Broadcast im Netz.
+Schreibweise: Dotted Decimal, zum Beispiel 134.102.218.42 (Uni Bremen). 134.102 ist das Klasse-B-Netz, das dritte Byte das Subnetz auf dem Campus, das vierte der Host.
+Präfixnotation a.b.c.d Slash 12: die ersten 12 Bit sind das Netz.
+Private Adressen hinter NAT: Hier weicht man von der Idee „jeder Host global eindeutig“ ab.
+Liegt der Empfänger in einem fremden Netz, schickt man das Paket über das Subnetz-Protokoll an den Router im eigenen Netz.
+Routingtabelle: Präfix , also Ausgangsport, gepflegt per Routing-Protokoll. Es gewinnt der längste passende Präfix (longest prefix match), sonst gilt default.
+TTL (Time to Live): maximale Anzahl Netze beziehungsweise Hops, danach wird verworfen. Das verhindert endloses Kreisen bei Routingfehlern.
+IPv6 (Mitte der 90er), lange Übergangsphase:
+Der Header hat 10 mal 32-Bit-Wörter, im Wesentlichen die 128-Bit-Adressen und das Hop Limit (entspricht der TTL).
+Optionen liegen in Extension Headers, die verkettet werden („als Nächstes kommt der Fragment-Header, dann TCP“). Nicht gebrauchte entfallen.
+Schreibweise: 8 Gruppen à 4 Hexziffern mit :. Führende Nullen dürfen weg, :: kürzt Nullfolgen ab. Loopback ist ::1.
+Global Unicast (Präfix 001):
+Netzteil hierarchisch: Top-Level-ISP (regional), ISP, Kunde (zusammen circa 48 Bit), plus 16 Bit Subnetz des Kunden, also 64 Bit Netzteil.
+Dazu 64 Bit Interface-ID. Dort könnte die MAC-Adresse stehen, das wird aber wegen Privacy (Nutzerprofile) meist nicht gemacht.
+Beispiel Uni Bremen: 2001:638:708:30da::... steht für TLA 2001, DFN 0638, Uni Bremen 0708, Fachbereich 3, Netztyp 0, Subnetz 218 gleich 0xDA.
+Link-Local Unicast: nur im eigenen Subnetz gültig.
+Übungsaufgabe: Gegeben ist eine IP-Adresse mit Subnetzmaske. Gesucht sind Netzadresse und Hostteil binär. Im Paket steht immer die volle 32-Bit-Adresse, die Maske wird nicht übertragen.
+
+TCP und DNS (24.3).
+
+TCP: ein Transportprotokoll über IP, verbindungsorientiert und Ende-zu-Ende, mit 16-Bit-Ports, damit mehrere Ströme unterscheidbar sind. Es macht aus dem unzuverlässigen IP einen zuverlässigen Bytestrom:
+Prüfsumme zur Fehlererkennung.
+Wiederholung verlorener oder kaputter Pakete.
+Flusskontrolle, um den Empfänger zu schützen.
+Staukontrolle, um die Router zu schützen.
+Reihenfolge wiederherstellen.
+Header (meist 20 Byte):
+Quell- und Zielport.
+Sequenznummer (für die Reihenfolge) und Bestätigungsnummer (Ack, die nächste erwartete Nummer).
+Window (wie viele Bytes der Empfänger noch aufnehmen kann).
+Checksum.
+Ablauf:
+Verbindungsaufbau mit Bestätigung und zufälliger Start-Sequenznummer.
+Flusskontrolle: Ist der Empfänger überlastet, schrumpft das Window um die noch nicht verarbeiteten Bytes.
+Staukontrolle (Congestion Control, Slow Start):
+1. Der Sender kennt die Netzkapazität nicht und beginnt mit einem Paket.
+2. Pro Bestätigung darf er zwei schicken, die Rate wächst also exponentiell.
+3. Bei Paketverlust (ein Router verwirft) wird wiederholt und die Rate halbiert, danach steigt sie linear.
+4. Geht eine ganze Paketfolge verloren (dicker Stau), beginnt er wieder mit Slow Start.
+DNS (Domain Name System): bildet Namen auf IP-Adressen ab.
+Es nutzt UDP. Clients heißen Resolver, Server Nameserver.
+Es ist eine hierarchische, verteilte Datenbank. Fragt man den falschen Server, gibt es Chaining (er leitet selbst weiter) oder Referral (er verweist auf den richtigen Server).
+Die Top-Level-Domains verwaltet die ICANN: Ländercodes mit zwei Buchstaben plus .com, .net und so weiter Darunter strukturiert die jeweilige Organisation selbst.
+Nachrichtenformat:
+Steuerinfo: Anfrage oder Antwort, Erfolg oder Fehler.
+Fragen: Domainname und Query Type, die wichtigsten sind A (IPv4) und AAAA (IPv6).
+Antworten wiederholen die Frage, dazu TTL (wie lange die Antwort im Cache gültig ist), Länge und Daten, zuständige Server und Zusatzinfo.
+
+Web (24.4).
+
+Vorgeschichte: Vorher gab es FTP und PostScript-Dokumente (Forschungspapiere). Damit konnte man nichts bearbeiten und keine Verweise setzen. Tim Berners-Lee schlug 1989 am CERN drei Bausteine vor:
+1. URL oder URI zur eindeutigen Identifikation.
+2. HTML als Dokumentformat.
+3. HTTP als einfaches Übertragungsprotokoll.
+Es ist ein Client-Server-Modell (Browser und Webserver) und war abwärtskompatibel zu FTP und News.
+URL gleich Protokoll (http oder https) plus DNS-Name des Servers plus lokaler Bezeichner (sieht aus wie ein Pfad, muss aber keiner sein). Optional kommen dazu:
+#anker für eine Position im Dokument.
+?parameter für Programm- beziehungsweise Prozeduraufrufe auf dem Server, zum Beispiel eine Raumsuche im Grundriss oder eine Bibliotheksanfrage „Tanenbaum“.
+HTML: eine Auszeichnungssprache, eine SGML-Dokumenttypdefinition (heute HTML5).
+Start- und End-Tags <...> und kleiner Slash ...>.
+head oder title, body, h1, p, img (ausgelagert per URL), ul oder li, Links.
+Es ergibt sich ein logischer Baum.
+Ur-HTTP:
+Ablauf: DNS auflösen, TCP-Verbindung zu Port 80 aufbauen, GET Slash bla.html, als Antwort kommt nur der Inhalt (auch Bilder wie GIF). Daneben gab es PUT und POST (Formulare).
+Probleme:
+nur ein Webserver pro IP-Adresse.
+nur ein Objekt pro TCP-Verbindung (keine Kapselung).
+Bei einer Seite mit 3 Bildern braucht man 4 Verbindungen, nacheinander und jeweils mit Slow Start. Mehrere parallele Verbindungen überlasten das Netz.
+keine Metainformationen (Format, Kodierung).
+Weiterentwicklung:
+Die Nachrichten sind ASCII-Zeilen. Kommandos: GET, PUT, POST, DELETE. Dazu Header-Zeilen mit Typ, Sprache und so weiter, danach der Inhalt (bei GET in der Antwort, bei PUT in der Anfrage).
+Antwortcodes mit drei Ziffern:
+1xx in Arbeit.
+2xx OK.
+3xx sinnvoll, aber nicht beantwortet (zum Beispiel Umleitung).
+4xx Client-Fehler (zum Beispiel 404 Not Found).
+5xx Server-Fehler.
+REST statt RPC: Statt eines anwendungsspezifischen RPC (NFS: write(filehandle, offset, data)) würde man die Operation auf HTTP-Methoden abbilden: PUT auf die URL der Datei mit dem Offset als Parameter, die Daten als Inhalt.
+HTTPS gleich HTTP über TLS über TCP. TLS sorgt für gegenseitige Authentisierung (der Server immer, meist auch der Client) und Verschlüsselung, also Schutz vor Maskerade, Mitlesen und Verfälschen (siehe Sicherheit).
+
+Prüferfragen.
+
+„Was passiert, wenn du im Browser eine URL aufrufst?“.
+1. DNS (über UDP) löst den Namen in eine IP-Adresse auf.
+2. TCP-Verbindung zu Port 80/443, bei HTTPS zusätzlich ein TLS-Handshake.
+3. HTTP-GET.
+4. Die Nachricht wird verkapselt: HTTP in TCP in IP in Ethernet. Router leiten anhand der IP-Zieladresse weiter (longest prefix match) und verpacken je Netz neu.
+5. Der Server antwortet mit Statuscode und Inhalt.
+„Was ist der Unterschied zwischen IP und TCP?“ IP ist verbindungslos und Best Effort, adressiert Hosts netzübergreifend und wird von jedem Router ausgewertet. TCP ist verbindungsorientiert, zuverlässig und Ende-zu-Ende, adressiert Anwendungen über Ports und bringt Fluss- und Staukontrolle sowie Reihenfolge mit.
+„Was ist der Unterschied zwischen Flusskontrolle und Staukontrolle?“ Flusskontrolle schützt den Empfänger (Window). Staukontrolle schützt das Netz beziehungsweise die Router (Slow Start, Halbieren bei Verlust).
+„Warum teilt man IP-Adressen in Netz- und Hostteil?“ Damit Router nur Netze in ihren Tabellen führen müssen, nicht jeden einzelnen Host.
+
+Ende der Folge.

@@ -1,0 +1,112 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Im abschließenden Teil dieses Folienstapels kümmern wir uns nun die Web-Anwendung selbst.
+[00:00:07.000 --> 00:00:20.000]  In unserem Beispielszenario soll es ja darum gehen, dass ein Web-Browser, also das Web-Clinensystem,
+[00:00:20.000 --> 00:00:27.000]  eine Put-Anfrage an ein Webserver schickt mit einem beigefügten HTML-Dokument.
+[00:00:27.000 --> 00:00:35.000]  Web ist die Kurzform für World Wide Web oder WWW.
+[00:00:35.000 --> 00:00:42.000]  Und letztlich geht es darum Informationen, also irgendwelche Dokumente im weitesten Sinne weltweit verfügbar zu machen.
+[00:00:42.000 --> 00:00:46.000]  Auf der Basis ist das Internet als weltweiter Infrastruktur.
+[00:00:46.000 --> 00:00:52.000]  Vor den Web-Standards hat man das normalerweise dadurch gemacht, dass man das Zugriffspotokoll FDP verwendet hat
+[00:00:52.000 --> 00:00:59.000]  und dann so etwas wie damals noch Postgrepplinformationen verteilt hat, den Vorläufer von PDF.
+[00:00:59.000 --> 00:01:06.000]  Wesentliches Anwendungsfeld damals war die Verteilung von Forschungsdokumenten, also im weitesten Sinne irgendwelchen Papers,
+[00:01:06.000 --> 00:01:13.000]  die auf FDP-Servern von den entsprechenden Autoren rumlagen und dann auf diese Weise an Kollegen verteilt werden konnten.
+[00:01:13.000 --> 00:01:20.000]  Häufig wollten diese Kollegen dann aber auch an diesen Dokumenten irgendwie weiterarbeiten, zum Beispiel wenn man mehrere Autoren hatte
+[00:01:20.000 --> 00:01:25.000]  oder zumindest sich auf frühere Forschungspapiere von anderen auch beziehen können.
+[00:01:25.000 --> 00:01:35.000]  Und so tauchte der Wunsch auf, eben auch bearbeitbare Dokumente auf diese Weise verfügbar zu machen bzw. Verweise zwischen Dokumenten verwalten zu können.
+[00:01:35.000 --> 00:01:40.000]  Dies war auf der Basis von FDP und den Postgrepplinformationen aber nicht möglich
+[00:01:40.000 --> 00:01:44.000]  und so kam man auf die Idee, dass man vielleicht eher einen ganz anderen Dienst benötigen würde.
+[00:01:44.000 --> 00:01:49.000]  [Musik]
+[00:01:49.000 --> 00:02:03.000]  Als Vater des WWW gilt Tim Berners-Liem, der zum damaligen Zeitpunkt ungefähr 1989 in das Los am CERN gearbeitet hat, also an einem bekannten Kernforschungsinstitut in der Nähe von Genf.
+[00:02:03.000 --> 00:02:08.000]  Seine Idee war ein neuer Dienst, der aus drei wesentlichen Bausteinen bestehen sollte.
+[00:02:08.000 --> 00:02:18.000]  Einerseits einer eindeutigen Identifikation aller Dokumente, was über das URL-Konzept bzw. dem etwas erweiterten URI-Konzept mittlerweile umgesetzt ist,
+[00:02:18.000 --> 00:02:26.000]  einem geeigneten Dokumentformat, was auch bearbeitbare Dokumente beschreiben kann, was durch HTML dann umgesetzt worden ist
+[00:02:26.000 --> 00:02:36.000]  und einem speziellen Protokoll, was irgendwie einfacher sein sollte in der URI-Dee als FDP und das übertragen solcher Dokumente zu einem anderen Knuten hin möglich machen sollte.
+[00:02:36.000 --> 00:02:38.000]  Das wurde dann eben HTTP.
+[00:02:38.000 --> 00:02:44.000]  [Musik]
+[00:02:44.000 --> 00:02:55.000]  Auch das Web basiert auf einem kleinen Server-Modell. Die kleinen Software wird auch als Browser bezeichnet, die den Nutzern eine ansprechende Ansicht auf die entsprechenden Dokumente anbietet
+[00:02:55.000 --> 00:03:06.000]  und auch die Möglichkeit bietet, über Links zwischen Dokumenten hin und her zu springen oder Dokumente einzubinden oder auch nur Bilder einzubinden, die vielleicht extern gelagert sind.
+[00:03:06.000 --> 00:03:15.000]  Diese Informationen werden als Web-Resourcen auf HTTP-Servern gelagert und entsprechend der Links miteinander verknüpft.
+[00:03:15.000 --> 00:03:28.000]  Ein wichtiges Element der Einführung des Web war die Abwärtskompatibilität zu anderen Formaten und anderen Servertypen hin, sodass auch bisherige Dokumente in diese Gesamtstruktur mit einbezogen werden konnten.
+[00:03:28.000 --> 00:03:33.000]  Hier am Beispiel des Newsdienstes und des FDP-Service mal angedeutet.
+[00:03:33.000 --> 00:03:38.000]  [Musik]
+[00:03:38.000 --> 00:03:50.000]  Schauen wir uns nun die drei Bausteine des Web etwas genauer an und beginnen mit den eindeutigen Bezeichnern von Web-Objekten, den sogenannten Uniform-Resource-Lockators oder UALs,
+[00:03:50.000 --> 00:03:57.000]  die mittlerweile zu dem Begriff der URIS, der Uniform-Resource-Identifiers, feil gemeinert worden sind.
+[00:03:57.000 --> 00:04:08.000]  Wie der Name Uniform-Resource-Lockator schon sagt, enthalten diese eine Ortsangabe, spezifizieren also auf welchem Web-Server diese Ressource zu finden sein wird.
+[00:04:08.000 --> 00:04:13.000]  Dazu besteht so ein UAL typischerweise aus drei Komponenten.
+[00:04:13.000 --> 00:04:20.000]  Erstens einem Zugangspotokoll, was meistens HTTP oder heutzutage vor allen Dingen HTTPS ist.
+[00:04:20.000 --> 00:04:23.000]  Eine Default-Angabe kann hier auch weggelassen werden.
+[00:04:23.000 --> 00:04:30.000]  Dann kommt typischerweise der DNS-Name des entsprechenden Web-Servers, wo das Objekt abgelegt ist.
+[00:04:30.000 --> 00:04:34.000]  Hier in unserem Beispiel, also www.cstuberlin.de.
+[00:04:34.000 --> 00:04:38.000]  Und dann kommt ein lokaler Bezeichner des entsprechenden Objekts.
+[00:04:38.000 --> 00:04:45.000]  Das sieht aus wie ein Fahrtname kann natürlich auch in dem Web-Server so angelegt sein, muss aber nicht so sein.
+[00:04:45.000 --> 00:04:53.000]  Sondern ist einfach ein Bezeichner, der natürlich in diesem Web-Server irgendwie eindeutig diese Ressource identifiziert.
+[00:04:53.000 --> 00:05:01.000]  Ein UAL kann noch um eine vierte Komponente erweitert werden.
+[00:05:01.000 --> 00:05:08.000]  Eine Möglichkeit hierfür ist die Spezifikation eines Ankers, also Position innerhalb des Objekts.
+[00:05:08.000 --> 00:05:11.000]  Das kann da zum Beispiel ein Abschnitt innerhalb eines Dokuments sein.
+[00:05:11.000 --> 00:05:17.000]  Hier in unserem Beispiel der Abschnittleistung, ein Anker wird durch ein Hashmark angedeutet.
+[00:05:17.000 --> 00:05:25.000]  Folgt hinter dem lokalen Bezeichner ein Fragezeichen.
+[00:05:25.000 --> 00:05:30.000]  So können praktisch Parameterwertspezifikationen dieser Anfrage mitgegeben werden.
+[00:05:30.000 --> 00:05:40.000]  Dies wird häufig sinnvoll sein, wenn die Angabe eines UALs im Serversystem zu einem Programmaufruf oder Prozeduraufruf führt
+[00:05:40.000 --> 00:05:45.000]  und wir auf diese Weise genauer spezifizieren, was denn jetzt eigentlich berechnet werden soll.
+[00:05:45.000 --> 00:05:48.000]  Das kleine Bildchen drutet einen Grundriss an.
+[00:05:48.000 --> 00:05:55.000]  Es sieht entfernt ein bisschen wie das MZH aus, allerdings habe ich den Nordflügel vergessen zu zeichnen, aber das ist natürlich auch völlig egal.
+[00:05:55.000 --> 00:06:03.000]  Dann könnte man vielleicht eine Anwendung haben, die eine Position innerhalb dieses Grundriss als Parameter einer solchen Anfrage mitgibt.
+[00:06:03.000 --> 00:06:12.000]  Und auf Serversite würde dann geguckt, wo liegt denn eigentlich diese Position, zum Beispiel im MZH 5190 und dann kommen irgendwelche Informationen darüber zurück oder so.
+[00:06:12.000 --> 00:06:21.000]  Eine andere Anwendung könnte darin bestehen, dass man als Parameter eine Anfrage an die Bibliothek den Namen Tannenbaum mitgibt
+[00:06:21.000 --> 00:06:26.000]  und dann vielleicht als Ergebnis eine Seite mit Buchtiteln von Tannenbaum bekommt.
+[00:06:31.000 --> 00:06:42.000]  Über HTML, die sogenannte Hypertextmarkup-Language, kann man ein Dokument, also auch ein Webdokument, mit Strukturinformationen versehen, sogenannten Auszeichnungsinformationen.
+[00:06:42.000 --> 00:06:57.000]  HTML basiert auf einer Notation, die SGML genannt wird und stellt eine spezielle SGML-Dokumenttyp-Definition dar, also gewissermaßen eine Grammatik für den Aufbau von Webdokumenten.
+[00:06:57.000 --> 00:07:03.000]  Das gleich folgende kleine Sündungsbeispiel entstammt noch aus der Urform von HTML.
+[00:07:03.000 --> 00:07:10.000]  Mittlerweile gibt es allerdings eine ganze Reihe von Weiterentwicklungen heutzutage primärer Nutzung des HTML5.
+[00:07:10.000 --> 00:07:19.000]  Der eigentliche Text unseres Kleidenbeispieldokuments ist hier in Braun gesetzt.
+[00:07:19.000 --> 00:07:29.000]  Das Grüne sind die Auszeichnungsinformationen und Kapseln als sogenannte Start-Tags und End-Tags, die verschiedenen Bausteine des Dokuments.
+[00:07:29.000 --> 00:07:36.000]  Start und End-Tags sind in Spitze Klammern eingeschlossen. Die End-Tags enthalten nach der Klammer auf noch ein Slash.
+[00:07:36.000 --> 00:07:47.000]  Unser Dokument besteht aus einem Kopf mit einer Titelangabe und dem eigentlichen Inhalt, mit einer Überschrift der Stufe 1, hier H1 genannt, für "Heading" erste Stufe,
+[00:07:47.000 --> 00:07:57.000]  einem Absatz "P" genannt für "English Paragraph" mit einem eingebetteten Bild, das allerdings aus dem Dokument ausgelagert ist und über einen URL angegeben wird.
+[00:07:57.000 --> 00:08:05.000]  Dann kommt eine Aufzählungsliste mit drei List-Items und ein weiterer Absatz mit einem Verweis auf eine andere Seite.
+[00:08:05.000 --> 00:08:09.000]  Und am Schluss noch eine Angabe, wer für diese Seite verantwortlich ist.
+[00:08:14.000 --> 00:08:21.000]  Und hier im Bildchen noch die entsprechende hierarchische, logische Struktur, die sich aus dieser Auszeichnung ergibt.
+[00:08:21.000 --> 00:08:37.000]  "HDDP" steht für Hypertext Transfer Protocol und wurde ursprünglich entwickelt, um ein einfacheres Zugangsprotokoll zu solchen Informationen zu liefern, als FDP das vorher gemacht hatte.
+[00:08:37.000 --> 00:08:43.000]  Das "Ur" hatte "DP" Protokoll war tatsächlich auch sehr einfach, das hat sich mittlerweile allerdings schon längst gegeben.
+[00:08:43.000 --> 00:08:59.000]  Wenn man zum Beispiel die Web-Ressource www.vde/blab.html angefordert hat, so bestand dieser URL ja aus zwei Teilen, einerseits dem DNS-Namen des entsprechenden Webservers und dem lokalen Bezeichner.
+[00:08:59.000 --> 00:09:13.000]  Über DNS konnte man den DNS-Namen natürlich auflösen, eine IP-Adresse und dann eine TCP-Verbindung zu dieser IP-Adresse aufbauen, wobei der Webserver halt die klassische Destination Port Nummer 80 hat.
+[00:09:13.000 --> 00:09:26.000]  Sobald diese TCP-Verbindung aufgebaut war, konnte man dann mit einer GAT-Operation unter Angabe des lokalen Namen, mit ihr "blab.html", genau diese Ressource vom Webserver beantworten.
+[00:09:26.000 --> 00:09:30.000]  Und die entsprechende Antwort war dann eben genau der Inhalt dieses Objekts.
+[00:09:30.000 --> 00:09:45.000]  Dabei musste es sich nicht unbedingt um ein HTML-Dokument handeln, es konnte auch zum Beispiel ein "Wildsein" und "GIF"-Format oder auch andere Datenformate waren zulässig.
+[00:09:45.000 --> 00:09:54.000]  Man konnte natürlich nicht nur Dokumente anfordern mit einem GAT, sondern man konnte sie, wenn man entsprechende Rechner hatte, auch mit einem Put auf dem Server hinterlegen.
+[00:09:54.000 --> 00:10:01.000]  Und für das Übertragen eines ausgefüllten Web-Formulas stand auch schon damals die Operation "Post" zur Verfügung.
+[00:10:01.000 --> 00:10:11.000]  Doch schnell wurde auch deutlich, dass dieses Protokoll tatsächlich ein bisschen arg einfach gestaltet war.
+[00:10:11.000 --> 00:10:22.000]  Dadurch, dass man den DNS-Namen des Servers erst mal in eine IP-Adress gewandelt hat und dann eine TCP-Verbindung dahin aufgebaut hatte, konnte pro IP-Adresse eben nur ein einziger Web-Server betrieben werden.
+[00:10:22.000 --> 00:10:26.000]  Und pro TCP-Verbindung konnte auch nur ein einzelnes Objekt angefordert werden.
+[00:10:26.000 --> 00:10:37.000]  Da es in diesen Anfragen und Antworten keinerlei Kapselungen gab, die jetzt irgendwie mehrere Teile hätten voneinander unterscheiden können, wenn da also Datentransparenzprobleme bekommen können.
+[00:10:37.000 --> 00:10:51.000]  Das bedeutete aber, wenn man eine Seite hatte mit drei Bildern und Bilder sind ja typischerweise in HTML ausgelagert, musste man vier TCP-Verbindungen aufbauen und konnte die Bilder auch erst anfordern, wenn die Seite da war, also die entsprechenden Links dann hatte.
+[00:10:51.000 --> 00:11:05.000]  Aufgrund des TCP Slow Starts hat das auch durchaus mal ein bisschen gedauert und wurde dann aber schneller und aufgrund des exponentiellen Wachstums und hat dann natürlich bei zum Beispiel vier parallelen Verbindungen dann auch gerne mal die Netze überlastet.
+[00:11:05.000 --> 00:11:19.000]  Ein weiteres Problem bestand darin, dass man für die Web-Ressourcen keinerlei Meta-Information verwalten konnte, also irgendwelche weiteren beschreibenden Parameter wie zum Beispiel was für ein Format, was für Codierung ist da verwendet worden.
+[00:11:19.000 --> 00:11:22.000]  Man konnte nur den eigentlichen Inhalt anfordern.
+[00:11:28.000 --> 00:11:39.000]  Die Weiterentwicklung des HTTP-Protokolls basierte weiterhin auf einem kleinen Server-Modell. Bei der Codierung der Nachrichten handelte sich klassisch um Zeilen von ASCII-Zeichen.
+[00:11:39.000 --> 00:11:48.000]  Der Kleint sendet dazu n-Buchstabige Kommandos mit entsprechenden Parametern. Die bekanntesten Kommandos sind GetPut, Post und Delete.
+[00:11:53.000 --> 00:12:02.000]  Der Server antwortet mit dreizifrigen Antwort-Codes gegebenenfalls ergänzt im Kommentaren. Die erste Ziffer in diesem Codes kategorisiert diese Antwort.
+[00:12:02.000 --> 00:12:12.000]  Eine 1 bedeutet, die Anfrage ist noch in Arbeit. Eine 2 ist eine OK-Meldung. Bei einer 3 handelt es sich zwar um eine sinnvolle Anfrage, die aber aus bestimmten Gründen nicht beantwortet werden muss.
+[00:12:12.000 --> 00:12:17.000]  Die 4 identifiziert einen Kleinfähler. Die 5 einen Serverfehler.
+[00:12:17.000 --> 00:12:28.000]  Ein möglicher Dialog könnte also wie in diesem Bildchen angedeutet aussehen. Der Kleint fragt nach der Ressource blar.html und der Server antwortet mit einem vor 400 Fount.
+[00:12:28.000 --> 00:12:35.000]  Der Kleint hat also offensichtlich eine Anfrage gestellt, die vom Server nicht beantwortet werden kann, weil es diese Ressource dort nicht gibt.
+[00:12:40.000 --> 00:12:49.000]  Den Kommandos und Antwort-Codes können weitere Informationszeilen mitgegeben werden, die Anfrage bzw. Antworten näher charakterisieren.
+[00:12:49.000 --> 00:13:00.000]  Insbesondere können sie eine mitgelieferte Ressource näher beschreiben, hinsichtlich des Typs der Informationen oder vielleicht auch der Sprache, in der die Informationen abgefasst sind.
+[00:13:00.000 --> 00:13:09.000]  Daran schließlich gegebenenfalls der eigentliche Inhalt der Ressource an. Bei einem Get in der Antwort, bei einem Put natürlich in der Anfrage selber.
+[00:13:11.000 --> 00:13:27.000]  Auf der Basis der Web-Infrastruktur werden kleinen Server-Anwendungen heutzutage typischerweise auf dem sogenannten REST-Prinzip basierend umgesetzt, statt früher auf der Basis anwendungsspezifischer APCs.
+[00:13:27.000 --> 00:13:38.000]  Um den Unterschied zumindest anzudeuten, greifen wir im Folgenden nochmal die Folie aus dem vorigen Folienstapel auf, in der es um den Zugriff auf ein entferntes Dateisystem ging.
+[00:13:39.000 --> 00:13:57.000]  Das beim Zugriff auf entfernte Dateisysteme, gern verwendete NFS-Protokoll, basiert tatsächlich auf einem RPC-Verfahren, arbeitet also ganz ähnlich wie wir es im vorigen Folienstapel mit diesem Bildchen hier uns ja bereits angeschaut haben.
+[00:13:57.000 --> 00:14:13.000]  Eine solche APC-Anfrage könnte zum Beispiel ein Write sein, mit den drei Parametern eines Filehandels zu Identifikationen der gewünschten Datei, einer Startposition und der eigentlichen Daten, die nun ab der genannten Position in die Datei geschrieben werden sollen.
+[00:14:18.000 --> 00:14:28.000]  Würde NFS hingegen über das REST-Modell arbeiten, was es aber nicht tut, würde die Schreiboperation direkt auf ein HTTP-Put abgebildet werden.
+[00:14:28.000 --> 00:14:34.000]  Der angegebene URL würde die Datei identifizieren mit einem zusätzlichen Parameter für die Startposition.
+[00:14:34.000 --> 00:14:41.000]  Und die in die Datei zu schreibenen Informationen würden dem Put einfach als Inhalt der Ressource mitgegeben.
+[00:14:41.000 --> 00:14:48.000]  Dies ist natürlich nur eine sehr vereinfachte Sicht, wie man so einen entfernten Dateizugriff auf diese Weise umsetzen könnte.
+[00:14:48.000 --> 00:14:54.000]  Man soll hier jetzt nur den Unterschied zwischen dem RPC-Ansatz und dem REST-Ansatz verdeutlichen.
+[00:14:59.000 --> 00:15:06.000]  Web-Anfragen werden heutzutage oft nicht mehr über das Protokoll HTTP gesendet, sondern über HTTPS.
+[00:15:06.000 --> 00:15:14.000]  Dies bedeutet, dass zwischen dem Anwendungsprotokoll und dem darunter liegenden TCP eine weitere Protokollschicht eingezogen ist.
+[00:15:14.000 --> 00:15:27.000]  Die TLS heißt Transport Layer Security und dafür sorgt, dass sich das Server und in der Regel auch der Klein gegenseitig authentisieren und dass die Übertragung der Informationen verschlüsselt abläuft.
+[00:15:27.000 --> 00:15:37.000]  So dass es Angreifern schwerfallen sollte, sich für einen anderen auszugeben und die übertragenden Informationen mitzulesen oder zu verfälschen.
+[00:15:37.000 --> 00:15:41.000]  Das Thema Informationssicherheit werden wir im nächsten Folienstabel nochmal aufgreifen.
+[00:15:41.000 --> 00:15:50.000]  Und hier noch die Verständnisfragen zu diesem Teil 4.
+[00:15:54.000 --> 00:16:09.000]  Zusammenfassend in diesem Folienstabel haben wir uns angeschaut, wie eine HTTP Put-Anfrage von einem Web-Brauser über potenziell mehrere Netze hinweg zu einem Web-Server gesendet werden könnte.
+[00:16:09.000 --> 00:16:13.000]  Und dabei exemplarisch mehrere Protokolle etwas genauer angeschaut.
+[00:16:13.000 --> 00:16:38.000]  [Musik]
+[00:16:40.000 --> 00:16:48.000]  [Musik]

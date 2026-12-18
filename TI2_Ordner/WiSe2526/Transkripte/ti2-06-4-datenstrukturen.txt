@@ -1,0 +1,81 @@
+Im letzten Teil dieses Wohlenstapels geht es darum, welche Informationen UNIX über Prozesse hat und wie diese kernintern organisiert sind in Form von geeigneten Datenstrukturen.
+Hier nochmal die Einordnung in die gesamte Struktur zur Prozessverwaltung in UNIX.
+Die bisherigen Ausführungen haben schon diverse Informationen offenbart, die UNIX offensichtlich über seine Prozesse wissen sollte.
+Diese kann man in verschiedene Kategorien einteilen.
+Da gibt es zum einen die Bezeichnung, also dem ProzessID zum Beispiel, aber auch die ParentID, um herauszubekommen, was dann eigentlich der Vaterprozess ist.
+Um die Rechte des Prozesses bestimmen zu können, ist natürlich auch die entsprechende UserID relevant.
+Es gibt auch noch das Konzept von Prozessgruppen, das allerdings in dieser Veranstaltung keine Rolle spielen wird.
+Wir haben bereits mehrere verschiedene Prozesszustände kennengelernt.
+Weitere werden im weiteren Verlauf auch noch folgen.
+So kann ein Prozess zum Beispiel lauffähig sein oder gerade schlafen.
+Und im nächsten Folienstapel wird uns auch noch das Konzept von sogenannten Zombieprozessen begegnen.
+Befinden sich Prozesse in der Sleep Queue.
+Warten Sie auf ein Ereignis, was über einen Waging, also ein Waiting Channel bestimmt ist.
+Um die Prozesshierarchie bestimmen zu können, ist es wichtig, dass es Verweise auf Vater- und Geschwisterprozesse gibt.
+Auch die Prozesse innerhalb der Sleep Queue und der Run Queue müssen natürlich irgendwie verwaltet werden.
+Und normale Prozesse müssen von sogenannten Zombies unterschieden werden können.
+Und auch freie Einträge in der Datenstruktur zur Prozessverwaltung müssen als solche erkannt werden können.
+Prozesse können auch noch sehr spezifische Eigenschaften haben, zum Beispiel sogenannte Systemprozesse sein, also eigentlich zum Betriebssystem gehören.
+Oder auch einfach immer im Hauptspeicherresidenz sein müssen.
+Das ganze Themenfeld des Schedulings hatten wir ja in diesem Folienstapel etwas genauer angeschaut.
+Da haben wir ja zum einen den Nice Wert, wir haben das aktuelle CPU-Konto und den aktuellen Prioritätswert.
+Der Grundlage für die Entscheidung ist, welcher Prozess der nun als nächstes die CPU bekommen sei.
+Auch mit dem Themenfeld der Signale hatten wir uns bereits beschäftigt.
+Für jeden Prozess muss vermerkt sein, welche Signale gerade zur Auslieferung anliegen,
+welche Signale ignoriert werden sollen und welche Signale wie behandelt werden sollen.
+Mit den kernhinteren Informationen für die Speicherverwaltung hatten wir uns bislang noch nicht beschäftigt.
+Das kommt also dann in späteren Folienstapeln noch.
+Und möglicherweise will man auch noch irgendwelche Quota-Angaben verwalten, also zum Beispiel wie viele Ressourcen so ein Prozess überhaupt verbrauchen darf
+und ob das gegebenenfalls auch irgendwie verrechnet wird.
+Die bisher genannten Beispiele gehören alle in Kategorien, die in dieser Tabelle in der linken Spalte auftauchen.
+Es gibt aber tatsächlich noch ganz andere Informationen, die UNIX über Prozesse wissen sollten.
+Zum Beispiel, welche Zugriffsrechte dieser Prozess auf die Dateien hat mit denen erarbeitet
+und welche Default-Werte dafür eingestellt werden sollen, wenn er neue Dateien erzeugt.
+Welche Dateien gerade zum Bearbeiten geöffnet sind, was das aktuelle Verzeichnis ist, relativ zudem
+dann irgendwelche Dateien haben angegeben werden können
+und man benötigt auch Platz zum Retten des Prozesszustands, zum Beispiel, wenn man sich schlafen legen will.
+Wenn man die Angaben in diesen beiden Spalten etwas genauer analysiert,
+stellt man fest, dass sie sich ziemlich deutlich unterscheiden.
+Die Informationen in der linken Spalte müssen immer für alle Prozesse verfügbar sein.
+Die Informationen in der rechten Spalte müssen nur für den gerade laufenden Prozess verfügbar sein.
+Schauen wir uns dazu ein paar Beispiele an.
+Ganz offensichtlich ist es für die Scheduling-Gruppe.
+Ich muss von jedem Prozess die aktuelle Priorität kennen, um dann eben bei der nächsten Prozessumschaltung zu entscheiden,
+welcher Prozess jetzt die beste Priorität hat.
+Ich muss natürlich auch bei allen schlafenen Prozessen wissen, auf welchem Ereignis sie gerade warten.
+Ein Prozess oder auch ein Interrupt-Händler oder Trap-Händler kann ein Signal an einen anderen Prozess schicken.
+Offensichtlich muss also Unix in der Lage sein, für jeden Prozess immer solche Signale ablegen zu können.
+Ganz anders die Informationen in der rechten Spalte.
+Zugriffsrechte für gerade in arbeitbefindliche Dateien brauche ich natürlich nur für den Prozess,
+der gerade auf ihnen arbeitet, also gerade auch am Laufen ist.
+Und nur für den muss Unix die gerade geöffneten Dateien im Zugriff haben
+oder einen relativen Dateinnamen relativ zum aktuellen Verzeichnis auswerten können.
+Die genannten Informationen werden also entsprechend in zwei verschiedenen Datenstrukturen verwaltet in Unix.
+Die Informationen der linken Spalte in der sogenannten Brockstruktur, die immer für alle Prozesse verfügbar ist
+und die Informationen in der rechten Spalte in der sogenannten Userstruktur,
+die immer nur für den laufenden Prozess verfügbar ist.
+Hier jetzt mal wieder unter der Annahme, dass wir nur einen Prozessor haben, also auch gerade nur ein Prozess am Laufen ist.
+Sonst muss man natürlich für jeden laufenden Prozess dieser Struktur zur Verfügung haben.
+Es gibt tatsächlich ein paar Informationen, da ist diese Zuordnung nicht so offensichtlich vorgenommen worden.
+Deutlich wird das in der Kategorie der Signal.
+Natürlich müssen auszulieferenden Signale in der Brockstruktur des Zielprozesses verortet werden können.
+Die tatsächliche Signalbehandlung spielt aber natürlich nur eine Rolle, wenn dieser Prozess gerade läuft.
+Dies könnte man also theoretisch auch in der Spalte in der Struktur verortet werden können.
+Schauen wir uns das Konzept von Brockstruktur und Userstruktur nochmal im Bildchen an.
+Die Brockstrukturen der Prozesse sind Einträge in einer sogenannten Brock-Tabelle, die über die ProcessID indiziert wird.
+ProcessIDs, die gerade nicht in Nutzung sind, verweisen entsprechend auf freie Einträge in dieser Tabelle.
+Die Prozesse, die in der Struktur verortet werden können, sind in der Struktur verortet.
+ProzesseIDs, die gerade nicht in Nutzung sind, verweisen entsprechend auf freie Einträge in dieser Tabelle.
+Diese sind in einer verketten Liste organisiert, damit man bei Erzeugung eines neuen Prozesses schnell einen solchen freien Eintrag finden kann.
+Jeder Prozess hat darüber hinaus eine sogenannte Userarea, also ein Bereich im Kernadressraum,
+der neben der Userstruktur auch noch den Kernelsteg dieses Prozesses umfasst.
+Diese Informationen sind natürlich nur im Kernel-Motor noch zugreifbar.
+Aus der Userstruktur heraus wird auch nochmal wieder auf die Brockstruktur des Prozesses verwiesen.
+Sleep Queue und Run Queue sind nun nichts anderes als Errays, die auf eine verketterte Liste solcher Brock-Tabellen-Einträge verweist.
+Im Bildchen am Beispiel der Sleep Queue angedeutet.
+Soweit die Betrachtung zu den Datenstrukturen zur Prozessverwaltung.
+In diesem Folienstapel haben wir uns vor allem um Verfahren zur Prozessumschaltung gekümmert,
+verschiedene Scheduling Verfahren kennengelernt, insbesondere auch die Art und Weise, wie das im Grundsatz in Unix funktioniert.
+Wir haben dieses Thema frohes Sleep und Wake-Up kennengelernt und uns am Schluss mit der Brockstruktur und der Userstruktur beschäftigt,
+also den Kern internen Datenstrukturen zur Prozessverwaltung.
+Abschließend nochmal zusammengefasst die Verständnisfragen zu diesem Folienstapel.

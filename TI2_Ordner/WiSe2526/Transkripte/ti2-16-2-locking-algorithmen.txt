@@ -1,0 +1,252 @@
+In diesem Teil geht es darum, endlich einen funktionierenden Lock Algorithmus zu realisieren.
+Im vorigen Teil haben wir uns mehrere nicht funktionierende Lock Verfahren angeschaut.
+Je nach betrachteter Variante wissen die Verfahren verschiedene Probleme auf, nämlich fehlenden gegenseitigen Ausschluss,
+Verklemmungen, ein After-You-After-You Problem und auch das Verhungern von Prozessen.
+Allerdings kann man aus dem betrachteten Baustein dann doch einen halbwegs brauchbaren Algorithmus bauen,
+indem man den Algorithmus aus Versuch 3 kombiniert mit dem Idee aus Versuch 5.
+Oder mit anderen Worten, dass in Versuch 3 entstandene After-You-After-You Problemen
+durch eine geschickte Prioritätenregelung vermeidet.
+Hier nochmal der Algorithmus aus Versuch 3, der ja ein potentielles After-You-After-You Problem in sich trägt.
+Und hier nun die entsprechende Verfeinerung.
+Wenn ein Prozess in den kritischen Abschnitt eintreten will,
+muss er ja zunächst seine eigene Absicht erklären und dann die Absicht des anderen überprüfen.
+Stellt sich bei dieser Überprüfung nun heraus, dass beide gerade in die Absicht haben,
+in den kritischen Abschnitt einzutreten, nimmt der derzeitige Nicht-Favorit seine Absicht zurück,
+während der andere auf seine Absicht behaut.
+Dadurch haben wir im Konfliktfeil eine klare Prioritätenregelung.
+Initial ist Prozess 1 Favorit, sobald ein Prozess durch den kritischen Abschnitt gelaufen ist,
+wird im Anlog der anderen Prozess zum Favoriten.
+Versuchen wir nochmal den Algorithmus zu plausibilisieren und herauszufinden,
+ob es noch irgendwelche Probleme geben könnte.
+Zunächst der gegenseitige Ausschluss.
+Hier handelt es sich um den gleichen Mechanismus wie bei Versuch 2 und 3 aus dem vorigen Teil.
+Ein Prozess kann den kritischen Abschnitt nur betreten, wenn der andere gerade nicht wählen.
+Dann zur Verklemmungsfreiheit.
+Auch hier haben wir einen ähnlichen Mechanismus wie bei Versuch 3.
+Es können nicht beide Prozesse auf der Eintrittsabsicht beharren,
+der Nicht-Favorit nimmt ja seine Absicht zurück.
+Es ist auch sichergestellt, dass kein Prozess verhungern kann,
+denn wer gerade im kritischen Abschnitt war, ist nicht der Favorit fürs nächste Mal.
+Es ist also für viele Prozesse,
+wenn einer der Prozesse gar nicht eintreten will, kommt der andere auch wiederholt rein.
+Er wird also auch nicht blockiert dadurch.
+Und es gibt auch kein After-You-After-You-Problem mehr,
+da es ja jetzt immer eine klare Favoritregelung gibt,
+wer nun in diesem Durchgang den Vorrang hat.
+Der Algorithmus macht also einen ziemlich guten Eindruck.
+Der Vollständigkeit halber sei gesagt,
+dass er in dieser Form nur für zwei Prozesse funktioniert.
+Es gibt aber auch einen ähnlichen Eindruck,
+dass er in dieser Form nur für zwei Prozesse funktioniert.
+Es gibt aber auch einen ähnlich aufgebauten Algorithmus für mehr Prozesse,
+den wir uns in diesem Kurs allerdings nicht anschauen.
+Die Plausibilisierung unserer Locking-Algorithmen
+haben auf der Basis unteilbare Operationen vorgenommen,
+sind also davon ausgegangen,
+dass wir nur alle möglichen sequentiellen Abfolgen
+von Maschineninstruktionen überprüfen müssen
+und wenn dann keine Nebenläufigkeitsprobleme entstehen,
+alles in Ordnung ist.
+Oder mit anderen Worten,
+wenn Prozess oder Thread 1 ein true in eine variable Key 1 schreibt
+und ein anderer Prozess oder Thread 2
+danach den Wert dieser Variable ausliest,
+dass dann da 2 drinsteht
+und er auf dieser Basis dann irgendwelche Entscheidungen fällen kann.
+Solange wir es mit einem Einprozessorsystem zu tun haben,
+stimmt das tatsächlich auch.
+Das heißt, in einer solchen Umgebung
+würde unsere serige Algorithmus auch tatsächlich funktionieren.
+Eine spannende Frage ist,
+ob das auch für mehr Prozessorsysteme gilt.
+Und die Antwort ist,
+es muss in modernen Rechnerarchitekturen tatsächlich gar nicht so sein.
+Das liegt daran,
+dass mehr Prozessorsysteme jeweils mit eigenen CPU-Caches arbeiten,
+die nur bei Bedarf nach einer weiteren Cache-Line
+zurück in den Hauptspeicher geschrieben werden.
+Es kann also sein,
+dass eine CPU diesen Wert von Key 1 auf true gesetzt hat,
+sich dieser Änderung auch in Cache dieser CPU befindet,
+aber eben noch nicht im Hauptspeicher.
+Wenn jetzt der andere Prozess oder Thread
+diesen aktuellen Wert von Key 1 liest,
+liest er ihn natürlich nicht aus dem CPU-Cache,
+der anderen CPU,
+sondern aus dem Hauptspeicher liest also noch einen veralteten falschen Wert.
+Und dann geht Algorithmus plötzlich schief.
+Der Main-Prozess 2 Key 1 lädt
+und false ermittelt,
+obwohl Prozess 1 Key 1 vorher auf true gesetzt hat,
+glaubt Prozess 2,
+dass er der Einzige ist,
+der gerade in den kritischen Abschnitt eintreten will,
+und dann treten sie möglicherweise doch wieder beide gemeinsam ein.
+Dieses mögliche Verhalten moderner rechner Architekturen
+kann also eine Menge unangenehmer Auswirkungen haben,
+ganz besonders,
+wenn es gerade um den Schutz von kritischen Abschnitten geht.
+Andererseits möchte man auf diese Performance-Steigerung
+auch nicht verzichten,
+denn wenn ich Änderungen von Variablen
+nicht sofort in den Hauptspeicher schreibe,
+sondern nur in den Cache,
+kann diese Operation natürlich deutlich schneller ausgeführt werden,
+weil der Zugriff auf den Cache viel schneller ist.
+Und überall da, wo es nicht um gemeinsame Ressourcen geht,
+wird durch dieses Verhalten ja auch kein Problem erzeugt.
+Das hat dazu geführt,
+dass in jenen Rechnerarchitekturen,
+dass normale Arbeiten also möglichst schnell vonstatten geht,
+und dass es zusätzliche Maschineninstruktionen gibt,
+die dafür verwendet werden können,
+jetzt auch kritische Abschnitte zu schützen.
+Diese Instruktionen arbeiten deutlich langsamer
+und werden zum Beispiel dafür sorgen,
+dass bei der Änderung einer Schlossvariable
+ein sofortiges Rausschreiben des Caches in den Hauptspeicher erfolgt.
+So dass ein späteres Lesen durch einen anderen Prozess
+auch wieder den richtigen Wert liefert.
+Andererseits, wenn es sich sowieso
+um langsame Spezialoperationen handelt
+und nicht das normale Load & Store,
+kann man sich auch gleich so bauen,
+dass sie so mächtig sind,
+dass man das Laden eines Werts,
+das Änderung eines Werts
+und das Abspeichern eines Werts
+in einem Schritt vollziehen kann.
+Und das wiederholt,
+vereinfacht dann sogar die Locking Algorithmen.
+Denn diese Unteilbarkeit dieser Spezialoperation
+sorgt dafür, dass während des Zugriffs
+eines Prozessers auf dieses Speicherwort
+der Zugriff der anderen Prozessoren
+auf dasselbe Wort blockiert ist,
+sodass keine verzahnten Ausführungen mehr diesbezüglich möglich sind,
+die zu Fehlinterpretationen oder falschen Werten führen könnten.
+Bevor wir uns das Beispiel
+einer solchen Spezialoperation genauer anschauen,
+hier nochmal ein Rückgriff
+auf unseren allerersten Versuch eines Locking Algorithmes ist.
+Dieser sah eine gemeinsame Schlossvariable
+von den beteiligten Prozessen vor,
+deren Wert zunächst abgefragt wurde.
+Wenn er Tru war, blieb man in der Weilschleife hängen.
+Andererseits hat man ihn auf Tru gesetzt
+und den kritischen Abschnitt betreten.
+Das Problem dieses Algorithmes
+ist bestand darin, dass zwischen dem Abfragen
+und dem Setzen des Keywords
+der andere Prozess aktiv werden konnte
+und das gleiche versuchte,
+sodass beide glauben konnten,
+dass der Keyword gerade false ist
+und dann beide in den kritischen Abschnitt gegangen sind.
+Wenn aber nun das Abfragen des Werts
+und das Setzen des Werts in einem Schritt passiert,
+kann dazwischen kein anderer Prozess
+auf diese Variable zugreifen
+und das Nebenläufigkeitsproblem ist behoben.
+Unser Beispiel in einer solchen Spezialoperation
+heißt Test and Set.
+Diese bekommt einen Parameter,
+nämlich unseren Schlossvariable Key.
+Und die Semantik von Test and Set
+ist, den Wert von Key abzufragen.
+Als Rückgabewert bekommt man entweder ein True
+oder ein False.
+Beim True bleibt man in der Schleife hängen.
+Beim False verlässt man das While-Konstrukt.
+Gleichzeitig wird in dieser Operation
+aber auch die Verletzung der Variable
+auf True gesetzt.
+Was sie vorher schon true ist jetzt immer noch true,
+hat also keinen negativen Effekt gehabt.
+Was sie vorher false ist jetzt true
+und der kritische Abschnitt ist reserviert.
+Dabei, das in einem Schritt passiert,
+kann eben kein anderer Prozess dazwischen funken.
+Schauen wir uns noch ein zweites Beispiel
+für Spezialoperationen an.
+Dieses zeigt, dass man auch
+durchaus getrennt ist,
+dass die Variable auf True gesetzt ist.
+Das zeigt, dass man auch
+durchaus getrennte Instruktionen
+für Load und Store haben kann.
+Sofern ein nebenläufiger Zugriff
+anderer Prozesse
+zwischen diesen Aufrufen bemerkt wird.
+Der Algorithmus verlock,
+aber diesmal mit einer Due-Wile-Schleife.
+Und zwar wird zunächst
+der aktuelle Wert von Key abgefragt.
+Und zwar mit der Spezialinstruktion
+LoadLocked,
+woraufhin alle nebenläufigen Zugriffen
+bis zum anschließenden Store-Conditional
+vermerkt werden.
+Der abgefragte Wert landet
+in einer lokalen Variable K.
+Anschließend wird der geladene
+Wert auf True geprüft.
+Falls das zutrifft,
+ist offensichtlich der kritische
+Abschnitt gerade belegt.
+Man bleibt in der Schleife hängen.
+Man bleibt allerdings auch in der Schleife hängen,
+wenn das Store-Conditional,
+dass diesen Wert jetzt auf True setzen soll,
+ein Falls zurückliefert.
+Das ist nämlich ein Indiz dafür,
+dass der Verlocked auf dieses
+Variable Key zugegriffen hat.
+Außerdem bleibt Key in diesem Falle ebenfalls
+Falls. Das heißt, der Versuch,
+den Wert auf True zu setzen, scheitert.
+Im nächsten Schleifendurchlauf
+kann man das Ganze erneut probieren.
+Da dies mehreren Prozessen passieren kann,
+die gerade versuchen,
+in den kritischen Abschnitt einzutreten,
+hat dieser Algorithmus ein potenzielles
+After-You-After-You-Problem.
+Da es aber unwahrscheinlich ist,
+dass der bei jedem Durchlauf exakt das gleiche
+Rohr dieses Beispiel zeigt,
+also wie ein solcher Algorithmus auf der
+Basis spezieller Instruktionen
+auch aussehen kann.
+Und wir werden in einem späteren Termin
+auf ein ähnliches Verfahren nochmal
+wieder zurückkommen.
+Soweit die Ausführungen zu den
+Lockingverfahren.
+In diesem Folienstapel haben wir uns
+mit Lockingverfahren beschäftigt.
+Eine mögliche Variante ist ein
+Unterbrechungsausschluss,
+was allerdings nur in einem Einprozessersystem
+funktioniert und auch keine allgemein
+einsetzbare Lösung ist.
+Ein weiterer betrachteter Ansatz
+ist das aktive Waden auf der Basis
+von Schlossvariablen.
+Die ersten betrachteten Algorithmen
+wiesen allerdings weitere Nebenläufigkeitsprobleme
+auf, funktioniert also gar nicht.
+Dabei hatten wir Beispiele ohne gegenseitigen
+Ausschluss mit Verklemmungen,
+mit dem Verhungern oder auch einem After
+You After You.
+Reale Algorithmen verwenden
+nur typischerweise spezielle
+unteilbare Operationen.
+Angeschaut haben wir es uns vor allen
+Dingen an dem Beispiel Test and Set.
+Auf dieser Basis haben wir uns auch
+Beispelinplimentierungen angeschaut.
+Und hier wie immer nochmal die
+Verständnisfragen des ganzen Folienstapels
+insgesamt.

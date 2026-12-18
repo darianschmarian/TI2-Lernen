@@ -1,0 +1,100 @@
+In diesem Folienstapel wollen wir uns das Konzept der Locks noch etwas genauer anschauen und
+außerdem auch noch ein neues Verfahren kennenlernen, was Ereignisvariablen heißt.
+Entsprechend ist auch dieser Folienstapel in mehrere Teile gegliedert.
+Schauen wir uns zunächst an, wie man die Locks nun wirklich einsetzen kann in unseren Beispiels-Szenarien.
+Im letzten Folienstapel haben wir uns verschiedene Implementierungsansätze für ein Lockverfahren
+angeschaut und sind letztlich dabei herausgekommen, spezielle Maschineninstruktionen zu verwenden,
+die so mächtig sind, dass man in einem Schritt sowohl den aktuellen Wert eine Schlossvariable
+abfragen kann, als ihn auch auf einen anderen Wert zu setzen. Diese spezielle Instruktion,
+hier TestZ genannt, dient im Folgenden als Basis unseres Algorithmuses. Wir gehen also davon aus,
+dass wir so ein Lockverfahren haben und packen es im Folgenden in eine C++-Klassenhülle. Das heißt,
+wir gehen von einer Klassmutex aus, was für Mutile Exclusion stehen soll, der in Objekte
+intern einen bulschen Wert besitzen, nämlich unsere Schlossvariable Key. Im Konstruktor wird
+Key auf False gesetzt. In der Lockmethode wird die TestZ-Operation verwendet in einer Wildschleife,
+so wie wir es im folienstapel gesehen hatten, und das Unlock setzt Key wieder auf False. Nun
+können wir uns einen Mutilex-Objekt M erzeugen und einen kritischen Abschnitt zwischen den beiden
+Prozessen A und B dadurch schützen, dass wir ihn mit einem Methodenaufruf von Lock und Unlock
+auf diesem Objekt M umschließen, wie es oben in dem Bildchen angedeutet ist.
+Eine spannende Frage ist jetzt natürlich, inwieweit dieser Mechanismus dabei hilft,
+unsere Beispielszenarien umzusetzen. Bezogen auf den kritischen Abschnitt, hat die Foliofolie das
+ja eigentlich schon gezeigt. Hier steht es jetzt noch mal. Die Verwendung so eines Mutilex-Objekts M
+erlaubt es, eine mehrseitige Synchronisation zu realisieren, das heißt entweder A oder B kann
+im kritischen Abschnitt sein, aber nicht beide auf einmal. Aber wie sieht es nun mit dem Leserschreiber
+Problem aus? Hier sind die Synchronisationsbedingungen hier etwas komplexer gelagert. Leser sollen
+nebenläufig zugelassen werden, aber ein Schreiben der Zugriff muss exklusiv sein und
+während des Schreibens sind auch keine Leser zugelassen. Glücklicherweise ist auch dies mit
+einfachen Locks umsetzbar, allerdings ist die Lösung etwas komplexer als im Falle des
+einfachen kritischen Abschnitts oben. Daher wollen wir uns in mehreren Schritten nähern.
+Erster Schritt. Leser und Schreiber schließen sich gegenseitig aus. Dies ist relativ einfach
+umsetzbar. Wir brauchen wieder nur einen Mutex-Objekt, nennen wir es diesmal RW für
+Reader Writer, was das Lesen im kritischen Abschnitt und das Schreiben im kritischen Abschnitt
+kapselt. Sobald also einer der beiden im kritischen Abschnitt ist, kann der andere nicht ebenfalls
+darin aktiv sein. Im Übrigen sorgt der Lock auch dafür, dass keine zwei Schreiber gleichzeitig
+aktiv sein können. Dummerweise sorgt der Lock im Moment auch noch dafür, dass auch keine zwei
+Leser gleichzeitig aktiv sein dürfen. Dies allerdings wollten wir ja explizit zulassen,
+das heißt unsere Lösung ist noch nicht fertig. Damit Leser gegen Schreiber ausgeschlossen
+sind, muss offensichtlich der erste Leser den Lock schließen. Alle weiteren Leser müssen an
+dem Lock vorbeilaufen, dürfen also nicht auf die Lockmethode treffen, weil sie anderen falls
+ja ebenfalls blockiert werden. Entsprechend muss der letzte Leser nach Beendigung seines
+Leservorgangs den Lock wieder öffnen, damit er ein potenziell bereits wartender Schreiber
+nun endlich Gelegenheit bekommt, seine Aktionen durchzuführen. Ist ein Leser mit dem Lesen fertig,
+aber es gibt noch weitere aktiver Leser, darf er natürlich nicht den Lock öffnen,
+weil sonst der Schreiber ja zu früh anfangen würde zu schreiben. Diese Überlegungen führen
+dazu, dass wir offensichtlich einen Zähler mitführen müssen. Bei jedem Eintreten ins Lesen
+müssen wir diesen Zähler erhöhen, bei jedem Verlassen des Lesens müssen wir ihn wieder reduzieren.
+Nur wenn der Zählerwert nach dem Erhöhen auf 1 steht, darf das Lock aufgerufen werden,
+nur wenn der Zählerwert nach dem Reduzieren auf 0 steht, darf das Anlock aufgerufen werden.
+Klingt erstmal ganz gut. Die Frage ist, ob die Lösung damit eigentlich schon komplett ist.
+Wir haben für die Leser eine gemeinsame Variable Count eingeführt,
+die im Rahmen des Programmablaufs abgefragt und auch verändert wird. Hier haben wir es also mal
+wieder mit nebenläufigen Zugriffen zu tun, die falsche Zählerstände, aber auch falsche
+Interpretationen des aktuellen Zählerstands verursachen können. Die wichtigsten Beispiele
+sind mit roten Pfeilen markiert worden. Da haben wir einerseits mal wieder das Inkrementieren und
+decrementieren einer gemeinsamen Variable, wird dies von mehreren Lesern nebenläufig ausgeführt,
+kann es sein, dass ein Hochzählen oder runterzählen nicht verbucht wird. Ähnliche Beispiele hatten
+wir ja schon öfter. Aber es gibt ja auch noch andere Probleme. Zweites Beispiel. Zwei Leser
+wollen das Lesen quasi gleichzeitig beginnen. Es handelt sich um die ersten beiden. Der erste
+erhöht den Zähler von 0 auf 1, aber noch bevor er dazu kommt, die Abfrage zu machen, kommt bereits
+der zweite Leser und erhöht den Zähler von 1 auf 2. Wenn nun der erste Leser auf Count gleich
+1 abfragt, bekommt er ein Volk zurück und geht am Lock vorbei. Alle weiteren Leser gehen hinter
+ihm her und so kann ein Schreiber aktiv werden, obwohl es gerade auch aktive Leser gibt. Drittes
+Beispiel. Der erste Leser kommt, erhöht den Zähler auf 1, stellt fest, dass er gerade 1 ist,
+aber noch bevor er jetzt tatsächlich das Lock aufrufen kann, wird er unterbrochen und ein
+Schreiber ist aktiv. Dieser greift sich den Lock und fängt an zu schreiben. Wenn der erste Leser
+wieder dran kommt, bleibt er in dem Lock hängen, hat ihn aber nicht für die Leser mehr ergreifen
+können. Alle weiteren Leser, die vielleicht hinterher noch kommen, wissen natürlich von all dem
+nichts und gehen einfach ins Lesen rein. Und auch jetzt können Leser und Schreiber plötzlich
+zeitgleich aktiv sein. Um all dies zu verhindern, brauchen wir offensichtlich einen weiteren Schutz
+Mechanismus für unseren gemeinsamen Zähler Count. Da behandelt es sich naheliegenderweise um
+ein weiteres Müttex-Objekt, nennen wir es diesmal S, dass das Eintreten ins Lesen und das Verlassen
+des Lesens schützt. Bevor wir also den Zähler hochzählen und abfragen bzw. runterzählen und
+wieder abfragen, wird die Lockmethode auf diesem Müttex ausgeführt, danach die Anlockmethode. Das
+Lesen selbst ist nicht durch einen Lock geschützt, kann also tatsächlich dann von mehreren Lesern
+nebenweifig ausgeführt werden. Dieser Algorithmus kann nun tatsächlich für die
+Lösung des Leserschreiberproblems verwendet werden. Er hat allerdings immer noch einen Nachteil. Die
+Leser werden bei der Lösung bevorzugt. Wenn immer wieder neue Leser reintrapfeln, also die Menge,
+der gerade aktiven Leser niemals null wird, können Schreiber hier verhungern. Um dies zu
+verhindern, braucht man noch einen zusätzlichen Mechanismus, der verhindert, dass neue Leser
+nachtrapfeln, wenn gerade Schreiber warten. Dies wollen wir allerdings an dieser Stelle nicht
+weiter ausführen. Stattdessen soll anhand von einigen Beispielabläufen plausibilisiert werden,
+dass diese Lösung im Grundsatz funktioniert. Dazu werden wir drei Leser und zwei Schreiber durch
+diese Programmabschnitte laufen lassen. Wir beginnen damit, dass Leser 1 gerade am Lesen ist.
+Da er als Erster eingetreten ist, hat er den Rw-Lock hinter sich geschlossen.
+Entsprechend bleibt ein Schreiber erst mal in diesem Lock hängen. Ein weiterer Leser kann
+hingegen unbehelligt ins Lesen eintreten. Wenn Leser 1 nun das Lesen verlässt und gerade dabei ist,
+die Count Variable zu dokumentieren und abzufragen, hat er den S-Lock geschlossen. Leser 3 bleibt
+also erst mal in der Lock-Methode des S-Locks hängen. Sobald Leser 1 mit dem Austritt fertig ist,
+hat er den S-Lock wieder geöffnet, wo aufhin Leser 3 jetzt ins Lesen eintreten kann.
+Dann ist Leser 3 auch mit dem Lesen fertig und durchläuft den Austrittskode. Nachdem auch Leser 2
+das Lesen verlassen hat und als letzter Leser den Count auf 0 runtergezählt hat und den Rw-Lock
+frei gemacht hat, kann nun endlich Schreiber 1 ins Schreiben eintreten. Solange der Schreiber aktiv
+ist, ist der Rw-Lock geschlossen. Wenn nun wieder ein Leser eintreten will, zählt er den Zähler auf 1
+hoch und bleibt in dem Rw-Lock hängen. Ein weiterer Schreiber würde ebenfalls in dem Rw-Lock hängen
+bleiben. Ein weiterer Leser hingegen würde jetzt in dem S-Lock hängen bleiben, denn Leser 3 hat
+diesen ja noch nicht wieder freigegeben. Sobald Schreiber 1 den Rw-Lock freigegeben hat, kann nun
+entweder Leser 3 oder Schreiber 2 weiterlaufen. Wer von beiden es wird, hängt davon ab, wie dieser
+Wartezustand umgesetzt wurde. Falls es sich um eine FIVO-Warteliste handelt, würde Leser 3 jetzt
+dran kommen, denn er ist ja schon länger am Warten. Andernfalls könnte es auch zufällig sein, wer von
+beiden jetzt. Der erste wird. Sobald Leser 3 den S-Lock wieder freigegeben hat, kann nun auch Leser 2
+weiterlaufen und ebenfalls ins Lesen eintreten. Solange die Leser noch aktiv sind, wird Schreiber 2
+weiterhin blockiert sein. Dies beschließt Teil 1 des Wohinstaples.

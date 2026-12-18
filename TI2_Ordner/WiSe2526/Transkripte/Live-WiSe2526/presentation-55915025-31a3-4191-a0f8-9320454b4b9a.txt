@@ -1,0 +1,975 @@
+﻿[00:00:00.000 --> 00:00:11.000]  Heute möchte ich den Teil zu den Rechnernetzen fortsetzen, wenn es die Zeit erlaubt abschließen.
+[00:00:11.000 --> 00:00:22.000]  Beim letzten Termin habe ich ja so ein bisschen die unteren Technologien betrachtet, wie man überhaupt Netze miteinander koppelt.
+[00:00:22.000 --> 00:00:36.000]  Heute kommen dann unter anderem die Protokolle zur Sprache, die uns mehr oder weniger täglich begegnen und dann letztendlich eine Kommunikationsarchitektur bilden.
+[00:00:36.000 --> 00:00:47.000]  Weil wir mehrere Kommunikationsprotokolle unterscheiden, die Aspekte der Kommunikation regeln sollen.
+[00:00:47.000 --> 00:00:56.000]  Also wenn man in diesem Zusammenhang vom Protokoll spricht, dann bedeutet das, dass das eine Absprache ist zwischen Kommunikationspartnern,
+[00:00:56.000 --> 00:01:05.000]  darüber wann, welche Arten von Nachrichten geschickt werden sollen, was bestimmte Felder in diesen Nachrichten bedeuten,
+[00:01:05.000 --> 00:01:12.000]  wie man zum Beispiel dafür sorgt, dass man sein Gegenüber nicht überlastet und so weiter.
+[00:01:12.000 --> 00:01:19.000]  Und da kann man natürlich für jeden Anwendungszweck ein allumfassendes Protokoll definieren.
+[00:01:19.000 --> 00:01:27.000]  Das ist aber natürlich viel Arbeit und fehlerträchtig und deswegen haben wir auch hier so eine Art Modularisierung.
+[00:01:27.000 --> 00:01:40.000]  Es wurden und werden natürlich auch weiterhin universell einsetzbare Kommunikationsprotokolle entwickelt und damit man sehr gut mit seiner Gegenstelle praktisch reden kann.
+[00:01:40.000 --> 00:01:44.000]  Werden diese Protokolle zumindest einige davon auch standardisiert.
+[00:01:44.000 --> 00:01:55.000]  Ein Beispiel davon finden wir im WLAN, wo wir erwarten, dass wir eine neue WLAN-Karte oder ein Laptop oder ein Smartphone,
+[00:01:55.000 --> 00:01:58.000]  die die bereits eingebaut haben, im Laden kaufen können.
+[00:01:58.000 --> 00:02:03.000]  Und dann kommen wir hier an die Universität und können mit dem Accesspoint an der Decke sprechen.
+[00:02:03.000 --> 00:02:07.000]  Und das funktioniert auch, weil die Protokolle standardisiert sind.
+[00:02:07.000 --> 00:02:15.000]  Bis hin zu der Frage bei der elektromagnetischen Schwingung, was bedeutet dort eigentlich eine Null und was bedeutet eine Eins?
+[00:02:15.000 --> 00:02:16.000]  Also wie werden die übertragen?
+[00:02:16.000 --> 00:02:31.000]  Und anschließend natürlich die Frage, wie bekommt eine Station im WLAN senderecht und sorgt dafür, dass die anderen Stationen nicht dazwischenquatschen, wenn man gerade Daten empfängt.
+[00:02:31.000 --> 00:02:41.000]  Und insofern haben wir insbesondere die hier in blau gezeigten Aspekte, also zum einen habe ich gesagt Informationsrepräsentation,
+[00:02:41.000 --> 00:02:49.000]  aber dann eben auch Mechanismen damit umzugehen, dass wir Störeinflüsse haben, dass wir eben Stationen nicht überlasten wollen,
+[00:02:49.000 --> 00:02:59.000]  dass wir überhaupt unsere Empfänger adressieren können, dass wir also wissen, an welcher Stelle welche Art von Adressen in so ein Datenpaket geschrieben werden müssen.
+[00:02:59.000 --> 00:03:07.000]  Und dann der Punkt, der eben heute nochmal eine Rolle spielen soll, was ist alles zu tun, wenn Netze miteinander gekoppelt werden.
+[00:03:07.000 --> 00:03:17.000]  Und da hatte ich auch wieder den WLAN Access Point als Beispiel, der auf der einen Seite ein Funktnetz unterstützt und Daten dort empfangen und senden kann.
+[00:03:17.000 --> 00:03:30.000]  Und auf der anderen Seite da typischerweise ein Ivernet-Kabel rauskommt, um die Daten dann ins Campus-Netz bzw. darüber hinaus ins Internet auch übertragen zu können bzw. dort herzubekommen.
+[00:03:30.000 --> 00:03:38.000]  So und weil diese ganzen Aspekte, wie gerade schon erwähnt, ein bisschen kompliziert sind, hat man Protokolle, die aufeinander aufsetzen,
+[00:03:38.000 --> 00:03:47.000]  dass wir also Protokolle haben, die zum Beispiel für die Netzkoppelung gedacht sind, die sich aber darauf verlassen können, dass es darunter eine Ebene gibt,
+[00:03:47.000 --> 00:03:58.000]  wo dafür gesorgt wird, dass die Bits eben über Ivernet oder WLAN oder andere Mechanismen Glasfaser, DSL, korrekt übertragen werden.
+[00:03:58.000 --> 00:04:10.000]  Eine solche Protokoll-Hirarchie bzw. die verschiedenen Aspekte, die eine Rolle spielen, werden gerne als ein sogenanntes Schichtenmodell aufgezeichnet.
+[00:04:10.000 --> 00:04:22.000]  Hier ist ein Beispiel, das eben auch standardisiert ist von der ISO, wo es eine Reihe von Standards für die Open Systems Interconnection, kurz OSI, gibt.
+[00:04:22.000 --> 00:04:37.000]  Und dort hat man sich überlegt, dass man die verschiedenen Protokolle, die eine Rolle spielen, in sieben Schichten einordnen könnte, wo praktisch die physikalische Übertragung einzelner Bits ganz unten ist.
+[00:04:37.000 --> 00:04:49.000]  Und jede darüber liegende Schicht kann praktisch das, was die drunter liegende Schicht als sogenannten Dienst bietet, also die Dienstleistung, die sie erbringt, verwenden, um neue Funktionalitäten hinzuzufügen.
+[00:04:49.000 --> 00:05:02.000]  Also zum Beispiel diese Abschnittssicherungsschicht, die wäre praktisch für ein einzelnes Netzsegment, das Beispiel war eben das WLAN zuständig, da würde also der Access Point diese Schicht 2 implementieren müssen.
+[00:05:02.000 --> 00:05:12.000]  Und wenn wir anfangen wollen, Netze zu koppeln, dann gibt es eine Schicht 3, die Vermittlungsschicht, da ist auch das Internetprotokoll, das uns immer wieder begegnen wird, verortet.
+[00:05:12.000 --> 00:05:23.000]  Darüber dann über die reine Netzkoppelung hinaus die Verbindung von Anwendungen auf Endsystem.
+[00:05:23.000 --> 00:05:34.000]  Also wenn wir Netze miteinander koppeln, dann haben wir ja überall diese Knoten, Router genannt, die auf der einen Seite das eine Netz bedienen und auf der anderen Seite das andere Netz.
+[00:05:34.000 --> 00:05:43.000]  Und diese Vermittlungsschicht schafft unter anderem die Sprachmittel, um überhaupt netzübergreifend adressieren zu können.
+[00:05:43.000 --> 00:05:52.000]  Das wäre also von einem System, das auf der einen Seite ist, über diese verschiedenen Netztechnologien hinweg sagen können, wir möchten das System auf der anderen Seite adressieren.
+[00:05:52.000 --> 00:05:55.000]  Das sind die sogenannten Internetadressen.
+[00:05:55.000 --> 00:06:01.000]  Seht ihr oft hingeschrieben als Folge von vier dezimal aufgeschriebenen Bytes.
+[00:06:01.000 --> 00:06:07.000]  In Wirklichkeit ist es ja eine 32-Bit-Zahl, das hatten wir beim letzten Termin auch kurz angeschaut.
+[00:06:07.000 --> 00:06:16.000]  Und was da aber noch nicht enthalten ist, ist eben, dass eine Anwendung zum Beispiel ein Webbrowser mit einem Web-Server auf dem System reden will.
+[00:06:16.000 --> 00:06:25.000]  Da laufen ja auf beiden Systemen typischerweise sehr viele Prozesse und man muss jetzt dem jeweiligen System mitteilen, welchen davon man meint.
+[00:06:25.000 --> 00:06:28.000]  Was passiert auf der sogenannten Transportschicht?
+[00:06:28.000 --> 00:06:34.000]  Da sind die sehr wesentlichen Protokolle TCP und UDP verortet.
+[00:06:34.000 --> 00:06:42.000]  Dann haben wir zwei Schichten, die normalerweise ein bisschen fragwürdig von ihrer Bedeutung sind.
+[00:06:42.000 --> 00:06:54.000]  Also Kommunikationssteuerung ist eigentlich dafür gedacht, dass man so eine Art Sitzung schafft, die über die Transportschicht hinweg oder über die Transportverbindungen hinweg Semantik haben.
+[00:06:54.000 --> 00:07:02.000]  Kann man einiges reindeuten bei der Darstellungsschicht geht es darum, dass klar ist, wie Informationen eigentlich repräsentiert werden.
+[00:07:02.000 --> 00:07:12.000]  Zum Beispiel hatte ich letztes Mal schon angesprochen, dass wir unterscheiden können, ob wir sowas wie UTF-8 oder 7-Bit ASCII oder ähnliches verwenden.
+[00:07:12.000 --> 00:07:16.000]  Das wurde von manchen Leuten mal auf der Darstellungsschicht angeordnet.
+[00:07:16.000 --> 00:07:26.000]  Diese beiden Dinge sind ganz typischerweise heute eigentlich eine Frage der Anwendungen, die wir auf der obersten Schicht in diesem Modell haben.
+[00:07:26.000 --> 00:07:44.000]  Da würde jetzt tatsächlich unsere Web-Anwendung leben oder E-Mail, vielleicht Telekonferenzsing-Dinge, so Zoom oder BBB, die dann eben Anwendungs- auf der Anwendungsschicht auch noch Absprachen darüber treffen.
+[00:07:44.000 --> 00:07:47.000]  Also Beispiel Videokonferenz, da wäre dann die Signalisierung.
+[00:07:47.000 --> 00:07:50.000]  Wie lädt man jemanden in diese Konferenz ein?
+[00:07:50.000 --> 00:07:53.000]  Wie steuert man, dass keine anderen zu hören dürfen?
+[00:07:53.000 --> 00:08:09.000]  Und das ist so eng verknüpft mit den Aspekten der Datenrepräsentation und der Semantik von Sitzungen, dass man da eben typischerweise diese Schichten 5 und 6 in ganz vielen Fällen gar nicht so recht betrachtet.
+[00:08:09.000 --> 00:08:28.000]  Und eine analoge Architektur, die ihr ganz oft in der Literatur finden werdet, ist, dass mit der Entwicklung des Internet eigentlich ein Schichtenmodell schon vor der Standardisierung immer wieder beschrieben worden ist,
+[00:08:28.000 --> 00:08:42.000]  das eigentlich ganz ähnlich aussieht, da haben wir allerdings sozusagen diese Schichten 1 und 2 und ein kleines bisschen von der Schicht 3 in einen großen Block, der Medienzugang heißt,
+[00:08:42.000 --> 00:08:59.000]  Media Access Control im Englischen, wo ja diese ganzen netzinterne Dinge passieren und darüber dann die eine Schicht, die Netzkopplung, die wir eben mit dem Internetprotokoll und so ein, zwei Hilfsprotokollen dafür eigentlich identifizieren.
+[00:08:59.000 --> 00:09:05.000]  Die Transportschicht ist tatsächlich 1 zu 1 in beiden Modellen gleich und deswegen spricht man da dann auch immer von Schicht 4.
+[00:09:05.000 --> 00:09:18.000]  Und immer wenn Schicht 3 gemeint ist, dann meint man eben die Netzkopplung über das Internetprotokoll und dort hatte man eben diese strikte Trennung mit den Schichten 5 und 6 nicht gemacht,
+[00:09:18.000 --> 00:09:31.000]  sodass man immer bei der Anwendungsschicht da dann eben auch, dass die Aspekte Darstellung und Sitzungssymantik mit beinhaltet oder mit meint, wenn das so gesagt ist,
+[00:09:31.000 --> 00:09:41.000]  und ganz oft werde ich mich auf diesen rechten Stack beziehen, aber auch da nennt man dann eben gerne die Netzkopplungsschicht Schicht 3 und die Transportschicht Schicht 4
+[00:09:41.000 --> 00:09:54.000]  und die Anwendungsschicht Schicht 7, obwohl dazwischen nichts ist, also nicht wundern bei der Terminologie, da werden beide Modelle relativ gleichartig behandelt.
+[00:09:54.000 --> 00:10:04.000]  So damit haben wir auch schon die Architektur und das ganz zentrale Protokoll, von dem das Internet ja auch seinen Namen hat, ist das Internetprotokoll.
+[00:10:04.000 --> 00:10:20.000]  Das hat man so designt, dass es eigentlich, ja, die Vermittlung, also das vereinende Ding zwischen den ganzen Anwendungen ist, die ich hier oben einmal aufgetragen habe,
+[00:10:20.000 --> 00:10:26.000]  also neben E-Mail und Web haben wir eben auch jetzt zum Beispiel der Teitransfer und unsere Conferencingdienste,
+[00:10:26.000 --> 00:10:36.000]  und dadurch, dass sie alle sich darauf verlassen können, dass es ein Internetprotokoll gibt, das dazu führt oder dazu dient,
+[00:10:36.000 --> 00:10:43.000]  dass man zumindest Daten von A nach B bekommt und abhängig davon, welche Technologien da drunter eigentlich benutzt werden,
+[00:10:43.000 --> 00:10:50.000]  sei es Glasfaser, sei es Funk, Kupferkabel, wir können uns darauf verlassen, dass IP das schon irgendwie macht
+[00:10:50.000 --> 00:11:01.000]  und haben dann eben auf der unteren oder unterhalb dieses klotzes IP dann unsere Technologien und natürlich die Protokolle,
+[00:11:01.000 --> 00:11:07.000]  die wir auf der Subnett-Schicht, das sagt man dann gerne, dass das hier Subnetze sind,
+[00:11:07.000 --> 00:11:15.000]  aber eben Netze dieser Schicht 2 im Englischen gerne "Link Layer" genannt, das macht eben deutlich,
+[00:11:15.000 --> 00:11:21.000]  dass hier zwei Kommunikationspartner miteinander verbunden werden, deswegen eben Link Layer,
+[00:11:21.000 --> 00:11:30.000]  und das eine ist eben IP da drüber und das Protokoll bietet eigentlich vergleichsweise wenig Dienst,
+[00:11:30.000 --> 00:11:39.000]  insbesondere eben, dass wir Adressen haben, die Internetadressen, mit denen wir andere Systeme dann auch ansprechen können
+[00:11:39.000 --> 00:11:50.000]  und dann eben, dass wir Paketströme unterscheiden können oberhalb der Schicht von IP anhand ihrer Adressen,
+[00:11:50.000 --> 00:11:56.000]  nämlich wo wir eben sortieren können, dass eine Paket gehört zu einem System und das andere Paket zu dem anderen System,
+[00:11:56.000 --> 00:12:01.000]  das ist eben das, was die Router auch machen, wenn sie Pakete weiterleiten müssen,
+[00:12:01.000 --> 00:12:06.000]  und wir nennen das eben gerne Paketorientiertes Multiplexing, also Multiplexing in dem Sinne,
+[00:12:06.000 --> 00:12:16.000]  dass mehrere logische Datenströme gleichzeitig existieren und an andere Empfänger- oder Empfängersysteme dann verteilt werden können.
+[00:12:16.000 --> 00:12:22.000]  Was hier interessanterweise nicht drinsteht, sind so Dinge wie Fahlersicherung, Schutz des Empfängers,
+[00:12:22.000 --> 00:12:29.000]  Vorüberlastung, eben wirklich logische Sitzungen zwischen Endsystem, also die Adressierung,
+[00:12:29.000 --> 00:12:37.000]  dass dahinter ein Webserver vielleicht adressiert werden soll oder ein E-Mail-System steckt in IP selber überhaupt nicht drin.
+[00:12:37.000 --> 00:12:45.000]  So wenn man dieses Bild jetzt heute ganz neu malen würde, müsste man natürlich hier eigentlich unterscheiden,
+[00:12:45.000 --> 00:12:52.000]  dass wir zwei Arten von Adressierung haben und ein paar andere Aspekte sich auch noch unterscheiden,
+[00:12:52.000 --> 00:12:58.000]  weil wir zwei Versionen des Internet-Protokolls haben, die klassische Version 4, mit der wir alle groß geworden sind,
+[00:12:58.000 --> 00:13:08.000]  und dann die Version 6, mit der unsere Systeme zumindest alle schon groß geworden sind und die auch unter der Haube ganz selbstverständlich benutzt wird.
+[00:13:08.000 --> 00:13:14.000]  Wenn man IP-Adressen hinschreibt, dann fällt man gerne auf IPv4 zurück, wo es geht.
+[00:13:14.000 --> 00:13:19.000]  Ihr werdet gleich sehen, warum, nämlich einfach wegen der Länge.
+[00:13:19.000 --> 00:13:28.000]  Weil IP so zentral wichtig ist, werdet ihr ganz oft dieses Urglasmodell finden, wo man eine schmale Teil hier hat.
+[00:13:28.000 --> 00:13:34.000]  IP Version 4 und Version 6 eben als das einende Protokoll.
+[00:13:34.000 --> 00:13:40.000]  Und darüber haben wir jetzt die Transport-Protokolle. TCP und UDP habe ich beispielhaft schon erwähnt.
+[00:13:40.000 --> 00:13:47.000]  Es gibt noch mehr, die allerdings dann vor allen Dingen für Nischenanwendungen eine Rolle spielen oder für Anwendungen,
+[00:13:47.000 --> 00:13:53.000]  die auf Netzebene passieren, die wir normalerweise selber nicht so oft oder die uns nicht so oft begegnen.
+[00:13:53.000 --> 00:13:59.000]  Und dann eben ganz viele Protokolle, die für unsere Anwendungen stehen.
+[00:13:59.000 --> 00:14:03.000]  SSH habt ihr schon kennengelernt, HTTP kennt ihr mit Sicherheit auch.
+[00:14:03.000 --> 00:14:07.000]  SMTP, das Protokoll zum Verschicken von E-Mails.
+[00:14:07.000 --> 00:14:12.000]  Das zum Empfangen steht jetzt hier, also zum Abrufen, IMAP steht jetzt hier zum Beispiel mal nicht drin.
+[00:14:12.000 --> 00:14:18.000]  Also ihr seht, da gibt es eine Menge Protokolle, die eben Spezialaufgaben haben.
+[00:14:18.000 --> 00:14:23.000]  Und das haben wir im Prinzip unten auf der unteren Bereich dieses Urglases auch.
+[00:14:23.000 --> 00:14:31.000]  Da stehen dann eben die netzrelevanten Protokolle. Ein Beispiel dafür sind eben PBP oder ARB und IPv6-Neighbour-Discovery,
+[00:14:31.000 --> 00:14:37.000]  die dazu dienen, dass man dann eben Systeme im lokalen Netz auch findet und deren lokale Adressen kennt.
+[00:14:37.000 --> 00:14:43.000]  Und dann eben die ganzen technologierelevanten Spezialprotokolle, ISDN,
+[00:14:43.000 --> 00:14:48.000]  wenn man über alte Telefonnetze sprechen wollen würde, LTE, das Mobilfunkprotokoll.
+[00:14:48.000 --> 00:14:53.000]  DSL haben wir hier genannt, WLAN, Bluetooth und ähnliche.
+[00:14:53.000 --> 00:14:57.000]  Und da wird eben oft von Subnetworks gesprochen,
+[00:14:57.000 --> 00:15:03.000]  weil gemeint ist, dass das die einzelnen Segmenten sind, aus denen sich letztendlich das Internet zusammensetzt.
+[00:15:03.000 --> 00:15:09.000]  Für Rechnernetze und ganz kurz eben auch heute,
+[00:15:09.000 --> 00:15:15.000]  werde ich ein paar Dinge oberhalb dieser Schicht oder IP und oberhalb ansprechen.
+[00:15:15.000 --> 00:15:20.000]  Ein ganz bisschen Ethernet kam auch beim letzten Termin schon mal kurz vor.
+[00:15:20.000 --> 00:15:25.000]  Und erwähnt habe ich gerade schon das Adress Resolution Protokoll,
+[00:15:25.000 --> 00:15:31.000]  wo letztendlich ein Router einfach nur in seinen lokal angeschlossenes Netz ruft.
+[00:15:31.000 --> 00:15:33.000]  Wer hat eigentlich IP-Adresse sowieso?
+[00:15:33.000 --> 00:15:39.000]  Und dann meldet sich irgendein System mit seiner Ethernet-Adresse oder Adresse im WLAN,
+[00:15:39.000 --> 00:15:41.000]  der sogenannten MAC-Adresse.
+[00:15:41.000 --> 00:15:46.000]  Da kommt dieses Media Access Control wieder vor, was wir in dem Internet Protokollstapel hatten
+[00:15:46.000 --> 00:15:52.000]  und sagt, das bin übrigens ich und bekommt dann eben auf dieser Ebene,
+[00:15:52.000 --> 00:15:55.000]  auf der Linklär, dann seine Daten zugeschickt.
+[00:15:55.000 --> 00:15:59.000]  So, und wenn ihr das dann vertiefen wollt,
+[00:15:59.000 --> 00:16:03.000]  kann ich euch im Sommersemester meine Veranstaltung Rechnernetze empfehlen.
+[00:16:03.000 --> 00:16:07.000]  Da schauen wir diese Dinge dann natürlich noch detaillierter an.
+[00:16:07.000 --> 00:16:12.000]  Ich möchte diesen Kommunikationsablauf heute mit dem,
+[00:16:12.000 --> 00:16:16.000]  was wir sehr oft selber machen, gerne illustrieren,
+[00:16:16.000 --> 00:16:18.000]  nämlich unser Web Browser.
+[00:16:18.000 --> 00:16:22.000]  Wir hatten schon ganz kurz letztes Mal das kleinen Server Modell.
+[00:16:22.000 --> 00:16:27.000]  Also der Kunde ist der Web Browser, der schickt eine Nachricht an den Dienstleister,
+[00:16:27.000 --> 00:16:31.000]  den Web Server und bittet vielleicht um Informationen
+[00:16:31.000 --> 00:16:35.000]  oder möchte Daten in einem Formular hochladen oder ähnliches.
+[00:16:35.000 --> 00:16:39.000]  Und die Kommunikation, wie heute schon mehrfach erwähnt,
+[00:16:39.000 --> 00:16:46.000]  muss dann eben über physische Datenübertragung gehen.
+[00:16:46.000 --> 00:16:54.000]  Also zum Beispiel eben von unserem Laptop zu dem nächst angeschlossenen Router.
+[00:16:54.000 --> 00:16:57.000]  Dazwischen ist möglicherweise noch ein Access Point
+[00:16:57.000 --> 00:17:00.000]  oder wenn ihr euch im Einnetz vorstellt, euer DSL-Router,
+[00:17:00.000 --> 00:17:03.000]  der kann dann beides, der macht auf der einen Seite WLAN
+[00:17:03.000 --> 00:17:07.000]  und auf der anderen Seite ist er dann mit dem Providernetz verbunden.
+[00:17:07.000 --> 00:17:10.000]  Und da hatte ich letztes Mal auch schon gesagt,
+[00:17:10.000 --> 00:17:15.000]  wir haben irgendeine Art, wie wir dem Empfangenden System mitteilen können,
+[00:17:15.000 --> 00:17:17.000]  ob wir gerade eine 0 oder eine 1 meinen.
+[00:17:17.000 --> 00:17:20.000]  Und das hat natürlich auch eine bestimmte Datenrate.
+[00:17:20.000 --> 00:17:25.000]  Also wir können eben oder müssen diese 0 und 1 Signale
+[00:17:25.000 --> 00:17:27.000]  eine bestimmte Zeit lang senden,
+[00:17:27.000 --> 00:17:31.000]  damit das Empfangssystem eben Zeit hat, sich darauf zu synchronisieren
+[00:17:31.000 --> 00:17:35.000]  und zu sehen, aha, da ist jetzt ein Brille gemeint, da ist eine 1 gemeint.
+[00:17:35.000 --> 00:17:39.000]  Und deswegen seht ihr bei, immer wenn es um Rechnernetze geht,
+[00:17:39.000 --> 00:17:45.000]  auch Angaben, die euch sagen, wie viele Bits pro Sekunde übertragen werden können.
+[00:17:45.000 --> 00:17:48.000]  Das bezieht sich praktisch genau auf diesen Bit-Takt
+[00:17:48.000 --> 00:17:51.000]  oder zumindest die logische Fortsetzung davon,
+[00:17:51.000 --> 00:17:55.000]  dass man eben weiß, wie viele 0 und 1 kommen da in jeder Sekunde an
+[00:17:55.000 --> 00:17:57.000]  und sind voneinander unterscheidbar.
+[00:17:57.000 --> 00:18:03.000]  So, und die ganze Logik da drüber, zum Beispiel eben welche WLAN Station
+[00:18:03.000 --> 00:18:06.000]  mit welchem Access Point redet und ähnliches,
+[00:18:06.000 --> 00:18:09.000]  das machen wir auf der Schicht da drüber, das ist hier die Schicht 2,
+[00:18:09.000 --> 00:18:13.000]  Media Access Control eben auf der Mac Layer.
+[00:18:13.000 --> 00:18:16.000]  Die Router machen dann für uns die Netzkoppelung,
+[00:18:16.000 --> 00:18:21.000]  da könnt ihr euch im Prinzip ein ähnliches Bild jetzt hier einmal dazwischen vorstellen.
+[00:18:21.000 --> 00:18:24.000]  Und dann gibt es auf der Empfangsseite, da wo der Server ist,
+[00:18:24.000 --> 00:18:27.000]  der ist ja auch wieder entweder Kabel gebunden
+[00:18:27.000 --> 00:18:31.000]  oder über Funk in einem Netz mit einem Router verbunden
+[00:18:31.000 --> 00:18:35.000]  und bekommt dann eben irgendwann die Daten, da hatte ich schon gesagt,
+[00:18:35.000 --> 00:18:40.000]  also wenn jetzt hier dieser Router ein IP-Paket bekommt,
+[00:18:40.000 --> 00:18:43.000]  mit einer bestimmten Adresse, dann muss er dort entweder
+[00:18:43.000 --> 00:18:47.000]  dieses Address Resolution Protocol oder Neighbor Discovery machen,
+[00:18:47.000 --> 00:18:52.000]  um rauszufinden, welche Mac-Adresse er jetzt eigentlich in diesen Frame
+[00:18:52.000 --> 00:18:56.000]  auf Delling Layer auf Schicht 2 reinschreiben muss.
+[00:18:56.000 --> 00:19:02.000]  So, das bedeutet, da drüber ist offensichtlich die Schicht 3
+[00:19:02.000 --> 00:19:04.000]  mit der Netzkoppelung über IP.
+[00:19:04.000 --> 00:19:10.000]  Und hier haben wir erstmals eben das sendende System, also der Kunde,
+[00:19:10.000 --> 00:19:15.000]  ein IP-Paket aufschreibt, indem die Zieladresse,
+[00:19:15.000 --> 00:19:19.000]  die eben über diese ganzen Hops hinweg gültig ist,
+[00:19:19.000 --> 00:19:25.000]  von dem empfangenen System, von dem Webserver dann enthalten ist
+[00:19:25.000 --> 00:19:28.000]  und damit Pakete, also Antworten auch ihren Rückweg finden,
+[00:19:28.000 --> 00:19:31.000]  hat er dann eben auch seine Quelladresse da reingeschrieben,
+[00:19:31.000 --> 00:19:34.000]  über die das System erreichbar ist.
+[00:19:34.000 --> 00:19:39.000]  Und damit diese Information auch übertragen wird,
+[00:19:39.000 --> 00:19:43.000]  seht ihr, dass unsere IP-Implementierung, also das, was im Betriebssystem
+[00:19:43.000 --> 00:19:47.000]  die Schicht 3 implementiert, dort einen kleinen Header hier in
+[00:19:47.000 --> 00:19:49.000]  brennlich gezeichnet, davor hängt.
+[00:19:49.000 --> 00:19:53.000]  Da stehen unter anderem eben diese beiden Adressen drin,
+[00:19:53.000 --> 00:19:55.000]  die Quelladresse und die Zieladresse.
+[00:19:55.000 --> 00:19:59.000]  Und hier unten auf der Schicht haben wir eben auch einen Header
+[00:19:59.000 --> 00:20:03.000]  und sogar einen Trailer, der ans Ende rangefügt wird.
+[00:20:03.000 --> 00:20:07.000]  Die Relevanz sind eben für diese Daten.
+[00:20:07.000 --> 00:20:10.000]  Und so wird im Prinzip, wenn wir uns durch die Schichten durchhangeln,
+[00:20:10.000 --> 00:20:13.000]  das macht nämlich TCP auch nochmal.
+[00:20:13.000 --> 00:20:17.000]  Und während IP für die Router zwischen drin relevant ist,
+[00:20:17.000 --> 00:20:19.000]  weil die nämlich in die Quelladressen gucken müssen,
+[00:20:19.000 --> 00:20:21.000]  sorry, in die Zieladressen gucken müssen,
+[00:20:21.000 --> 00:20:26.000]  beachten die das, was da als TCP Header drin steht,
+[00:20:26.000 --> 00:20:30.000]  typischerweise gar nicht, sondern leiten das transparent durch.
+[00:20:30.000 --> 00:20:32.000]  Deswegen haben wir auf der Schicht 4,
+[00:20:32.000 --> 00:20:36.000]  erstmals eine durchgehende Linie von der sendenden Station
+[00:20:36.000 --> 00:20:41.000]  zur empfangenen Station, wird allerdings natürlich eingepackt,
+[00:20:41.000 --> 00:20:47.000]  also das Paket dieses TCP-Segment wird als Nutzdaten,
+[00:20:47.000 --> 00:20:51.000]  also praktisch als der weiße Teil des gesendeten IP-Pakets,
+[00:20:51.000 --> 00:20:57.000]  reingepackt, während dieses IP-Paket, das jetzt ja auch TCP enthält,
+[00:20:57.000 --> 00:21:00.000]  dann der darunter liegenden Schicht übergeben wird
+[00:21:00.000 --> 00:21:03.000]  und die Schicht hängt dann eben einen Header davor
+[00:21:03.000 --> 00:21:05.000]  und einen Trailer dahinter.
+[00:21:05.000 --> 00:21:09.000]  Und das ist dann das, was bitweise vom ersten bis zum letzten Bit
+[00:21:09.000 --> 00:21:12.000]  auf unserem physischen Medium übertragen wird.
+[00:21:12.000 --> 00:21:16.000]  Und so bekommen wir eben eine Hierarchie,
+[00:21:16.000 --> 00:21:20.000]  nicht nur aus Fichten, sondern aus den dazugerügen Headern
+[00:21:20.000 --> 00:21:23.000]  und manchmal eben auch Trailer, die jeweils diese Daten,
+[00:21:23.000 --> 00:21:26.000]  die sich innerhalb eines Pakets,
+[00:21:26.000 --> 00:21:31.000]  innerhalb des Informationsanteils einer Schicht dann kumuliert haben.
+[00:21:31.000 --> 00:21:35.000]  So und rein technisch,
+[00:21:35.000 --> 00:21:42.000]  wenn wir eine Adresse, ein UI in unsere Adresszeile des Webbrowsers tippen,
+[00:21:42.000 --> 00:21:46.000]  dann schreiben wir da in den allermeisten Fällen keine IP-Adresse rein,
+[00:21:46.000 --> 00:21:52.000]  sondern einen symbolischen Namen, sowas wie www.uni-bremende.de.
+[00:21:52.000 --> 00:21:56.000]  Und das Erste, was die Implementierung machen muss,
+[00:21:56.000 --> 00:22:00.000]  also in diesem Fall der Webbrowser ist es ja das Betriebssystem,
+[00:22:00.000 --> 00:22:06.000]  das bittet doch mal diesen Namen in eine IP-Adresse aufzulösen
+[00:22:06.000 --> 00:22:09.000]  und um dann der darunter liegenden Schicht,
+[00:22:09.000 --> 00:22:14.000]  nämlich der TCP-Implementierung, die IP-Adresse nennen zu können.
+[00:22:14.000 --> 00:22:18.000]  Und dafür haben wir dann noch ein Hilfsprotokoll,
+[00:22:18.000 --> 00:22:22.000]  das Domain Name System, das ist eine Art Telefonbuch,
+[00:22:22.000 --> 00:22:27.000]  wo man sagen kann, ich suche zu folgendem Kontakt die Rufnummer,
+[00:22:27.000 --> 00:22:30.000]  das ist im Fall eben die IP-Adresse.
+[00:22:30.000 --> 00:22:34.000]  So und die eigentlichen Nutzdaten, die sind dann eben auch noch versteckt
+[00:22:34.000 --> 00:22:38.000]  in unserem HTTP-Protokoll auf der Anwendungsschicht.
+[00:22:38.000 --> 00:22:43.000]  Da haben wir normalerweise so etwas wie eine Aufforderung etwas zu tun.
+[00:22:43.000 --> 00:22:47.000]  Wir hatten beim letzten Termin kurz über RPCs gesprochen.
+[00:22:47.000 --> 00:22:51.000]  HTTP ist ein kleines bisschen anders formuliert, aber funktioniert
+[00:22:51.000 --> 00:22:55.000]  grundsätzlich erstmal so, dass eine Aktion genannt wird
+[00:22:55.000 --> 00:22:59.000]  und dann ein Objekt auf dem diese Aktion ausgeführt werden soll.
+[00:22:59.000 --> 00:23:05.000]  Hier ist das Dokument Blab.html, das ist also so etwas wie ein Dateiname hier.
+[00:23:05.000 --> 00:23:09.000]  Und dann weiter unten haben wir einfach Nutzdaten,
+[00:23:09.000 --> 00:23:12.000]  in diesem Fall eine bestimmte Repräsentation.
+[00:23:12.000 --> 00:23:16.000]  Und da seht ihr auch wieder, dass praktisch die Datenrepräsentation
+[00:23:16.000 --> 00:23:20.000]  inherent Teil der Anwendung ist, eben auf der Schicht 7,
+[00:23:20.000 --> 00:23:25.000]  wo jetzt hier in bestimmter Notation html-quad zu finden ist.
+[00:23:25.000 --> 00:23:31.000]  So, diese Schachtelung, die ich eben schon über die Schichten hinweg angedeutet habe,
+[00:23:31.000 --> 00:23:33.000]  könnte also so aussehen.
+[00:23:33.000 --> 00:23:38.000]  Wir haben unser eigentliches Dokument, das soll hochgeladen werden,
+[00:23:38.000 --> 00:23:41.000]  das ist also offensichtlich gerade ein Datei-Upload,
+[00:23:41.000 --> 00:23:47.000]  dann den Header für das Protokoll HTTP, der eben sagt, bitte hochladen,
+[00:23:47.000 --> 00:23:52.000]  der hat sich durch Put und welcher Ressourcennahme sich dahinter verbergen soll.
+[00:23:52.000 --> 00:23:59.000]  HTTP basiert auf TCP, das heißt, da haben wir dann eben die Sitzung
+[00:23:59.000 --> 00:24:04.000]  zwischen dem Prozess Web Browser, also dem laufenden Programm,
+[00:24:04.000 --> 00:24:11.000]  auf unsere anfragenden Station und dann eben den Prozess Web Server,
+[00:24:11.000 --> 00:24:14.000]  der sich an einen Socket gebunden hat und eben wartet,
+[00:24:14.000 --> 00:24:19.000]  dass er erstmal eine TCP-Session erhält und in dieser TCP-Session dann das,
+[00:24:19.000 --> 00:24:24.000]  was hier als HTTP-Header und HTML-Dokument beschrieben ist, empfängt
+[00:24:24.000 --> 00:24:29.000]  und dann eben entsprechend TCP-Segmente werden überall IP verschickt,
+[00:24:29.000 --> 00:24:36.000]  die auf jedem einzelnen Netzsegment dann eben ihren sogenannten Ethernet-Header haben.
+[00:24:36.000 --> 00:24:40.000]  Das kann jetzt von Netztechnologie zu Netztechnologie unterschiedlich sein,
+[00:24:40.000 --> 00:24:45.000]  aber ganz viele unserer täglich in Nutzung befindlichen Protokolle,
+[00:24:45.000 --> 00:24:50.000]  insbesondere eben das, was wir haben, wenn wir ein Ethernet-Kabel in einen Switch stecken
+[00:24:50.000 --> 00:24:55.000]  oder auch über WLAN arbeiten, haben einen Header, der ungefähr so aussieht
+[00:24:55.000 --> 00:25:00.000]  wie beim Ethernet-Header und wo auch die Adressierung, also diese MAC-Adressen,
+[00:25:00.000 --> 00:25:05.000]  gleich und grundsätzlich eben austauschbar sind, zumindest in ihrem Format.
+[00:25:08.000 --> 00:25:14.000]  So, Ethernet war früher ein Bus, heute mit den hohen Übertragungsraten,
+[00:25:14.000 --> 00:25:20.000]  die wir haben, haben wir es eigentlich immer als Baum, wo wir eben nicht mehrere Stationen
+[00:25:20.000 --> 00:25:23.000]  an ein Kabel ranklemmen.
+[00:25:23.000 --> 00:25:26.000]  Sie wurden dann früher, hatten sie so einen kleinen Dorn in ihrer Klemme,
+[00:25:26.000 --> 00:25:31.000]  um in dem Koaxialkabel dann in den elektrischen Leiter zu erreichen.
+[00:25:31.000 --> 00:25:36.000]  Das haben wir heute nicht, sondern haben einfach ein Kabel mit zwei Enden.
+[00:25:36.000 --> 00:25:39.000]  Das ist eben ein Segmentbildet.
+[00:25:39.000 --> 00:25:43.000]  Und das können wir dann wie ein Stern oder einen Baum strukturieren.
+[00:25:43.000 --> 00:25:51.000]  Und dieses Format, wie eben die Ethernet Frames sagt man, also Rahmen aufgebaut sind,
+[00:25:51.000 --> 00:25:57.000]  die sind ganz typisch abgeleitet von diesem Ursprungsprotokoll,
+[00:25:57.000 --> 00:26:02.000]  wo man erst mal der Gegenstelle, damit man nicht ständig senden muss,
+[00:26:02.000 --> 00:26:04.000]  irgendwie mitteilen muss.
+[00:26:04.000 --> 00:26:08.000]  Ich beginne jetzt, Nutzdaten zu senden, synchronisier dich mal auf meinen Signal.
+[00:26:08.000 --> 00:26:13.000]  Dafür gibt es dann entsprechend sogenannte Begrenzer, also Startdilimiter.
+[00:26:13.000 --> 00:26:16.000]  Und irgendwann sagt man, jetzt bin ich immer durch mit dem Senden,
+[00:26:16.000 --> 00:26:20.000]  dann gibt es eben auch noch einen Dilimiter, der das Ende kennt, zeichnet.
+[00:26:20.000 --> 00:26:27.000]  Wir haben eine Art Polinomdivision, um Bitfehler in unseren Paketen zu erkennen
+[00:26:27.000 --> 00:26:31.000]  und da umständen eben auch mehr als einen Bitfehler, der da auftritt.
+[00:26:31.000 --> 00:26:35.000]  Sogenannte Cyclic Redundancy Check, das ist einfach eine bestimmte Art,
+[00:26:35.000 --> 00:26:40.000]  wie man jetzt diese Berechnung macht, die auch relativ leicht mit einfachen
+[00:26:40.000 --> 00:26:43.000]  binären Operationen zu realisieren ist.
+[00:26:43.000 --> 00:26:48.000]  Allerdings begnügt sich dieses Protokoll damit, und das ist auch ein Grund,
+[00:26:48.000 --> 00:26:53.000]  warum das IP-Protokoll nicht mehr macht, damit diese Fehler zu erkennen.
+[00:26:53.000 --> 00:26:58.000]  Und wenn ein Fehler beim Endsystem erkannt worden ist, dann wirft es das Paket einfach weg
+[00:26:58.000 --> 00:27:03.000]  und sagt sich, na ja, wenn jemand was von mir wollte, der wird sich schon wieder melden.
+[00:27:03.000 --> 00:27:07.000]  Und das würde man jetzt eben auf höheren Schichten begonnen bei der Transportschicht
+[00:27:07.000 --> 00:27:11.000]  mit dem Protokoll TCP machen, die sogenannte Fehlerbehebung.
+[00:27:11.000 --> 00:27:14.000]  Und da, wo man es nicht braucht, macht man es eben auch nicht.
+[00:27:14.000 --> 00:27:20.000]  Jodipie ist ein Beispiel dafür, wo auf der Transportschicht auch keine Fehlerbehebung gemacht wird,
+[00:27:20.000 --> 00:27:24.000]  sondern wo man es auf der Anwendungsschicht machen wollte oder machen müsste,
+[00:27:24.000 --> 00:27:27.000]  wenn man das denn braucht, nicht jede Anwendung braucht das.
+[00:27:27.000 --> 00:27:32.000]  Also wenn ich einen Temperaturfühler habe, der einmal pro Minute,
+[00:27:32.000 --> 00:27:38.000]  die die aktuelle Temperatur in die Gegend posaunt, wer auch immer das hören möchte,
+[00:27:38.000 --> 00:27:44.000]  kann sich das anhören, dem ist es einigermaßen egal, ob da gelegentlich mal ein Paket verloren geht oder nicht.
+[00:27:44.000 --> 00:27:48.000]  Dann ist die aktuelle Temperatur beim Empfänger eben zwei, drei Minuten später da.
+[00:27:48.000 --> 00:27:56.000]  Das ist auch nicht so schlimm. Es sei denn, man hat lange Netzstörungen,
+[00:27:56.000 --> 00:28:03.000]  aber das würde man dann typischerweise auch eher auf der Anwendungsebene beim Monitoring adressieren.
+[00:28:03.000 --> 00:28:09.000]  So, und das ist ein Grund dafür, dass wir bei IP, also der Schicht,
+[00:28:09.000 --> 00:28:15.000]  die über dieser Schicht liegt, von Best Effort Datenverkehr sprechen.
+[00:28:15.000 --> 00:28:22.000]  Also die Übertragung und deren Fehlersicherung bzw. Eigenschaften, die wir hier haben,
+[00:28:22.000 --> 00:28:30.000]  Störssicherheit und so weiter, ist nur so gut, wie das schlechteste Netz des über IP miteinander gekoppelt wird.
+[00:28:30.000 --> 00:28:36.000]  Das heißt also, wenn wir sehr gute Übertragungsmedien haben, Glasfaser zum Beispiel,
+[00:28:36.000 --> 00:28:40.000]  dann werden wir eine sehr gute Dienstqualität auch auf der IP-Ebene haben.
+[00:28:40.000 --> 00:28:45.000]  Wenn wir aber schlechtere Eigenschaften haben, zum Beispiel ein Funktnetz, das leichter zu stören ist,
+[00:28:45.000 --> 00:28:51.000]  dann werden eben auch unsere, wird unser Übertragungsdienst über IP damit dann eben auch schlechter.
+[00:28:51.000 --> 00:29:00.000]  So die Adressierung haben wir eben auf der Schicht 2, auf der Linklayer auch.
+[00:29:00.000 --> 00:29:06.000]  Das ist typischerweise hier eine 48-Bit-Adresse, die auch noch ein bisschen unterstrukturiert ist.
+[00:29:06.000 --> 00:29:12.000]  Also die ersten 24-Bit wird normalerweise der Hersteller eurer Netz,
+[00:29:12.000 --> 00:29:18.000]  oder es Netzadapters, also der WLAN-Karte oder hier in diesem Fall der Ethernet-Karte im PC,
+[00:29:18.000 --> 00:29:24.000]  dann kriegt er einen Hersteller-Prefix, das er da reinschreiben muss
+[00:29:24.000 --> 00:29:32.000]  und dann kann er den unteren Teil dieses Nummern-Raums, die letzten 24-Bit entsprechend frei vergeben
+[00:29:32.000 --> 00:29:37.000]  und soll die dann eindeutig vergeben, damit man eben alle Systeme eindeutig adressieren kann.
+[00:29:37.000 --> 00:29:45.000]  Und weil große Hersteller viele Geräte herstellen, haben die dann auch typischerweise mehr als einen Refix.
+[00:29:45.000 --> 00:29:51.000]  Das werdet ihr sehen, wenn ihr mal Datenverkehr dann wirklich mit entsprechendem Lauschwerkzeugen,
+[00:29:51.000 --> 00:29:54.000]  Wire Shark oder ähnliches euch anschaut.
+[00:29:54.000 --> 00:29:58.000]  So, da gibt es dann noch ein kleines bisschen Magie.
+[00:29:58.000 --> 00:30:04.000]  Es gibt ein Bit im obersten Beid, wenn das gesetzt ist, sagt das,
+[00:30:04.000 --> 00:30:13.000]  dass wir mehr als ein Empfangssystem adressieren, weil wir ja theoretisch hier ein Broadcast-System haben.
+[00:30:13.000 --> 00:30:17.000]  Und dann könnte man Gruppenadressen bilden auf eine bestimmte Art.
+[00:30:17.000 --> 00:30:22.000]  Wenn dieses Bit nicht gesetzt ist, dann heißt es einfach, genau ein System wird adressiert.
+[00:30:22.000 --> 00:30:26.000]  Und dann gibt es noch den Sonderfall, alle 48 Bit sind auf eins gesetzt,
+[00:30:26.000 --> 00:30:34.000]  dann bedeutet das, alle angeschlossenen Stationen werden adressiert und sollen hier erreicht werden.
+[00:30:34.000 --> 00:30:38.000]  So, und dieser Rahmen im Ivernet hat ein bestimmtes Format.
+[00:30:38.000 --> 00:30:46.000]  Also vor diesen Aufsynchronisierungsmechanismen gibt es dann auch hier die Zieladresse und die Quelladresse.
+[00:30:46.000 --> 00:30:52.000]  Die Zieladresse kommt zuerst, weil meistens das ist, was das empfangene System am stärksten interessiert,
+[00:30:52.000 --> 00:30:55.000]  nämlich bin ich das oder nicht.
+[00:30:55.000 --> 00:31:00.000]  Die Quelladresse, um Antworten zurückzuschicken, dann gibt es in solchen Protokollen,
+[00:31:00.000 --> 00:31:07.000]  weil wir eine Hierarchie von Protokollen haben, typischerweise eine Information, die dem empfangenden System sagt,
+[00:31:07.000 --> 00:31:16.000]  als was denn eigentlich der Inhalt, der sich in diesen Nutzdatenanteil, der hier im Anschluss folgt, verbirgt.
+[00:31:16.000 --> 00:31:20.000]  Als was für ein Protokoll, das eigentlich interpretiert werden muss,
+[00:31:20.000 --> 00:31:29.000]  da könnte ja auch was anderes als IP drin stehen, oder wir haben jetzt schon den Fall, wo wir IPv4 und IPv6 miteinander unterscheiden müssen.
+[00:31:29.000 --> 00:31:35.000]  Und dafür gibt es dann ein Typfeld, das heute auch noch für ein paar weitere Zwecke verwendet wird,
+[00:31:35.000 --> 00:31:45.000]  also unter Umständen, um unterschiedliche logische Netze auf praktisch einem Ivernet zu simulieren,
+[00:31:45.000 --> 00:31:51.000]  so genannte VLANs, virtual LANs, da würde man eben auch einen bestimmten Eintrag in diesem Typfeld machen,
+[00:31:51.000 --> 00:31:57.000]  der jetzt sagt, das ist VLAN Nummer 17 oder VLAN Nummer 3, das steht dann auch hier drin.
+[00:31:57.000 --> 00:32:07.000]  Nach den Nutzdaten kommt die genannte Prüfsumme, die sich typischerweise über diesen Rahmen inklusive der Adressen gebildet wird,
+[00:32:07.000 --> 00:32:11.000]  und dann eben noch der Begrenzer, der sagt, hier ist dieser Frame zu Ende.
+[00:32:11.000 --> 00:32:20.000]  Und so einen Rahmen darf maximal 1500 bytes Nutzdaten enthalten,
+[00:32:20.000 --> 00:32:25.000]  und an ganz vielen Stellen, wenn ihr mal in solche Protokolle reinschaut,
+[00:32:25.000 --> 00:32:31.000]  dann werdet ihr Größern oder Annahmen über die Größen von Datenpaketen finden,
+[00:32:31.000 --> 00:32:37.000]  die sich praktisch alle darauf abbilden lassen, dass hier mal 1500 bytes die Obergrenze war,
+[00:32:37.000 --> 00:32:45.000]  in solchen Ivernet Frames, die die dann eben um man angenommen hat, so viel Daten passen in einem Rahmen,
+[00:32:45.000 --> 00:32:51.000]  wenn man mehr haben wollte, müsste man mehr als einen Ivernet Frame verschicken,
+[00:32:51.000 --> 00:32:57.000]  und kleinere passen eben, aber bringen normalerweise nicht viel Ersparnis,
+[00:32:57.000 --> 00:33:01.000]  und daran orientieren sich dann einige dieser Protokolle.
+[00:33:03.000 --> 00:33:08.000]  So, das Internetprotokoll, Schicht 3, dient ja zur Netzkoppelung,
+[00:33:08.000 --> 00:33:15.000]  hatte ich gerade schon erwähnt, und den Dienstpraktis schon charakterisiert als Best Effort Dienst.
+[00:33:15.000 --> 00:33:22.000]  Wir haben sogenannte Datagramme, also ihr merkt schon, auf jeder Schicht haben diese Datenpakete,
+[00:33:22.000 --> 00:33:28.000]  die dahin und hergeschickt werden, unterschiedliche Namen, also Schicht 2 sind es sogenannte Frames oder Rahmen,
+[00:33:28.000 --> 00:33:33.000]  Schicht 3 sprechen wir von Datagrammen, Schicht 4 würden wir von Segmenten sprechen,
+[00:33:33.000 --> 00:33:40.000]  und die eigentlichen Nachrichten, die die Anwendungssementhik tragen, kommen dann eben erst auf Schicht 7.
+[00:33:40.000 --> 00:33:45.000]  Der IP-Dienst ist verbindungslos, also Pakete werden durch die Gegend geschickt,
+[00:33:45.000 --> 00:33:49.000]  und in jedem Paket stehen eben Absender und Empfängeradresse,
+[00:33:49.000 --> 00:33:55.000]  und was wir eben bei unserem Best Effort Dienst auch nicht leisten ist zu sagen,
+[00:33:55.000 --> 00:34:01.000]  wie lange es eigentlich dauert ein Paket vom Sender zum Empfänger zu bekommen.
+[00:34:01.000 --> 00:34:07.000]  Also wir können keine Garantien zum Beispiel über maximale Verzögerungen liefern,
+[00:34:07.000 --> 00:34:12.000]  das liegt daran, dass Router, wenn sie viel Daten empfangen,
+[00:34:12.000 --> 00:34:19.000]  aber weil sie zum Beispiel über eine langsame Leitung, wo sie weniger bits pro Sekunde durch wegschicken können,
+[00:34:19.000 --> 00:34:23.000]  dann diese Daten weiterleiten müssen, dann kann es natürlich passieren,
+[00:34:23.000 --> 00:34:28.000]  dass sie zum einen sich die Warteschlange immer stärker aufstapelt,
+[00:34:28.000 --> 00:34:31.000]  die Pakete müssen dann im Router zwischengespeichert werden,
+[00:34:31.000 --> 00:34:34.000]  und der hat natürlich auch nur begrenzt Speicherplatz,
+[00:34:34.000 --> 00:34:37.000]  und wenn der voll ist, dann fängt der an auch Pakete wegzuwerfen,
+[00:34:37.000 --> 00:34:41.000]  dann haben wir sozusagen eine unendliche Verzögerung.
+[00:34:41.000 --> 00:34:46.000]  Es gibt wohl gemerkt auf der Schicht darunter, auf der Internet-Ebene,
+[00:34:46.000 --> 00:34:51.000]  Mechanismen, wo man zumindest ein bisschen Dienstgüten unterscheiden kann
+[00:34:51.000 --> 00:34:54.000]  und sagen kann, bestimmter Datenverkehr ist priorisiert
+[00:34:54.000 --> 00:35:00.000]  und soll mit dann errechenbaren, maximalen Verzögerungen weitergeleitet werden.
+[00:35:00.000 --> 00:35:04.000]  Das geht dann auch über das Feld, wo ich gerade gesagt habe,
+[00:35:04.000 --> 00:35:07.000]  wo man auch seine VLAN-Tags reinschreiben kann.
+[00:35:07.000 --> 00:35:14.000]  Und dann könnte man darauf aufbauen, versuchen über IP auch bestimmte Aussagen
+[00:35:14.000 --> 00:35:17.000]  über den Durchsatz und die Verzögerung zu treffen.
+[00:35:17.000 --> 00:35:21.000]  Also solche Protokolle gibt es durchaus, die dann eben in Absprache
+[00:35:21.000 --> 00:35:25.000]  mit den Netzbetreibern, die darunter liegenden Netze konfigurieren müssen,
+[00:35:25.000 --> 00:35:27.000]  dann erfolgen können.
+[00:35:27.000 --> 00:35:32.000]  So, ich hatte gesagt, Daten können verfälscht werden.
+[00:35:32.000 --> 00:35:35.000]  Wir haben auf der untersten Schicht, Ethernet habe ich gerade gesagt,
+[00:35:35.000 --> 00:35:38.000]  eine Prüfsumme, wir können aber auch durchaus Netze haben,
+[00:35:38.000 --> 00:35:43.000]  wo die Prüfsumme entweder ignoriert wird oder gar nicht vorgesehen ist,
+[00:35:43.000 --> 00:35:49.000]  dann haben wir sozusagen in IP einen schlechteren Dienst.
+[00:35:49.000 --> 00:35:53.000]  IP selber hat auch eine Prüfsumme, aber die bezieht sich nur auf die
+[00:35:53.000 --> 00:35:57.000]  Headerfelder, weil nämlich wichtig ist, ob die Adressen, die da drin stehen
+[00:35:57.000 --> 00:36:00.000]  und zwei, drei andere Informationen, die wir haben,
+[00:36:00.000 --> 00:36:02.000]  fehlerfrei übertragen worden sind.
+[00:36:02.000 --> 00:36:06.000]  Und bei den, um die Nutzdaten, müssen sich eben höhere Schichten kümmern,
+[00:36:06.000 --> 00:36:07.000]  wenn sie das brauchen.
+[00:36:07.000 --> 00:36:13.000]  Und deswegen kann der Nutzdatenanteil in einem empfangenen IP-Paket
+[00:36:13.000 --> 00:36:15.000]  durchaus falsch sein.
+[00:36:15.000 --> 00:36:20.000]  Ich hatte schon Gründe genannt, warum ein IP-Paket gar nicht ankommt,
+[00:36:20.000 --> 00:36:22.000]  also verloren gegangen ist.
+[00:36:22.000 --> 00:36:26.000]  Und was auch passieren kann in Einzelfällen,
+[00:36:26.000 --> 00:36:30.000]  ist, dass wir Duplikate haben, wenn zum Beispiel ein Router
+[00:36:30.000 --> 00:36:34.000]  aus irgendwelchen Gründen ein Paket mehrfach über unterschiedliche
+[00:36:34.000 --> 00:36:36.000]  Links raus schickt.
+[00:36:36.000 --> 00:36:40.000]  Und wir können unterschiedliche, also wenn wir unsere Nutzdaten
+[00:36:40.000 --> 00:36:45.000]  auf mehrere IP-Datagramme aufteilen, können wir die in anderer
+[00:36:45.000 --> 00:36:50.000]  Reihenfolge, als sie ausgesendet worden sind, beim Empfangssystem empfangen,
+[00:36:50.000 --> 00:36:54.000]  weil natürlich jedes Paket einzeln betrachtet wird.
+[00:36:54.000 --> 00:36:59.000]  Und aus irgendwelchen Gründen, zum Beispiel ein Router ist relativ stark
+[00:36:59.000 --> 00:37:04.000]  verlastet und wird deswegen von dem Router, der davor im Netz ist,
+[00:37:04.000 --> 00:37:08.000]  umgangen, wird ab und zu mal ein Paket woanders lang geschickt.
+[00:37:08.000 --> 00:37:11.000]  Und dann haben wir auf einmal eine andere Reihenfolge,
+[00:37:11.000 --> 00:37:13.000]  das heißt das Empfangssystem.
+[00:37:13.000 --> 00:37:16.000]  Und da ist es dann insbesondere die TCP-Implementierung,
+[00:37:16.000 --> 00:37:19.000]  müsste dann überhaupt erst einmal sortieren.
+[00:37:19.000 --> 00:37:24.000]  So, und das sind sozusagen die Eigenschaften der Best-Effort-Kommunikation.
+[00:37:24.000 --> 00:37:29.000]  Und später haben wir noch ein paar Zusatzprotokolle, Erweiterungen,
+[00:37:29.000 --> 00:37:35.000]  die eben so was wie eine kleine Dienstgüteverbesserung realisieren können.
+[00:37:35.000 --> 00:37:41.000]  Das Protokoll, hatte ich gesagt, läuft so ab, dass es Verabredungen
+[00:37:41.000 --> 00:37:44.000]  darüber gibt, wann, wer welche Daten schickt.
+[00:37:44.000 --> 00:37:48.000]  Und eben wo die eigentlich in den gesendeten Daten,
+[00:37:48.000 --> 00:37:51.000]  wo die wesentlichen Steuerinformationen zu finden sind.
+[00:37:51.000 --> 00:37:55.000]  Und ganz typisch ist, dass wir eben einen, so genannten Header,
+[00:37:55.000 --> 00:37:57.000]  ein paar Kopfzeilen haben.
+[00:37:57.000 --> 00:38:01.000]  In IP ist es typischerweise so bei der Version 4,
+[00:38:01.000 --> 00:38:05.000]  dass wir 20 Byte haben.
+[00:38:05.000 --> 00:38:10.000]  Und weil bei der Entwicklung von, ja vom Internet,
+[00:38:10.000 --> 00:38:16.000]  die Systeme schon so waren, dass ein Integer, also der Basis-Datentyp,
+[00:38:16.000 --> 00:38:20.000]  den man in der Implementierung verwendet, hat 32 Bit lang ist,
+[00:38:20.000 --> 00:38:23.000]  haben wir das bei solchen Protokollbeschreibungen ganz oft,
+[00:38:23.000 --> 00:38:27.000]  dass in einer Zeile 32 Bit aufgeschrieben sind,
+[00:38:27.000 --> 00:38:30.000]  die dann wie hier noch unterstrukturiert sein können.
+[00:38:30.000 --> 00:38:33.000]  Also 4 Bit, die Versionsnummer, da steht einfach die 4,
+[00:38:33.000 --> 00:38:38.000]  dann haben wir 4 Bit, die hier die Headerlänge in, in, in,
+[00:38:38.000 --> 00:38:43.000]  in Zeilen sozusagen, also in 32 Bit-Einheiten angeben.
+[00:38:43.000 --> 00:38:46.000]  Deswegen steht da immer die Zahl 5 drin.
+[00:38:46.000 --> 00:38:52.000]  Daran erkennt ihr IP-Pakete im Datenstrom, wenn da die 45,
+[00:38:52.000 --> 00:38:58.000]  also in Sexadezimal anschaut, dann ist es ja genau die 45 drin steht,
+[00:38:58.000 --> 00:39:01.000]  dann wisst ihr, ein ganz normales IP-Paket kommt jetzt.
+[00:39:01.000 --> 00:39:05.000]  Dieser Service Type, der dient unter anderem eben dazu,
+[00:39:05.000 --> 00:39:09.000]  so was wie Dienstgüte noch zu, zu codieren.
+[00:39:09.000 --> 00:39:13.000]  Da stehen noch ein paar andere Bits drin, um die Empfänger
+[00:39:13.000 --> 00:39:17.000]  oder die Netzüberlastung ein kleines bisschen steuern zu können.
+[00:39:17.000 --> 00:39:20.000]  Dann die Länge des gesamten Datagramms, damit man auch weiß,
+[00:39:20.000 --> 00:39:22.000]  wie viele Daten eigentlich da dranhängen.
+[00:39:22.000 --> 00:39:25.000]  Dann gibt es einen sogenannten Fragmentierungsmechanismus
+[00:39:25.000 --> 00:39:34.000]  in der zweiten Zeile, wenn nämlich wir Daten in unser,
+[00:39:34.000 --> 00:39:37.000]  an unser IP-Paket dranhängen.
+[00:39:37.000 --> 00:39:40.000]  Wir haben hier 16 Bit für die Länge, das heißt im Prinzip
+[00:39:40.000 --> 00:39:43.000]  könnten wir da jetzt gute 64 Kibibit reinschreiben.
+[00:39:43.000 --> 00:39:46.000]  Und ich habe gerade gesagt, auf der Schicht darunter,
+[00:39:46.000 --> 00:39:51.000]  Mac Layer haben wir ganz typischerweise 1.500 bytes Nutzdaten.
+[00:39:51.000 --> 00:39:54.000]  Und dann kriegen wir dieses IP-Paket dummerweise da nicht rein.
+[00:39:54.000 --> 00:39:56.000]  Was müssen wir also machen?
+[00:39:56.000 --> 00:40:00.000]  Wir müssen es zersägen in eine Größe, die eben maximal
+[00:40:00.000 --> 00:40:03.000]  diesen 1.500 byte Stückchen hat.
+[00:40:03.000 --> 00:40:07.000]  Und das Empfänger-System auf der anderen Seite
+[00:40:07.000 --> 00:40:09.000]  muss die dann wieder zusammensetzen.
+[00:40:09.000 --> 00:40:11.000]  Und damit es die zusammensetzen kann,
+[00:40:11.000 --> 00:40:15.000]  trägt diese Zeile hier die Information zum einen darüber
+[00:40:15.000 --> 00:40:17.000]  als Identifikation.
+[00:40:17.000 --> 00:40:21.000]  Diese Teile gehören jetzt alle zu einem Datagramm
+[00:40:21.000 --> 00:40:23.000]  mit einer bestimmten Nummer.
+[00:40:23.000 --> 00:40:27.000]  Und dann den sogenannten Fragment Offset, der sagt,
+[00:40:27.000 --> 00:40:30.000]  an welcher Stelle im Datenstrom sind die Daten,
+[00:40:30.000 --> 00:40:32.000]  die jetzt hier enthalten sind.
+[00:40:32.000 --> 00:40:36.000]  Und das ist ein Mechanismus, der nicht so richtig gut funkt.
+[00:40:36.000 --> 00:40:38.000]  Also der funktioniert technisch sehr gut,
+[00:40:38.000 --> 00:40:40.000]  aber in echten Netzen nicht so gut.
+[00:40:40.000 --> 00:40:42.000]  Weil wenn ein Fragment verloren gegangen ist,
+[00:40:42.000 --> 00:40:44.000]  muss der Empfänger erstmal ganz lange warten,
+[00:40:44.000 --> 00:40:46.000]  um zu gucken, habe ich dieses Fragment noch,
+[00:40:46.000 --> 00:40:49.000]  um dann zu beschließen, nee, habe ich nicht bekommen,
+[00:40:49.000 --> 00:40:50.000]  ich schmeiß das ganze Paket weg,
+[00:40:50.000 --> 00:40:52.000]  weil ich es ja nicht mal überprüfen kann,
+[00:40:52.000 --> 00:40:55.000]  ob es jetzt gestimmt hat.
+[00:40:55.000 --> 00:41:01.000]  Deswegen macht man selten Gebrauch von diesem Mechanismus.
+[00:41:01.000 --> 00:41:04.000]  Wir haben weitere Informationen,
+[00:41:04.000 --> 00:41:06.000]  die sogenannte Time to Live.
+[00:41:06.000 --> 00:41:09.000]  Das ist normalerweise ein Zähler, der einfach nur erzählt,
+[00:41:09.000 --> 00:41:13.000]  wie viele Router haben jetzt dieses Paket weitergeleitet,
+[00:41:13.000 --> 00:41:18.000]  um dafür zu sorgen, dass nicht ein Paket ewig im Netz kursiert.
+[00:41:18.000 --> 00:41:22.000]  Denn dann würden wir ja eben diese Speicherbereiche
+[00:41:22.000 --> 00:41:25.000]  in Routern immer voller machen mit unnützendem Datenverkehr.
+[00:41:25.000 --> 00:41:28.000]  Und deswegen würde ein Router feststellen,
+[00:41:28.000 --> 00:41:30.000]  ich habe ein Paket mit der TTL 0 bekommen,
+[00:41:30.000 --> 00:41:32.000]  dass ich das jetzt noch mal sagen darf,
+[00:41:32.000 --> 00:41:34.000]  das darf ich nicht weiterleiten,
+[00:41:34.000 --> 00:41:37.000]  kann noch, oder wird typischerweise eine Fehlermeldung,
+[00:41:37.000 --> 00:41:40.000]  an das sendende System schicken und sagen,
+[00:41:40.000 --> 00:41:45.000]  sorry, hier ist die sogenannte Time to Live ausgelaufen,
+[00:41:45.000 --> 00:41:48.000]  damit mache ich jetzt nichts mehr.
+[00:41:48.000 --> 00:41:51.000]  Dann auch kritises Protokoll Informationsfeld,
+[00:41:51.000 --> 00:41:53.000]  das hatten wir eben bei Ivernet schon gesehen.
+[00:41:53.000 --> 00:41:56.000]  Hier sagt, dass der IP-Header eben,
+[00:41:56.000 --> 00:41:58.000]  haben wir in unseren Nutzdaten,
+[00:41:58.000 --> 00:42:00.000]  die unten in Blau gezeichnet sind,
+[00:42:00.000 --> 00:42:02.000]  TCP, UDP oder irgendein anderes Protokoll,
+[00:42:02.000 --> 00:42:04.000]  diese Information würde sich hier finden.
+[00:42:04.000 --> 00:42:08.000]  Und dann die Prüfsumme über den gesamten Header,
+[00:42:08.000 --> 00:42:11.000]  allerdings hier kein CRC wie bei Ivernet,
+[00:42:11.000 --> 00:42:13.000]  sondern eine andere Art Prüfsumme,
+[00:42:13.000 --> 00:42:17.000]  die dann eben für dieses Protokoll
+[00:42:17.000 --> 00:42:20.000]  ein kleines bisschen effizienter zu berechnen ist.
+[00:42:20.000 --> 00:42:23.000]  Das sind die Informationen,
+[00:42:23.000 --> 00:42:27.000]  mit denen sich insbesondere Router beschäftigen müssen,
+[00:42:27.000 --> 00:42:30.000]  aus Anwendungsschicht haben wir es,
+[00:42:30.000 --> 00:42:33.000]  als diejenigen, die IP benutzen,
+[00:42:33.000 --> 00:42:37.000]  am meisten mit den Quelladressen und Zieladressen,
+[00:42:37.000 --> 00:42:40.000]  also mit den IP-Adressen in diesem Paket zu tun.
+[00:42:40.000 --> 00:42:46.000]  Und da ist es eben wichtig, einmal zu berücksichtigen,
+[00:42:46.000 --> 00:42:52.000]  ein Host hat ja unter Umständen mehrere Netzinterfaces
+[00:42:52.000 --> 00:42:55.000]  oder eigentlich immer, manche davon sind nur logisch
+[00:42:55.000 --> 00:42:57.000]  ein System jeweils zu finden,
+[00:42:57.000 --> 00:43:00.000]  andere dann wirklich an ein Netz angeschlossen,
+[00:43:00.000 --> 00:43:04.000]  ein Beispiel eben, ein WLAN und ein Ethernet.
+[00:43:04.000 --> 00:43:07.000]  Und damit hätte dieser Host auch schon mindestens
+[00:43:07.000 --> 00:43:09.000]  zwei unterschiedliche IP-Adressen.
+[00:43:09.000 --> 00:43:12.000]  Und die Adresse gibt eben auch an,
+[00:43:12.000 --> 00:43:15.000]  über welches Interface Daten rausgeschickt werden
+[00:43:15.000 --> 00:43:20.000]  und über welches Interface dann die Antworten auch wieder reinkommen.
+[00:43:20.000 --> 00:43:22.000]  Und das allein hilft natürlich auch
+[00:43:22.000 --> 00:43:24.000]  im Betriebssystem dann schon,
+[00:43:24.000 --> 00:43:28.000]  dass die jeweiligen Daten identifizieren
+[00:43:28.000 --> 00:43:31.000]  und zuordnen zu können.
+[00:43:31.000 --> 00:43:33.000]  So, man könnte jetzt sagen,
+[00:43:33.000 --> 00:43:37.000]  dass wir Straßen- und Hausnummern haben,
+[00:43:37.000 --> 00:43:40.000]  unser Host ist vielleicht dann das Haus an der Ecke
+[00:43:40.000 --> 00:43:43.000]  und das hat dann eben an unterschiedlichen Straßen
+[00:43:43.000 --> 00:43:45.000]  auch unterschiedlicher Hausnummern,
+[00:43:45.000 --> 00:43:47.000]  er kann unterschiedliche Hausnummern haben
+[00:43:47.000 --> 00:43:50.000]  und wir müssen die Kombination daraus betrachten.
+[00:43:50.000 --> 00:43:55.000]  In der Logik sind diese Adressen ja eigentlich
+[00:43:55.000 --> 00:43:59.000]  auf der IP-Ebene nur 32-Bit-Zahlen sind,
+[00:43:59.000 --> 00:44:01.000]  noch mal logisch strukturiert,
+[00:44:01.000 --> 00:44:07.000]  weil Rutter jetzt natürlich nicht zu jeder 32-Bit-Zahl wissen können,
+[00:44:07.000 --> 00:44:09.000]  wo lebt eigentlich das Empfangssystem,
+[00:44:09.000 --> 00:44:11.000]  wo ich das jetzt hinschicken muss.
+[00:44:11.000 --> 00:44:16.000]  Rutter hat ja typischerweise mehrere Interfaces,
+[00:44:16.000 --> 00:44:19.000]  mehrere Beine in unterschiedlichen Subnetzen,
+[00:44:19.000 --> 00:44:21.000]  nicht notwendigerweise nur zwei,
+[00:44:21.000 --> 00:44:24.000]  sondern kann da eben auch viele haben.
+[00:44:24.000 --> 00:44:27.000]  Und muss jetzt, wenn ein Paket empfangen wird, entscheiden,
+[00:44:27.000 --> 00:44:29.000]  wohin schicke ich das weiter.
+[00:44:29.000 --> 00:44:32.000]  Und dazu gibt es dann eine Konfigurations-Tabelle,
+[00:44:32.000 --> 00:44:38.000]  die für diesen Netzanteil, den wir logisch einer Adresse zuordnen, sagt,
+[00:44:38.000 --> 00:44:41.000]  wenn das zum Beispiel im Netz der Uni Bremen liegt,
+[00:44:41.000 --> 00:44:43.000]  dann geht es über folgendes Interface
+[00:44:43.000 --> 00:44:45.000]  und wenn ich das weiter nicht kenne,
+[00:44:45.000 --> 00:44:48.000]  weil es irgendein Empfänger irgendwo im Internet ist,
+[00:44:48.000 --> 00:44:50.000]  dann nehme ich das andere Interface
+[00:44:50.000 --> 00:44:52.000]  und schickte es an meinen Netzprovidern
+[00:44:52.000 --> 00:44:54.000]  und der soll sich darum kümmern,
+[00:44:54.000 --> 00:44:57.000]  in der Hoffnung, dass der mit der Adresse mehr anfangen kann.
+[00:44:57.000 --> 00:44:59.000]  So, und heute ist es so,
+[00:44:59.000 --> 00:45:02.000]  weil Netze unterschiedlich groß sein können,
+[00:45:02.000 --> 00:45:08.000]  dass wir diesen Nummernraum, diese 32-Bit einfach unterschiedlich aufteilen können,
+[00:45:08.000 --> 00:45:12.000]  wir setzen also eine Grenze hier als dicker roter Balken gezeichnet,
+[00:45:12.000 --> 00:45:16.000]  der sagt, was links davon ist, meine ich wegen 10-Bits,
+[00:45:16.000 --> 00:45:21.000]  das ist jetzt der Teil, der das Netz kennzeichnet
+[00:45:21.000 --> 00:45:25.000]  und was rechts davon ist, das ist mein Hostanteil,
+[00:45:25.000 --> 00:45:31.000]  also das, was die lokalen Hostinterfaces, die ich kenne, dann bezeichnen soll
+[00:45:31.000 --> 00:45:37.000]  und je nach Anforderungen kann das eben diese Grenze verschoben werden,
+[00:45:37.000 --> 00:45:43.000]  also für den Teil, wo ich weiter links eben den Balken gezeigt habe,
+[00:45:43.000 --> 00:45:48.000]  da hätte man dann eben ein Netz mit sehr vielen Hosts,
+[00:45:48.000 --> 00:45:56.000]  24-Bit heißt, sorry, ich habe gesagt 10-Bits Hostanteil, 32-10 ist 22,
+[00:45:56.000 --> 00:46:03.000]  dann hätten wir, Netzanteil, dann hätten wir 2 hoch 22 Hosts, die wir benennen können
+[00:46:03.000 --> 00:46:05.000]  und wenn wir jetzt diese Grenze nach rechts schieben,
+[00:46:05.000 --> 00:46:11.000]  meine ich wegen bei 24-Bits Hostanteil,
+[00:46:11.000 --> 00:46:15.000]  dann hätten wir 8-Bits für den Hostanteil übrig,
+[00:46:15.000 --> 00:46:20.000]  also könnten wir dann 2 hoch 8, also 256 Host Adressen,
+[00:46:20.000 --> 00:46:22.000]  rechnerisch unterscheiden.
+[00:46:22.000 --> 00:46:28.000]  So, da gibt es dann Sonderadressen, das hatte ich letztes Mal schon kurz erwähnt,
+[00:46:28.000 --> 00:46:37.000]  ganz oft wird, um das Netz zu bezeichnen, der Hostanteil auf 0 gesetzt,
+[00:46:37.000 --> 00:46:40.000]  das muss man nicht so machen, also diese Adresse könnte man vergeben
+[00:46:40.000 --> 00:46:45.000]  und es gibt Netze, wo das auch passiert, aber das ist dann konfigurationstechnisch,
+[00:46:45.000 --> 00:46:48.000]  manchmal ein bisschen unangenehm, wenn man nicht weiß,
+[00:46:48.000 --> 00:46:52.000]  ist dann ganzes Netz gemeint oder nur ein einzelner Host in diesem Netz,
+[00:46:52.000 --> 00:46:55.000]  deswegen wird diese Adresse oft rausgenommen
+[00:46:55.000 --> 00:46:58.000]  und wenn wir alle Bits in dem Hostanteil setzen,
+[00:46:58.000 --> 00:47:03.000]  dann bedeutet das typischerweise, das ist die Broadcast Adresse in diesem Netz,
+[00:47:03.000 --> 00:47:07.000]  die dann auf zum Beispiel Ethernet Broadcast haben wir vorhin schon gesehen,
+[00:47:07.000 --> 00:47:09.000]  dann abgebildet würde.
+[00:47:09.000 --> 00:47:14.000]  Deswegen ist so was wie die 255, wenn wir einen 8-Bit Host Anteil
+[00:47:14.000 --> 00:47:18.000]  und 24-Bit Netz Anteil haben, oftmals nicht vergeben
+[00:47:18.000 --> 00:47:22.000]  und worüber man sich natürlich auch immer Gedanken machen muss,
+[00:47:22.000 --> 00:47:25.000]  wenn man Netze plant, wenn man einen Router im Netz hat,
+[00:47:25.000 --> 00:47:28.000]  braucht er natürlich auch selber immer eine Adresse in dem Netz,
+[00:47:28.000 --> 00:47:30.000]  das heißt also, wenn wir jetzt,
+[00:47:30.000 --> 00:47:34.000]  ihr, die diesen 8-Bit Host Anteil hätten,
+[00:47:34.000 --> 00:47:38.000]  würden wir nochmal eine Adresse abziehen müssen für den Router selber.
+[00:47:38.000 --> 00:47:43.000]  So, und wie ihr wisst, schreiben wir diese 32-Bit gerne etwas strukturierter
+[00:47:43.000 --> 00:47:46.000]  und damit vielleicht auch etwas besser zu merken auf,
+[00:47:46.000 --> 00:47:52.000]  indem man die vier Bites nimmt vom höchstwertigen zum niederwertigsten
+[00:47:52.000 --> 00:47:56.000]  und die dann dezimal hinschreibt, aus irgendeinem Grund
+[00:47:56.000 --> 00:48:00.000]  hat man sich damals für dezimal schreibtweise entschieden
+[00:48:00.000 --> 00:48:03.000]  und dann um zu zeigen, dass das jetzt irgendwie strukturiert,
+[00:48:03.000 --> 00:48:06.000]  die einzelnen Bites dieser 32-Bit nennen soll,
+[00:48:06.000 --> 00:48:11.000]  schreibt man dann eben Punkte dahin und eine Adresse hier im Campus-Netz,
+[00:48:11.000 --> 00:48:15.000]  die könnte zum Beispiel mit 134.102 beginnen,
+[00:48:15.000 --> 00:48:19.000]  das ist der IPv4-Adressraum, den die Uni Bremen hat
+[00:48:19.000 --> 00:48:24.000]  und damit hätten wir dann eben praktisch die ersten 16-Bit für den Netzanteil
+[00:48:24.000 --> 00:48:27.000]  und dann die unteren für den Host-Anteil
+[00:48:27.000 --> 00:48:29.000]  und da hat man sich irgendwann entschieden,
+[00:48:29.000 --> 00:48:31.000]  das auch noch ein bisschen zu strukturieren
+[00:48:31.000 --> 00:48:34.000]  und hat dann gesagt, wir nehmen diesen Teil hier,
+[00:48:34.000 --> 00:48:39.000]  das dritte Beit, um irgendwie internen Subnetze
+[00:48:39.000 --> 00:48:45.000]  so ein bisschen zu strukturieren, also diese 218 wäre ein Netz im MZH,
+[00:48:45.000 --> 00:48:50.000]  das im Moment sich eben unsere Arbeitsgruppe mit digitalen Medien teilt
+[00:48:50.000 --> 00:48:53.000]  und da hätten wir dann irgendwelche Host-Adressen,
+[00:48:53.000 --> 00:48:57.000]  die sich dann in diesem letzten Teil befinden.
+[00:48:57.000 --> 00:49:02.000]  Also man kann logisch konfigurationsmäßig natürlich weiter strukturieren,
+[00:49:02.000 --> 00:49:05.000]  aber das ist letztendlich nur eine Konvention,
+[00:49:05.000 --> 00:49:10.000]  das hat auf der IP-Protokoll-Ebene eigentlich keine weiteren Auswirkungen.
+[00:49:10.000 --> 00:49:13.000]  Das ist ein Beispiel jetzt dafür gewesen.
+[00:49:13.000 --> 00:49:20.000]  Und weil unsere Grenzen nicht notwendigerweise genau mit dieser Notation,
+[00:49:20.000 --> 00:49:23.000]  also mit den Punkten dieser Notation übereinstimmen,
+[00:49:23.000 --> 00:49:29.000]  gibt es eine Schreibweise, wo man hinter einer Netzadresse normalerweise sagt,
+[00:49:29.000 --> 00:49:36.000]  wie viele Bits jetzt relevant oder wie viele Bits der Netzanteil beinhalten soll.
+[00:49:36.000 --> 00:49:41.000]  Also wenn hier steht /12, dann bedeutet das,
+[00:49:41.000 --> 00:49:47.000]  die obersten 12 Bits von dieser Netzadresse, die hier stehen, sind der Netzanteil.
+[00:49:47.000 --> 00:49:49.000]  Ansonsten könnte man es jetzt nicht unterscheiden,
+[00:49:49.000 --> 00:49:54.000]  sind es nun 12, 13, 14, 15, 16 Bits oder sogar noch länger,
+[00:49:54.000 --> 00:49:56.000]  ein Netzanteil kann ja auch mal 0 Bits enthalten
+[00:49:56.000 --> 00:50:02.000]  und wüsste dann eben, dass oberste Beit und die oberste Hälfte von dem zweiten Beit,
+[00:50:02.000 --> 00:50:10.000]  also 0, 0, 0, 0, 1, ist dann ja die 16, ne sorry, 1, 0, sonst wäre es 8,
+[00:50:10.000 --> 00:50:13.000]  gehört zu dem Netzanteil.
+[00:50:13.000 --> 00:50:19.000]  Und ein guter Stil ist es, auch wenn das jetzt rein rechnerisch nicht nötig wäre,
+[00:50:19.000 --> 00:50:24.000]  alle Bits, die nicht signifikant zu dem Netzanteil gehören, auf 0 zu setzen.
+[00:50:24.000 --> 00:50:29.000]  Deswegen seht ihr am Ende dann immer Nullen in dieser Notation.
+[00:50:29.000 --> 00:50:33.000]  So, wie letztmal auch schon angesprochen, gibt es drei Adressbereiche,
+[00:50:33.000 --> 00:50:37.000]  die für Privatnutzung vorgesehen sind.
+[00:50:37.000 --> 00:50:43.000]  Und der Hintergrund ist natürlich, wenn wir sogenannte Network Address Translators haben,
+[00:50:43.000 --> 00:50:49.000]  das, was wir typischerweise im Heimnetz von unserem DSL Modem gleich mitmachen lassen,
+[00:50:49.000 --> 00:50:57.000]  dann können wir zu Hause diese drei Netzbereiche beliebig für unsere eigenen Systeme verwenden.
+[00:50:57.000 --> 00:51:04.000]  Also, wir unsere eigene Naming Authority, die müssen niemandem Rechenschaft darüber ablegen,
+[00:51:04.000 --> 00:51:11.000]  welchen Rechner wir welche Adresse geben, weil sie nach außen nicht sichtbar sind im öffentlichen Internet
+[00:51:11.000 --> 00:51:13.000]  und auch nicht geroutet werden.
+[00:51:13.000 --> 00:51:16.000]  Also, wenn ihr ein Paket mit so einer Zieladresse an einen Router schickt,
+[00:51:16.000 --> 00:51:21.000]  der nichts von eurem Heimnetz zu Hause weiß, sondern irgendwo draußen im Internet steht,
+[00:51:21.000 --> 00:51:24.000]  dann wird er das einfach ignorieren und sagen, kenne ich nicht.
+[00:51:24.000 --> 00:51:31.000]  So, und je nachdem, wie viel Bedarf man hat, kann man hier eben auch auswählen,
+[00:51:31.000 --> 00:51:36.000]  ob man so ein /16 haben will, das ist eine ganz typische Konfiguration.
+[00:51:36.000 --> 00:51:44.000]  Wenn man eben im Supermarkt sich das DSL Modem mit WLAN Interface kauft
+[00:51:44.000 --> 00:51:47.000]  und dann vergeben die meisten Adressen in diesem Bereich,
+[00:51:47.000 --> 00:51:54.000]  man hätte aber auch einen etwas größeren Bereich mit dem /12 oder das /8,
+[00:51:54.000 --> 00:52:00.000]  da ist praktisch nur die 10 oben relevant und dann kann man 2 hoch 24 Hustadressen in seinem System vergeben.
+[00:52:00.000 --> 00:52:04.000]  Das kann man natürlich lokal beliebig umkonfigurieren.
+[00:52:04.000 --> 00:52:10.000]  Man könnte natürlich jetzt auch sagen, ich nehme 10er Adressen und sorg dafür, dass das nächste Beit auch immer 0 ist,
+[00:52:10.000 --> 00:52:12.000]  macht daraus dann ein /16 oder so.
+[00:52:12.000 --> 00:52:17.000]  Das ist erlaubt, nur kürzer darf man die Netzmaske nicht machen,
+[00:52:17.000 --> 00:52:25.000]  weil man dann auf einmal Innummern-Bereiche gerät, die tatsächlich öffentliche IP-Adressen beinhalten.
+[00:52:25.000 --> 00:52:31.000]  So, ich hatte schon gesagt, Router müssen jetzt irgendwie rausfinden,
+[00:52:31.000 --> 00:52:35.000]  wenn ein Empfänger nicht in meinem eigenen Netz ist, von dem ich die Adressen kenne,
+[00:52:35.000 --> 00:52:43.000]  da muss ich entscheiden, über welches Interface, welchen Port ich meine Pakete rausschicke
+[00:52:43.000 --> 00:52:49.000]  und dazu gibt es eine sogenannte Forwarding Information Tabelle oder eben Routing Tabelle.
+[00:52:49.000 --> 00:52:53.000]  Und da stehen einfach Netz-Prefixe drin, so wie hier zum Beispiel,
+[00:52:53.000 --> 00:52:58.000]  Netz-Prefixe dann eben immer mit der entsprechenden Präfix Länge angegeben
+[00:52:58.000 --> 00:53:06.000]  und als zweite Spalte in dieser Tabelle steht einfach drin, wenn ein Paket auf diesen Präfix passt,
+[00:53:06.000 --> 00:53:10.000]  dann soll es an folgendem Output Port geschickt werden.
+[00:53:10.000 --> 00:53:17.000]  Und dann weiß der Router, wenn er das entsprechende Paket hat und sieht, das ist die Zieladresse,
+[00:53:17.000 --> 00:53:22.000]  dann sende ich das jetzt auf diesen Port weiter und muss mir überhaupt keine Gedanken darüber machen,
+[00:53:22.000 --> 00:53:26.000]  was sich hinter diesem Port befindet, denn das ist dann der nächste Router,
+[00:53:26.000 --> 00:53:29.000]  der sich dann anschließend um dieses Paket kümmern muss.
+[00:53:29.000 --> 00:53:33.000]  So, ihr seht, dass wir hier unterschiedliche Präfixe haben.
+[00:53:33.000 --> 00:53:38.000]  Manche davon landen auf demselben Output Port, andere auf einem anderen.
+[00:53:38.000 --> 00:53:48.000]  Oh, dann gibt es noch einen Default-Eintrag, wenn nichts passt, also wenn ihr jetzt an irgendeine Webadresse,
+[00:53:48.000 --> 00:53:53.000]  was schickt, die euer Router typischerweise nicht kennt, dann sagt dann,
+[00:53:53.000 --> 00:54:00.000]  gut, ich weiß nichts darüber, dann gibt es ein Default-Port, das ist dann typischerweise der Weg ins Internet zu eurem Netz-Provider.
+[00:54:00.000 --> 00:54:09.000]  Und so muss man dann eben nicht für alle möglichen Ziele eigene Einträge in dem Router haben.
+[00:54:09.000 --> 00:54:17.000]  Lokal, ihr Zuhause und Netzadministratoren im Labor werden solche Einträge oft statisch erzeugen
+[00:54:17.000 --> 00:54:23.000]  für die Netze, die eben gerade relevant sind, die unterschieden werden.
+[00:54:23.000 --> 00:54:29.000]  Also ich hatte gerade das Beispiel mit dem Netz MZH 6.Ebene, dieses 218er-Netz,
+[00:54:29.000 --> 00:54:37.000]  dann gibt es da eben irgendeinen Eintrag, der dafür sorgt, dass alles, was zu diesem Netz gehören soll, dahin geschickt wird.
+[00:54:37.000 --> 00:54:46.000]  Aber für Datenverkehr internetweit bei unseren Netzprovidern gibt es Protokolle,
+[00:54:46.000 --> 00:54:51.000]  mit denen sich Router untereinander austauschen, welche Netzpräfixe sie kennen und welche nicht,
+[00:54:51.000 --> 00:54:58.000]  denn je näher wir an unser Ziel kommen, desto weniger kann sich ein Router auf seinen Default-Eintrag verlassen,
+[00:54:58.000 --> 00:55:04.000]  sondern der muss dann natürlich wissen, wenn es zu Google geht, dass es an eine bestimmte Richtung gehen muss
+[00:55:04.000 --> 00:55:07.000]  und dann erreicht es dann irgendwann Google.
+[00:55:07.000 --> 00:55:13.000]  Das ist die Rolle dieses Default-Eintrages, der eben immer dann genommen wird, wenn es nicht passt.
+[00:55:13.000 --> 00:55:21.000]  Und wenn ihr ganz genau hinschaut, wird es hier möglicherweise Einträge geben, deren Präfixe sich überschneiden
+[00:55:21.000 --> 00:55:26.000]  und da wird normalerweise dann der spezifischere Eintrag genommen,
+[00:55:26.000 --> 00:55:36.000]  das heißt also der mit dem längeren Präfix und so können wir relativ leicht Netz-Hirachien hier abbilden.
+[00:55:36.000 --> 00:55:39.000]  Eine eben zum Beispiel, die sagt, es muss erst mal das MZH erreichen
+[00:55:39.000 --> 00:55:46.000]  und dann gibt es vielleicht noch einen Eintrag, der dann sagt, welche Etage gemeint ist.
+[00:55:46.000 --> 00:55:51.000]  So, hier nochmal die einzelnen Feldern ein bisschen beschrieben,
+[00:55:51.000 --> 00:55:54.000]  das hatte ich eben schon erzählt, deswegen kann ich jetzt weitergehen.
+[00:55:54.000 --> 00:55:58.000]  IPv6 sieht ein kleines bisschen anders aus.
+[00:55:58.000 --> 00:56:05.000]  Da hat man zum einen das, was man über Netze und Best Practices gelernt hat angewendet.
+[00:56:05.000 --> 00:56:08.000]  Zum Beispiel hat man hier die Fragmentierung gleich weggelassen.
+[00:56:08.000 --> 00:56:15.000]  Wenn man wirklich Pakete zerschneiden will, dann muss man das explizit einschalten
+[00:56:15.000 --> 00:56:20.000]  und es ist normalerweise ausgeschaltet, deswegen taucht es hier in dem Heda gar nicht mehr auf.
+[00:56:20.000 --> 00:56:30.000]  Wir haben insbesondere, das ist der Unterschied, der als erstes auffällt, nicht mehr 32-Bit-Adressen,
+[00:56:30.000 --> 00:56:36.000]  sondern 128-Bit-Adressen, da hat man wirklich gesagt, wir wollen nie wieder das Problem haben,
+[00:56:36.000 --> 00:56:38.000]  dass uns die IP-Adressen ausgehen.
+[00:56:38.000 --> 00:56:44.000]  Wir hatten letzte Woche darüber gesprochen, deswegen eben gleich eine Verfierfachung der Adresslänge.
+[00:56:44.000 --> 00:56:51.000]  Was auch bedeutet, dass natürlich dieser IPv6-Heder allein durch die Quell- und Zieladresse schon riesengroß geworden ist
+[00:56:51.000 --> 00:56:56.000]  und das eben auch ein Grund war, warum man andere Hedderfelder eingespart hat.
+[00:56:56.000 --> 00:57:00.000]  Und ihr seht deswegen hier nur noch das Wesentliche.
+[00:57:00.000 --> 00:57:05.000]  Es gibt so eine Art Datenflussunterscheidung, wenn man bestimmte Dienstgüten erreichen will,
+[00:57:05.000 --> 00:57:08.000]  dafür ist auch das Traffic-Class-Feld gedacht.
+[00:57:08.000 --> 00:57:12.000]  Unsere TTL heißt jetzt "Hop-Limit", um wirklich ganz deutlich zu machen,
+[00:57:12.000 --> 00:57:17.000]  dass hier Weiterleitungs-Hops von jedem Router gezählt werden
+[00:57:17.000 --> 00:57:21.000]  und nicht irgendeine andere Zeitschale da angesetzt wird.
+[00:57:21.000 --> 00:57:30.000]  Wir haben das, was vorher das Protocol-Feld war, jetzt den Next-Heder, der sagt, was eigentlich die nächsten Hedderfelder enthalten.
+[00:57:30.000 --> 00:57:35.000]  Und da ist es eben, das ist jetzt der Erweiterungsmechanismus, wo man sagen kann,
+[00:57:35.000 --> 00:57:45.000]  ich möchte noch gar nicht als nächste Daten hier meine eigentlichen Nutzdaten des Pakets haben,
+[00:57:45.000 --> 00:57:49.000]  sondern noch ein paar weitere Hedderfelder, da brauche ich um bestimmte Sachen,
+[00:57:49.000 --> 00:57:51.000]  wie zum Beispiel die Fragmentierung zu regeln.
+[00:57:51.000 --> 00:57:54.000]  Und das würde man dann über diesen Mechanismus machen.
+[00:57:54.000 --> 00:57:57.000]  Und das Längenfeld, das haben wir natürlich auch,
+[00:57:57.000 --> 00:58:03.000]  weil das der Empfänger braucht, damit er weiß, wo er aufhören kann, dieses Paket zu interpretieren.
+[00:58:03.000 --> 00:58:11.000]  So, dieses Next-Hederfeld, das wird dann gerne als eine Art Hierarchie aufgelistet.
+[00:58:11.000 --> 00:58:15.000]  Also alles, was optional ist, muss man explizit einschalten.
+[00:58:15.000 --> 00:58:22.000]  Gibt es übrigens für IPv4 auch Optionen im IP-Heder, wird aber unglaublich selten benutzt,
+[00:58:22.000 --> 00:58:25.000]  also wirklich nur für Spezialfälle.
+[00:58:25.000 --> 00:58:30.000]  In IPv6 hingegen ist mindestens ein Heder ganz typisch,
+[00:58:30.000 --> 00:58:37.000]  nämlich der, der sagt, jetzt kommt ein Transportprotokoll, TCP oder UDP typischerweise.
+[00:58:37.000 --> 00:58:41.000]  Davor in einer vorgegebenen Reihenfolge könnten aber auch andere Dinge sein,
+[00:58:41.000 --> 00:58:48.000]  also zum Beispiel das, was den nächsten Router interessieren könnte, würde man hier noch reinschreiben.
+[00:58:48.000 --> 00:58:52.000]  Der würde das, wenn der Übernächste das nicht braucht, dann rausnehmen,
+[00:58:52.000 --> 00:58:54.000]  deswegen ist das ziemlich weit außen dieses Feld.
+[00:58:54.000 --> 00:59:00.000]  Man kann Routen vorgeben, das sind dann diese Routingfelder,
+[00:59:00.000 --> 00:59:03.000]  Fragmentierung hatte ich erwähnt, dann gibt es vielleicht Optionen,
+[00:59:03.000 --> 00:59:07.000]  die für das empfangene System irgendeine Rolle spielen.
+[00:59:07.000 --> 00:59:12.000]  Und dann gibt es noch ein bisschen Sicherheitsmechanismen, also zum Verschlüsseln
+[00:59:12.000 --> 00:59:14.000]  und Authentisieren von Paketen.
+[00:59:14.000 --> 00:59:21.000]  Auf der IP-Ebene, in vielen Anwendungsfällen braucht man Ende-zu-Ende-Authentisierung,
+[00:59:21.000 --> 00:59:24.000]  mindestens zwischen den Anwendungen untereinander.
+[00:59:24.000 --> 00:59:30.000]  Deswegen wird das nicht so häufig eingesetzt, aber eine bestimmte Art von Virtual Private Networks,
+[00:59:30.000 --> 00:59:39.000]  also von Gegen-App-Lauschen und unautorisiertes Verändern, geschützte, logische Kanäle,
+[00:59:39.000 --> 00:59:44.000]  die werden gerne mal auch über diese Mechanismen abgesichert.
+[00:59:46.000 --> 00:59:53.000]  Wenn wir es nicht brauchen, dann käme auf den IPv6-Header gleich der TCP,
+[00:59:53.000 --> 00:59:57.000]  also der Transportheader und alles dazwischen wird weggelassen.
+[00:59:57.000 --> 01:00:03.000]  Sobald wir einen dazunehmen, kommt der zusätzlich mit da drauf.
+[01:00:03.000 --> 01:00:09.000]  So zu den Adressen habe ich schon verraten, wir haben eben 16 bytes,
+[01:00:09.000 --> 01:00:14.000]  16 mal 8 ist 128, also deutlich längere Adressen.
+[01:00:14.000 --> 01:00:19.000]  Um zu unterscheiden, ob wir gerade über IPv6 oder IPv4-Adressen sprechen,
+[01:00:19.000 --> 01:00:25.000]  wurde eine andere Notation verwendet und statt der Punkte werden hier Doppelpunkte
+[01:00:25.000 --> 01:00:27.000]  zwischen den einzelnen Teilen gesetzt.
+[01:00:27.000 --> 01:00:34.000]  Man hat das dann eben so gemacht, dass immer 16-Bit, damit man nicht riesenglange Ketten hat,
+[01:00:34.000 --> 01:00:39.000]  als Hexadezimalzahlen hingeschrieben werden.
+[01:00:39.000 --> 01:00:43.000]  Was den Vorteil hat, dass wir mit maximal vier Ziffern auskommen.
+[01:00:43.000 --> 01:00:47.000]  Weil Menschen natürlich ein kleines bisschen schrapffrau sind,
+[01:00:47.000 --> 01:00:50.000]  hat man dann auch gleich Abgürzungen zugelassen.
+[01:00:50.000 --> 01:00:55.000]  Zum Beispiel hier seht ihr 103 Ziffern, da ist die führende Null weggelassen worden.
+[01:00:55.000 --> 01:00:57.000]  Das ist durchaus erlaubt.
+[01:00:57.000 --> 01:01:05.000]  Und in besonderen Fällen ist es auch erlaubt, eine ganze Kette von Null-Feldern weggelassen.
+[01:01:05.000 --> 01:01:08.000]  Da würden dann zwei Doppelpunkte aufeinander folgen.
+[01:01:08.000 --> 01:01:10.000]  Das seht ihr zum Beispiel hier unten.
+[01:01:10.000 --> 01:01:16.000]  Die spezielle Adresse, die jedes System hat, ist die sogenannte Lookback-Adresse.
+[01:01:16.000 --> 01:01:22.000]  Also ein lokales Interface, auf dem ein System etwas an sich selber schicken kann.
+[01:01:22.000 --> 01:01:26.000]  Und das eine vordefinierte IP-Adresse hat.
+[01:01:26.000 --> 01:01:33.000]  Im IPv6-Fall sind da eben 127 Null-Bits gefolgt von einem 1-Bit.
+[01:01:33.000 --> 01:01:35.000]  Und das kann man dann hinschreiben.
+[01:01:35.000 --> 01:01:41.000]  127 Nullen oder zwei Doppelpunkte, die sagen alles, was hier vorkommt.
+[01:01:41.000 --> 01:01:43.000]  Und hier zwischen ist es Nullen.
+[01:01:43.000 --> 01:01:45.000]  Und dann eben das 1-Bit.
+[01:01:45.000 --> 01:01:49.000]  Und auch hier sind die drei führenden Nullen weggelassen worden.
+[01:01:49.000 --> 01:01:51.000]  Das könnte man alles hinschreiben.
+[01:01:51.000 --> 01:01:55.000]  Jeder Pasa für IPv6-Adressen würde das dann natürlich auch akzeptieren.
+[01:01:55.000 --> 01:02:02.000]  Die Lookback-Adresse bei IPv4 liegt übrigens im Netz 127.
+[01:02:02.000 --> 01:02:09.000]  127/8 und hat typischerweise die Adresse 127.0.0.1.
+[01:02:09.000 --> 01:02:15.000]  Da sind dann auch zwei Bits gesetzt, nur eben in unterschiedlichen Bytes.
+[01:02:15.000 --> 01:02:19.000]  Stimmt gar nicht. 127 hat sieben Bits gesetzt.
+[01:02:19.000 --> 01:02:21.000]  Sorry.
+[01:02:21.000 --> 01:02:26.000]  So, ein Host hatte ich schon gesagt, kann mehrere IP-Adressen haben.
+[01:02:26.000 --> 01:02:29.000]  Jedes Interface eine, das ist bei IPv4 auch ganz typisch.
+[01:02:29.000 --> 01:02:39.000]  Bei IPv6 ist es explizit erlaubt, dass ein einzelnes Interface mehrere IPv6-Adressen hat.
+[01:02:39.000 --> 01:02:41.000]  Und es ist auch sehr üblich.
+[01:02:41.000 --> 01:02:47.000]  Also jedes Interface hat zum ersten Mal auf jeden Fall eine link lokale Adresse.
+[01:02:47.000 --> 01:02:53.000]  Also man kann wirklich sagen, das ist die Adresse, die sich nur auf dieses Schicht-2-Segment bezieht.
+[01:02:53.000 --> 01:02:57.000]  Darüber hinaus dann die öffentliche IP-Adresse.
+[01:02:57.000 --> 01:03:04.000]  Und es gibt gute Gründe, sogenannte Privacy Extensions anzuwenden.
+[01:03:04.000 --> 01:03:09.000]  Also einzuschalten in seinem System ist auch ganz typischerweise per Default eingeschaltet,
+[01:03:09.000 --> 01:03:15.000]  wo nach einer Weile sich die IPv6-Adressen dann auch ändern.
+[01:03:15.000 --> 01:03:21.000]  Und in der Zeit, wo sie sich ändern, kann ein System dann eben mehr als eine Adresse haben.
+[01:03:21.000 --> 01:03:28.000]  Es hat Auswirkungen auf die Anwendungen, die man damit schreibt, wenn sie mit IPv6-Adressen handieren.
+[01:03:28.000 --> 01:03:34.000]  Aber deswegen gewöhnt euch daran, dass es durchaus üblich, dass Interfaces mehrere Adressen haben.
+[01:03:34.000 --> 01:03:41.000]  So, ein Beispiel. Es gibt viel Literatur darüber, wie man jetzt IPv6-Adressen strukturieren könnte.
+[01:03:41.000 --> 01:03:50.000]  Im Prinzip haben wir immer die Grundstruktur, dass die oberste 64-Bit irgendwie von unserem Network Service Provider,
+[01:03:50.000 --> 01:03:53.000]  also Internet Service Provider ISP, vergeben werden.
+[01:03:53.000 --> 01:04:01.000]  Und zum Routing benutzt werden, damit überhaupt dieser Service Provider erst mal erreicht werden kann von außen,
+[01:04:01.000 --> 01:04:03.000]  wenn er uns erreichen soll.
+[01:04:03.000 --> 01:04:08.000]  Der kann dann einen Teil seiner Adressen als Kundennetzadressen weiter vergeben.
+[01:04:08.000 --> 01:04:14.000]  Und ein Kunde bekommt dann praktisch einen 64-Bit langen Präfix.
+[01:04:14.000 --> 01:04:20.000]  Und kann intern die unteren 64-Bit als sogenannten Interface Identifier,
+[01:04:20.000 --> 01:04:24.000]  also als die Host-Adresse innerhalb dieses Netzes vergeben.
+[01:04:24.000 --> 01:04:32.000]  Und jetzt könnt ihr mal überlegen, wenn wir die Möglichkeit haben, unsere IP-Adressen selber uns zu überlegen.
+[01:04:32.000 --> 01:04:38.000]  Bei 64-Bit kann man natürlich sehr schöne Netzstrukturen sich auch dann überlegen.
+[01:04:38.000 --> 01:04:42.000]  Ursprünglich hat man überlegt, wir machen das einfach so,
+[01:04:42.000 --> 01:04:48.000]  dass wir die MAC-Adresse, also diese Schicht 2-Adresse hier gleich mit rein kodieren,
+[01:04:48.000 --> 01:04:55.000]  diese 48-Bit langen, das heißt, man kann die sehr bequem auf 64-Bit erweitern und hier reinschreiben
+[01:04:55.000 --> 01:05:00.000]  und die Art, wie es erweitert wird, die sagt dann einem Empfänger auch, dass das wirklich passiert ist.
+[01:05:00.000 --> 01:05:06.000]  Und könnte dann eben praktisch auf dieses Neighbor Discovery-Protokoll komplett verzichten,
+[01:05:06.000 --> 01:05:12.000]  weil die MAC-Adresse dann dem Router, der ein Paket lokal zustellen soll, schon bekannt ist.
+[01:05:12.000 --> 01:05:16.000]  Und jetzt ist die Frage, ist das eine gute Idee?
+[01:05:16.000 --> 01:05:30.000]  Das Problem ist ja, wir haben im IPv6-Bereich überhaupt nicht mehr die Notwendigkeit,
+[01:05:30.000 --> 01:05:33.000]  diese Network-Adress-Translation zu verwenden.
+[01:05:33.000 --> 01:05:41.000]  Das heißt also, unsere öffentliche Adresse, selbst wenn sich gelegentlich durch unseren Service-Provider
+[01:05:41.000 --> 01:05:51.000]  mal der Netz-Prefix ändert, hat dann die fixe MAC-Adresse, die grundsätzlich eindeutig ist in der Welt,
+[01:05:51.000 --> 01:05:54.000]  dann als unternteil in diesem Netz.
+[01:05:54.000 --> 01:06:02.000]  Das heißt, man kann sehr schön Profiling über die Datennutzung von Menschen auf der Welt machen,
+[01:06:02.000 --> 01:06:07.000]  wenn sie immer mit dem selben Adresse-Teil hier ankommen.
+[01:06:07.000 --> 01:06:10.000]  Und das ist natürlich nicht so besonders gut.
+[01:06:10.000 --> 01:06:14.000]  Und deswegen wird dieser Mechanismus nur im Ausnahmefall benutzt,
+[01:06:14.000 --> 01:06:18.000]  bei sehr einfachen Geräten, irgendwelchen Sensoren oder so,
+[01:06:18.000 --> 01:06:26.000]  die sowieso jetzt kein besonders interessantes Nutzungsverhalten aufweisen würden.
+[01:06:26.000 --> 01:06:30.000]  Und diese sogenannten Privacy-Extensions sind genau dafür da,
+[01:06:30.000 --> 01:06:36.000]  dafür zu sorgen, dass sich immer mal wieder dieser untere Anteil für unsere Rechner ändert.
+[01:06:36.000 --> 01:06:46.000]  Also die Netzinterface ist eben nicht jeden Tag und immer wieder mit derselben unteren 64-Bit-Interface-ID auftauchen
+[01:06:46.000 --> 01:06:50.000]  und nicht so leicht überwacht werden können.
+[01:06:50.000 --> 01:06:57.000]  Und deswegen machen wir das typischerweise so, dass die dann zufällig gewürfelt werden.
+[01:06:57.000 --> 01:07:04.000]  So, und bestimmte Präfixe hier im oberen Bereich sind eben für bestimmte Aufgaben reserviert.
+[01:07:04.000 --> 01:07:13.000]  Also zum Beispiel, wenn die obersten 10-Bits so aussehen wie hier gezeigt, das müsste FE sein,
+[01:07:13.000 --> 01:07:19.000]  dann ist das eine link lokale Adresse und unsere Netzinterface
+[01:07:19.000 --> 01:07:23.000]  ist die Beginn dann eben entsprechend immer mit diesem Präfix.
+[01:07:23.000 --> 01:07:29.000]  So, ansonsten, ihr habt gerade schon ein Beispiel für eine IPv6 Adresse gesehen.
+[01:07:29.000 --> 01:07:36.000]  Man könnte jetzt zum Beispiel sagen, wir haben Netz-Prefix 2001 und dann sagen wir auch hier,
+[01:07:36.000 --> 01:07:42.000]  so viele Bits, in diesem Fall 16 sollen Präfixlänge sein, dann hätten wir also folgende Netzadresse,
+[01:07:42.000 --> 01:07:50.000]  wie hier zu sehen ist und könnten dann eben dahinter alle anderen Bits beliebig verwenden.
+[01:07:50.000 --> 01:08:00.000]  Der DFN-Verein, an dem wir als Hochschule angeschlossen sind, hat zum Beispiel ein 32-Bit-Prefix 2001 638,
+[01:08:00.000 --> 01:08:12.000]  der eben schon auftauchte, weil nämlich die Uni Bremen als Kunde des DFN-Vereins dann eben 16 Bit,
+[01:08:12.000 --> 01:08:17.000]  einen 16-Bit langen Subnetz-Prefix sozusagen vom Deutschen Forschungsnetz bekommen hat
+[01:08:17.000 --> 01:08:23.000]  und insofern fangen typischerweise unsere IPv6 Adressen mit diesem Präfix an.
+[01:08:23.000 --> 01:08:27.000]  Ich meine, inzwischen hat die Uni auch noch diesen Präfix dazu bekommen,
+[01:08:27.000 --> 01:08:32.000]  das heißt immer, wenn man seine Firewalls konfiguriert, sollte man nochmal nachgucken,
+[01:08:32.000 --> 01:08:37.000]  was sind denn eigentlich die V6 Präfix, die meine Einrichtung gerade hat.
+[01:08:37.000 --> 01:08:44.000]  So, intern hat unsere Technik das ein bisschen unterstrukturiert.
+[01:08:44.000 --> 01:08:54.000]  Wir haben also gesagt, wir nehmen jetzt als Strukturierungsmerkmal die nächste Hexadezimalziffer,
+[01:08:54.000 --> 01:09:05.000]  können also im Prinzip hier 16 Fachbereiche unterscheiden und dann kriegt Fachbereich 3 eben die 3.
+[01:09:05.000 --> 01:09:12.000]  Es gibt da noch ein paar Sondernummern, die zum Beispiel für null oder andere nicht belegte Fachbereiche verwendet worden sind
+[01:09:12.000 --> 01:09:16.000]  und dann hat man innerhalb des Fachbereichs hier eine weitere Unterstrukturierung gemacht
+[01:09:16.000 --> 01:09:22.000]  und mit jedem Schritt der Unterstrukturierung wird natürlich der Netzpräfix länger,
+[01:09:22.000 --> 01:09:25.000]  weil wir ja mehr spezialisieren.
+[01:09:25.000 --> 01:09:32.000]  So, und dieses 218er-Netz, das ich vorhin gesehen habe, das hat sozusagen zusätzlichen IPv6-Prefix
+[01:09:32.000 --> 01:09:41.000]  bei uns rein administrativ bekommen, das muss man nicht so machen, der dann 3.0.d.a. heißt.
+[01:09:41.000 --> 01:09:48.000]  So, eine Ausadresse und hier jetzt tatsächlich mal ein Beispiel für eine Adresse, die aus der MAC-Adresse genommen worden ist,
+[01:09:48.000 --> 01:09:55.000]  sehe dann so aus, dass es aus der MAC-Adresse ist, das seht ihr daran, dass in der Mitte FFE eingefügt worden ist
+[01:09:55.000 --> 01:10:03.000]  und eins dieser Bits hier ist umgekippt worden, das zeigt dann dem Empfänger auch nochmal, dass das passiert ist.
+[01:10:03.000 --> 01:10:10.000]  So, das hat aber wie gesagt ziemlich Nachteile und macht man deswegen nicht so gern.
+[01:10:10.000 --> 01:10:19.000]  So, das war ein Blick zu IP und IP wie gesagt liefert uns keine Fehlersicherung
+[01:10:19.000 --> 01:10:23.000]  und keinen Schutz davor Empfänger oder das Netz zu überlasten.
+[01:10:23.000 --> 01:10:33.000]  Und das wichtigste Protokoll, was wir außer IP haben, damit Endsysteme im Internet miteinander kommunizieren können,
+[01:10:33.000 --> 01:10:43.000]  was zum Beispiel eben auch das Transport Protokoll ist, auf das Web Protokoll HTTP aufbaut, ist TCP Transmission Control Protokoll
+[01:10:43.000 --> 01:10:48.000]  und wenn es die Zeit gleich noch zulässt, gibt es noch einen kleinen Blick auf das Domain Name System.
+[01:10:48.000 --> 01:10:55.000]  Das ist dieser Abbildungsdienst von Hostnamen, Domain Namen auf IP-Adressen.
+[01:10:55.000 --> 01:11:05.000]  So, also wir befinden uns jetzt in der Schicht 4, das ist eben die Schicht, wo wirklich die Anwendungsprozesse,
+[01:11:05.000 --> 01:11:11.000]  die auf den beiden Endsystemen, die da miteinander IP-Datagramme austauschen, dann reden sollen.
+[01:11:11.000 --> 01:11:18.000]  Das heißt also TCP bezieht sich immer konkret auf Anwendungsadressen von Protokollen.
+[01:11:18.000 --> 01:11:24.000]  Anders als IP haben wir jetzt einen expliziten Verbindungsaufbau.
+[01:11:24.000 --> 01:11:29.000]  Das wird also gesagt, diese Anwendung mit dieser Portnummer, hatten wir ja schon kurz darüber gesprochen,
+[01:11:29.000 --> 01:11:34.000]  spricht auf dem anderen System mit einer bestimmten Portnummer.
+[01:11:34.000 --> 01:11:37.000]  Und darüber kann man dann diese Session auch identifizieren.
+[01:11:37.000 --> 01:11:44.000]  Also wir wissen von beiden Systemen die IP-Adressen der Systeme, auf denen die Prozesse laufen, die miteinander reden
+[01:11:44.000 --> 01:11:49.000]  und dann die Portnummer in der Prozesse und die Information, dass es sich um TCP handelt.
+[01:11:49.000 --> 01:11:56.000]  Diese fünf Angaben dienen dazu wirklich TCP-Sessions voneinander zu unterscheiden.
+[01:11:56.000 --> 01:12:03.000]  Und diese Anwendungsadressierung geht eben darüber, dass lokal auf einem System eine 16-Bit-Zahl,
+[01:12:03.000 --> 01:12:10.000]  eine sogenannte Portnummer für den Quellprozess, also für den, in diesem Fall ist das unser Web-Browser,
+[01:12:10.000 --> 01:12:15.000]  in dem Beispiel von eben, und den Zielprozess, also den Web-Server genannt wird.
+[01:12:15.000 --> 01:12:24.000]  Und der Dienst den TCP leistet, der ist ziemlich umfangreich und damit ist TCP eben auch ein Protokoll,
+[01:12:24.000 --> 01:12:30.000]  das sehr viel Veranstaltungen stunden und sehr viel Literatur füllen kann, weil es eben so viel kann.
+[01:12:30.000 --> 01:12:37.000]  Es kann also auf der, für den, den Byte-Strom, der da übertragen wird, da geht es wirklich darum,
+[01:12:37.000 --> 01:12:41.000]  dass man, dass das Desendendeprozess, da hat Wright und dann schickt er seine Daten
+[01:12:41.000 --> 01:12:49.000]  und die sollen als Byte-Strom in dieser Reihenfolge fehlerfrei genau mit Reid dann entsprechend beim, beim
+[01:12:49.000 --> 01:12:54.000]  Zielsystem ausgelesen werden können, so als würde man in eine lokale Datei schreiben
+[01:12:54.000 --> 01:12:57.000]  und sie dann auf der anderen Seite auslesen.
+[01:12:57.000 --> 01:13:03.000]  Und das geht dann eben auch über eine Prüfsumme, die über die Daten gemacht wird.
+[01:13:03.000 --> 01:13:11.000]  Hier erkennen wir den Fehler nicht nur, sondern würden eben den Fehler auch beheben.
+[01:13:11.000 --> 01:13:17.000]  Und weil das typischerweise so ist, dass IP-Datagramme ja auf der IP-Schicht schon verworfen werden,
+[01:13:17.000 --> 01:13:24.000]  wenn da ein Bitfehler auftrat, muss eine TCP-Implementierung darauf gefasst sein,
+[01:13:24.000 --> 01:13:27.000]  dass sie ein TCP-Segment wiederholen muss.
+[01:13:27.000 --> 01:13:32.000]  Und so hat man das dann eben gemacht, dass die Fehlerbehebung einfach nur auf Wiederholungen basiert.
+[01:13:32.000 --> 01:13:39.000]  Wenn also selbst auf der TCP-Ebene, wenn also der IP-Hetter in Ordnung war
+[01:13:39.000 --> 01:13:44.000]  und der TCP-Empfänger stellt dann aber fest, es gab ein Bitkipper in den Nutzdaten, die hier enthalten sind,
+[01:13:44.000 --> 01:13:51.000]  dann verwirft er dieses ganze Segment so einfach und sagt dem Entfänger, dem Sender erst mal nichts davon,
+[01:13:51.000 --> 01:13:54.000]  ganz so ist es nicht, er sagt schon was.
+[01:13:54.000 --> 01:14:03.000]  Nämlich bestätigt praktisch immer das, was der Empfänger erfolgreich empfangen hat.
+[01:14:03.000 --> 01:14:07.000]  Und daran, dass wir auf einmal eine Doppelung bei dieser Bestätigung haben,
+[01:14:07.000 --> 01:14:12.000]  würde dann der Sender das Segment wiederholen, was da fehlt.
+[01:14:12.000 --> 01:14:17.000]  Dann kann der Empfänger immer sagen, wie viele Bytes im Puffer noch zur Verfügung stehen
+[01:14:17.000 --> 01:14:24.000]  und ein braver TCP-Sender würde nicht mehr Daten auf einmal senden, als eben diese Angabe beinhaltet.
+[01:14:24.000 --> 01:14:32.000]  Das ist die sogenannte Flusskontrolle, also Schutz des Empfängers, des empfangenen Prozesses vor Überlastung,
+[01:14:32.000 --> 01:14:40.000]  abzugrenzen davon, dass TCP auch das Netz, also vor allen Dingen die Router im Netz, die Pakete ja empfangen,
+[01:14:40.000 --> 01:14:48.000]  auch wenn sie nichts von TCP wissen, es ist ja eingepackt in einem IP-Paket empfängt und weiterleiten muss.
+[01:14:48.000 --> 01:14:55.000]  Und wenn ein Router das nicht schnell genug kann, sondern eben mehr Pakete reinkommen, als er zur Zeit weiter schicken kann,
+[01:14:55.000 --> 01:15:00.000]  dann würden sich da eben Staus aufbauen und irgendwann Pakete verloren gehen.
+[01:15:00.000 --> 01:15:05.000]  Und weil natürlich im Netz niemand daran interessiert ist, dass massiv Pakete verloren gehen,
+[01:15:05.000 --> 01:15:15.000]  weil natürlich alle dann darunter leiden, dass die Router sind ja sehr zentrale Knotenpunkte im Netz, damit das Netz auch funktioniert,
+[01:15:15.000 --> 01:15:23.000]  arbeiten die TCP-Sender zusammen dafür zu sorgen, dass wenn sie feststellen, ein Router ist überlastet,
+[01:15:23.000 --> 01:15:29.000]  dann drosseln sie entsprechend auch ihre Senderate, selbst wenn das eigentlich Empfangssystem mehr verkraften könnte,
+[01:15:29.000 --> 01:15:34.000]  wenn man die Daten da nicht durchdrückt, dann ist keinem geholfen.
+[01:15:34.000 --> 01:15:39.000]  So, und dann hatte ich gesagt, IP-Pakete können im beliebigen Reihenfolge beim Zielsystem ankommen.
+[01:15:39.000 --> 01:15:49.000]  Die TCP-Implementierung im Zielsystem würde das wieder sortieren, damit der Anwendungsprozess wirklich einen Beidstrom in der richtigen Reihenfolge bekommt.
+[01:15:49.000 --> 01:15:58.000]  So, und da hatte ich schon gesagt, TCP-Sessions werden durch dieses Quintuppel aus den beiden IP-Adressen, Quelle und Ziel,
+[01:15:58.000 --> 01:16:06.000]  in beiden Portnummern, Quelle und Ziel und dann eben der Information, dass es sich hier um TCP handelt, dann unterscheidbar gemacht.
+[01:16:06.000 --> 01:16:14.000]  Und das ist natürlich wichtig, weil ein Betriebssystem sowohl auf der Senderseite als auch auf der Empfängerseite ja mehrere TCP-Sessions
+[01:16:14.000 --> 01:16:23.000]  natürlich verarbeiten können soll. Web-Server, der hat natürlich ganz viele Anfragen zur Zeit, die offen und beantwortet sind.
+[01:16:23.000 --> 01:16:30.000]  Und da muss natürlich der Serverprozess den Betriebssystem sagen können, an wen welche Antwort jetzt gerichtet ist.
+[01:16:30.000 --> 01:16:36.000]  Und das geht über diese Portnummern, da ist dann die Quellportnummer der Anfrage das Relevante.
+[01:16:36.000 --> 01:16:47.000]  So, unser TCP-Adder schlägt nochmal mit 20 Beid zu Buche, auch hier wieder diese Notation 32 Bit in einer Reihe.
+[01:16:47.000 --> 01:16:56.000]  Die wesentliche Information Quellport und Zielport. Und dann haben wir Laufnummern und weil wir in TCP eine Duplexverbindung haben,
+[01:16:56.000 --> 01:17:04.000]  zumindest rein logisch, das eine System kann Daten in die eine Richtung schicken und das andere dann eben Daten in die andere Richtung.
+[01:17:04.000 --> 01:17:15.000]  Und beide sagen, können eben der anderen Seite sagen, auf welcher Stelle im Nummernraum in diesem Beidstrom sie sich gerade befinden.
+[01:17:15.000 --> 01:17:22.000]  Also hier werden wirklich einzelne Beids gezählt, also in Senderichtung, in Empfangsrichtung.
+[01:17:22.000 --> 01:17:32.000]  Dann gibt es diesen Überlastschutzmechanismus, das sogenannte Empfangsfenster, im Englischen dann eben entsprechend Window genannt.
+[01:17:32.000 --> 01:17:38.000]  Da sagt der Sender dieses TCP-Segments, wie viel Daten er denn noch verkraftet.
+[01:17:38.000 --> 01:17:50.000]  Die Prüfsumme, die in diesem Fall über den TCP-Adder und die Nutztaten und ein bisschen IP-Adder gebildet wird, damit man das dann praktisch gleich mit abgebildet hat.
+[01:17:50.000 --> 01:17:59.000]  Wir können Optionen haben, moderne TCP-Implementierung, verwenden auch Optionen, um Optimierungen zu machen und
+[01:17:59.000 --> 01:18:06.000]  um beim Verbindungsaufbau überhaupt erstmal ein paar gewisse Informationen auszuhandeln.
+[01:18:06.000 --> 01:18:12.000]  Zum Beispiel PDU-Länge steht hier. PDU steht für Protocol Data Unit.
+[01:18:12.000 --> 01:18:24.000]  Das ist ein abstrakter Begriff aus dieser Standardisierungssprache, die sagt eben, das ist ein Element aus dieser Schicht,
+[01:18:24.000 --> 01:18:32.000]  das hier verschickt wird. Und da könnte man eben zum Beispiel sagen, wenn man das unterliegende Netz oder die unterliegende Netze kennt,
+[01:18:32.000 --> 01:18:40.000]  dass es sinnvoll ist, hier eine bestimmte Länge einzutragen, wenn man eben weiß, dass ansonsten Fragmentierung auftauchen würde.
+[01:18:40.000 --> 01:18:51.000]  Auf der IP-Ebene kann man hier eine entsprechende niedrige Zahl ansetzen, um dafür zu sorgen, dass man eben nicht das Problem dieser IP-Fragmentierung bekommt.
+[01:18:51.000 --> 01:18:59.000]  Welche Fehler hier welche Relevanz haben, wird typischerweise über die Flex gesteuert und dann gibt es eben noch eine Information, die aber sagt,
+[01:18:59.000 --> 01:19:07.000]  wie lang ist der Heder samt seiner Optionen, damit klar ist, an der nächsten Stelle beginnen die eigentlichen Nutzdaten.
+[01:19:07.000 --> 01:19:17.000]  Die Flex sagen, ob wir gerade uns in der Aufbauphase befinden, ob wir die Session, wenn sie denn irgendwann erledigt ist,
+[01:19:17.000 --> 01:19:24.000]  alle Daten sind ausgetauscht, sauber wieder abbauen, um insbesondere demgegenüber die Möglichkeit zu geben,
+[01:19:24.000 --> 01:19:33.000]  seine Daten noch loszuwerden, ja, loswerden will und dann eben auch am Ende zu sagen, okay, jetzt können wir die Session wirklich abbauen.
+[01:19:33.000 --> 01:19:39.000]  Man braucht immer ein Mechanismus, der sagt, du hast mir Sachen geschickt, die verstehe ich nicht.
+[01:19:39.000 --> 01:19:50.000]  Und ja, mach das anders oder rede gar nicht mehr mit mir, das ist dann das Reset, wenn zum Beispiel hier komplett falsche Laufnummern drinstehen,
+[01:19:50.000 --> 01:19:59.000]  was natürlich auch passieren kann, dadurch, dass das irgendwie auf einer Seite ein System gecrasht ist und versucht diese Session jetzt irgendwie wieder ins Laufen zu bringen,
+[01:19:59.000 --> 01:20:04.000]  aber hat gar nicht den richtigen internen Zustand, dann kann so was passieren.
+[01:20:04.000 --> 01:20:19.000]  Dann haben wir ein Acknowledgement Bit, das sagt, dass die jeweilige Laufnummer in die entsprechende Richtung jetzt auch vom System auf der anderen Seite berücksichtigt werden soll.
+[01:20:19.000 --> 01:20:27.000]  Also das sagt im Prinzip einfach nur dieses Hetherfeld ist gültig und trägt für dich Informationen, die du jetzt verarbeiten musst.
+[01:20:27.000 --> 01:20:38.000]  So, dann gibt es auch dieses Urgent-Data, man hat versucht, so eine Art höher priorisierten Datenstrom in diese TCP-Segumente mit einzubauen.
+[01:20:38.000 --> 01:20:47.000]  Funktioniert aus verschiedenen Gründen nicht besonders gut, deswegen benutzt man das eigentlich nicht und ist eigentlich verschenkter Platz heute.
+[01:20:47.000 --> 01:21:00.000]  Das ist ein Beispiel für Protokolle, die so zentral sind, dass man die einzelnen Felder lieber nicht anfasst und mit dem alten Zweck da drin lässt und erstmal bestehen lässt,
+[01:21:00.000 --> 01:21:03.000]  auch wenn man sie eigentlich nicht mehr dafür benutzt.
+[01:21:03.000 --> 01:21:10.000]  So, diese Bestätigung oder beziehungsweise die gesamte Kommunikation sieht in etwa so aus.
+[01:21:10.000 --> 01:21:17.000]  Wir haben hier ein Paketstrom, wo jetzt die Zeit nach rechts verläuft.
+[01:21:17.000 --> 01:21:25.000]  Das heißt, also das, was hier links verschickt worden ist, ist das erste Segment, Sender A, schickt an Empfänger B
+[01:21:25.000 --> 01:21:36.000]  und initialisiert erstmal den Sequenznummern Raum und sagt, in Sender Richtung beginne ich meine Sendung mit der Laufnummer 4711.
+[01:21:36.000 --> 01:21:49.000]  Das ist einfach ein Mechanismus, das die Zahl wird zufällig gewählt, damit jemand, also quasi ein Angreifer, der versucht in bestehende TCP-Sessions was einzuschleusen,
+[01:21:49.000 --> 01:21:56.000]  weil wir keinerlei Sicherheitsmechanismus haben, dass der nicht ganz so leicht eine valide Sequenznummer erraten kann,
+[01:21:56.000 --> 01:22:04.000]  dass er mindestens den Datenverkehr mitgelauscht haben müsste, ansonsten gibt es nämlich eine Resetnachricht zurück.
+[01:22:04.000 --> 01:22:06.000]  Deswegen also initialisieren.
+[01:22:06.000 --> 01:22:11.000]  Das SYN-Flag ist gesetzt, das sagt, ich möchte bitte jetzt eine Session aufbauen.
+[01:22:11.000 --> 01:22:16.000]  Und meine Windowsize ist 3000, also ich kann 3000 bytes empfangen.
+[01:22:16.000 --> 01:22:30.000]  Und das Empfangssystem B würde jetzt die Laufnummer, die es empfangen hat, bestätigen hier in dem Empfangslaufnummer R in dem Receive-Feld gegeben.
+[01:22:30.000 --> 01:22:35.000]  Und die Bestätigung ist hier immer so, dass es bestätigte Laufnummer plus eins ist.
+[01:22:35.000 --> 01:22:42.000]  Also sagt im Prinzip der anderen Seite, mit welcher Laufnummer es jetzt eine Fortsetzung erwarten würde.
+[01:22:42.000 --> 01:22:47.000]  Das hat den großen Vorteil, dass wenn wir Nutzdaten einfügen, so wie das in den folgenden Beispielen gleich kommt,
+[01:22:47.000 --> 01:22:54.000]  dann kann der Empfänger einfach Laufnummer plus Datenlänge berechnen, also addiert die einfach.
+[01:22:54.000 --> 01:23:00.000]  Und das Ergebnis kommt dann als Bestätigung da rein, das heißt, er muss nicht immer noch wieder einen abziehen.
+[01:23:00.000 --> 01:23:06.000]  Aber das ist einfach eine Designentscheidung, die mal getroffen worden ist, das hätte man auch anders machen können.
+[01:23:06.000 --> 01:23:13.000]  Weil wir zwei unterschiedliche Nummernräume haben, einmal in die Senderichtung, einmal in die Empfangsrichtung,
+[01:23:13.000 --> 01:23:22.000]  also wenn man von oben drauf guckt, schickt jetzt der Empfänger eben auch noch seine eigene initiale Laufnummer,
+[01:23:22.000 --> 01:23:33.000]  3043 ist das hier und sagt zum einen, das ist jetzt eine Nachricht, die sich auf den Session aufbaut.
+[01:23:33.000 --> 01:23:36.000]  Oder es ist eben auch ein Session-Aufbauwunsch.
+[01:23:36.000 --> 01:23:43.000]  Und um sicherzustellen, dass die andere Seite weiß, dass man sich auf ihr Sinnpaket bezieht,
+[01:23:43.000 --> 01:23:45.000]  ist auch noch das Acquflag gesetzt.
+[01:23:45.000 --> 01:23:50.000]  In beide Seiten hätten ja gleichzeitig auf die Idee kommen können, dass man miteinander reden will
+[01:23:50.000 --> 01:23:55.000]  und dann hätten wir zwei Pakete, wo das Sinnflag gesetzt ist.
+[01:23:55.000 --> 01:24:01.000]  Aber die andere Seite weiß jeweils nicht, hat die das nun von sich aus gemacht oder hat die mein Paket empfangen.
+[01:24:01.000 --> 01:24:03.000]  Deswegen eben hier immer ein Sinnack.
+[01:24:03.000 --> 01:24:12.000]  Und das wird nochmal von dem Initiator bestätigt, damit eben auch diese Laufnummer 3043 bestätigt ist.
+[01:24:12.000 --> 01:24:17.000]  Also wieder auch hier plus eins wird gesendet, 3044.
+[01:24:17.000 --> 01:24:25.000]  Und es ist nur noch das Acknowledge Bid gesetzt, das jetzt sagt, hier haben wir eine Session, jetzt kann es losgehen.
+[01:24:25.000 --> 01:24:28.000]  Und der schickt Huckepack gleich die Daten mit.
+[01:24:28.000 --> 01:24:37.000]  Also meinetwegen die HTTP-Get-Anfrage, um irgendwelche Informationen aus dem Netz zu bekommen.
+[01:24:37.000 --> 01:24:41.000]  Und die sind in diesem Beispiel 802 bytes lang.
+[01:24:41.000 --> 01:24:50.000]  Und der Empfänger, der das bekommen hat, der würde dann zum Beispiel ein Acknowledgement senden.
+[01:24:50.000 --> 01:24:54.000]  Auch hier immer wieder sagen, wie viele bytes verkrafte ich noch.
+[01:24:54.000 --> 01:25:08.000]  Und als Empfangslaufnummer, die hier bestätigt wird, dann ursprüngliche Sequenznummer 4712 plus 802 ist dann entsprechend 514.
+[01:25:08.000 --> 01:25:14.000]  Und weil er nichts zu senden hat, spielt in diesem Beispiel seine eigene Laufnummer und die Nutztaten und Länge und so.
+[01:25:14.000 --> 01:25:16.000]  Keine Rolle, deswegen sind die hier gar nicht genannt.
+[01:25:16.000 --> 01:25:28.000]  Damit die Übertragung ein kleines bisschen effizienter wird, darf der Initiator in diesem Fall A also auch mehr Segmente senden,
+[01:25:28.000 --> 01:25:37.000]  als gerade bestätigt sind, nämlich so lange, wie dieses ursprüngliche Empfangsfenster von 5000 bytes, was B hier genannt hat, noch nicht ausgeschöpft sind.
+[01:25:37.000 --> 01:25:46.000]  Deswegen kümmert sich A erstmal nicht darum, ob dieses erste Segment schon bestätigt worden ist, nach dem Session Aufbau wohlgemerkt,
+[01:25:46.000 --> 01:25:55.000]  sondern schickt schon mal das nächste ab der logisch nächsten Sequenznummer mit 1111 bytes und dann noch ein drittes,
+[01:25:55.000 --> 01:26:00.000]  das sich nahtlos daran anschließt, was nochmal 1000 bytes enthält.
+[01:26:00.000 --> 01:26:10.000]  Und weil B schon mehr bekommen hat, kann er dann am Ende vielleicht eben auch, wobei hier nicht in diesem Beispiel,
+[01:26:10.000 --> 01:26:15.000]  könnte er eben auch kumulativ bestätigen.
+[01:26:15.000 --> 01:26:27.000]  Also wenn er jetzt das dritte schon komplett verarbeitet hätte, hätte er statt dieser Bestätigung für 6.625 auch 7.625 schicken können.
+[01:26:27.000 --> 01:26:34.000]  Dann wüsste A, obwohl er weniger Bestätigung bekommen hat, dass lückenlos alles erhalten worden ist.
+[01:26:34.000 --> 01:26:44.000]  Also das ist der wichtige Punkt bei TCP, dass abgesehen von Spezialerweiterungen immer lückenlos bestätigt wird.
+[01:26:44.000 --> 01:26:52.000]  So, und was passieren würde, wenn jetzt so ein Datenpaket verloren gegangen ist, also meinetwegen das in der Mitte,
+[01:26:52.000 --> 01:26:58.000]  dann würde der Empfänger einfach nur noch das, was er davor bekommen hat, bestätigen.
+[01:26:58.000 --> 01:27:04.000]  Aber das letzte hier, idealerweise Zwischenspeichern, aber eben nicht bestätigen.
+[01:27:04.000 --> 01:27:18.000]  Und daran würde dann der Sender, der Initiatur A erkennen, dass da wohl eine Lücke passiert ist und dieses Segment dann nochmal wiederholen.
+[01:27:18.000 --> 01:27:29.000]  So, dieses Fenster, was wir haben, das bezieht sich im Prinzip auf die, die Fenstergrüße, auf die Bytes,
+[01:27:29.000 --> 01:27:35.000]  bzw. wird beim Sender darauf abgebildet, das heißt also der Sender kann sich dann errechnen,
+[01:27:35.000 --> 01:27:42.000]  von welcher Sequenznummer bis zu welcher Sequenznummer hat der Empfänger gerade noch Platz.
+[01:27:42.000 --> 01:27:45.000]  So viel darf ich aus meinem Bytes Strom senden.
+[01:27:45.000 --> 01:27:49.000]  Und immer wenn was bestätigt worden ist, dann kann er diesen Fenster verschieben.
+[01:27:49.000 --> 01:27:54.000]  Entsprechend mit einer Größenanpassung, was jetzt die neue Angabe der Windows heißt,
+[01:27:54.000 --> 01:28:02.000]  man nennt das deswegen Sliding Window und erlaubte Sequenznummern befinden sich dann eben immer genau in diesem Fenster.
+[01:28:02.000 --> 01:28:06.000]  Alles, was davor ist, ist zu alt und wird verworfen.
+[01:28:06.000 --> 01:28:13.000]  Was dahinter kommt, darf es noch nicht geben, da würde dann ein Reset gesendet, also eben auch letztendlich verworfen.
+[01:28:13.000 --> 01:28:21.000]  So, TCP congestion control dauert ein bisschen länger.
+[01:28:21.000 --> 01:28:32.000]  Das ist eines der wichtigsten Eigenschaften, um wirklich die Netzlast immer wieder in einem akzeptablen Rahmen zu halten.
+[01:28:32.000 --> 01:28:40.000]  Und da wir nur noch zwei Minuten haben, schlage ich vor, dass wir das dann beim nächsten Mal vertiefen.

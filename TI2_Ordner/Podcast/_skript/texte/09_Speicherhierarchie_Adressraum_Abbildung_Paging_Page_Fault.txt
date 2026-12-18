@@ -1,0 +1,101 @@
+T I 2 Podcast, Folge 9: Speicherhierarchie, Adressraum-Abbildung, Paging, Page Fault (Stapel 8).
+
+
+Warum überhaupt Abbildung?.
+
+Zwei Probleme der direkten 1:1-Nutzung von Hauptspeicheradressen:
+1. Hauptspeicher ist teuer und zu klein für ganze Adressräume.
+2. Mehrprozessbetrieb: mehrere Adressräume sollen gleichzeitig im Hauptspeicher liegen, damit das Umschalten schnell geht.
+
+Speicherhierarchie (Zahlen aus der Vorlesung).
+
+Stufe: Cache L1–L3; Zugriffszeit: noch schneller; Preis (circa): in CPU; typische Größe: klein.
+Stufe: Hauptspeicher; Zugriffszeit: n mal 10 ns; Preis (circa): circa 4 € / GiB; typische Größe: 8–64 GiB.
+Stufe: SSD; Zugriffszeit: kleiner 1 ms; Preis (circa): circa 100 € / TB.
+Stufe: Festplatte; Zugriffszeit: circa 10 ms pro Block (512–4096 B); Preis (circa): circa 20 € / TB; typische Größe: bis 12 TB.
+Ziel: >99,99 Prozent der Zugriffe aus Cache oder Hauptspeicher, kleiner 0,01 Prozent von der Platte.
+Cache entspricht Hauptspeicher macht die Hardware, interessiert im Kurs nicht.
+Einheiten: KiB gleich 2¹⁰, MiB gleich 2 hoch 2⁰, GiB gleich 2³⁰ (Hauptspeicher); kB oder MB oder GB oder TB gleich Zehnerpotenzen (Platten, Netz-Übertragungsraten).
+
+Lokalitätsprinzip und Working Set.
+
+Programme springen nicht wild herum, sondern arbeiten Code weitgehend sequentiell ab, hängen in Schleifen, nutzen in einem Zeitintervall nur einen kleinen Teil von Daten und Stack. Diese gerade benutzte Teilmenge heißt Working Set. Dozent: „ganz wichtig ist, dass man versucht, das Working Set eines Prozesses immer im Hauptspeicher zu halten.“ Ändert sich das Working Set, sind Plattenzugriffe unvermeidbar.
+
+Entwicklung: Overlays , also Relocation , also Segmentierung , also Paging.
+
+Overlays (circa 1960): Programmierer legt fest, welche Programmteile dieselben Adressen teilen (manuelle Speicherverwaltung, Programme in Phasen).
+Relocation (circa 1970): ganzer Adressraum liegt am Stück im Hauptspeicher. Basisregister (wird auf jede Adresse addiert) plus Grenzregister (Größe , also Schutz vor Zugriff auf fremde Adressräume). Umschaltung gleich Basisregister austauschen. Problem: externe Fragmentierung.
+Segmentierung: jedes Segment (Text, Daten, Stack ...) einzeln laden. Vorteile: kleinere Lücken nutzbar, Schutzrechte pro Segment (nur lesen?), Sharing (zum Beispiel gemeinsamer Code), unbenutzte Segmente auslagern. Pro Segment Basis plus Länge in einer Segmenttabelle. Nachteil: Segmente unterschiedlich lang , also aufwendig, weiter externe Fragmentierung.
+Paging (heute): Abbildung in gleich großen Einheiten.
+
+Paging: Begriffe sauber verwenden (im Übungsfeedback angemerkt!).
+
+Page (Seite): Stück des virtuellen Adressraums, Größe 2 hoch p (zum Beispiel 4 KiB, p gleich 12).
+Page Frame (Kachel): gleich großes Stück des physischen Hauptspeichers.
+Eine Page passt immer genau in einen Page Frame , also keine externe Fragmentierung, aber interne Fragmentierung (letzte Seite nicht voll).
+Nachteil: Seitengrenzen ignorieren die logische Segmentaufteilung (eine Page kann halb Text, halb Daten sein).
+
+Adressumsetzung.
+
+Virtuelle Adresse (n Bit, zum Beispiel 32) gleich Seitennummer (obere n−p Bit) plus Offset (untere p Bit).
+Seitennummer gleich Index in die prozesseigene Page Table (2 hoch (n−p) Einträge). Dozent: die Nummer der Page steht nicht im Eintrag, sie ist der Index.
+Page Table Entry (PTE): Page-Frame-Nummer (oder Verweis auf Hintergrundspeicher), Present oder Valid-Bit, Schutzbits (r oder w), Modified-Bit (dirty), Referenced-Bit.
+Physische Adresse gleich Page-Frame-Nummer ∥ Offset (einfach zusammensetzen, weil die Größe eine Zweierpotenz ist). Beispiel aus der Vorlesung mit je 3 Bit: virtuell 100 011 , also PTE 4 sagt Frame 1 , also physisch 001 011.
+Das macht die MMU in Hardware, weil es bei jedem Sprung und Datenzugriff passieren muss.
+Schutz: Ein Prozess kann nur über seine eigene Page Table zugreifen, also nur auf eigene Seiten. Sharing: PTEs verschiedener Prozesse zeigen auf denselben Frame.
+
+Page Fault (kam in der Prüfung dran!).
+
+Ablauf, den du flüssig erzählen können solltest:
+1. MMU schaut in den PTE: Seite nicht im Hauptspeicher (Present-Bit 0).
+2. , also Page Fault gleich Trap, das Betriebssystem (Trap-Handler im Kern) wird aktiviert.
+3. Gibt es einen freien Page Frame? Ja , also Lade-Auftrag an die Platte, Prozess schläft (sleep), bis die Seite da ist und der PTE aktualisiert ist.
+4. Kein freier Frame , also Verdrängungsstrategie wählt einen Frame aus (Stapel 9). Ist dessen Seite modifiziert (dirty), muss sie erst auf die Platte zurückgeschrieben werden (wieder schlafen). Danach Nachladen der gewünschten Seite.
+5. Nach dem Aufwecken wird erneut geprüft, ob die Seite wirklich im Speicher ist (in der Zwischenzeit könnte ein anderer Prozess den Frame schon wieder belegt haben).
+6. Die unterbrochene Instruktion wird wiederholt, jetzt klappt die Umsetzung.
+Zwei Ebenen: Adressumrechnung gleich Hardware (MMU), schnell, bei jedem Zugriff. Page-Fault-Behandlung gleich Software (Betriebssystem), langsam, sollte dank Lokalität selten sein.
+
+Prüferfrage.
+
+„Was ist ein Page Fault, und ist das ein Fehler?“.
+Ein Page Fault ist ein Trap, den die MMU auslöst, wenn eine Seite, auf die zugegriffen wird, gerade nicht in einem Page Frame im Hauptspeicher liegt. Es ist kein Programmfehler, sondern normaler Betrieb beim virtuellen Speicher: Das Betriebssystem lädt die Seite von der Platte nach (gegebenenfalls nachdem es per Verdrängungsstrategie einen Frame frei gemacht und eine geänderte Seite zurückgeschrieben hat), der Prozess schläft solange, und danach wird der Zugriff wiederholt. Ein echter Fehler wäre nur ein Zugriff auf eine Adresse, die gar nicht zum Adressraum gehört (Segmentation Fault).
+
+Prozessinterne Speicherverwaltung (Stapel 8.2, kurz).
+
+Freispeicher im Heap: First Fit (erste passende Lücke), Next Fit (ab letzter Position weitersuchen), Best Fit (kleinste passende Lücke, hinterlässt winzige Reste), Buddy (Blöcke in Zweierpotenzen, beim Freigeben mit dem „Buddy“ verschmelzen; schnell, aber interne Fragmentierung).
+Externe Fragmentierung: genug freier Speicher insgesamt, aber in zu kleinen Lücken verteilt. Interne: zugeteilter Block größer als gebraucht.
+Reicht der Heap nicht, holt sich der Prozess per Systemaufruf brk mehr Adressraum vom Betriebssystem.
+
+Grundlagen der Speicherverwaltung (Stapel 8.1).
+
+Im User-Mode sieht ein Prozess nur seinen Text, seine Daten und seinen Stack. Nach einem Trap sind zusätzlich der Kerncode, die Kerndaten und der Kernel-Stack zugreifbar.
+Segmente nach Zweck:
+Text ist read-only (außer bei selbstmodifizierendem Code oder dynamischem Linken).
+Daten und Stack sind read-write.
+Lokale (Stack) und globale (Daten) Daten sind getrennt, ebenso User und Kern mit unterschiedlichen Rechten.
+Feiner unterteilt gibt es Module, Bibliotheken, Shared Memory und in den Adressraum eingeblendete Dateien. Segmentierung ist also eine logische Gliederung.
+Woher kennt das Betriebssystem den Adressraum?
+Bei fork ist er eine Kopie des Vaters.
+Bei exec legt die a.out-Datei die initial gültigen Adressen fest.
+Der Stack wächst und schrumpft implizit und streng linear, die Grenze steht im Stackpointer. Das Betriebssystem gibt eine Maximalgröße vor.
+Das Datensegment wächst nur explizit über den Systemaufruf brk (break). Man übergibt die erste ungültige Adresse als neue Obergrenze: größer heißt vergrößern, kleiner heißt verkleinern. Der Rückgabewert sagt, ob genug Platz war. So fließen Daten und Stack nicht ineinander.
+
+Prozessinterne Freispeicherverwaltung: malloc oder free (Stapel 8.2).
+
+Mit brk wächst das Datensegment linear. Freigegebene Objekte liegen aber mitten drin und werden nicht in umgekehrter Reihenfolge frei wie beim Stack. Man kann sie deshalb nicht ans Betriebssystem zurückgeben.
+Stattdessen verwaltet eine Bibliothek im User-Adressraum, ganz ohne Betriebssystem, eine Freispeicherliste: malloc(größe) sucht dort einen passenden Block und ruft nur wenn nötig brk auf. free(adresse) hängt den Block wieder in die Liste ein. Die Größe hat sich die Bibliothek gemerkt. In C++ werden new oder delete darauf abgebildet.
+Vergabestrategien (Beispiel: Freiblöcke A–G, Anforderung 4):
+Strategie: First Fit; Vorgehen: erster ausreichend großer Block von vorne, Rest bleibt frei; Vorteil: schnell für kleine Anforderungen; Nachteil: zerlegt eventuell zufällig den größten Block; kleine Reste sammeln sich vorne an, die Suche wird länger.
+Strategie: Next Fit; Vorgehen: zyklische Liste, weitersuchen, wo man zuletzt aufgehört hat; Vorteil: anfangs sehr schnell; Nachteil: zerhackt große Blöcke noch schneller, große Anforderungen scheitern bald.
+Strategie: Best Fit; Vorgehen: ganze Liste durchsuchen, Block mit dem geringsten Verschnitt; Vorteil: große Blöcke bleiben lange erhalten; Nachteil: lange Suche; winzige, unbrauchbare Restblöcke; Sortieren nach Größe verteuert free.
+Externe Fragmentierung: Freie Lücken liegen zwischen belegten Blöcken. Benachbarte freie Blöcke sollte man verschmelzen. Das erfordert Durchsuchen oder eine Sortierung nach Adresse, was einer Sortierung nach Größe widerspricht. Alternativ kompaktiert man durch Umkopieren, was teuer ist.
+Buddy-Algorithmus: Es gibt nur Blöcke der Größe 2 hoch k.
+Vergabe: Ein zu großer Block wird halbiert. Jede Teilung erzeugt zwei Buddies, die halbiert werden, bis die passende Größe erreicht ist. Bei Anforderung 3 aus 16 entstehen 8 (frei), 4 (frei) und 4 (vergeben).
+Dadurch entsteht interne Fragmentierung: Der Verschnitt liegt im Block, im Beispiel ist 1 von 4 ungenutzt.
+Es gibt eine Liste pro Blockgröße. Man sucht in der passenden Liste, sonst in der nächstgrößeren, und teilt dann.
+Freigabe: Liegt der Buddy in der Liste derselben Größe, werden beide verschmolzen. Das wiederholt sich eine Stufe höher, bis kein Buddy mehr frei ist. Verschmelzen ist dadurch billig.
+Praxis: Große Blöcke werden eher nach First oder Next Fit vergeben, kleine in wenigen festen Größen. Meist wird nicht gesplittet oder verschmolzen, und im Zweifel ruft man brk auf.
+Übungsaufgabe: Buddy mit einem 64er-Block. Man muss Anfragen durchspielen, Blöcke freigeben und prüfen, ob eine Anfrage der Länge 18 noch erfüllbar ist. Das sollte man können.
+Prüferfrage: „Was ist der Unterschied zwischen interner und externer Fragmentierung?“ Extern liegt freier Speicher in Lücken zwischen belegten Blöcken, und keine Lücke ist groß genug, obwohl die Summe reichen würde (First oder Best Fit). Intern wird mehr vergeben als angefordert, und der Rest im Block bleibt ungenutzt (Buddy, Paging mit der letzten Seite).
+
+Ende der Folge.

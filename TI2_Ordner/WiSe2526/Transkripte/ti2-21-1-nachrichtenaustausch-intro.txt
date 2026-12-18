@@ -1,0 +1,179 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Folienstapel wollen wir uns das Konzept des Nachrichtenaustauschs kümmern.
+[00:00:07.000 --> 00:00:14.000]  Hier schonmal die Struktur dieses Folienstapels.
+[00:00:14.000 --> 00:00:22.000]  Beginnen wir zunächst mit den Grundprinzipien des Nachrichtenaustauschs.
+[00:00:22.000 --> 00:00:32.000]  Im letzten Folienstapel haben wir mit den Petrinetzen ein grafisches Verfahren kennengelernt, wie man
+[00:00:32.000 --> 00:00:38.000]  Sonkonisationsaussagen treffen kann, ohne schon dabei gleich eine Lösung präsentieren zu müssen.
+[00:00:38.000 --> 00:00:43.000]  Auf diese Weise wurde eher das "Was" beschrieben und nicht so sehr das "Wie".
+[00:00:43.000 --> 00:00:56.000]  Auch das Konzept des Nachrichtenaustauschs abstrahiert von der konkreten Umsetzung erlaubt es aber das Prozesse oder Threats
+[00:00:56.000 --> 00:01:02.000]  untereinander Informationen austauschen und sich dadurch letztlich auch synchronisieren kann.
+[00:01:02.000 --> 00:01:10.000]  Bei unseren bisherigen Lösungsansätzen sind wir eigentlich immer davon ausgegangen,
+[00:01:10.000 --> 00:01:16.000]  dass eine Synchronisation oder Kommunikation zwischen Prozessen und Threats über gemeinsame
+[00:01:16.000 --> 00:01:23.000]  Variablen, gemeinsame Objekte seien es dann Schlossvariablen, sie immer voran oder was auch immer realisiert werden kann.
+[00:01:23.000 --> 00:01:28.000]  Dies setzt einen gemeinsamen Adressraum voraus, der allerdings nicht immer gegeben ist.
+[00:01:28.000 --> 00:01:33.000]  Denn eigentlich haben Unix Prozesse ja einen jeweils eigenen Adressraum.
+[00:01:33.000 --> 00:01:37.000]  Es sei denn, dass man ganz explizit mit shared memory-Konzepten arbeitet.
+[00:01:37.000 --> 00:01:45.000]  Und in der Welt der verteilten Systeme und Rechnernetze gibt es sowieso keinen gemeinsamen Adressraum zwischen Prozessen auf verschiedenen Systemen.
+[00:01:45.000 --> 00:01:54.000]  Beim Konzept des Nachrichtenaustauschs abstrahieren wir von so einem gemeinsamen Adressraum,
+[00:01:54.000 --> 00:02:00.000]  stellen uns einfach nur vor, es gäbe irgendein wie auch immer gearteten Kommunikationskanal,
+[00:02:00.000 --> 00:02:05.000]  in den man eine Nachricht senden kann und aus dem heraus man eine Nachricht empfangen kann.
+[00:02:05.000 --> 00:02:10.000]  Beim senden muss man einen Ziel angeben und natürlich auch den Inhalt der Nachricht.
+[00:02:10.000 --> 00:02:15.000]  Also stellen wir uns für den Moment mal eine Funktion send vor mit zwei Parametern,
+[00:02:15.000 --> 00:02:21.000]  einer Benennung eines anderen Prozesses und einer irgendwie gearteten Kodierung der Nachricht.
+[00:02:21.000 --> 00:02:25.000]  Beim fangen einer Nachricht muss man unter Umständen eine Quelle angeben,
+[00:02:25.000 --> 00:02:29.000]  also einen anderen Prozess, von dem man jetzt etwas empfangen möchte.
+[00:02:29.000 --> 00:02:34.000]  Und wird in der Regel noch einen Puffer angeben, wo die Nachricht gespeichert werden soll,
+[00:02:34.000 --> 00:02:38.000]  innerhalb des eigenen Adressraums, um sie dann hinterher analysieren zu können.
+[00:02:38.000 --> 00:02:44.000]  Entsprechend stellen wir uns eine Funktion "Receive" vor, die diese beiden Parameter enthält.
+[00:02:44.000 --> 00:02:49.000]  Der Vorgang des Nachrichtenaustauschs ist in diesem Bild abstrakt angedeutet.
+[00:02:53.000 --> 00:02:58.000]  Bei einem Nachrichtenaustausch findet auch eine implizite Synchronisation statt,
+[00:02:58.000 --> 00:03:03.000]  und zwar immer eine einseitige Synchronisation, denn das Empfangen einer Nachricht
+[00:03:03.000 --> 00:03:06.000]  ist ganz offensichtlich erst nach ihrem Absenden möglich.
+[00:03:06.000 --> 00:03:11.000]  In dem Nachrichtenaustausch steckt also ein implizites Erzeuger Verbraucherproblem.
+[00:03:11.000 --> 00:03:14.000]  Des Weiteren gibt es diesen gemeinsamen Kommunikationskanal,
+[00:03:14.000 --> 00:03:18.000]  der in gewisser Weise eine gemeinsame Ressource bei der Prozesse ist.
+[00:03:18.000 --> 00:03:25.000]  Wir gehen davon aus, dass dieser implizit gegen potentielle Nebenläufigkeitsprobleme geschützt ist,
+[00:03:25.000 --> 00:03:30.000]  also einen impliziten kritischen Abschnitt darstellt, der geeignet geschützt ist.
+[00:03:30.000 --> 00:03:39.000]  Das Konzept des Nachrichtenaustauschs kann nun auf unterschiedliche Arten und Weisen umgesetzt werden.
+[00:03:39.000 --> 00:03:44.000]  Wenn wir zur Umsetzung dann doch wieder auf gemeinsame Variable oder einen gemeinsamen Puffer zugreifen,
+[00:03:44.000 --> 00:03:49.000]  dann ist unser Kommunikationskanal eben dieser gemeinsame Speicherbereich.
+[00:03:49.000 --> 00:03:56.000]  Zum Senden wird nun in diesen Speicherbereich hineingeschrieben, zum Empfangen aus dem Speicherbereich ausgelesen.
+[00:03:56.000 --> 00:04:00.000]  In diesem Fall muss die Umsetzung des Nachrichtenaustauschs dann natürlich wieder einen Schutz
+[00:04:00.000 --> 00:04:07.000]  dieses gemeinsamen Speicherbereichs enthalten, sei es durch einen Lock, ein Zimmer vor oder vielleicht auch ein Monitor.
+[00:04:11.000 --> 00:04:16.000]  Aber das Konzept des Nachrichtenaustauschs ist auch universeller einsetzbar
+[00:04:16.000 --> 00:04:20.000]  und in so einem Fall hat man möglicherweise auch zusätzliche Problembereiche.
+[00:04:20.000 --> 00:04:24.000]  So ein Kommunikationskanal muss erst mal eingerichtet werden, man muss absprachen,
+[00:04:24.000 --> 00:04:30.000]  treffen über Nachrichtenformate und manches andere mehr, was uns dann zu der Welt der Rechnennetze führen würde,
+[00:04:30.000 --> 00:04:34.000]  zu der wir in einem späteren Folienstabel noch kommen werden.
+[00:04:38.000 --> 00:04:43.000]  Lassen wir die Umsetzung also weiterhin außer Acht und bleiben erstmal bei dem Konzept als Seuchen.
+[00:04:43.000 --> 00:04:47.000]  Hier kann man unterscheiden zwischen zwei Formen des Nachrichtenaustauschs,
+[00:04:47.000 --> 00:04:53.000]  der sogenannten Synchronen- Kommunikation und der sogenannten Asynchronen- Kommunikation.
+[00:04:53.000 --> 00:04:59.000]  Diese beiden unterscheiden sich dahingehend, wie sich die Send- und Resif-Operationen verhalten.
+[00:04:59.000 --> 00:05:04.000]  Bei einer Synchronen- Kommunikation sind sowohl Send als auch Resif blockierend,
+[00:05:04.000 --> 00:05:11.000]  d.h. Sender und Empfänger warten aufeinander und dann erst findet die eigentliche Kommunikation statt.
+[00:05:11.000 --> 00:05:14.000]  Hier muss man nun zwei Fälle unterscheiden.
+[00:05:14.000 --> 00:05:20.000]  Im einen Fall ist der Empfänger auf das Resif gelaufen zu einem Zeitpunkt, wo der Sender noch gar nicht senderbereit war.
+[00:05:20.000 --> 00:05:27.000]  Der Empfänger wartet also darauf und sobald der Sender jetzt bereit ist, wird die Nachricht übertragen.
+[00:05:27.000 --> 00:05:30.000]  Dies wird in der Regel eine gewisse Zeit in Anspruch nehmen,
+[00:05:30.000 --> 00:05:35.000]  deshalb ist der Pfeil zwischen den beiden Prozessen schräg gemalt.
+[00:05:35.000 --> 00:05:45.000]  Im zweiten Fall ist der Sender zunächst sendebereit, aber der Empfänger noch nicht, empfangsbereit.
+[00:05:45.000 --> 00:05:52.000]  Nun muss der Sender warten, bis der Empfänger soweit ist und dann findet er neut dieser Nachrichtenaustausch statt.
+[00:05:56.000 --> 00:06:02.000]  Diesen Nachrichtenaustausch nennt man im Kontext der Synchronkommunikation auch ein "Roundewoo",
+[00:06:02.000 --> 00:06:09.000]  weil ja beide Prozesse aufeinander warten und diesen Austausch sozusagen gemeinsam ausführen.
+[00:06:09.000 --> 00:06:18.000]  Dabei benötigt die eigentliche Kommunikation normalerweise eine gewisse Zeit.
+[00:06:18.000 --> 00:06:24.000]  Z.B. könnte die Nachricht von einem Sender-Adressraum in einen Empfänger-Adressraum kopiert werden müssen
+[00:06:24.000 --> 00:06:29.000]  und bei der Synchronkommunikation brauchen wir auch eine enge Koppelung zwischen den Prozessen,
+[00:06:29.000 --> 00:06:34.000]  denn der Sender muss ja wissen, wann der Empfänger empfangsbereit ist, dann fängt er an zu senden.
+[00:06:34.000 --> 00:06:39.000]  In der Welt der Verteilten-Systeme und Rechnennetze ist das in der Regel nicht bekannt
+[00:06:39.000 --> 00:06:44.000]  und deshalb kann man da diese reinen Synchronkommunikation gar nicht durchführen.
+[00:06:44.000 --> 00:06:50.000]  Im Übrigen ist eine solche Synchronkommunikation nur in mehr Prozesseumgebung überhaupt nutzbar,
+[00:06:50.000 --> 00:06:53.000]  denn beide Prozesse müssen ja gleichzeitig aktiv sein können.
+[00:06:53.000 --> 00:06:58.000]  Und sie hat auch noch das Problem, dass sie leicht Verklemmungen verursachen kann,
+[00:06:58.000 --> 00:07:04.000]  da beide Prozesse ja potenziell warten müssen und da kann sich natürlich jetzt wieder Schachtelungen ergeben,
+[00:07:04.000 --> 00:07:09.000]  dass die beiden auf unterschiedliche Dinge warten und damit gar nicht mehr vorankommen.
+[00:07:09.000 --> 00:07:18.000]  Das Gegenstück zur Synchronkommunikation ist die Asynchronekommunikation.
+[00:07:18.000 --> 00:07:22.000]  In diesem Fall ist das Send nicht blockierend, das Receive allerdings in der Regel schon.
+[00:07:22.000 --> 00:07:27.000]  Nun kann der Sender also seine Nachricht absenden, bevor der Empfänger empfangsbereit ist.
+[00:07:27.000 --> 00:07:32.000]  Das setzt natürlich voraus, dass die Nachricht in der Zwischenzeit irgendwo bleiben kann,
+[00:07:32.000 --> 00:07:34.000]  also gibt es hier in der Regel irgendeine Art von Puffer.
+[00:07:34.000 --> 00:07:38.000]  Wie in diesem Bildchen dargestellt, sendet der Sender also erstmal in den Puffer
+[00:07:38.000 --> 00:07:42.000]  und später kann der Empfänger die Informationen aus diesen Puffer entnehmen.
+[00:07:42.000 --> 00:07:49.000]  Dies funktioniert auch, wenn die Prozesse nur lose gekoppelt sind
+[00:07:49.000 --> 00:07:55.000]  oder auch in einem Einprozessorsystem, wo überhaupt immer nur ein Prozess zu einem Zeitpunkt aktiv sein kann.
+[00:07:55.000 --> 00:08:02.000]  Gibt es allerdings nur beschränkten Pufferplatz,
+[00:08:02.000 --> 00:08:07.000]  muss der Sender unter Umständen dann doch blockiert werden, um einen Pufferüberlauf zu vermeiden.
+[00:08:07.000 --> 00:08:10.000]  Dennoch sind auch in diesem Fall Sender und Empfänger entkoppelt.
+[00:08:10.000 --> 00:08:14.000]  Das handelt sehr so weiterhin um eine Asynchronekommunikation.
+[00:08:18.000 --> 00:08:22.000]  Der Vollständigkeit teilweise erwähnt, dass natürlich weder Sender noch Empfänger
+[00:08:22.000 --> 00:08:27.000]  wirklich zwingend blockiert sein müssen, wenn sie jetzt gerade nicht senden oder empfangen können.
+[00:08:27.000 --> 00:08:33.000]  Eine alternative Implementierung besteht darin, dass bei einem leeren Puffer oder eben vollen Puffer
+[00:08:33.000 --> 00:08:36.000]  die entsprechende Funktion einfach mit einer Fehlermeldung zurückkommt
+[00:08:36.000 --> 00:08:39.000]  und die Prozesse dann vielleicht erstmal was anderes machen können
+[00:08:39.000 --> 00:08:41.000]  oder sich dann eben doch blockieren.
+[00:08:41.000 --> 00:08:44.000]  Aber auch das ist jetzt nur eine Frage der Implementierung.
+[00:08:44.000 --> 00:08:52.000]  Modellhaft kommen Sender und Empfänger bei vollem bzw. leeren Puffern nicht weiter mit der Kommunikation.
+[00:08:52.000 --> 00:08:55.000]  Sind diesbezüglich also tatsächlich blockiert?
+[00:08:55.000 --> 00:09:04.000]  Bisher haben wir uns das Grundprinzip der Synchronen- und Asynchronenkommunikation angeschaut.
+[00:09:04.000 --> 00:09:10.000]  Etwas verwirrend mag nun sein, dass man eine Synchronekommunikation auch mit Asynchronen mitteln
+[00:09:10.000 --> 00:09:15.000]  und eine Asynchronekommunikation auch mit Synchronen mitteln realisieren kann.
+[00:09:15.000 --> 00:09:20.000]  Besonders Ersteres findet sehr häufig statt, so dass man manchmal ganz vergisst,
+[00:09:20.000 --> 00:09:25.000]  dass das Grundprinzip der Kommunikation auch in diesem Fall Asynchron ist,
+[00:09:25.000 --> 00:09:29.000]  obwohl sich die Kommunikation vielleicht Synchron anfühlt.
+[00:09:29.000 --> 00:09:31.000]  Doch wie funktioniert das jetzt nun eigentlich?
+[00:09:31.000 --> 00:09:36.000]  Um eine Synchronekommunikation mit Asynchronen mitteln zu realisieren,
+[00:09:36.000 --> 00:09:43.000]  sendet der Sender seine Nachricht zunächst in den Puffer, tritt aber sofort danach in einen Wartezustand,
+[00:09:43.000 --> 00:09:46.000]  später nimmt der Empfänger die Nachricht aus dem Puffer
+[00:09:46.000 --> 00:09:52.000]  und sendet nun eine zweite Asynchronen-Nachricht, die als Bestätigung der eigentlichen Nachricht dient.
+[00:09:52.000 --> 00:09:56.000]  Auf genau diese Nachricht hat der Sender die ganze Zeit gewartet.
+[00:09:56.000 --> 00:10:01.000]  Mit Eingang dieser Bestätigungsnachricht weiß er nun, dass seine Nachricht angekommen ist.
+[00:10:01.000 --> 00:10:05.000]  Diese Bestätigungsnachricht kann entweder wirklich eine reine Empfangsbestätigung sein
+[00:10:05.000 --> 00:10:09.000]  oder möglicherweise sogar schon eine Antwort auf die Originalnachricht enthalten.
+[00:10:09.000 --> 00:10:14.000]  Hat man es in der Welt der Rechnerherzungen mit Synchronerkommunikation zu tun,
+[00:10:14.000 --> 00:10:21.000]  so handelt es sich in Wirklichkeit immer um diese Form der Simulation der Synchronenkommunikation mit Asynchronen mitteln.
+[00:10:25.000 --> 00:10:32.000]  Andersherum kann man auch die Asynchronekommunikation mit Synchronenmitteln durchführen.
+[00:10:32.000 --> 00:10:37.000]  Dazu benötigt man einen weiteren dritten Prozess hier als Pufferprozess bezeichnet.
+[00:10:37.000 --> 00:10:42.000]  In diesem Fall würde der Sender seine Nachricht also erst einmal mit dem Pufferprozess austauschen
+[00:10:42.000 --> 00:10:44.000]  in Form eines ersten Rondevus
+[00:10:44.000 --> 00:10:49.000]  und danach geht der Pufferprozess in ein zweites Rondevus mit dem eigentlichen Empfängerprozess
+[00:10:49.000 --> 00:10:51.000]  und schickt die Nachricht auf diese Weise weiter.
+[00:10:51.000 --> 00:10:58.000]  Durch diesen Trick können also Sender und Empfängerprozess auch in einem synchronen Modell voneinander getrennt werden,
+[00:10:58.000 --> 00:11:03.000]  sodass sie ihre Sender und Empfangsvorgänge unabhängig voneinander durchführen können.
+[00:11:03.000 --> 00:11:12.000]  Innerhalb eines Systems kann man die beim Nachrichten-Austausch erforderlicher Synchronisation
+[00:11:12.000 --> 00:11:16.000]  auch im Ansatz zumindest über Sima-Forum modellieren.
+[00:11:16.000 --> 00:11:21.000]  Nehmen wir vereinfacht und an, dass Sender und Receive selber spareils unteilbar sind.
+[00:11:21.000 --> 00:11:25.000]  So könnte man die einseitige Synchronisation, die jetzt hier erforderlich ist,
+[00:11:25.000 --> 00:11:29.000]  über Sima-Forum, die mit 0 initialisiert sind, realisieren.
+[00:11:29.000 --> 00:11:33.000]  Bei einer Asynchronekommunikation reicht eine einzige Sima-Forum
+[00:11:33.000 --> 00:11:37.000]  und die Lösung sieht praktisch genauso aus wie beim Erzeugerverbraucherproblem.
+[00:11:37.000 --> 00:11:43.000]  Das heißt, nach dem Senden muss ein V auf diese Sima-Forum gemacht werden vor dem Empfang, das entsprechende P.
+[00:11:43.000 --> 00:11:50.000]  Wenn wir auf diese Weise eine Synchronekommunikation modellieren,
+[00:11:50.000 --> 00:11:57.000]  sieht das ähnlich aus wie bei dem Simulieren einer Synchronekommunikation mit Asynchronmitteln.
+[00:11:57.000 --> 00:12:02.000]  Wir benötigen also zwei einseitige Synchronisationsvorgänge,
+[00:12:02.000 --> 00:12:06.000]  entsprechend also auch zwei Sima-Forum, die mit 0 initialisiert sind.
+[00:12:06.000 --> 00:12:10.000]  Das erste Sima-Forum wird genauso eingesetzt wie bei der Asynchronekommunikation,
+[00:12:10.000 --> 00:12:15.000]  also nach dem Senden das entsprechende V vor dem Empfang das entsprechende P.
+[00:12:15.000 --> 00:12:20.000]  Und das zweite Sima-Forum wird jetzt so ähnlich eingesetzt wie bei einer Bestätigungsnachricht.
+[00:12:20.000 --> 00:12:26.000]  Also beim Sender nach dem V auf S1, jetzt ein P auf S2, um darauf zu warten,
+[00:12:26.000 --> 00:12:30.000]  dass auf der anderen Seite das entsprechende V durchgeführt wurde,
+[00:12:30.000 --> 00:12:33.000]  was nach dem Empfang der Nachricht geschieht.
+[00:12:33.000 --> 00:12:36.000]  Das Ronde V ist hier also nur simuliert.
+[00:12:37.000 --> 00:12:44.000]  Die Begriffe Synchron und Asynchron und ihre unterschiedliche Bedeutung
+[00:12:44.000 --> 00:12:49.000]  kann man sich auch sehr schön an Beispielen aus dem realen Leben klarmachen.
+[00:12:49.000 --> 00:12:54.000]  Dazu jetzt hier eine kleine Aufgabe, unter welchen Umständen ist das Umsteigen
+[00:12:54.000 --> 00:13:00.000]  zwischen Straßenbahnen im Hauptbahnhof eher als Synchron, beziehungsweise eher als Asynchron zu bezeichnen.
+[00:13:04.000 --> 00:13:09.000]  Kommunikationsbeziehungen zwischen Prozessen können sehr unterschiedlich gestaltet sein.
+[00:13:09.000 --> 00:13:12.000]  Dazu wollen wir im Folgenden noch einige Begriffe einführen.
+[00:13:12.000 --> 00:13:17.000]  Zum einen kann ein Prozess mit mehr oder weniger vielen anderen Prozessen kommunizieren.
+[00:13:17.000 --> 00:13:23.000]  Bei einer 1 zu 1 Kommunikation, also einen Sender, ein Empfänger, nennt man das auch ein Unicast,
+[00:13:23.000 --> 00:13:29.000]  kommuniziert ein Sender mit allen möglichen anderen Empfängern, den es in diesem Kontext geben kann,
+[00:13:29.000 --> 00:13:31.000]  nennt man das ein Broadcast.
+[00:13:31.000 --> 00:13:37.000]  Hier hätte man es also mit einer 1 zu N Beziehung zu tun, eine Nachricht, die an alle verschickt wird.
+[00:13:37.000 --> 00:13:43.000]  Eine 1 zu K Beziehung, also eine Nachricht, die an mehrere andere Angegebene geht,
+[00:13:43.000 --> 00:13:48.000]  aber nicht unbedingt an alle, die es grundsätzlich geben könnte, nennt man einen Multicast.
+[00:13:48.000 --> 00:13:51.000]  Und natürlich kann man sich auch Kommunikationsbeziehungen vorstellen,
+[00:13:51.000 --> 00:13:58.000]  wo mehrere Sender demselben Empfänger an Nachrichten schicken, oder auch N zu M Beziehungen.
+[00:14:00.000 --> 00:14:06.000]  Sobald es mehrere mögliche Sender geben kann, oder auch mehrere mögliche Empfänger,
+[00:14:06.000 --> 00:14:10.000]  ist es wichtig, die einzelnen Kommunikationspartner benennen zu können.
+[00:14:10.000 --> 00:14:13.000]  Dies kann man auf ganz unterschiedliche Weise tun.
+[00:14:13.000 --> 00:14:16.000]  Eine Möglichkeit werden sogenannte Prozessbezeichner.
+[00:14:16.000 --> 00:14:24.000]  In diesem Falle würde also Quelle und Ziel über eine eindeutige Bezeichnung der beteiligten Prozesse identifiziert werden.
+[00:14:24.000 --> 00:14:27.000]  Eine Alternative sind Kanalbezeichner.
+[00:14:27.000 --> 00:14:31.000]  In diesem Falle müssen die eigentlichen Kommunikationspartner nicht benannt werden,
+[00:14:31.000 --> 00:14:37.000]  könnten also auch anonym bleiben, aber es könnten verschiedene Kommunikationskanäle benannt werden,
+[00:14:37.000 --> 00:14:40.000]  an die sich die Kommunikationspartner quasi anhängen.
+[00:14:40.000 --> 00:14:45.000]  Eine dritte Alternative sind Kommunikationsendpunkte, sogenannte Ports.
+[00:14:45.000 --> 00:14:49.000]  In diesem Fall wird zwar ein Senderport und ein Empfangsport benannt,
+[00:14:49.000 --> 00:14:54.000]  aber die dahinter liegenden Prozesse müssen trotzdem nicht unbedingt explizit bekannt sein.
+[00:14:54.000 --> 00:14:58.000]  Ports kann man also etwas dynamischer nutzen als Prozessbezeichner.
+[00:14:58.000 --> 00:15:02.000]  Bei der Verwendung von Portbezeichnern geht man im Allgemeinen davon aus,
+[00:15:02.000 --> 00:15:06.000]  dass es nur einen Sender und einen Empfänger auf diesem Kanal gibt.
+[00:15:06.000 --> 00:15:15.000]  Last Note Least kann man Kommunikationsbeziehungen auch dahingehend unterscheiden,
+[00:15:15.000 --> 00:15:19.000]  wo sich eigentlich der Pufferbereich im Falle einer asylenkronen Kommunikation befindet.
+[00:15:19.000 --> 00:15:24.000]  Bei den UNIX Pipes zum Beispiel befindet er sich im Kanal selber.
+[00:15:24.000 --> 00:15:28.000]  Die UNIX Pipes werden ja im Betriebssystem Kern als Datenstrukturen verwaltet.
+[00:15:28.000 --> 00:15:33.000]  Demgegenüber kann es auch ein Pufferbereich, so eine Art Mailbox beim Empfänger geben.
+[00:15:33.000 --> 00:15:35.000]  Das ist ein relativ typisches Prinzip.
+[00:15:35.000 --> 00:15:41.000]  Die Sender müssen also ihre Nachrichten letztlich dort ablegen lassen in der Mailbox der Empfänger.
+[00:15:41.000 --> 00:15:46.000]  Es gibt aber auch die Alternative. Der Sender legt etwas in seinen Ausgangskorb
+[00:15:46.000 --> 00:15:48.000]  und Empfänger holen sich die Nachrichten dort ab.
+[00:15:48.000 --> 00:15:55.000]  Und hier die Verständnisfragen zu Teil 1.
+[00:15:55.000 --> 00:15:57.000]  [Geräusch]

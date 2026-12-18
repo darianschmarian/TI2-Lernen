@@ -1,0 +1,604 @@
+In diesem Folienstapel geht es um einen Synchronisationsmechanismus, der Monitore genannt wird.
+Bevor wir dann allerdings tatsächlich auf die Monitore kommen, zunächst eine kurze Zusammenfassung
+unserer bisher besprochenen Synchronisationsmechanismen.
+Das hilft dabei, ihre Gemeinsamkeiten und Unterschiede herauszuarbeiten und auch Monitore entsprechend einzusortieren.
+Dazu hier erst einmal unsere Anwendungsszenarien.
+Einerseits den kritischen Abschnitt und das Leserschreibabproblem, wo es um mehrseitige Synchronisation geht,
+dann das erzeuger Verbraucherproblem, wo es um einseitige Synchronisation geht
+und dann letztlich auch noch unsere Ressourcenverwaltung.
+Mehrseitige Synchronisation ist gewissermaßen eine Ressourcenverwaltung mit nur einer Ressource.
+Einseitige Synchronisation lässt sich mit Mitteln der mehrseitigen Synchronisation simulieren,
+wenn man den Initialzustand als geschlossen annimmt.
+Mit anderen Worten, auch unsere drei Beispielszenarien haben sehr wohl einen gewissen Zusammenhang.
+Zunächst hatten wir uns Verfahren zur mehrseitigen Synchronisation angeschaut
+und zwar einerseits die Implizite-Synchronisation durch die Nicht-Prehension im Einprozessor-Unix-Kern
+und andererseits die Explizite-Synchronisation durch aktive LOX, sogenannte Spin-LOX.
+Realisieren kann man sie zum Teil mit Unterbrechungsausschluss,
+aber insbesondere mit unteilbaren Operationen wie Test and Set.
+Wir hatten allerdings in der Einprozessorwelt auch einen speziellen Algorithmus kennengelernt,
+ohne unteilbare Spezialoperationen.
+Hierzu zur Erinnerung nochmal die Implementierung eines Spin-LOX
+auf der Basis der unteilbaren Operation Test and Set.
+Eine mehrseitige Synchronisation lässt sich allerdings auch mit blockierenden LOX realisieren.
+Die fühlen sich in erster Näherung ganz ähnlich an wie aktive LOX,
+haben aber zusätzlich das Blockierungsverfahren,
+was dafür sorgt, dass Prozesse, die im LOX warten müssen, sich irgendwie schlafen legen.
+Das kann man fair machen auf der Basis von FIFUQs,
+man kann es aber auch unfair machen auf der Basis von Sleep & Wake Up.
+Sollten wir für die Realisierung des blockierenden LOX auch noch einen Spin-LOX benötigen,
+um die Nebenläufigkeit innerhalb des Block-LOX-Verfahrens in den Griff zu bekommen,
+benötigen wir eine Variante von Sleep, die wir Sleep-L genannt haben,
+in der Lage ist, diesen LOX dann auch erstmal wieder frei zu geben, bevor man den Prozessor abgibt.
+Hier zur Erinnerung nochmal unsere Implementierung eines Block-LOX-Verfahrens,
+wie man es im User-Mod zum Beispiel in einer Bibliothek umsetzen könnte,
+unter Nutzung eines zusätzlichen Spin-LOX zur Verhinderung der unerwünschten Nebenläufigkeit
+innerhalb der Block-LOX-Implementierung selber, sowie Unternutzung von Sleep-L.
+Ebenfalls er auch nochmal daran erinnert, dass eine Block-LOX-Implementierung
+auch innerhalb des UNIX-Kerns umgesetzt sein könnte,
+wobei die konkrete Implementierung sich dann dahingehend unterscheiden würde,
+ob es sich um ein Einprozessor oder mehr Prozessor UNIX handelt
+und ob das LOX-Verfahren auch für einseitige Synchronisation mit Interab-Tandlern genutzt werden können soll.
+Die einseitige Synchronisation haben wir Ereignisvariablen kennengelernt,
+die ähnlich implementiert werden können wie blockierende LOX oder auch aktive LOX
+und in der Regel ebenfalls auf einen Blockierungsmechanismus aufbauen.
+Wie vorhin ja schon gesagt, bei einseitiger Synchronisation ist der Initialzustand immer blockiert.
+Das ist der wesentliche Unterschied zu den blockierenden oder auch aktiven LOX.
+Und man setzt sie nicht symmetrisch ein, die Lock- und Unlock-Bethoden, sondern asymmetrisch.
+Der Erzeuger nutzt nur das Signal, der Verbraucher nur das Weight.
+Im nächsten Schritt hatten wir SEMA-Fohrer eingeführt.
+SEMA-Fohrer verhalten sich wie blockierende LOX, haben aber diesen zusätzlichen Zähler,
+den man auf unterschiedliche Werte vorinitialisieren kann,
+der beim Betreten bzw. Verlassen runtergezählt bzw. hochgezählt wird.
+Auf diese Weise können SEMA-Fohrer alle unsere bisherigen Anwendungsbeispiele modellieren,
+mit 1 initialisiert die mehrseitige Synchronisation,
+mit 0 initialisiert die einseitige Synchronisation und mit N initialisiert die Ressourcenverwaltung.
+Hier zur Erinnerung nochmal unsere SEMA-Fohreimplementierung,
+wie man sie im User-Mod zum Beispiel in einer Bibliothek vorfinden könnte.
+Das zum Thema Block-Lock-Implementierung gesagt gilt hier analog.
+Und was hat das nun mit diesen Monitoren auf sich?
+Monitorer kombinieren normalerweise Funktionalität von mehrseitiger Synchronisation und einseitiger Synchronisation,
+also von blockierenden LOX und Ereignisvariablen.
+Das Besondere ist, dass die mehrseitige Synchronisation hier implizit vorgenommen wird,
+und wie wir in den nächsten Folien noch genauer anschauen werden.
+Wir schauen uns zunächst die Eigenschaften der Monitorer an und danach, wie sie denn tatsächlich umgesetzt werden können.
+Beginnen wir also mit Teil 1.
+Dazu kommen wir nochmal kurz auf ein wesentliches Problem mit LOX und SEMA-Fohren zurück,
+das wir uns im vorigen Folienstabel ja angeschaut haben.
+LOX und SEMA-Fohre können leicht falsch genutzt werden.
+Insbesondere kann man einfach vergessen, die nötigen LOX und ANLOX,
+beziehungsweise PS und Vs, in den Cool zu schreiben,
+um dann tatsächlich kritische Abschnitte damit schätzen zu können.
+Und an genau dieser Stelle setzen nun die Monitorer an.
+Monitorer wurden Mitte der 70er-Jahre von Per Brinch Hansen und Toni Hor entwickelt,
+die damit eine Alternative zu den klassischen LOX- oder eben auch einfachen SEMA-Fohren bereitstellen wollten.
+Sie empfanden es als problematisch.
+Das waren LOX und ANLOX und auch P&V ganz explizit.
+In den Gut einstreuen muss, überall da, wo man einen kritischen Abschnitt schützen will.
+Solche Aufrufe sind entsprechend ja über das ganze Programm
+potenziell verstreut und können eben auch leicht mal hier und dort vergessen werden.
+Nötig werden sie ja immer da, wo man mit diesen Prozessen
+auch schreibend auf gemeinsame Variablen zugreift
+und bei einem nebenläufigen Zugriff unsinnige Werte entstehen kann.
+Ein erster Schritt, dieses Problem anzugehen,
+ist die Verwendung von einer objektorientierten Programmierung.
+Zu Zeiten von Brinch Hansen und Hor hat man das abstrakte Datentypen genannt.
+Heute würde man von Klassen sprechen.
+Unsere gemeinsamen Variablen wären jetzt also im Kontext einer Klassendefinition gekapselt
+und der Zugriff darauf wird nur durch Methoden dieser Klasse möglich sein.
+Und so kann man in der Definition dieser Methoden,
+die entsprechenden Schutzmechanismen, also das Lock- und Unlock- oder P- und V,
+einfach in der Klassendefinition verstecken.
+Mit anderen Worten, in der Nutzung dieser Methoden
+ist kein Nebenläufigkeitsschutz mehr nötig,
+weil er eben schon in der Definition der Methoden drinsteckt.
+Das hat Brinch Hansen und Hor allerdings noch nicht ausgereicht
+und sie haben spezielle abstrakte Datentypen,
+oder eben heute würde man Klassen sagen, erfunden,
+die sie Monitore genannt haben
+und deren Zugriffsmethoden implizit gegen jegliche Nebenläufigkeit geschützt sind.
+Auf diese Weise muss der explizite Nebenläufigkeitsschutz
+selbst in der Methodendefinition nicht mehr ausgeführt werden.
+Es reicht die Tatsache, dass es eben ein Monitor ist.
+Das klingt jetzt vielleicht noch arg abstrakt.
+Schauen wir uns im Folgenden einfach mal ein paar Beispiele an.
+In Monitoren ist der Nebenläufigkeitsschutz also praktisch versteckt,
+muss also nicht explizit mitprogrammiert werden.
+Allerdings klassische Monitore gibt es in unserer Sprache C++,
+die wir in diesem Semester ja nun verwenden, leider nicht.
+Deshalb verwenden wir im Folgenden jetzt erstmal eine Freistilsyntax
+und tun so, als ob C++ das hätte.
+Unser Schlüsselwort soll jetzt einfach mal Monitor heißen
+und ansonsten sieht es aus wie C++.
+Wir nehmen uns also einen Monitor, nennen ihn Zähler.
+Er hat eine interne Integervariable Z,
+einen Konstruktor, bei dem man jetzt diese Integervariable
+auf ein Initialwert setzen kann
+und drei Methoden, Increment, Decrement und das Abfragen des aktuellen Werts.
+Hier jetzt die Implementierung dieser drei Methoden,
+Increment ist einfach ein C++, Decrement ein C++
+und die Methode Wert liefert einfach den aktuellen Wert von Z zurück.
+Um diese Methode verwenden zu können,
+muss ich mir erstmal so ein Cähler-Objekt I erzeugen
+und kann dann darauf zum Beispiel einfach die Methode Increment aufrufen.
+Weder in der Methode Definition, noch in diesem Aufruf
+steckt also irgendein Nebenläufigkeitsschutz,
+obwohl wir ja eigentlich wissen, dass das Hochzählen und Runterzählen
+eines solchen Cählers auf Maschinebene in mehrere Maschineninstruktionen
+zerfällt und dabei bei einer nebenläufigen Nutzung
+unsinnige Ergebnisse zustande kommen kann.
+Da die Methoden in einem Monitor allerdings implizit gegeneinander geschützt sind,
+also niemals zwei Methodenausführungen gleichzeitig aktiv haben kann,
+kann natürlich auch genau dieser Nebenläufigkeitseffekt nicht entstehen.
+Es ist also sichergestellt, dass korrekte Werte erzeugt werden.
+Will ich nun allerdings Monitore mit C++-Klassen simulieren,
+entfällt dieser implizit in Ebenläufigkeitsschutz
+und ich muss am Anfang jeder Methode erst mal ein Lock
+oder entsprechendes P auf einem Zimmer vor aufrufen
+und am Ende das entsprechende Anlock bzw. V.
+Für Increment und Decrement in unserem Beispiel ist das ziemlich einfach, umzusetzen.
+Bei der Methode Wert, die in der Originalimplementierung ja nur
+diesen aktuellen internen Wert zurückgibt,
+kann ich das natürlich nicht mit einem Lock Anlock
+umschließen, denn mit dem Return springe ich ja schon wieder zurück.
+Ich würde so nie zu dem Anlock kommen.
+Dieses Problem kann man damit umgehen,
+dass man in Wert eine lokale Variable E sich definiert,
+erst mal den internen Zählerwert ausliest
+und dieses dann mit Lock Anlock umschließt,
+sodass das eigentliche Auslesen des Werts ebenfalls
+gegen nebenläufige Zugriffe geschätzt ist.
+So ähnlich könnte also eine C++-Simulation
+unseres Beispielmonitors aussehen.
+Natürlich muss im Programmiersprachraum,
+wo es wirklich ein Monitorkonzept gibt,
+der Compiler solche entsprechenden Vorkehrungen dann treffen.
+Diesen Aspekt werden wir im nächsten Teil nochmal aufgreifen.
+Mit dem impliziten Nebenläufigkeit-Schutz der Methoden eines Monitors
+können wir zwar die in unserem Programm
+erforderlichen mehrseitigen Synchronisationsvorgänge realisieren,
+aber viele Anwendungen benötigen ja auch einseitige Synchronisationen.
+Dazu sehen Monitore im Allgemeinen auch Ereignisvariablen vor,
+die wie schon früher eingeführt
+typischerweise die beiden Zugriffsmethoden
+Rate und Signal bereitstellen
+und damit Erzeugerverbraucher-Szenarien beschreiben können.
+Anders als die bisher vorgestellten Ereignisvariablen
+und auch unsere SEMA-Fore
+ist das Signal in typischen Monitorimplementierungen
+verpuffend, so dass wir immer noch eine zusätzliche Abfrage
+in unseren Anwendungen benötigen,
+um zu verhindern, dass ein Verbraucher sich schlafen legt,
+wenn bereits erzeugt worden ist
+und damit in Einlost-Wakeup laufen könnte.
+Schauen wir uns im Folgenden also ein einfaches Erzeugerverbraucherproblem
+auf der Basis von Monitoren an.
+Eine Integer-Mailbox ohne Überlaufschutz.
+Wir nehmen erneut an.
+Wir hätten einen Monitormechanismus in C++.
+Unser Beispiel heißt jetzt Mailbox.
+Verwaltet intern einen Integer-Wert
+und bietet neben dem Konstruktor zwei Methoden,
+ein rein und ein raus.
+Mit rein kann man also einen Integer-Wert
+in diese Mailbox reinschreiben,
+also praktisch einen Wert erzeugen.
+Mit raus liest man ihn wieder raus,
+also verbraucht.
+Für die einseitige Synchronisation,
+die in diesem Szenario drin steckt,
+brauchen wir nun eine Ereignisvariable.
+Also gehen wir davon aus,
+dass wir eine klasse Condition haben
+mit den beiden Methoden,
+Weight und Signal, wobei Signal verpuffend ist.
+In unserem Mailbox-Monitor gibt es jetzt zusätzlich
+also noch eine Conditionvariable,
+nahm uns gefüllt.
+Und für die erforderlichen Variable
+brauchen wir noch einen bulschen Wert,
+nahm uns voll.
+Hier nun die Monitor-Implementierung
+unserer beiden Methoden rein und raus.
+Nicht näher ausgeführt ist der Konstruktor.
+Er sorgt dafür,
+dass voll auf false gesetzt wird.
+Denn initial ist ja noch kein Wert
+in unserer Mailbox drin.
+In der Methode rein
+wird eine Kondition variabel,
+nahm uns gefüllt.
+Und für die erforderliche zusätzliche Abfrage
+brauchen wir noch einen bulschen Wert,
+in der Methode rein
+wird zunächst ein Integer-Wert übergeben.
+Die interne variable Wert
+auf diesen Wert gesetzt,
+voll auf true gesetzt
+und außerdem das Signal auf der Ereignisvariable
+gefüllt ausgeführt.
+Mehrere Aufrufe von rein hintereinander
+würden diesen Wert immer wieder überschreiben,
+der da eingeschrieben wird.
+Wir haben also keinen Überlaufschutz.
+Das könnte man natürlich gleich noch ergänzen,
+würde aber den Algorithmus hier noch ein bisschen länger machen
+und ist auch unnötig
+dieses einfache Szenario.
+Die Implementierung von raus
+muss jetzt erstmal abfragen, ob überhaupt irgendwas drin ist,
+also muss voll abfragen
+und auf der Ereignisvariable gefüllt
+das Rate aufrufen, wenn voll gerade
+false ist.
+Wenn es nun einen Wert zum Auslesen gibt,
+wird voll auf false gesetzt wieder,
+denn man ernimmt ihn hier jetzt
+und gibt diesen Wert als Rückerbewert zurück.
+In unserem Monitor
+hingegen ist der Implizite
+Nebenläufigkeitsschutz ja gegeben.
+Wir müssen unsere Implementierung von rein
+und raus, also nicht mit einem zusätzlichen
+Lock versehen, jedenfalls nicht explizit
+in der Impliziten
+Umsetzung des Monitores dann wahrscheinlich schon.
+Der Implizite Nebenläufigkeitsschutz
+verhindert hier, dass ein Lost-Wakeup
+entstehen kann, wenn der Verbraucher
+an der durch den pfeilmarkierten
+Stelle unterbrochen wird,
+sich also schon entschieden hat, dass
+der Mailbox gerade leer ist
+und er warten muss,
+dann aber der Erzeuger einen Wert reinschreibt
+und das Signal ausführt,
+von dem der Verbraucher aber ja nichts weiß,
+weswegen er dann
+in den Wartezustand gehen würde.
+Diese Situation ist also durch unseren
+Impliziten Nebenläufigkeitsschutz vermieden,
+wenn der Verbraucher tatsächlich
+an der markierten Stelle seiner Zeitscheibe
+beendet hätte, könnte der Erzeuger
+jetzt zwar die CPU bekommen, würde aber
+beim Eintritt in das Reihen
+an dem
+Impliziten-Lock hängen bleiben.
+Dieser Lock muss beim Verbraucher
+natürlich in dem Rate dann auch wieder freigegeben werden,
+d.h. die Implementierung von dem
+Rate muss dafür sorgen, dass so etwas
+wie SleepL aufgerufen wird,
+also vor der tatsächlichen
+Prozessorabgabe der Lock erst noch freigegeben
+wird, da man andernfalls
+einen Deadlock produziert hätte.
+Hier jetzt mal zum Vergleich
+eine entsprechende Simmervorimplementierung
+für dieses Szenario.
+Die Ereignisvariable würden wir durch ein Simmervor,
+was mit Null initialisiert ist, ersetzen.
+Da das V nicht verpufft,
+braucht man die zusätzliche Abfrage nicht.
+Und wir können hier mit ja sogar
+mehrere Puffermodellieren,
+weil man mehrmals hintereinander
+reinaufrufen kann und der
+Zähler im V einfach weiter hoch gezählt wird.
+Ob wir die beiden Methoden
+mit einem Lock umschließen müssen, hängt
+jetzt natürlich davon ab, ob sie
+nebenläufig ausgeführt werden können.
+Während sie in einem Einprozessor
+Junix Kern implementiert, bräuchte man keinen weiteren Schutz,
+ansonsten ja wohl schon.
+Princh Hansen und Hor hatten ihre Idee
+mit den Monitoren in einem
+Zeitraum, wo man sehr
+auf Fairness bei solchen
+Verfahren geachtet hat.
+Ganz ähnlich wie hier auch Dykstra seiner Simmervor
+zunächst als Fair
+vorgesehen hatte.
+Schauen wir uns jetzt hier also mal kurz an,
+wie das Monitorkonzept von Monitoren
+funktionieren würde und warum es
+vielleicht doch keine so gute Idee war.
+Was dann letztlich dazu geführt hat,
+dass heutige Monitorkonzepte in der Regel
+unfair arbeiten.
+Aber dazu kommen wir im nächsten Teil noch.
+Jetzt also erst einmal die fairen Monitore.
+Ein zentraler Baustein
+des Monitorkonzepts ist ja der gegenseitige
+Ausschluss aller Operationen
+auf diesem Monitor.
+Heute würde man sagen Zugriffsmethoden.
+Ein Monitor ist also gewissermaßen
+wie wir ihn ganz ähnlich auch von den
+Locks schon kennen. In den Bildchen
+als grün umrandeter Krasten angedeutet.
+Beim Aufruf einer
+Monitoroperation betritt man also diesen
+Schutzraum, was aber nur geht,
+wenn gerade kein anderer dort drin ist.
+Beim Rücksprung aus der
+Monitoroperation verlässt man ihn wieder.
+Für den Prozess in einem Weight
+blockiert, muss er den Monitor natürlich
+auch verlassen, damit ein anderer
+Prozess dort eintreten kann
+und gegebenenfalls das gewünschte Ereignis
+signalisieren kann.
+Das Verlassen des Monitors bei Weight
+ist das Brown Dawn zu dem, was wir bis hier
+als SleepL genannt haben.
+Zu einem Zeitpunkt kann ein Prozess nur
+auf ein Ereignis warten.
+Man kann sich in diesem Modell also nicht
+in Erwartung mehrere Ereignisse
+gleichzeitig schlafen legen.
+Wie schon erwähnt, werden Signale nicht
+gespeichert. Wenn gerade keiner wartet,
+geht es verloren.
+Die totale Fairness des originalen
+Monitorkonzepts
+sieht allerdings auch noch vor,
+dass ein Signal selber wieder blockiert,
+wenn jemand auf dieses Ereignis
+gerade wartet.
+Denn dieser andere Prozess war ja
+schon vorher da, musste den
+signalisierenden Prozess ja nur
+vorlassen, weil das Ereignis eben noch
+nicht eingetreten war. Das heißt, Signal selber
+ist ein weiterer Ausgang aus dem
+Monitor und das Wiederaufwecken
+eines wartenden Prozesses
+ist ein weiterer Eingang in den Monitor.
+Wenn allerdings der gerade wieder
+aufgeweckte Prozess nun den Monitor
+erneut frei gibt, darf dann
+der signalisierende Prozess
+wieder weitermachen, bevor ein
+potenziell dritter Prozess wieder
+eine ganz neue Monitoroperation
+aufs führen könnte.
+An den Eingängen können sich nun natürlich
+auch noch faire Warteschlangen bilden,
+wenn mehr als ein Prozess
+wieder bereit ist, in den Monitor
+einzutreten.
+Um zu zeigen,
+wieso ein faires Monitorkonzept
+dann wirklich funktionieren würde,
+nehmen wir nochmal das Laser-Schreiber-
+Problem zur Hand.
+Noch mal zur Erinnerung, wir können beliebig
+viele Leser zulassen oder eben genau
+einen Schreiber bezogen auf das Konzept
+der Monitor war, hat das die Konsequenz,
+dass die Leser-Operation selber
+nicht direkt im Monitor stattfinden
+kann, da es sonst ja keine
+Nebenläufigkeit mehrerer Leser
+möglich wäre. Stattdessen gibt es
+unsere Lösung jetzt drei
+Monitor-Operationen,
+das Eintreten in das Lesen,
+das Beenden des Lesens
+und der komplette Schreibvorgang,
+der tatsächlich exklusiv
+vonstatten gehen muss. Wie eben schon erwähnt,
+die Umsetzung erfolgt jetzt diesmal
+mit fairen, also den original
+Monitor.
+Um die Lösung dann gleich besser einordnen
+zu können, hier nochmal die Lösung
+dieser Schreiberproblems mit LOCKS.
+In der analoge Lösung hatten wir uns
+ja auch schon mit SEMA-Fohren angeschaut.
+Unsere Monitor-Lösung
+wird gleich die drei
+umrandeten Teile irgendwie
+umsetzen müssen, in entsprechender
+Monitor-Operationen. Interessanterweise
+sind diese bereits mit LOCKS
+am Schlossen, allerdings kann man das
+jetzt nicht eins zu eins umsetzen, da es
+sich ja hier um verschiedene LOCKS
+handelt, aber alle drei Aktionen
+gegeneinander ausgeschlossen werden
+müssen. Wir müssen unseren Algorithmus
+also ein bisschen umbauen.
+Auf dieser Folie nehmen wir ein weiteres mal
+an, C++ hätte ein Monitor-Konzept.
+Wir bauen uns also ein Monitor-Läserschreiber
+und benötigen intern
+eine Integer-Variable, die die Läser
+zählt, wie schon in der bisherigen
+Lösung, aber in diesem Fall auch
+noch eine Ereignis-Variable, die wir
+in den Schreibbahnen. Wir haben jetzt
+drei Methoden, lesen ein,
+lesen aus und schreiben,
+lesen ein und lesen aus
+umschließen das eigentliche Lesen
+während das Schreiben selber
+in der Methode Schreiben passiert.
+Die Implementierung
+dieser drei Methoden mag auf den ersten
+Blick etwas überraschend erscheinen.
+Wie sie funktioniert, ist am einfachsten
+an ein paar Beispieldurchläufen
+zu erklären.
+Um diese einfacher verständlich zu machen,
+habe ich hier die impliziten
+Locks und Unlocks hinzu gefügt,
+die die einzelnen Methoden umschließen.
+Ansonsten sei daran
+erinnert, dass wir faire
+Warteschlangen an den Eingängen des
+Monitors haben, ein Schreibbar
+Punkt Weight also zu einem
+N-Q in der entsprechenden Warteschlange
+führt und ein Schreibbar
+Punkt Signal zum D-Q des ersten
+Elements der entsprechenden Warteschlange.
+Unsere Beispiele durch Läufe
+arbeiten mit zwei Lesern
+und drei Schreibern.
+Zu irgendeinem Zeitpunkt T
+ist gerade Schreiber 1 am Schreiben.
+Er befindet sich in der
+Monitor-Operation, das heißt ein
+Schreiber 2, den nun ebenfalls
+schreiben möchte, bleibt in dem
+Lock dieser Operation hängen.
+Sobald Schreiber 1
+mit dem Schreiben fertig ist und das
+entsprechende Anlock aufruft, wird
+Schreiber 2 reaktiviert, kann
+das Lock ausführen und seinerseits
+in das Schreiben eintreten.
+Ein Leser 1, der nun ebenfalls
+eintreten möchte,
+bleibt in dem Lock von Lesen
+einhängen, solange
+Schreiber 2 das entsprechende Anlock
+noch nicht wieder gemacht hat.
+Schreiber 2 ist fertig, hat Anlock
+noch. Leser 1 kann also jetzt
+in Lesen ein eintreten
+und während er noch den Zähler
+Leser erhöht, kommt ein zweiter
+Leser daher und bleibt in dem Lock
+hängen. Das Hochzählen kann also
+nicht nebenläufig geschehen.
+Hat Leser 1 nun das Anlock
+ausgeführt und landet in dem
+eigentlich Lesenzustand, kann
+Leser 2 nun seinerseits den
+Wert von Leser erhöhen,
+das Anlock ausführen und ebenfalls
+den Lesenzustand erreichen.
+Nebenläufiges Lesen ist
+also möglich.
+Nun wird Schreiber 3 aktiv,
+da das immer noch aktive Lesen ja nicht
+innerhalb des Monitors geschieht, kommt
+der Schreiber also durch das Lock
+durch, kann den Monitor betreten,
+darf aber trotzdem nicht anfangen zu
+schreiben. Hier muss jetzt also noch ein
+zusätzlicher Schutzmechanismus greifen.
+Die Abfrage, ob es gerade Leser gibt,
+was in diesem Fall ja so ist,
+und dann verlässt der Schreiber den
+Monitor erstmal wieder, indem er sich
+in einem Schreiber-Punkt Weight
+in einen Wartezustand begibt.
+Aus diesem wird er erst wieder erlöst,
+wenn der letzte Leser das Lesen
+beendet hat. Solange also noch ein
+Leser beim Lesen ist, können weitere
+Leser nachrutschen. Diesbezüglich
+haben wir also auch hier keine Fairness.
+Die Leser haben weiterhin Priorität,
+wie schon in unseren anderen Lösungen
+gibt es keine Fairness.
+Auch ein weiterer Schreiber
+würde erst einmal über das
+Lock hinauskommen, aber wie schon
+der vorige im Schreiber-Punkt Weight
+hängen bleiben.
+Nun nehmen wir an, dass Leser 2
+das Lesen bereits verlassen hat
+und den Zähler auch bereits wieder
+runtergezählt hat. Und Leser 1 ist nun
+auch dabei, dies zu tun.
+Also die Anzahl der Leser auf 0 runter
+fragt dann nochmal ab, ob Leser
+gleich 0 ist, was diesmal ja so ist
+und setzt dann ein Schreiber-Punkt-Signal
+ab. Dadurch wird der
+erste Eintrag in der Warteschlange
+der Ereignisvariable
+schreibbar wieder reaktiviert,
+das war unser Schreiber 3.
+Da es sich am Moment um die
+total fairen Original-Munitore
+handelt, würde Leser 1
+an dieser Stelle erst einmal blockieren
+und den Schreiber 3 vorlassen.
+Denn der letzte Eintritt von
+Schreiber 3 in den Monitor liegt ja
+schon länger zurück, als der letzte
+Eintritt von Leser 1 in den Monitor.
+Leser 1 ist also praktisch beim
+Beenden des Lesens hängen geblieben,
+während Schreiber 3 nun anfangen
+kann zu schreiben.
+Schreiber 2 hingegen hängt weiterhin
+im Schreiber-Punkt Weight.
+Es ist Schreiber 3
+und mit dem Schreiben fertig
+läuft er auf das Schreiber-Punkt-Signal
+reaktiviert, Schreiber 2
+der in dieser Warteschlange
+immer noch wartet, wird aber selbst
+erst einmal blockiert
+in dem Schreiber-Punkt-Signal
+wegen dieser totalen Fairness.
+Nun kann also Schreiber 2 anfangen
+zu schreiben. Sobald dieser fertig ist
+mit dem Schreiben
+läuft auch er auf Schreiber-Punkt-Signal,
+nur diesmal wartet niemand mehr
+auf Schreiber-Punkt-Rate, also kann er den
+Monitor wirklich verlassen.
+Daraufhin wird der erste Eintrag
+in der Warteschlange von Schreiber-Punkt-Signal
+wieder reaktiviert, das war Leser 1
+und sobald der den Monitor
+verlassen hat, wird auch Schreiber 3
+wieder reaktiviert und kann nun
+seinerseits den Monitor verlassen.
+Diese etwas absurde Abfolge
+des Beendens von Lesens und Schreiben
+macht vielleicht deutlich
+warum wirklich fairer Monitore
+nicht unbedingt eine gute Idee sind.
+Die Alternative schauen wir uns
+im nächsten Teil an.
+An dieser Stelle
+bietet sich wieder eine kleine Aufgabe an.
+Wir nehmen an, wir hätten
+ein Monitor-Konzept zur Verfügung
+und wollten die speisenden Philosophen
+jetzt auf die hier angegebene Weise
+mit einem Monitor modellieren.
+Dazu gäbe es die beiden
+Monitor-Operationen Essenswunsch
+und Essen Fertig, die mit
+der Nummer des Philosophen
+interessiert sind und jeweils dafür
+sorgen, dass das linke Stäbchen
+und das rechte Stäbchen dieses Philosophen
+vom Philosophen genommen bzw.
+wieder hingelegt wird.
+Dazu wird der entsprechende Eintrag
+in dem Stäbchen-Array beim Hochnehmen
+auf die Nummer des Philosophen
+gesetzt bzw. mal wieder hinlegen
+auf Minus 1 gesetzt.
+Ein Philosoph würde dann also in
+einer Endloschleife die folgenden Schritte
+durchlaufen, denken
+den Aufruf von Essenswunsch
+Essen und den Aufruf von Essen
+fertig. Die Frage ist nun
+würde dieser Ansatz funktionieren
+oder geht das möglicherweise schief?
+Und abschließend noch die
+Verständnisfragen zu Teil 1.

@@ -1,0 +1,59 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Abschließend geht es mit diesem Fuyenstapel noch um das Buten eines UNIX Systems.
+[00:00:07.000 --> 00:00:19.000]  Bisher haben wir unser beispielhaftes UNIX Betriebssystem ja nur im laufenden Betrieb angeschaut
+[00:00:19.000 --> 00:00:24.000]  und dabei Prozessverwaltung, Speicherverwaltung, Dateiverwaltung und Geräteverwaltung kennengelernt.
+[00:00:24.000 --> 00:00:31.000]  Nun wollen wir uns noch kurz anschauen, wie ein UNIX System hochgefahren bzw. auch wieder runtergefahren werden kann.
+[00:00:31.000 --> 00:00:44.000]  Die Feinheiten eines Boot-Ablaufs sind stark von der Version von UNIX und auch der verfügbaren Hardware abhängig.
+[00:00:44.000 --> 00:00:51.000]  Daher soll der folgende Ablauf nur beispielhaft andeuten, welche Schritte überhaupt irgendwie ausgeführt werden müssen.
+[00:00:51.000 --> 00:00:58.000]  Unser Beispielsystem hat einen eProm an einer festen Adresse. In diesem befindet sich ein Bootstrapcode.
+[00:00:58.000 --> 00:01:04.000]  Das heißt, wenn der Rechner neu angeschaltet wird, springt die CPU an diese Stelle und führt erstmal diesen Code aus.
+[00:01:04.000 --> 00:01:13.000]  Dieser enthält eine Anfrage an eine Platte. Auch die Adresse des zugehörigen Plattenkontrollers ist fest in diesem eProm enthalten.
+[00:01:13.000 --> 00:01:20.000]  Meldet sich die Platte, laufen die nächsten Schritte über das Dateisystem ab, meldet sich die Platte nicht,
+[00:01:20.000 --> 00:01:26.000]  wird gegebenenfalls eine Anfrage zum Fernbooten über das Netz, also zum Beispiel ein lokales Ethernet,
+[00:01:26.000 --> 00:01:31.000]  gestellt und darüber dann hoffentlich die nötigen Informationen erlangt.
+[00:01:31.000 --> 00:01:34.000]  Wir schauen uns aber jetzt den linken zwei genauer an.
+[00:01:34.000 --> 00:01:41.000]  Die Platte hat sich also gemeldet. Als nächstes folgt der Auftrag, den Block 0 des Dateisystems zu laden.
+[00:01:41.000 --> 00:01:47.000]  Dieser enthält ein Bootstrapprogramm, was in der Lage ist, weitere Aufträge abzusetzen.
+[00:01:47.000 --> 00:01:56.000]  Als nächstes wird die Datei/boot gelesen, dann die Datei/formiumix, in der weiterer Code für die Initialisierung steht.
+[00:01:56.000 --> 00:02:02.000]  Dabei entsteht ein erster Prozess, der ganz offensichtlich nicht aus einem Vorghauerz erzeugt wurde, sondern quasi handgearbeitet ist,
+[00:02:02.000 --> 00:02:05.000]  indem wir im folgenden Prozess 0 nennen wollen.
+[00:02:05.000 --> 00:02:10.000]  Dieser ist nun allerdings in der Lage, Vorgh aufzurufen, worauf letztlich zwei weitere Prozesse entstehen.
+[00:02:10.000 --> 00:02:14.000]  Prozess 0 wird sich dann später um das Swapping kümmern.
+[00:02:14.000 --> 00:02:19.000]  Prozess 2 ist unser Page-Demon, den wir im Kontext des Paging ja schon mal kennengelernt haben,
+[00:02:19.000 --> 00:02:24.000]  und der für das Verdrängen von Seiten aus dem Hauptspeicher zuständig ist.
+[00:02:24.000 --> 00:02:27.000]  Wir betrachten im folgenden aber dann nur noch Prozess 1 näher.
+[00:02:27.000 --> 00:02:31.000]  Das ist der bereits früher schon erwähnte Init-Prozess.
+[00:02:36.000 --> 00:02:40.000]  Er heißt deshalb "innert", weil er die weitere Initialisierung vornimmt.
+[00:02:40.000 --> 00:02:43.000]  Zunächst einmal das Programm /etc init.
+[00:02:43.000 --> 00:02:49.000]  In diesem Kontext erfolgt ein weiteres Vorgh, der entstandene Kindprozess hochfahren,
+[00:02:49.000 --> 00:02:54.000]  führt in folgenden ein Shellscript aus namens /etc-rc.
+[00:02:54.000 --> 00:02:59.000]  Wesentliche Aufgaben sind die Initialisierung der Geräte, also zum Beispiel der Netschnetzstelle,
+[00:02:59.000 --> 00:03:05.000]  der Fallsystemcheck, um mögliche Inkonsistenzen zu finden und gegebenenfalls zu beheben,
+[00:03:05.000 --> 00:03:12.000]  gegebenenfalls das Zusammenbauen des Gesamtdatasystems aus mehreren Plattenpartitionen
+[00:03:12.000 --> 00:03:17.000]  und das Starten von weiteren Dienstprozessen, sogenannten Dämonen,
+[00:03:17.000 --> 00:03:23.000]  die auf Aufträge warten, wie zum Beispiel der Druckerdemon, LPD oder der Netsdemon, Init-D.
+[00:03:23.000 --> 00:03:29.000]  Prozess 1 hingegen bekommt eine Daueraufgabe während der gesamten Laufzeit des Systems,
+[00:03:29.000 --> 00:03:35.000]  nämlich die Zombieprozesse unter allen Nachfragen von ihm, einzusammeln und die entsprechende
+[00:03:35.000 --> 00:03:37.000]  Brockstruktur freizugeben.
+[00:03:37.000 --> 00:03:41.000]  Und bestimmte Prozesse, die immer laufen sollen, auch immer wieder neu zu starten,
+[00:03:41.000 --> 00:03:43.000]  wenn sie mal aus irgendwelchen Gründen terminiert werden.
+[00:03:43.000 --> 00:03:50.000]  Dann führt Prozess 1 noch so viele Vorgaufrufe aus, wie es Arbeitsstationen in diesem System gibt.
+[00:03:50.000 --> 00:03:55.000]  Die erzeugten Kindprozesse stellen einen Lock-in Fenster bereit für die Nutzer.
+[00:03:55.000 --> 00:04:00.000]  Sobald man sich dann eingelockt hat, wird dem einfachsten Falleinshell-Programm gestartet.
+[00:04:00.000 --> 00:04:04.000]  Heutzutage hingegen würde eher eine grafische Oberfläche automatisch gestartet werden.
+[00:04:04.000 --> 00:04:14.000]  Schauen wir nun noch kurz, wie so ein Unix-System auch wieder runtergefahren werden kann.
+[00:04:14.000 --> 00:04:17.000]  In unserem Beispiel geschieht das durch das Shell-Kommando "Shutdown",
+[00:04:17.000 --> 00:04:20.000]  aber es gibt natürlich auch alternative Möglichkeiten.
+[00:04:20.000 --> 00:04:25.000]  Der Effekt von "Shutdown" ist, dass ein Signal an Prozess 1 gesendet wird,
+[00:04:25.000 --> 00:04:30.000]  der daraufhin kein Respawn mehr durchführt, also jene Prozesse, die immer laufen sollen,
+[00:04:30.000 --> 00:04:33.000]  nicht wieder neu erzeugt, wenn sie terminiert werden.
+[00:04:33.000 --> 00:04:37.000]  Dann alle anderen Prozesse kühlt, den System auf Ruf "sync" ausführt,
+[00:04:37.000 --> 00:04:42.000]  um alle Daten, die noch nicht auf die Platte zurückgeschrieben worden sind, entsprechend zu retten.
+[00:04:42.000 --> 00:04:49.000]  Und dann den System auf Ruf "hold" ausführt, der die CPU in so ein Schlafmodus versetzt.
+[00:04:49.000 --> 00:04:58.000]  Soweit die Ausführungen zum Thema "Buden eines Systems".
+[00:04:58.000 --> 00:05:09.000]  Zusammenfassend haben wir uns in diesem Folienstabeln mit den Eigenschaften von Terminals und Monitor beschäftigt.
+[00:05:09.000 --> 00:05:13.000]  Wir haben die Funktionalität von Gerätekontrollern angerissen,
+[00:05:13.000 --> 00:05:16.000]  die Systemaufrufe zur Ansteuerung von Geräten kennengelernt,
+[00:05:16.000 --> 00:05:21.000]  die Aufgaben und den Aufbau von Gerätetreibern im Grundsatz angeguckt
+[00:05:21.000 --> 00:05:26.000]  und uns mit dem Hochfahren und Unterfahren eines Juniaks Systems beschäftigt.
+[00:05:26.000 --> 00:05:35.000]  Und hier nochmal die Verständnisfragen dieses Folienstabels insgesamt.
+[00:05:35.000 --> 00:05:38.000]  [Gerätekontrollern]

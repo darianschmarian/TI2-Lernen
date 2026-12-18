@@ -1,0 +1,52 @@
+T I 2 Podcast, Folge 17: Semaphore (Stapel 18, Übungsschwachstelle UEB09!).
+
+
+Kernidee.
+
+Von Dijkstra (1965), Verfeinerung des blockierenden Wartens. Name aus der Bahntechnik (Signal vor einem Gleisabschnitt). Statt einer booleschen Schlossvariable ein Zähler größer gleich 0: er gibt an, wie viele noch eintreten dürfen.
+P (passeren, down, wait, acquire): Ist der Zähler größer 0 , also dekrementieren und weiter. Ist er 0 , also blockieren (in die Warteschlange).
+V (vrijgeven, up, signal oder post, release): inkrementieren beziehungsweise einen Wartenden aufwecken.
+P ungefähr lock, V ungefähr unlock, aber mit Zähler.
+
+Was man mit dem Initialwert ausdrückt (das ist der Kern, den man erklären muss).
+
+Initialwert: 1; Bedeutung: kritischer Abschnitt (binärer Semaphor, wie Mutex); Beispiel: P(s); kritischer Abschnitt; V(s).
+Initialwert: 0; Bedeutung: einseitige Synchronisation: Abschnitt ist anfangs geschlossen; Beispiel: Erzeuger V(s) nach dem Erzeugen, Verbraucher P(s) vor dem Verbrauchen.
+Initialwert: N größer 1; Bedeutung: Verwaltung von N gleichartigen Betriebsmitteln; Beispiel: N Pufferplätze, 4 Stühle bei den Philosophen.
+V verpufft nie, weil es den Zähler erhöht. Deshalb kann ein Semaphor im Gegensatz zur Ereignisvariable mitzählen: Zähler gleich Anzahl erzeugter, noch nicht verbrauchter Elemente (Füllstand).
+Ein Semaphor kann aber keine Obergrenze ausdrücken , also bei begrenztem Puffer ein zweiter Semaphor für die freien Plätze (stoppt den Erzeuger).
+Erzeuger oder Verbraucher vollständig: siehe Abschnitt 14 (platz gleich N, produkt gleich 0, mutex gleich 1). In C++20: std::counting semaphore platz(10), produkt(0) mit acquire oder release; pthreads: sem init, sem wait, sem post.
+Philosophen: stick[i] je mit 1, chair mit 4. Ablauf: P(chair); P(stick[i]); P(stick[(i+1) modulo 5]); essen; V(stick[i]); V(stick[(i+1) modulo 5]); V(chair).
+
+Fair versus unfair.
+
+Dijkstras Semaphore sind fair: FIFO-Warteschlange, wer zuerst kommt, darf zuerst.
+Problem: Konvois. Zwei Threads mit einer Schleife, in der ein kurzer kritischer Abschnitt liegt: Durch die strikte Reihenfolge schafft jeder nur einen Durchlauf pro Zeitscheibe und blockiert dann wieder, statt viele Durchläufe am Stück zu machen , also stark ausgebremst.
+Unix nimmt deshalb unfaire Semaphore auf Basis von sleep oder wakeup: V erhöht immer den Zähler und weckt alle Wartenden; im P muss man in einer while-Schleife erneut prüfen. Nachteil: Thundering Herd („donnernde Herde“: alle werden geweckt, nur einer kommt rein).
+
+Probleme von Semaphoren.
+
+Wie Locks: P oder V kann man vergessen oder falsch platzieren (zum Beispiel P vor einem if, aber V nur in einem Zweig), sie sind nicht an Blockstruktur gebunden. Geschachtelte Abschnitte , also Deadlock-Gefahr.
+Manchmal zu mächtig: P kombiniert „prüfen ob verfügbar“ plus „blockieren“ plus „reservieren“. Beim Buffer-Cache-Beispiel kann sich während des Wartens die Lage ändern (der gewünschte Block ist inzwischen woanders), das kann P nicht ausdrücken , also umständliche Zusatzabfragen.
+Deshalb später Monitore (Stapel 19): Sprachkonstrukt, das den gegenseitigen Ausschluss automatisch macht.
+
+Prüferfrage.
+
+„Löse Erzeuger oder Verbraucher mit begrenztem Puffer mit Semaphoren und erkläre jeden Semaphor.“.
+Ich brauche drei: mutex mit 1 schützt den eigentlichen Pufferzugriff samt Zähler, das ist der kritische Abschnitt. platz mit N zählt die freien Plätze: Der Erzeuger macht vorher P(platz) und blockiert, wenn der Puffer voll ist. produkt mit 0 zählt die vorhandenen Elemente: Der Verbraucher macht vorher P(produkt) und blockiert, wenn der Puffer leer ist. Nach dem Einfügen ruft der Erzeuger V(produkt), nach dem Entnehmen der Verbraucher V(platz). Wichtig ist die Reihenfolge: erst auf Platz beziehungsweise Produkt warten und dann den Mutex nehmen. Wer den Mutex hält und dann wartet, blockiert den anderen, der ihn befreien müsste , also Deadlock.
+
+Implementierung von Semaphoren (Stapel 18.2).
+
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+Unterschiede zum blockierenden Lock:
+1. Der Semaphor hat einen Integer-Zähler statt einer booleschen Schlossvariable. Für den Zähler gibt es kein Test-and-Set. Prüfen und Herunterzählen sind getrennte Schritte, deshalb sind P und V selbst kritische Abschnitte.
+2. Der klassische Dijkstra-Semaphor ist fair (FIFO-Warteschlange). Das Block-Lock aus der Vorlesung baut auf sleep oder wakeup und ist unfair.
+3. Daraus folgt: Beim fairen Semaphor reicht im P ein if. Wer im V geweckt wird, darf sicher hinein, und der Zähler bleibt 0, damit niemand überholt. Beim Block-Lock weckt wakeup alle, also muss jeder neu prüfen, daher die while-Schleife.
+Lost Wakeup auch hier: P stellt count == 0 fest, wird vor dem Einschlafen unterbrochen, ein anderer macht V, und der erste schläft danach ewig. Die Absicherung hängt vom Ort ab:
+Einprozessor-Unix-Kern ohne Interrupt-Handler: nichts nötig, wegen der Nicht-Preemption.
+Mit Interrupt-Handlern: zusätzlich Interrupts ausschalten.
+Mehrprozessor-Kern: P und V mit einem Spinlock umschließen und mit sleepl blockieren, das den Spinlock vor der Prozessorabgabe freigibt. Ggf. zusätzlich Interrupts ausschalten.
+User-Mode (Bibliothek): wie im Mehrprozessor-Fall, also Spinlock und eine sleepl-Variante.
+Die fertige Implementierung bekommt dafür ein Feld spin, ein enqueue, das sich an sleepl anlehnt, und den Rahmen disable Slash enable interrupts plus spin lock Slash spin unlock.
+
+Ende der Folge.

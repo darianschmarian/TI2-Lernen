@@ -1,0 +1,88 @@
+Was ist ein Prozess?	Programm in Ausführung: Code + eigener virtueller Adressraum (Text, Daten, Heap, Stack) + Zustand (Register, Befehlszähler, PID, offene Dateien).
+Zwei Hauptaufgaben eines Betriebssystems?	1. Abstraktion (erweiterte Maschine, Hardware verbergen). 2. Betriebsmittelverwaltung (CPU, Speicher, Geräte fair und geschützt verteilen).
+Unix-Prozesszustände?	SIDL (wird erzeugt), SRUN (bereit/laufend), SSLEEP (blockiert), SSTOP (angehalten), SZOMB (beendet, Status nicht abgeholt).
+Bereit vs. blockiert?	Bereit: wartet nur auf CPU. Blockiert: wartet auf Ereignis (I/O, sleep), CPU nützt nichts. Blockiert → bereit durch wakeup, nie direkt laufend.
+Gründe für Prozessumschaltung?	Zeitscheibe abgelaufen (Timer-Interrupt), Prozess blockiert, Prozess terminiert, höher priorisierter Prozess wird bereit.
+Was macht fork()?	Erzeugt Kopie des Prozesses (Copy-on-Write). Rückgabe: 0 im Kind, PID des Kindes im Vater, -1 Fehler. Deskriptortabelle wird kopiert (gemeinsamer Offset).
+Was macht exec()?	Ersetzt Programm (Code, Daten, Heap, Stack) im aktuellen Prozess. PID und offene Dateien bleiben. Kehrt bei Erfolg nie zurück.
+Warum trennt Unix fork und exec?	Dazwischen kann das Kind Umlenkung (dup2), Pipes, Verzeichnis, Signale einrichten, bevor das neue Programm startet.
+Wie erfährt der Vater vom Ende des Kindes?	wait()/waitpid() (blockiert, liefert Exit-Status) und Signal SIGCHLD.
+Wozu SZOMB?	Ressourcen sind frei, aber Exit-Status bleibt im Proc-Eintrag, bis Vater wait() aufruft.
+Kind lebt, Vater tot?	Kind läuft weiter, wird Waise und von init (PID 1) adoptiert, init holt Status ab.
+Proc- vs. User-Struktur?	Proc: immer im RAM (PID, Zustand, Priorität, Wartekanal, Signale). User: nur bei laufendem Prozess nötig, auslagerbar (fd-Tabelle, Register, Handler, akt. Verzeichnis, Kernel-Stack).
+Warum mehrere Run-/Sleep-Queues?	Eine Liste müsste komplett durchsucht werden. Run-Queue: Listen je Prioritätsstufe. Sleep-Queue: Hash über Wartekanal.
+Kernel- vs. User-Mode, warum?	Kernel: alle Befehle (privilegiert, I/O, MMU). User: eingeschränkt, nur eigener Adressraum. Grund: Schutz von System und anderen Prozessen.
+Ablauf Systemaufruf?	libc-Funktion → Parameter + Nummer in Register → Trap → Kernel-Mode, fester Einsprung → Register sichern, Nummer/Parameter prüfen → Funktion über Tabelle → Ergebnis/errno → zurück in User-Mode.
+Trap? Beispiele?	Synchrone Unterbrechung durch den laufenden Prozess: Systemaufruf, Division durch 0, Page Fault, ungültiger Speicherzugriff, unerlaubter Befehl.
+Interrupt? Warum Prioritäten?	Asynchrones Hardware-Signal (Timer, Platte, Netz, Tastatur). Prioritäten, weil manche zeitkritisch sind (Datenverlust). Höhere unterbrechen niedrigere.
+Trap vs. Interrupt?	Trap: synchron, vom Prozess verursacht, Prozesskontext. Interrupt: asynchron, Hardware, Systemkontext, meist unabhängig vom laufenden Prozess.
+Was ist ein Signal? Reaktionen?	Asynchrone Benachrichtigung an Prozess. Quellen: Kern (SIGSEGV, SIGCHLD), Terminal (SIGINT), kill. Reaktion: Standard (meist Abbruch), ignorieren, eigener Handler. SIGKILL/SIGSTOP nicht abfangbar.
+Nicht-Präemption im Einprozessor-Unix?	Prozess im Kernel-Mode wird nicht zugunsten anderer verdrängt. Schützt Kerndaten automatisch. Kritisch nur Interrupts (spl) und Stellen, an denen er schläft.
+bla vs. bla & ?	Ohne &: Shell wartet (Vordergrund). Mit &: Hintergrund, Shell sofort bereit. stdin-Lesen im Hintergrund → Konflikt ums Terminal (gestoppt), stdout landet trotzdem im Terminal.
+Page vs. Page Frame?	Page: Block im virtuellen Adressraum. Page Frame: gleich großer Block im physischen Speicher. Seitentabelle: Page-Nr. → Frame-Nr.
+Adressumsetzung beim Paging?	Virt. Adresse = Page-Nr | Offset. TLB, sonst Seitentabelle → Frame-Nr. Physisch = Frame-Nr · Seitengröße + Offset. Present=0 → Page Fault.
+Was steht in einem Seitentabelleneintrag?	Frame-Nr., Present/Valid-Bit, R-Bit (referenced), M-Bit (modified/dirty), Schutzbits.
+Was ist der TLB?	Kleiner Assoziativspeicher in der MMU, cached Seitentabelleneinträge, vergleicht alle parallel. Spart Speicherzugriffe auf die Tabelle.
+Ablauf Page Fault?	Trap → Gültigkeit prüfen (sonst SIGSEGV) → freien Frame suchen, ggf. verdrängen (dirty: zurückschreiben) → Seite laden (Prozess schläft) → Tabelle aktualisieren → Befehl wiederholen.
+Paging vs. Segmentierung?	Paging: gleich große unsichtbare Seiten, keine externe, nur interne Fragmentierung. Segmentierung: logische, variable Einheiten mit eigenen Rechten, externe Fragmentierung. Kombinierbar.
+Warum Adressraum nicht am Stück im Speicher?	Externe Fragmentierung, muss komplett passen, große Teile werden nicht gebraucht (Lokalität), Wachstum schwierig.
+Speicherhierarchie, warum?	Lokalität (zeitlich, räumlich) → kleiner schneller Speicher reicht für den aktuellen Teil. Register, Cache, RAM, SSD/Platte.
+Shared Code mit virtueller Adressierung?	Seitentabellen mehrerer Prozesse zeigen auf denselben Frame (libc-Text, Shared Memory, COW nach fork).
+Warum kein perfekter Verdrängungsalgorithmus?	OPT verdrängt die Seite, die am längsten nicht gebraucht wird, erfordert Wissen über die Zukunft.
+FIFO, LFU, LRU?	FIFO: älteste geladene Seite raus. LFU: am seltensten benutzte (Zähler, Altlasten bleiben). LRU: am längsten unbenutzte (gut, aber exakt teuer).
+NRU einordnen?	Klassen nach R/M-Bit, niedrigste zuerst, R periodisch gelöscht → Annäherung an LRU.
+Clock-Hand-Algorithmus?	Frames im Kreis, Zeiger: R=1 → auf 0 setzen, weiter. R=0 → Frame freigeben, Daten bleiben (Reclaim möglich). Läuft auch präventiv für Freispeicherreserve.
+Clock: Umlaufzeit zu groß/klein? Zweiter Zeiger?	Zu groß: alle R=1, wird zu FIFO. Zu klein: Seiten verlieren R zu schnell, zu viel verdrängt. Zweiter Zeiger: vorderer löscht R, hinterer gibt frei, Abstand = Bewährungszeit.
+Was ist ein Reclaim?	Freigegebener Frame enthält noch die Daten. Zugriff vor Neubelegung → Seite ohne Plattenzugriff zurückholen.
+Swapping? Thrashing?	Swapping: ganze Prozesse auslagern. Thrashing: Working Sets passen nicht, ständige Page Faults. Paging-Systeme swappen dann, um Thrashing zu beenden.
+Interne vs. externe Fragmentierung?	Intern: Verschnitt innerhalb eines zugeteilten Blocks (Buddy, letzte Seite). Extern: freier Speicher in zu kleinen verstreuten Lücken (variable Zuteilung).
+First Fit vs. Best Fit?	First Fit: erste passende Lücke, schnell, kleine Reste vorn. Best Fit: kleinste passende, ganze Liste durchsuchen, viele winzige Reste.
+Buddy-Algorithmus?	Blöcke in Zweierpotenzen, halbieren bis passend, bei Freigabe mit freiem Buddy verschmelzen. Schnell, aber interne Fragmentierung.
+Platte vs. SSD?	HDD: Positionier- + Rotationszeit dominieren, sequentiell viel schneller (Fahrstuhl, FFS). SSD: keine Mechanik, wahlfrei schnell, aber blockweises Löschen, begrenzte Zyklen → Wear Leveling, FTL.
+Fahrstuhlalgorithmus?	Arm fährt in einer Richtung, bedient alle Anfragen unterwegs, dann Richtungswechsel. Verhindert Verhungern wie bei SSTF.
+Nebenläufigkeit, Quasi-Parallelität, Parallelität?	Nebenläufig: keine feste Reihenfolge (Oberbegriff). Quasi-parallel: ein Prozessor, abwechselnd. Parallel: wirklich gleichzeitig auf mehreren CPUs.
+Nichtdeterminismus?	Gleiche Eingabe, unterschiedliche Abläufe/Ergebnisse, weil die Verschränkung nicht festgelegt ist.
+Warum ist count++ kritisch?	LOAD, ADD, STORE. Umschaltung dazwischen → anderer Thread schreibt, alter Wert überschreibt → verlorenes Update. Auch auf einem Kern.
+Kritischer Abschnitt?	Code mit Zugriff auf gemeinsame Daten, in dem höchstens einer sein darf. Prüfen und Ändern gehören zusammen.
+Mehrseitige vs. einseitige Synchronisation?	Mehrseitig: entweder A oder B (gegenseitiger Ausschluss, Kontostand). Einseitig: erst A dann B (Erzeuger/Verbraucher).
+Leser/Schreiber-Problem?	Viele Leser gleichzeitig, Schreiber exklusiv. Lösung: Lock rw + Leserzähler mit eigenem Lock, erster Leser holt rw, letzter gibt frei. Leser bevorzugt, Schreiber können verhungern.
+Warum Leser/Schreiber nicht mit einem Lock?	Ein Lock lässt nur einen hinein, Leser sollen aber gleichzeitig dürfen.
+Erzeuger/Verbraucher-Problem?	Gemeinsamer Puffer: Zugriff ist kritischer Abschnitt (mehrseitig), nicht aus leerem lesen / in vollen schreiben (einseitig).
+Speisende Philosophen?	5 Philosophen, 5 Stäbchen, je 2 nötig. Alle nehmen links → Verklemmung. Lösung z. B. Sema chair(4) oder feste Reihenfolge.
+Deadlock-Bedingungen (Coffman)?	Gegenseitiger Ausschluss, Halten und Warten, keine Verdrängung, zyklisches Warten. Eine brechen verhindert Deadlock.
+Umgang mit Verklemmungen? Bankier?	Ignorieren, erkennen+beheben, vermeiden (Bankier: nur vergeben, wenn danach sicherer Zustand existiert, in dem alle mit Maximalbedarf fertig werden), verhindern (Bedingung brechen).
+Gegenseitigen Ausschluss gewährleisten? Warum nicht Interrupts aus?	Generell (Interrupts aus) oder selektiv (Lock pro Abschnitt). Interrupts aus: nur Kernel-Mode, nur ein Prozessor, zeitkritisch, sperrt zu viel.
+Kriterien für Locking-Algorithmen?	Gegenseitiger Ausschluss, keine Verklemmung, kein After-you-after-you, kein Verhungern, Unbeteiligte blockieren nicht.
+Warum Bewertung mit unteilbaren Operationen?	Hochsprachenzeilen bestehen aus mehreren Maschinenbefehlen, Umschaltung zwischen jedem möglich. Nur so alle Verschränkungen sichtbar.
+Naiver Lock while(key); key=true – Problem?	Prüfen und Setzen getrennt → beide sehen key=false, beide betreten den Abschnitt.
+Einfacher funktionierender Lock?	while(test_and_set(key)); … key=false; bzw. while(key.exchange(true)); – Lesen und Setzen atomar (Spinlock).
+After-you-after-you?	Beide nehmen ihre Absicht höflich zurück, versuchen es erneut, keiner kommt rein (Livelock).
+Aktives vs. blockierendes Warten?	Aktiv: Schleife fragt ab, verschwendet CPU, auf Einprozessor sinnlos, nur bei kurzen Abschnitten auf Multiprozessor. Blockierend: schlafen, geweckt werden, kein CPU-Verbrauch, aber Kontextwechsel.
+Lost Wakeup? Warum nicht Spinlock um sleep?	wakeup kommt zwischen Prüfen und sleep → schläft ewig. Spinlock beim Einschlafen halten → niemand kann wakeup aufrufen. Lösung: sleepl gibt Lock atomar beim Einschlafen frei.
+Ereignisvariable wait/signal?	wait blockiert bis signal. signal() ist verpuffend: ohne Wartenden geht es verloren → mit Lock und Bedingung in while-Schleife nutzen.
+Semaphor P() und V()?	Zähler ≥ 0 + Warteschlange. P: dekrementieren, bei 0 blockieren. V: inkrementieren, ggf. wecken.
+Semaphor vs. blockierendes Lock?	Zähler (n gleichzeitig, V wird gemerkt) und klassisch fair (FIFO). Init 1: krit. Abschnitt, 0: einseitige Sync, n: n Betriebsmittel.
+Erzeuger/Verbraucher mit Semaphoren?	leer(N), voll(0), mutex(1). E: leer.P mutex.P ablegen mutex.V voll.V. V: voll.P mutex.P entnehmen mutex.V leer.V.
+mutex.P vor leer.P im Erzeuger?	Verklemmung: Erzeuger wartet bei vollem Puffer mit gehaltenem mutex, Verbraucher kommt nicht rein.
+Zu einfache Semaphor-Implementierung?	Prüfen des Zählers und Einschlafen nicht atomar → Lost Wakeup, inkonsistenter Zähler.
+Konvois? Donnernde Herde?	Konvoi: FIFO-Fairness, Freigebender muss sich hinten anstellen → Gänsemarsch, viele Kontextwechsel. Herde: alle Wartenden geweckt, nur einer gewinnt.
+Petrinetz Komponenten?	Stellen (Zustände/Bedingungen), Transitionen (Ereignisse), gerichtete Kanten (nur Stelle↔Transition), Marken (Zustand/Anzahl). Beschreibt nebenläufige Systeme.
+Schaltregel Petrinetz?	Aktiviert, wenn jede Eingangsstelle ≥1 Marke. Schalten: je eine Marke aus jeder Eingangs-, in jede Ausgangsstelle. Auswahl nichtdeterministisch.
+Lebendig vs. todesgefährdet?	Lebendig: es gibt immer eine Transition, die schalten kann. Todesgefährdet: Markierung erreichbar, in der nichts mehr schalten kann.
+Kritischer Abschnitt im Petrinetz?	Zwei Zyklen außen→lock→krit→unlock, gemeinsame Stelle "frei" mit genau 1 Marke als Eingang beider lock, Ausgang beider unlock.
+Petrinetz-Muster?	Sequenz: t1→s→t2. Nebenläufigkeit: Verzweigung/Zusammenführung über Transition. Beschränkt: Stelle mit n Marken. Alternative: Stelle mit 1 Marke, 2 Ausgangstransitionen.
+Semaphor als Petrinetz?	Semaphor = Stelle mit Initialmarken, P = Eingangskante einer Transition, V = Ausgangskante.
+Monitor?	Modul mit Daten und Prozeduren, nur einer gleichzeitig drin (automatischer Ausschluss), Condition Variables zum Warten. Eintritt bei Prozeduraufruf, Verlassen bei Rückkehr oder wait.
+Thread vs. Prozess?	Thread: eigener Befehlszähler, Register, Stack, teilt Adressraum und Dateien. Prozess: eigener Adressraum, Schutzeinheit. Threads billiger, aber kein Schutz → Locks.
+pthread_create vs. fork?	fork kopiert Prozess, Kind läuft an derselben Stelle weiter. pthread_create startet Funktion im selben Adressraum, nichts zu kopieren. join ≈ wait, exit ≈ exit.
+spin_lock vs. block_lock?	spin_lock: while(key.exchange(true)); aktives Warten. block_lock: while(key.exchange(true)) sleep(&key); blockierendes Warten, unlock macht key=false; wakeup(&key).
+Lost Wakeup bei block_lock?	Prozess prüft key, wird vor sleep() unterbrochen, anderer macht unlock+wakeup (verpufft, keiner schläft), dann schläft der erste für immer. block_lock ist selbst kritischer Abschnitt.
+Schutz von block_lock je Umgebung?	User-Mode: Spinlocks. Einprozessor-Kern: Nicht-Präemption reicht, mit Interrupt-Handlern + Unterbrechungsausschluss. Mehrprozessor-Kern: Spinlock + sleepl() (+ Interruptausschluss).
+Warum dürfen Interrupt-Handler nicht blockieren?	Zeitkritisch, kein eigener Prozesskontext, können nicht schlafen. Mehrseitig: Unterbrechungsausschluss. Einseitig geht: Handler macht block_unlock (signal), Prozess block_lock (wait), Lock BELEGT initialisiert.
+wait/signal auf lock/unlock abbilden?	Lock initial belegt. wait() = lock() (blockiert), signal() = unlock() (gibt frei). Lock merkt sich Freigabe, signal() verpufft ohne Wartenden.
+Clock: R-Bit ohne Hardware?	Über Valid-Bit simuliert: Page-Dämon setzt valid=0, Zugriff → Page Fault, Handler findet Frame noch in Freiliste → Reclaim, valid=1, kein Plattenzugriff.
+Clock: Zeiger zu langsam/zu schnell?	Zu langsam: Reserve leer, alles wieder referenziert, keine Auswahl. Zu schnell: unnötige Verdrängung (Reclaim mildert). Geschwindigkeit slowscan..fastscan nach lotsfree/minfree, unter minfree Swapping.
+Paging on Demand vs. Freispeicherreserve?	On Demand: Verdrängung erst beim Page Fault. Reserve (Unix): Page-Dämon verdrängt vorab, sobald Minimum unterschritten → Page Faults schneller.
+NRU bei Bergmann?	R setzen bei Zugriff, periodisch löschen, verdrängt zufällige Seite mit R=0. Zufall = Unterschied zu Clock. Angelehnt an LRU.
+Petrinetz Leser/Schreiber?	Stelle mit N Marken. Leser nimmt 1 Marke, Schreiber mit Kantengewicht N alle → viele Leser oder genau ein Schreiber.
+URL Aufbau?	Zugangsprotokoll (http) · Ort/Rechner (DNS) · lokaler Bezeichner (Pfad) · Anfrage (?x=1) · Anker (#teil). Eindeutige Bezeichnung + Ortsangabe. URI = Oberbegriff.

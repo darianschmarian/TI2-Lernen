@@ -1,0 +1,557 @@
+﻿[00:00:00.000 --> 00:00:08.720]  Letzte Woche ging es um die mehrseitige Synchronisation, also den gegenseitigen Ausschluss für das
+[00:00:08.720 --> 00:00:10.400]  Betreten eines kritischen Abschnitts.
+[00:00:10.400 --> 00:00:14.720]  Das konnte man sehr gut mit LOX realisieren.
+[00:00:14.720 --> 00:00:24.700]  Für die einseitige Synchronisation reicht das meistens nicht aus, weil im Prinzip das
+[00:00:24.700 --> 00:00:29.960]  Eintrittsprotokoll gegenseitig sagt, es wird jetzt ein kritischer Abschnitt abgeschlossen,
+[00:00:29.960 --> 00:00:36.560]  und beim Austritt würde der jeweilige Thread die entsprechende Anlockfunktion aufrufen,
+[00:00:36.560 --> 00:00:43.040]  um den kritischen Abschnitt wieder freizugeben und eine Beispielimplementierung dafür für
+[00:00:43.040 --> 00:00:47.720]  einen sogenannten Mutax, also Mutual Exclusion-Objekt.
+[00:00:47.720 --> 00:00:53.760]  Könnte man zum Beispiel auf einer modernen Prozessor-Architektur mithilfe einer bulgen
+[00:00:53.760 --> 00:01:00.760]  Atomic-Variable realisieren, die initial mit false initialisiert ist und eine Funktion
+[00:01:00.760 --> 00:01:05.760]  lock könnte dann einfach die Exchange-Funktion aufrufen und solange in einer Endloschleife
+[00:01:05.760 --> 00:01:13.360]  oder beziehungsweise in einer Schleife verharren, bis bei dieser Exchange-Funktion der alte
+[00:01:13.360 --> 00:01:15.960]  Wert false zurückgeliefert wird.
+[00:01:15.960 --> 00:01:20.440]  Also Exchange arbeitet ja so, dass in diesem Fall dieser hier angegebene Wert, der letztendlich
+[00:01:20.440 --> 00:01:26.720]  dann auf der Maschinebene in einem Prozessor-Register steht, mit dem entsprechenden Wert, mit dem
+[00:01:26.720 --> 00:01:34.480]  Hauptspeicher der Endi-Servariable hier "key" genannt, gespeichert ist, Atoma vertauscht
+[00:01:34.480 --> 00:01:35.480]  wird.
+[00:01:35.480 --> 00:01:40.720]  Und das ist das Wichtige hier, dass diese Operation weder aufgrund des Timestamping-Schedulings
+[00:01:40.720 --> 00:01:48.280]  mittendrin unterbrochen werden kann, noch dass bei Mehrkehren-Systemen durch das Caching
+[00:01:48.280 --> 00:01:49.840]  hier Verfälschungen entstehen.
+[00:01:49.840 --> 00:01:55.240]  Also diese Operation würde eben auch ein Cache-Write-Through realisieren.
+[00:01:55.240 --> 00:02:02.640]  Das ist sehr wichtig, damit eben auch über mehrere Kerne hinweg natürlich der Zustand,
+[00:02:02.640 --> 00:02:07.920]  der wirklich im Hauptspeicher steht, als der eine gültige Zustand angesehen werden kann.
+[00:02:07.920 --> 00:02:13.520]  So, diese Funktion hat ja so funktioniert, dass wenn nach diesem Vertauschen eben jetzt
+[00:02:13.520 --> 00:02:18.840]  in der Variable in "key" false steht, dann bedeutet das, der kritische Abschnitt war
+[00:02:18.840 --> 00:02:24.920]  vorher frei und weil über dieses angegebene Argument "true" dort "true" hineingeschrieben
+[00:02:24.920 --> 00:02:31.320]  wird, ohne dass dazwischen etwas anderes passieren konnte, ist mit dieser Operation
+[00:02:31.320 --> 00:02:38.040]  automatisch der kritische Abschnitt als "belegt" markiert für genau diesen Thread, der diese
+[00:02:38.040 --> 00:02:39.880]  Operation eben gerade aufgerufen hat.
+[00:02:39.880 --> 00:02:46.960]  War der kritische Abschnitt vorher schon belegt, dann hätte das Ergebnis nach dem Exchange "true"
+[00:02:46.960 --> 00:02:47.960]  zurückgeliefert.
+[00:02:47.960 --> 00:02:52.240]  Also der neu geschriebene Wert schreibt da auch noch mal "true" rein, das ist nicht
+[00:02:52.240 --> 00:02:59.720]  weiter schlimm, weil das Atomapassiert kann nicht zwischendrin, dass Unanlock passiert
+[00:02:59.720 --> 00:03:02.040]  sein, so dass wir ein Lost Update hätten.
+[00:03:02.040 --> 00:03:07.520]  Das Anlock ist eigentlich ohne Schutz, schreibt es da einfach den Wert false hinein, aber
+[00:03:07.520 --> 00:03:14.280]  das Wichtige hier ist eben, dass das eine Atomare, sowieso eine Atomare-Operation ist.
+[00:03:14.280 --> 00:03:20.360]  Das Einzige, was passieren könnte, wenn man hier nicht das Exchange benutzt, dass ein
+[00:03:20.360 --> 00:03:26.320]  anderer Thread etwas später mitbekommt, nämlich wenn dann der Cage wirklich auch rausgeschrieben
+[00:03:26.320 --> 00:03:30.680]  wird, dass der kritische Abschnitt inzwischen frei ist, insofern könnte man, wenn man das
+[00:03:30.680 --> 00:03:36.240]  wollte, hier auch ändern und dort auch Exchange aufrufen, aber das ist normalerweise nicht
+[00:03:36.240 --> 00:03:37.240]  nötig.
+[00:03:37.240 --> 00:03:46.160]  So, das kann eben einen sehr guten Schutz eines kritischen Abschnitts realisieren, der
+[00:03:46.160 --> 00:03:50.360]  eben gegenseitigen Ausschluss hat und außerdem noch verklemmungsfrei arbeitet.
+[00:03:50.360 --> 00:03:55.720]  Und wenn man ihn wirklich so zwischen zwei Threads einsetzt, dann eben auch eigentlich
+[00:03:55.720 --> 00:04:00.600]  Einfachungen eines einzelnen Threads recht gut vermeiden kann.
+[00:04:00.600 --> 00:04:09.920]  Und after you, after you Problem, hatte ich noch kurz angesprochen, wenn das Lockingverfahren
+[00:04:09.920 --> 00:04:18.440]  so realisiert wird, dass ein Thread im Zweifel dem anderen Thread den Vortritt lässt und
+[00:04:18.440 --> 00:04:22.680]  es symmetrisch funktioniert, das heißt, der andere Thread macht das auch so, dann kann
+[00:04:22.680 --> 00:04:28.320]  durch die Scheduling-Reihenfolge natürlich passieren, dass sie sich gegenseitig jeweils
+[00:04:28.320 --> 00:04:32.880]  immer den Vortritt lassen wollen und deswegen keiner dieser beiden Threads in den kritischen
+[00:04:32.880 --> 00:04:33.880]  Abschnitt eintritt.
+[00:04:33.880 --> 00:04:39.160]  Der gegenseitige Ausschluss ist dann immer noch sehr gut gewahrt, aber es kann eben passieren,
+[00:04:39.160 --> 00:04:44.760]  je nachdem was ansonsten auf diesem System passiert, dass diese beiden Threads sich nicht
+[00:04:44.760 --> 00:04:48.080]  automatisch wieder befreien von dieser Verklemmung.
+[00:04:48.080 --> 00:04:57.360]  So, Beispielsituationen kamen auch beim letzten Termin schon vor.
+[00:04:57.360 --> 00:05:03.960]  Wichtig ist eben, dass das was als kritisch angesehen wird, jeweils von Lock und Anlock
+[00:05:03.960 --> 00:05:06.520]  auf so einem Mutex-Objekt dann umschlossen würde.
+[00:05:06.520 --> 00:05:15.880]  Eine etwas komplexere Variante dieses gegenseitigen Ausschlusses ist das sogenannte Leserschreiberproblem,
+[00:05:15.880 --> 00:05:22.840]  wo es darum geht, dass sehr viele Leser nebenläufig lesen dürfen, weil solange keine Änderungen
+[00:05:22.840 --> 00:05:26.680]  im Geschehen natürlich des nebenläufige Lesen überhaupt kein Problem ist und dann würde
+[00:05:26.680 --> 00:05:32.520]  man ja, wenn man das innerhalb eines kritischen Abschnitts realisieren würde, eigentlich
+[00:05:32.520 --> 00:05:33.680]  Ressourcen verschwenden.
+[00:05:33.680 --> 00:05:40.160]  Man würde Threads in ihrer Arbeit behindern, weil sie in dieser Endloschleife warten müssen,
+[00:05:40.160 --> 00:05:43.360]  bis dann irgendwann mal der kritische Abschnitt freigegeben wird.
+[00:05:43.360 --> 00:05:50.520]  Und das ist ja nicht nötig, also nebenläufig mehrere Leser zulassen.
+[00:05:50.520 --> 00:05:57.720]  Aber sobald eine Änderung passiert, darf natürlich immer nur genau einschreiber in
+[00:05:57.720 --> 00:05:59.520]  diesem betreffenden Abschnitt sein.
+[00:05:59.520 --> 00:06:05.120]  Das heißt also in der Zeit, wo Änderungen jedenfalls so lange sie nicht atomar vorgenommen
+[00:06:05.120 --> 00:06:10.240]  werden, was beim kritischen Abschnitt ja der Fall ist geschehen, da dürfen die Leser eben
+[00:06:10.240 --> 00:06:14.520]  nur oder dürfen die Leser in dem Moment nicht zugelassen sein.
+[00:06:14.520 --> 00:06:17.400]  So, das ist sehr wichtig.
+[00:06:17.400 --> 00:06:21.920]  Das kann man mit Logs hinkriegen, aber nicht mit einem Einzelnen.
+[00:06:21.920 --> 00:06:24.360]  Und das will ich einmal eben kurz durchspielen.
+[00:06:24.360 --> 00:06:31.120]  Also grundsätzlich könnte dieses Leser-Schreiberproblem zugelöst werden, dass man die Funktion
+[00:06:31.120 --> 00:06:32.720]  für den Leser hat, reader genannt.
+[00:06:32.720 --> 00:06:39.760]  Und dann wird einfach ein Log aufgerufen, es wird gelesen und dann wird ein Unlog aufgerufen.
+[00:06:39.760 --> 00:06:46.000]  Und der gegenseitige Ausschluss zu dem Schreiber ist eben über genau dieses Mutax RW für
+[00:06:46.000 --> 00:06:50.400]  Read/Write realisiert, wenn vor und nach dem Schreiben dann Log und Unlog entsprechend
+[00:06:50.400 --> 00:06:51.400]  aufgerufen wird.
+[00:06:51.400 --> 00:06:56.120]  Das einzige Problem ist natürlich, dass jetzt jegliche Nebenläufigkeit für diesen Bereich
+[00:06:56.120 --> 00:06:57.120]  weg ist.
+[00:06:57.120 --> 00:07:03.120]  Insbesondere können auch nicht mehrere Leser gleichzeitig lesen, weil sie sich über dieses
+[00:07:03.120 --> 00:07:06.800]  Log auf der linken Seite ja gegenseitig ausschließen.
+[00:07:06.800 --> 00:07:08.160]  Das ist ja die Grundidee dabei.
+[00:07:08.160 --> 00:07:15.120]  Das heißt also, um mehr als ein Leser zuzulassen, könnte man einen Zähler einbauen.
+[00:07:15.120 --> 00:07:19.520]  Der wird initial mal mit 0 initialisiert.
+[00:07:19.520 --> 00:07:24.880]  Und immer wenn ein neuer Leser lesen möchte, dann erhöht er diesen Wert um 1.
+[00:07:24.880 --> 00:07:31.880]  Und der erste Leser, der anfangen möchte zu lesen, der muss dann dieses Read/Write-Log
+[00:07:31.880 --> 00:07:36.040]  setzen, damit in dem Moment kein Schreiber mehr zugelassen wird.
+[00:07:36.040 --> 00:07:43.000]  Und das ist ja die Grundidee, die in der Zeit gerade ein Schreiber etwas schreibt.
+[00:07:43.000 --> 00:07:49.480]  So wenn das geschehen ist, dann kann gelesen werden und das Austrittsprotokoll wird jetzt
+[00:07:49.480 --> 00:07:50.480]  etwas erweitert.
+[00:07:50.480 --> 00:07:56.720]  Die Anzahl der Leser wird um 1 verringert und der letzte macht das Licht aus.
+[00:07:56.720 --> 00:08:00.000]  Das heißt, der müsste dann dieses Schreib-Log wieder freigeben.
+[00:08:00.000 --> 00:08:05.960]  So, und nach allem, was ich letzte Woche über kritische Abschnitte gesagt habe, gibt es
+[00:08:05.960 --> 00:08:09.000]  hier natürlich dann auch wieder entsprechende Fallen.
+[00:08:09.000 --> 00:08:14.240]  Das Count plus plus und das Count minus minus sind keine atomaren Operationen normalerweise.
+[00:08:14.240 --> 00:08:19.240]  Da wird ja der alte Wert aus dem Hauptspeicher gelesen in die variable Vorharte.
+[00:08:19.240 --> 00:08:28.000]  Der wird dann in der CPU in einem Register um 1 erhöht und anschließend in den Hauptspeicher
+[00:08:28.000 --> 00:08:29.000]  zurückgeschrieben.
+[00:08:29.000 --> 00:08:34.560]  Und zwischen allen diesen genannten Operationen kann natürlich aufgrund des Schedulings einer
+[00:08:34.560 --> 00:08:41.480]  seits eine Unterbrechung des Vorhabens stattfinden und ein anderer Thread, unter anderem eben
+[00:08:41.480 --> 00:08:48.800]  auch ein anderer Reader Thread, aufdrahen kommen und eben auf diese Variable zugreifen.
+[00:08:48.800 --> 00:08:54.320]  Und wenn er gerade bevor die Veränderung geschehen ist, den alten Wert auch liest, haben wir
+[00:08:54.320 --> 00:09:02.040]  wiederum ein Lost Update Problem, weil dann nämlich die beiden Threads auf jeweils dem
+[00:09:02.040 --> 00:09:08.520]  veralteten Wert oder dem Original Wert arbeiten und ihre Änderungen werden dann durchaus
+[00:09:08.520 --> 00:09:09.520]  durchgeführt.
+[00:09:09.520 --> 00:09:14.880]  Aber das Ergebnis reflektiert nicht beide Änderungen, sondern nur die des Langsameren von
+[00:09:14.880 --> 00:09:19.440]  beiden, weil der natürlich das Ergebnis des schnelleren Threads überschreibt.
+[00:09:19.440 --> 00:09:25.160]  Und bei mehr als zwei Güdern gleichzeitig kann sich das natürlich auch noch potenzieren,
+[00:09:25.160 --> 00:09:26.160]  dieses Problem.
+[00:09:26.160 --> 00:09:30.600]  Das heißt, also da können wir an vielen anderen Stellen mit falschen Werten für Count weiter
+[00:09:30.600 --> 00:09:33.680]  arbeiten und dann funktioniert diese Programmlogik nicht mehr.
+[00:09:33.680 --> 00:09:39.880]  Gleiches gilt, wenn nach dem Count++ aber vor der Überprüfung von Count gleich gleich
+[00:09:39.880 --> 00:09:46.520]  eins gescheduled wird, kann natürlich auch dort wiederum eine Situation eintreten, in
+[00:09:46.520 --> 00:09:49.800]  der mit falschen Werten gearbeitet wird.
+[00:09:49.800 --> 00:09:58.120]  Wenn nach dem Prüfen bei dem RW-Lock, also vor dem RW-Lock der Thread unterbrochen wird,
+[00:09:58.120 --> 00:10:04.800]  ein anderer Thread, der eben auch diese Reader-Funktion ausführt, würde für sich den Wert Count
+[00:10:04.800 --> 00:10:11.000]  erhöhen, stellt dann eben vielleicht auch fest, dass er den Wert eins hat beziehungsweise,
+[00:10:11.000 --> 00:10:17.920]  weil er das vorher eben gemacht hatte und insofern könnte es dann sogar zu Verklemmungen
+[00:10:17.920 --> 00:10:21.080]  kommen, wenn beide versuchen, das Read-Write-Lock zu setzen.
+[00:10:21.080 --> 00:10:27.880]  So, und das haben wir beim Verringern von Count minus, also von Count auch noch.
+[00:10:27.880 --> 00:10:34.520]  Und zudem haben wir natürlich die Situation, dass nicht nur das Timestaring-Scheduling
+[00:10:34.520 --> 00:10:40.120]  dafür sorgt, dass hier Operationen in einer ungünstigen Reihenfolge ausgeführt werden,
+[00:10:40.120 --> 00:10:48.200]  sondern auf Mehrkernsystemen oder gar Multi-Prozessor-Systemen kann es ja sogar passieren, dass wirklich
+[00:10:48.200 --> 00:10:51.280]  Maschineninstruktionen genau gleichzeitig durchgeführt werden.
+[00:10:51.280 --> 00:10:56.040]  Und wir wieder das Problem haben, dass dann die Werte im eigenen Prozessorcash landen würden.
+[00:10:56.040 --> 00:11:01.800]  Das heißt also, hier ist offensichtlich auch ein weiterer kritischer Abschnitt zu schützen,
+[00:11:01.800 --> 00:11:10.040]  gegen also nicht nur da, wo gelesen und beschrieben werden soll, sondern eben auch die Operationen
+[00:11:10.040 --> 00:11:11.040]  auf Count.
+[00:11:11.040 --> 00:11:17.720]  Es braucht also einen zweiten Mutex, S genannt in diesem Fall, der die Operationen auf der
+[00:11:17.720 --> 00:11:24.320]  variablen Count, also das Verändern und das Überprüfen entsprechend schützen soll.
+[00:11:24.320 --> 00:11:29.520]  Der wird nicht mehr gebraucht in dem kritischen Abschnitt, wo das Lesen stattfindet.
+[00:11:29.520 --> 00:11:35.280]  Denn es geht ja nur darum, dass die Leser untereinander sich korrekt koordinieren können,
+[00:11:35.280 --> 00:11:41.920]  wie viele Leser gerade in den Abschnitt lesen kommen, weil es letztendlich darum geht, dass
+[00:11:41.920 --> 00:11:44.840]  keiner da drin sein darf, wenn geschrieben wird.
+[00:11:44.840 --> 00:11:51.520]  Das heißt also, das Anlog passiert wirklich vor der vielleicht auch etwas länger andauernden
+[00:11:51.520 --> 00:11:52.520]  Lesenoperation.
+[00:11:52.520 --> 00:11:58.120]  Und der kritische Abschnitt muss dann aber wieder betreten werden, wenn Count wiederum
+[00:11:58.120 --> 00:12:02.400]  verändert wird und auch für die Abfrage gleich gleich null braucht es das.
+[00:12:02.400 --> 00:12:10.000]  So, das funktioniert tatsächlich relativ gut, wie ich am Beispiel zeigen will.
+[00:12:10.000 --> 00:12:16.760]  Und dieses Beispiel zeigt gleich auch, dass allerdings die Leser ein bisschen vorteilhafter
+[00:12:16.760 --> 00:12:18.120]  oder bevorzugt werden.
+[00:12:18.120 --> 00:12:23.800]  Das ist vielleicht nicht so schlimm, das hängt jetzt ein bisschen davon ab, wie wichtig
+[00:12:23.800 --> 00:12:27.920]  die schreibenden Updates sind und wie lange die dauern.
+[00:12:27.920 --> 00:12:32.800]  Es gibt allerdings Szenarien, wenn man nur genug Leser hätte, in denen der Schreiber
+[00:12:32.800 --> 00:12:34.640]  praktisch gar nicht mehr an die Reihe kommt.
+[00:12:34.640 --> 00:12:40.200]  Und das ist natürlich dann am Ende, müsste man das so ändern, dass das nicht geschieht.
+[00:12:40.200 --> 00:12:43.560]  Grundsätzlich funktioniert dieses Szenario aber ganz gut.
+[00:12:43.560 --> 00:12:48.320]  Also ein Leser, der jetzt alleine für sich ist, der kann natürlich in den Bereich Lesen
+[00:12:48.320 --> 00:12:49.320]  hineinkommen.
+[00:12:49.320 --> 00:12:57.400]  Und wenn ein Schreiber dann versucht zu schreiben, dann wird der in diesem Blog erst einmal festhängen.
+[00:12:57.400 --> 00:13:03.720]  In der Wildschleife, die sich dahinter ja verbirgt, weil das ReadWideLock von dem ersten Leser
+[00:13:03.720 --> 00:13:08.560]  Count ist jetzt, hat jetzt ja den Wert 1 erfolgreich gesetzt worden ist.
+[00:13:08.560 --> 00:13:14.320]  Das heißt, also dieser erste Leser ist ja wirklich von Count gleich null über die Instruktion
+[00:13:14.320 --> 00:13:20.480]  Count plus plus, also setzt den Wert auf 1 durchgegangen und die Bedingung dieser If-Anweisung
+[00:13:20.480 --> 00:13:21.480]  ist dann erfüllt.
+[00:13:21.480 --> 00:13:25.640]  Das heißt, RWLock wurde aufgerufen und damit kann der Leser lesen.
+[00:13:25.640 --> 00:13:35.160]  Und ein zweiter Leser würde jetzt sehr schnell auch in diesem Leserbereich landen, weil Count
+[00:13:35.160 --> 00:13:37.080]  ein Wert größer als 1 hat.
+[00:13:37.080 --> 00:13:42.080]  Der zweite Leser hat den Wert auf 2 gesetzt und entsprechend hier verweilen.
+[00:13:42.080 --> 00:13:44.000]  Der Schreiber muss weiterhin warten.
+[00:13:44.000 --> 00:13:47.560]  Ein dritter Leser könnte jetzt vielleicht ankommen.
+[00:13:47.560 --> 00:13:50.200]  Der hat es dann auch wieder relativ leicht.
+[00:13:50.200 --> 00:13:57.160]  Hier ist natürlich klar, wenn Leser 1 dann verringert, dann ist der kritische Abschnitt
+[00:13:57.160 --> 00:13:59.360]  oder ist Leser 1 gerade im kritischen Abschnitt.
+[00:13:59.360 --> 00:14:01.520]  Das heißt, Leser 3 müsste da oben warten.
+[00:14:01.520 --> 00:14:07.480]  Das heißt, diese beiden Abschnitte sind auch entsprechend über dieses Mutex S gegeneinander
+[00:14:07.480 --> 00:14:08.480]  geschützt.
+[00:14:08.480 --> 00:14:13.600]  Und dann sind vielleicht Leser 2 und Leser 3 in diesem Lesenbereich.
+[00:14:13.600 --> 00:14:19.720]  Und Schreiber 1 muss immer noch warten, weil die ganze Zeit RWLock gesetzt war.
+[00:14:19.720 --> 00:14:27.280]  Erst wenn der letzte verbleibende Leser, Leser 2 hinausgeht, kommt der Schreiber endlich
+[00:14:27.280 --> 00:14:28.720]  in den Bereich schreiben.
+[00:14:28.720 --> 00:14:34.560]  Das heißt, also diese Aufgabenbestellung ist erfolgreich gelöst worden.
+[00:14:34.560 --> 00:14:42.800]  Aber das einzige Problem ist, wenn Leser 3 oder bzw. Leser 3 würde jetzt tatsächlich
+[00:14:42.800 --> 00:14:50.480]  in dem RWLock hängen und ein zweiter Schreiber kommt an, wird aber eben auch abgewiesen,
+[00:14:50.480 --> 00:14:54.160]  weil natürlich wichtig ist, dass es auch nur einen Schreiber zur Zeit geben darf.
+[00:14:54.160 --> 00:14:59.640]  Deswegen wird beim auf der Schreiberseite nicht mitgezählt, sondern immer sofort RWLock
+[00:14:59.640 --> 00:15:00.640]  aufgerufen.
+[00:15:00.640 --> 00:15:04.320]  Das ist ja die Sperre, die immer vor dem kritischen Abschnitt stehen muss.
+[00:15:04.320 --> 00:15:14.880]  Und wenn ein zweiter Leser jetzt hinzukommt, der wartet dann auch schon bei dem S-Punk-Lock.
+[00:15:14.880 --> 00:15:23.720]  Der dritte Leser hat jetzt nach dem Schreiber 1 raus ist, vielleicht das Glück, dass er
+[00:15:23.720 --> 00:15:31.000]  in den kritischen Abschnitt Lesen gelangt und mit dem Anlock aber vorher das S-Punk-Lock
+[00:15:31.000 --> 00:15:32.200]  wieder freigegeben hat.
+[00:15:32.200 --> 00:15:38.640]  Das heißt, Leser 2 kommt auch gleich mit durch und damit muss der Schreiber 2 weiter warten.
+[00:15:38.640 --> 00:15:44.200]  Und wenn jetzt immer neue Leser hinzukämen, wären die Schreiber wiederum im Nachteil.
+[00:15:44.200 --> 00:15:46.720]  Das heißt, sie müssen im Zweifel unendlich lang warten.
+[00:15:46.720 --> 00:15:53.600]  So, das ist eine Sache, die dabei zu beachten ist.
+[00:15:53.600 --> 00:16:00.520]  Die andere ist eben für einseitige Synchronisation, eben oder ja mehrseitig synchronisiert.
+[00:16:00.520 --> 00:16:07.880]  Könnte man noch bestimmte Variablen hinzufügen, die praktisch sagen, dass ein bestimmtes
+[00:16:07.880 --> 00:16:09.440]  Ereignis eingetreten ist.
+[00:16:09.440 --> 00:16:13.280]  Und die andere Seite, der zweite Thread, kann auf dieses Ereignis warten.
+[00:16:13.280 --> 00:16:18.280]  Und das ist zum Beispiel nützlich für das Erzeuger-Verbraucher-Szenario, dass sich
+[00:16:18.280 --> 00:16:24.840]  ja darin, oder wo die Besonderheit darin liegt, dass ein Verbraucher nur das verbrauchen
+[00:16:24.840 --> 00:16:26.840]  soll, was vorher erzeugt worden ist.
+[00:16:26.840 --> 00:16:32.400]  Das heißt also, er muss mitkriegen, dass ein von ihm unabhängiger Erzeuger-Thread
+[00:16:32.400 --> 00:16:33.640]  etwas erzeugt hat.
+[00:16:33.640 --> 00:16:37.560]  Und das soll über Ereignisvariablen gelöst werden.
+[00:16:37.560 --> 00:16:42.000]  Das heißt also eine Klasse, die heißt "Condition".
+[00:16:42.000 --> 00:16:47.560]  In vielen Programmiersprachen heißen die dann tatsächlich auch "Condition Variables"
+[00:16:47.560 --> 00:16:50.880]  und ähnliche Namen wie den hier.
+[00:16:50.880 --> 00:16:56.080]  Und die haben typischerweise Methoden wie "Wate" und "Signal".
+[00:16:56.080 --> 00:17:01.160]  Und die Idee ist eben, dass der Erzeuger immer dann signalisiert, wenn er etwas erzeugt
+[00:17:01.160 --> 00:17:05.880]  hat und der Verbraucher ruft immer "Wate" auf, wenn er gerade darauf wartet, dass ein
+[00:17:05.880 --> 00:17:08.240]  neues Element entstanden ist.
+[00:17:08.240 --> 00:17:14.360]  Also anders als bei dem Schutz des kritischen Abschnitts, wo wir ja eine starke Symmetrie
+[00:17:14.360 --> 00:17:15.360]  hatten.
+[00:17:15.360 --> 00:17:20.560]  Beide Threads, die in diesen kritischen Abschnitt wollen, müssten "Lock" aufrufen.
+[00:17:20.560 --> 00:17:25.840]  Dann kommt nur einer in den kritischen Abschnitt und dann müsste jeweils derselbe dann an
+[00:17:25.840 --> 00:17:27.320]  schließlich "Anlock" aufrufen.
+[00:17:27.320 --> 00:17:34.440]  Haben wir bei dieser einseitigen Synchronisation das ganz typische Muster, dass irgendwas getan
+[00:17:34.440 --> 00:17:38.280]  wird auf der Erzeuger-Seite, das nenne ich hier immer "Erzeugen", damit klar ist,
+[00:17:38.280 --> 00:17:45.280]  dass hier wirklich der Thread gemeint ist, der die Ereignisse auslöst auf der Ereignisvariablen
+[00:17:45.280 --> 00:17:48.840]  und anschließend würde er die Methode "Signal" aufrufen.
+[00:17:48.840 --> 00:17:54.840]  Und auf der anderen Seite würde ein anderer Thread erst einmal warten, warten, warten,
+[00:17:54.840 --> 00:17:55.840]  warten.
+[00:17:55.840 --> 00:18:02.040]  Und erst wenn das Signal kommt, würde diese Funktion "Wade" zurückkehren und dann kann
+[00:18:02.040 --> 00:18:04.840]  verbraucht werden, was auch immer da erzeugt worden ist.
+[00:18:04.840 --> 00:18:11.080]  Das ist die Grundidee und die Abläufe gliedern sich jetzt grob in zwei Fälle.
+[00:18:11.080 --> 00:18:19.080]  Der eine ist der, dass der Thread B Rechenzeit hatte und dann die Gelegenheit bekommen hat.
+[00:18:19.080 --> 00:18:28.440]  Und die Methode "Wade" auf diesem Objekt-Condition-Variabel aufzurufen und dann blockiert er, dann wartet
+[00:18:28.440 --> 00:18:36.600]  er, bis eben Signal eingetroffen ist und dann wird vor allen Dingen auch irgendwann gescheduled
+[00:18:36.600 --> 00:18:42.080]  und der Thread A kann sein Erzeugen vornehmen und wenn dann Signal ausgeführt worden ist,
+[00:18:42.080 --> 00:18:48.360]  wird die Methode "Wade" bei nächster Gelegenheit verlassen und anschließend ja in der sequenziellen
+[00:18:48.360 --> 00:18:50.080]  Folge dann Verbrauchen aufgerufen.
+[00:18:50.080 --> 00:18:57.320]  Der zweite Fall ist, dass der Thread A zuerst Rechenzeit bekommen hat und seine Funktion
+[00:18:57.320 --> 00:19:01.840]  Erzeugen aufgerufen hat und nach dem Zeugen vielleicht in die Zeitscheibe auch noch das
+[00:19:01.840 --> 00:19:08.120]  Signal passte und dann ist die Frage, was passiert eigentlich mit diesem Signal, wenn
+[00:19:08.120 --> 00:19:13.600]  der andere Thread, der auf dieser Condition-Variablen warten möchte, sein "Wade" überhaupt noch
+[00:19:13.600 --> 00:19:14.600]  nicht aufgerufen hat.
+[00:19:14.600 --> 00:19:22.800]  Wir hatten da Situationen gesehen, Interrupts, die nicht behandelt werden, verpuffen dann
+[00:19:22.800 --> 00:19:26.080]  vielleicht und zumindest nicht rechtzeitig behandelt werden.
+[00:19:26.080 --> 00:19:33.560]  Klassische Signale an Prozesse im Prozessor bzw. im Betriebssystem werden normalerweise
+[00:19:33.560 --> 00:19:37.080]  aufbewahrt und dann ausgeliefert, das würde hier wohl auch passieren.
+[00:19:37.080 --> 00:19:43.760]  Aber es kann natürlich sein, wenn es hier wirklich nur darum geht, dass gesagt werden
+[00:19:43.760 --> 00:19:49.240]  soll, Ereignis ist eingetreten oder ist nicht eingetreten, dass, wenn es in einer Schleife
+[00:19:49.240 --> 00:19:53.520]  passiert, dass Erzeugen in einer Schleife passieren würde, dass der Erzeuger dann
+[00:19:53.520 --> 00:19:58.640]  mehrfach Signal bereits aufgerufen hat, aber der Verbraucher Thread mal einmal geweckt
+[00:19:58.640 --> 00:20:04.080]  wird, weil es eben eine bulche Bedingung ist, dass einfach nur gesagt wird, es wurde aufgerufen
+[00:20:04.080 --> 00:20:06.040]  oder nicht, aber nicht wie oft.
+[00:20:06.040 --> 00:20:12.720]  Es kommen dann auch noch Erweiterungen dieses Konzepts vor, die mit einem Zeller arbeiten
+[00:20:12.720 --> 00:20:18.560]  und dann könnte man tatsächlich sozusagen anschließend in einer Schleife Verbrauchen
+[00:20:18.560 --> 00:20:24.800]  so oft aufrufen, wie der Zeller das erlaubt, also wie eben Signal aufgerufen worden ist.
+[00:20:24.800 --> 00:20:30.000]  Also in diesem Fall hängt es dann sehr stark von der Ereignisvariable und dieser Klasse
+[00:20:30.000 --> 00:20:32.800]  Condition ab, wie es implementiert ist.
+[00:20:32.800 --> 00:20:38.880]  Also da heißt es dann vor allen Dingen immer Dokumentation lesen, um herauszufinden, was
+[00:20:38.880 --> 00:20:41.480]  die entsprechende Klasse im konkreten Fall dann auch tut.
+[00:20:41.480 --> 00:20:45.280]  So, die Frage ist, wie macht man das überhaupt?
+[00:20:45.280 --> 00:20:51.720]  Theoretisch könnte man jetzt Lock und Unlock verwenden, um Signal und Wait zu implementieren.
+[00:20:51.720 --> 00:20:58.880]  Also im einfachsten Fall würde man einen Mutex haben und statt der Condition Variable dann
+[00:20:58.880 --> 00:21:06.320]  eben ein Mutex einsetzen und praktisch das Signal durch ein Unlock ersetzen und das
+[00:21:06.320 --> 00:21:13.000]  funktioniert so wie wir es hingeschrieben haben, noch nicht, weil nämlich ja auch hier
+[00:21:13.000 --> 00:21:17.800]  wieder es sein kann, Fret B kommt zuerst an die Reihe, das wissen wir ja nicht, das
+[00:21:17.800 --> 00:21:22.880]  Scheduling ist ja nicht deterministisch und würde dann Lock aufrufen und damit sozusagen
+[00:21:22.880 --> 00:21:27.880]  in den kritischen Abschnitt gehen, den es hier gar nicht, in so weit gar nicht gibt, weil
+[00:21:27.880 --> 00:21:35.120]  wir Lock und Unlock ja missbrauchen und deswegen nicht diese Metrie haben, dass B in der Art
+[00:21:35.120 --> 00:21:39.040]  B anschließend, wenn er verbraucht hat, auch Unlock aufruft.
+[00:21:39.040 --> 00:21:47.600]  Was also eigentlich gefordert ist, ist, dass dieses Lock, die Schlüsselvariable, initial
+[00:21:47.600 --> 00:21:48.600]  verschlossen ist.
+[00:21:48.600 --> 00:21:53.560]  Das heißt, also diese Initialisierung, die hier oben steht, dass das Key auf False gesetzt
+[00:21:53.560 --> 00:21:59.760]  wird, das ist jetzt hier, natürlich müsste man das wieder mit Tomic machen, ist jetzt
+[00:21:59.760 --> 00:22:05.640]  hier praktisch falsch hingeschrieben, also ein bisschen vereinfacht im Pseudocode hingeschrieben.
+[00:22:05.640 --> 00:22:14.560]  Was man also bräuchte, ist eine Initialisierung, in der diese Mütreex-Variable zuerst abgeschlossen
+[00:22:14.560 --> 00:22:21.920]  ist, das heißt also in unserer Mini-Implementierung gibt es einfach ein Konstruktorenargument,
+[00:22:21.920 --> 00:22:29.280]  der sagt, initial soll der Abschnitt verschlossen sein, dann würde dieses Lock genauso wie das
+[00:22:29.280 --> 00:22:36.920]  Weight in der Semantik der Quantition Variablen initial blocken und darüber hinaus würde
+[00:22:36.920 --> 00:22:41.240]  in dem Anlock, wenn das Anlock vorher passiert, bevor das Lock überhaupt aufgerufen worden
+[00:22:41.240 --> 00:22:48.080]  ist, ja bereits die Schlussvariable freigegeben und Lock würde bei dem Aufruf von B nicht
+[00:22:48.080 --> 00:22:53.760]  blockieren, aber auch hier sieht man sehr schön bei dieser sehr einfachen Implementierung,
+[00:22:53.760 --> 00:23:00.240]  die stünde jetzt tatsächlich das Problem, dass wenn das in einer Schleife passieren
+[00:23:00.240 --> 00:23:06.360]  würde, ein Anlock eben nur als ein einzelnes Anlock gezählt würde und noch viel schlimmer,
+[00:23:06.360 --> 00:23:11.600]  der Aufruf von Lock diesen Wert natürlich zurücksetzt, das heißt also da hätte man
+[00:23:11.600 --> 00:23:20.000]  praktisch keine perfekte Abbildung. Man könnte es auch mit Sleep and Wake Up versuchen, das
+[00:23:20.000 --> 00:23:26.600]  könnt ihr im Tutorium dann einmal genauer mit den Tutoren besprechen, ob das denn besser
+[00:23:26.600 --> 00:23:32.880]  funktioniert als die Variante mit Lock und Anlock bzw. die Semantik von Weight und Signal
+[00:23:32.880 --> 00:23:44.360]  von eben. So und schließlich das vierte Szenario, was ich beim letzten Termin besprochen habe,
+[00:23:44.360 --> 00:23:49.200]  waren die Speisesinnenden Philosophen, da ging es letztendlich darum, dass es mehrere kritische
+[00:23:49.200 --> 00:23:57.400]  Abschnitte gibt und die Anzahl der Ressourcen letztendlich geringer ist als die Anzahl der
+[00:23:57.400 --> 00:24:02.760]  Threads, die diese Ressourcen nutzen wollen und je nach Modellierung der kritischen Abschnitte,
+[00:24:02.760 --> 00:24:10.200]  man in das Problem laufen kann, dass eine zyklische Abhängigkeit der begrenzten Ressourcen
+[00:24:10.200 --> 00:24:17.160]  geschieht und in Fällen, wo das Betriebssystem keine Ressourcen von sich aus den Threads entziehen
+[00:24:17.160 --> 00:24:23.000]  kann, was normalerweise sehr schwierig zu implementieren ist und deswegen nicht in normalen
+[00:24:23.000 --> 00:24:29.240]  Multitaskin-Betriebssystemen realisiert wird, bekommt man dann unter Umständen eine Verklemmung,
+[00:24:29.240 --> 00:24:35.920]  ein Detlock und auch der lässt sich relativ gut beheben, wenn man den Mechanismus hat zum
+[00:24:35.920 --> 00:24:40.640]  einen Ereignisse, Ereignisvariablen zu haben, zum anderen mitzuzählen, wie oft dieses Ereignis
+[00:24:40.640 --> 00:24:45.760]  eingetreten ist und das wird dann eben im weiteren Verlauf auch noch betrachtet.
+[00:24:45.760 --> 00:24:59.560]  So, dann hatte ich gesagt, dass dieses Weight den wartenden Thread blockieren soll, um nämlich
+[00:24:59.560 --> 00:25:06.240]  keine Ressourcen zu verschwenden. Also, beim bisher war das Warten ja so oder das Delockalgorithmus so,
+[00:25:06.240 --> 00:25:17.880]  dass der Thread immer wieder den Inhalt einer Variablen angeschaut hat und die hat sich dann
+[00:25:17.880 --> 00:25:23.680]  eben irgendwann plötzlich geändert und dann konnte der Thread diese Weilschleife verlassen.
+[00:25:23.680 --> 00:25:29.480]  Das bedeutet aber auch, dass er natürlich relativ viel Rechenzeit, also nämlich eine jeweilige
+[00:25:29.480 --> 00:25:35.720]  Zeitscheibe damit zubringt, dass er immer wieder nachschaut. Auf ein Prozessor-System oder
+[00:25:35.720 --> 00:25:40.480]  System, wo dann eben diese Threads alle auf dem selben Prozessor-Kern laufen, das hängt dann
+[00:25:40.480 --> 00:25:45.920]  davon ab, ob das Betriebssystem in der Lage ist, die auf mehrere Kerne zu verteilen oder
+[00:25:45.920 --> 00:25:51.920]  sie wirklich immer auf demselben landen müssen. Da hat man natürlich noch das Problem, dass diese
+[00:25:51.920 --> 00:25:57.480]  Rechenzeit dann auch sehr unnötig vergeudet wird, weil dann nämlich unter Umständen der jeweils
+[00:25:57.480 --> 00:26:02.760]  andere Thread sowieso nicht in der Lage ist, noch während dieser Zeitscheibe den kritischen
+[00:26:02.760 --> 00:26:06.840]  Abschnitt wieder freizugeben. Und das kann sich natürlich über mehrere Zeitscheiben erstrecken
+[00:26:06.840 --> 00:26:15.360]  und damit kostbare CPU-Zeit eigentlich sinnlos vergeuden. Wenn in dieses Verfahren busy waiting,
+[00:26:15.360 --> 00:26:22.360]  weil eben der Thread immer beschäftigt ist und die Loks, die so geschaffen sind, die so
+[00:26:22.360 --> 00:26:32.320]  konstruiert sind, die nennen sich Spin-Loks. So, normalerweise, gerade eben, wenn es mehr Prozessoren
+[00:26:32.320 --> 00:26:38.040]  oder mehrere Kerne gibt, wird das tatsächlich so gemacht. Also gerade wenn kritische Abschnitte zum
+[00:26:38.040 --> 00:26:44.440]  einen recht kurz sind, dann ist die Wahrscheinlichkeit, dass sie schnell auch wieder freigegeben werden,
+[00:26:44.440 --> 00:26:50.800]  gerade bei Mehrkernsystemen, dann vielleicht noch in derselben Zeitscheibe, in der dieser Spin-Lok
+[00:26:50.800 --> 00:26:58.480]  dann läuft. Und in den Situationen, wo es eigentlich sehr unwahrscheinlich ist, dass überhaupt sich
+[00:26:58.480 --> 00:27:05.280]  zwei Threads im kritischen Abschnitt begegnen. Wenn der kurz ist und recht selten aufgerufen wird,
+[00:27:05.280 --> 00:27:12.120]  dann ist das vielleicht überhaupt kein Problem oder so selten ein Problem, dass es sich nicht
+[00:27:12.120 --> 00:27:18.120]  lohnt, overhead zu treiben, um dieses Problem zu beheben. Denn das wäre dann das sogenannte
+[00:27:18.120 --> 00:27:24.680]  blockierende Warten. Und dieses blockierende Warten funktioniert eben so, dass ein Thread einfach
+[00:27:24.680 --> 00:27:33.440]  von sich aus die CPU so lange abgibt, bis das Ereignis kritischer Abschnitt ist freigeworden,
+[00:27:33.440 --> 00:27:38.280]  eingetreten ist. Auch da braucht man dann offensichtlich wieder eine seitige Synchronisation,
+[00:27:38.280 --> 00:27:45.920]  weil der Thread das nur darüber mitbekommen kann. Und dann könnte sich für dieses blockierende
+[00:27:45.920 --> 00:27:51.080]  Warten, hier steht jetzt Prozess, also die Aktivität im Zweifel auch der Thread,
+[00:27:51.080 --> 00:27:57.640]  schlafen liegen, in den Zustand blockt übergehen, bis das jeweilige Ereignis kritischer Abschnitt
+[00:27:57.640 --> 00:28:02.360]  ist frei, dann eingetreten ist. Und das hat natürlich den Vorteil, dass in diesem Zustand
+[00:28:02.360 --> 00:28:08.840]  blockt, der Thread ja auch keine CPU-Zeit vergeudet. Das einzige Problem ist eben, es entsteht ein
+[00:28:08.840 --> 00:28:15.440]  bisschen overhead, weil natürlich zum einen der Thread in die Sleep Queue eingehängt wird,
+[00:28:15.440 --> 00:28:19.480]  das heißt also dort wird im Kern eine entsprechende Änderung der Datenstruktur
+[00:28:19.480 --> 00:28:27.520]  vorgenommen, vorher Kontextwechsel in den Kern, um diese Modifikation zu machen. Und irgendwann,
+[00:28:27.520 --> 00:28:31.920]  wenn das Ereignis eingetreten ist, wird dieser Thread wieder aufgeweckt, das heißt also aus
+[00:28:31.920 --> 00:28:37.160]  der Sleep Queue entfernt in den Zustand ready to run versetzt, also geht dann in die Run Queue,
+[00:28:37.160 --> 00:28:41.920]  wartet darauf gescheduled zu werden. Und das ist natürlich auch ein bisschen overhead,
+[00:28:41.920 --> 00:28:50.040]  anschließend natürlich der übliche Kontextwechsel, wenn der Thread running wird. Und das bedeutet
+[00:28:50.040 --> 00:28:54.320]  natürlich, das macht man vor allen Dingen für größere kritische Abschnitte oder eben,
+[00:28:54.320 --> 00:28:59.600]  wie sagte in dem Fall, wo vielleicht viele Threads gleichzeitig in einen kritischen Abschnitt
+[00:28:59.600 --> 00:29:09.720]  hinein wollen. So, um das zu unterscheiden, wird also jetzt gesagt, wenn es nur um Locking all
+[00:29:09.720 --> 00:29:17.200]  gemein geht, dann sprechen wir über Mutex, Lock und Anlock. Ganz oft sind Mutex tatsächlich so
+[00:29:17.200 --> 00:29:24.480]  realisiert, dass sie aktiv warten, dass sie also die sogenannten Spin-Locks verwenden. An den Stellen,
+[00:29:24.480 --> 00:29:29.280]  wo ich das auf den Folien sehr explizit machen möchte, steht jetzt im Folgenden zumindest
+[00:29:29.280 --> 00:29:34.760]  vorübergehend dann wirklich explizit Spin-Lock und Spin-Anlock. Und für das blockierende Warten
+[00:29:34.760 --> 00:29:40.280]  entsprechend Block-Lock und Block-Anlock, weil ich insbesondere eben noch die Implementierung von
+[00:29:40.280 --> 00:29:45.600]  diesem Block-Lock und Block-Anlock gleich betrachten möchte. Und deswegen, wenn ich es so ein bisschen
+[00:29:45.600 --> 00:29:53.000]  von den Spin-Locks unterscheiden möchte. So, und wie ihr eben schon in den Pseudo-C++ oder Pseudo-Java
+[00:29:53.000 --> 00:29:59.800]  Beispielen gesehen habt, ist das typischerweise objektorientiert, also auf Methoden einer Klasse,
+[00:29:59.800 --> 00:30:03.960]  wie zum Beispiel hier Mutex oder auch die Ereignisvariablen. Wir haben dann eben eine Klasse
+[00:30:03.960 --> 00:30:09.360]  Condition Variable, auf der die entsprechenden Methoden aufgerufen werden. Und das ist insofern
+[00:30:09.360 --> 00:30:15.240]  wichtig, weil ja jedes Spin-Lock und letztendlich jedes Block-Lock für einen speziellen kritischen
+[00:30:15.240 --> 00:30:20.360]  Abschnitt ja den Zustand halten muss, dass genau dieser kritische Abschnitt gerade belegt ist.
+[00:30:20.360 --> 00:30:26.000]  Oder bei Ereignisvariablen muss man eben auf diese Weise die Ereignisse unterschieden werden. Und
+[00:30:26.000 --> 00:30:31.560]  ich habe dann sehr gut unterscheiden, indem man sie direkt an eine Instanz einer Klasse,
+[00:30:31.560 --> 00:30:38.640]  entsprechend in Klasse bindet. So, die Spin-Locks kann man so realisieren,
+[00:30:38.640 --> 00:30:43.400]  wie das eben als Klasse Mutex gemacht worden ist. Das heißt, wir haben eine Klasse Spin,
+[00:30:43.400 --> 00:30:49.120]  die benutzt einen Atomic und kann dann einfach zwei Methoden Spin-Lock und Unlock. Das ist relativ
+[00:30:49.120 --> 00:30:54.440]  unspektakulär. Interessanter wird jetzt, wie man eigentlich das blockierende Warten aus Betriebssystem
+[00:30:54.440 --> 00:31:01.400]  Sicht von diesem Block-Lock hinbekommt. Das heißt, man würde jetzt ganz naiv anfangen,
+[00:31:01.400 --> 00:31:07.480]  die Klasse Spin-Lock zu übernehmen und so zu erweitern, dass sie eben beziehungsweise so
+[00:31:07.480 --> 00:31:15.160]  anzupassen, dass sie jetzt zwei Methoden Block-Lock und Block-Unlock hat. Und grundsätzlich ist die
+[00:31:15.160 --> 00:31:24.160]  Idee ja so lange der kritische Abschnitt belegt ist, also dieses Key Exchange, den Wert True zurückliefert,
+[00:31:24.160 --> 00:31:31.120]  weil er vorher schon belegt war, würde der Thread einfach Sleep aufrufen, sich damit in
+[00:31:31.120 --> 00:31:38.120]  dem Blockzustand begeben und dann muss es irgendein Objekt geben. Hier wird einfach diese
+[00:31:38.120 --> 00:31:46.960]  variable Key genommen, als der Kontext auf dem dann das Wake-Up erfolgt und das passiert entsprechend
+[00:31:46.960 --> 00:31:52.520]  in dem Gegenstück, in dem Unlock, da wo ein kritischer Abschnitt mit Block-Lock belegt worden
+[00:31:52.520 --> 00:31:56.840]  ist und Sleep nicht aufgerufen worden ist, hat ein Thread ja die Möglichkeit Wake-Up aufzurufen,
+[00:31:56.840 --> 00:32:05.760]  auf zum Beispiel dieser Key-Variablen, damit dann eben dieses Sleep zurückkehrt. Das belässt
+[00:32:05.760 --> 00:32:11.080]  man normalerweise in der Schleife, weil es natürlich sein kann, dass mehrere Threads gerade
+[00:32:11.080 --> 00:32:17.760]  versuchen, in den belegten kritischen Abschnitt zu kommen. Und das bedeutet, dass man anschließend,
+[00:32:17.760 --> 00:32:23.760]  wenn der Thread wieder aufgewacht ist, in dem While verbleibt und die Bedingung noch ein weiteres
+[00:32:23.760 --> 00:32:29.320]  Mal prüft, falls nämlich einer der anderen warteten Threads, wartenden Threads, diesem zuvorgekommen
+[00:32:29.320 --> 00:32:35.680]  ist, dann würde er sich erneut schlafen legen. So, das kann man, wie ihr dann später sehen werdet,
+[00:32:35.680 --> 00:32:42.960]  auch noch optimieren, dass praktisch man sich intern die Reihenfolge merken würde und tatsächlich
+[00:32:42.960 --> 00:32:49.040]  dann nur den ersten Thread aufweckt oder den Threads der Reihenfolge nach aufweckt, in der sie an
+[00:32:49.040 --> 00:32:53.600]  diesem Block-Lock angekommen sind. Aber hier in diesem Beispiel würde man das dann tatsächlich jetzt
+[00:32:53.600 --> 00:33:03.920]  erstmal nicht steuern. So, und die große Frage ist, was passiert eigentlich, wenn an dieser Stelle,
+[00:33:03.920 --> 00:33:12.200]  wo der Fall steht, nach der Prüfung, die While-Abbruch-Bedingung ist nicht erfüllt,
+[00:33:12.200 --> 00:33:19.720]  das heißt, der kritische Abschnitt ist weiter belegt, das Lieb aufgerufen wird. Das sieht dann,
+[00:33:19.720 --> 00:33:26.480]  oder sieht in diesem Beispiel, wenn danach das Scheduling stattfindet, bevor das Lieb erfolgreich
+[00:33:26.480 --> 00:33:32.960]  durchgeführt worden ist, dann so aus. Bedingung ist noch erfüllt, wir verbleiben in der While-Schleife,
+[00:33:32.960 --> 00:33:41.160]  die Zeitscheibe war nun mal zu Ende oder eben bei echter Parallelität, der Thread B wird in der
+[00:33:41.160 --> 00:33:47.760]  Zeit gerade das Block-Unlock aufrufen. Das passiert jetzt auf der rechten Stelle. Ihr seht Block-Unlock,
+[00:33:47.760 --> 00:33:53.480]  setzt erstmal den Wert von Key of Falls und ruft darauf dann das Wake-Up auf, damit dann
+[00:33:53.480 --> 00:34:01.000]  anschließend die neue Prüfung erfolgen kann. Und dieses Wake-Up würde dafür sorgen, dass
+[00:34:01.000 --> 00:34:10.080]  das Lieb entsprechend zurückkehrt. Allerdings, dort, wo ich Sleep- und Wake-Up in dieser Veranstaltung
+[00:34:10.080 --> 00:34:16.360]  aufgeführt habe, wurde eben auch schon das Lost-Wake-Up-Problem thematisiert, weil dieses
+[00:34:16.360 --> 00:34:24.160]  Wake-Up als Ereignis verpuffend ist. Das heißt, also wenn gerade der, oder es weckt eben auf,
+[00:34:24.160 --> 00:34:30.240]  ein Thread, der wirklich in der Sleep-Q ist, das heißt, also der auf das Signal wartet und diese
+[00:34:30.240 --> 00:34:35.920]  Signalisierung wird nicht aufgehoben. Wenn der, also in der entsprechenden Hashtable, die sagt auf
+[00:34:35.920 --> 00:34:42.560]  Variable Key, wartet gerade jemand, wenn da die Liste leer ist, dann wird der Thread, der vorher
+[00:34:42.560 --> 00:34:48.360]  Block-Lock aufgerufen hat und aber noch nicht dazu gekommen ist, sich mit Hilfe von Sleep in
+[00:34:48.360 --> 00:34:54.840]  diese Tabelle der wartenden Threads einzureihen, dann nie wieder aufgeweckt. Das heißt, der wird
+[00:34:54.840 --> 00:34:59.360]  tatsächlich immer in diesem Schlafzustand verbleiben, weil diese Operations-Lieb ja
+[00:34:59.360 --> 00:35:06.040]  anschließend wirklich ausgeführt wird, aber normalerweise nie wieder das Wake-Up. Auch hier
+[00:35:06.040 --> 00:35:11.600]  gilt, wenn in einer Anwendung Threads das immer in einer Schleife machen, dann fällt das möglicherweise
+[00:35:11.600 --> 00:35:18.080]  nicht auf. Dann wird dieses Sleep, wird dieser Thread vom nächsten Wake-Up aufgerufen, aber man
+[00:35:18.080 --> 00:35:24.800]  hat immer noch ein Wake-Up verloren, je nach Implementierung dessen, was Erzeuger und Verbraucher
+[00:35:24.800 --> 00:35:30.360]  dann so tun, kann es dann sein, dass praktisch ein Element erzeugt, aber nie verbraucht worden ist.
+[00:35:30.360 --> 00:35:39.240]  Das ist dann wirklich eine Implementierungsfrage. Für das Design dieser Block-Lock- und Block-Anlock-Methoden
+[00:35:39.240 --> 00:35:44.040]  möchte man natürlich ausschließen, dass es zu solchen Problemen kommen kann, also es darf
+[00:35:44.040 --> 00:35:52.560]  kein Lost-Wake-Up geben. Bei ein Prozessorsystem ist das nicht so schwierig, weil Block-Lock- und
+[00:35:52.560 --> 00:35:59.160]  Block-Anlock im Kern implementiert werden, weil letztendlich da der Zugriff auf die Sleep-Q
+[00:35:59.160 --> 00:36:06.960]  erfolgt. Wenn man das als Systemaufruf macht, dann würde allein schon die Nicht-Reemption im Kern
+[00:36:06.960 --> 00:36:13.640]  verhindert, dass in dem Moment der Prozesswechsel stattfindet. Bei Systemaufrufe, die der Grüne
+[00:36:13.640 --> 00:36:19.920]  Pfad sind, da kann es durchaus Interrupts geben, das heißt also der Trap-Händler für den Systemaufruf
+[00:36:19.920 --> 00:36:24.840]  kann durchaus unterbrochen werden, aber die Ausführung landet dann an derselben Stelle wieder
+[00:36:24.840 --> 00:36:33.360]  und der Systemaufruf wird komplett abgearbeitet bzw. wir landen letztendlich in dem Sleep und beim
+[00:36:33.360 --> 00:36:39.760]  Aufwecken würde dann eben entsprechend der korrekte Zustand wiederhergestellt. Das ist also
+[00:36:39.760 --> 00:36:49.480]  vergleichsweise einfach. Allerdings gibt es eben Interrupt-Händler und es kann natürlich passieren,
+[00:36:49.480 --> 00:36:56.720]  dass genau beim Zugriff auf die Sleep-Q bzw. eben auf die Hashtable für die Ereignisse auf die
+[00:36:56.720 --> 00:37:03.600]  gewartet wird aufgrund eines aufgetretenen Interrupts auch andere Einträge dort gemacht
+[00:37:03.600 --> 00:37:10.040]  werden sollen, zum Beispiel, weil eben auch andere Threads möglicherweise gerade versucht haben,
+[00:37:10.040 --> 00:37:18.520]  sich lafen zu legen und die Frage ist, kann es dadurch zu Problemen kommen und Interrupt-Händler
+[00:37:18.520 --> 00:37:24.840]  selber werden so designen, dass die Interrupt-Bearbeitung abgeschlossen wird, das heißt also die
+[00:37:24.840 --> 00:37:29.920]  legen sich nicht schlafen, was eben auch nicht gut funktionieren würde, weil eigentlich kein
+[00:37:29.920 --> 00:37:34.840]  Prozesskontext für die Interrupt-Bearbeitung vorgesehen ist, das heißt also man kann den
+[00:37:34.840 --> 00:37:40.680]  Zustand nicht ohne weiteres einfrieren und nach einem Switch wieder auftauen, also dann den
+[00:37:40.680 --> 00:37:46.960]  Kontextwechsel machen. Das heißt also Interrupts legen sich grundsätzlich für die mehrseitige
+[00:37:46.960 --> 00:37:51.760]  Synchronisation nicht gehen nicht in den Zustandblock bzw. auch nicht für die einseitige
+[00:37:51.760 --> 00:37:57.400]  Synchronisation. Was grundsätzlich gemacht werden könnte, das hatten wir schon gesehen,
+[00:37:57.400 --> 00:38:05.040]  dass Interrupts einfach kurzzeitig abgeschaltet werden, da hängt es dann eben davon ab, ob man
+[00:38:05.040 --> 00:38:12.280]  wirklich ein Einkehrensystem hat mit einer CPU in einem Kern, da kann dann kurz Unterbrechungen
+[00:38:12.280 --> 00:38:18.080]  ausschließen, dann findet auch kein Scheduling statt und es kann auch kein anderer Interrupt dazwischen
+[00:38:18.080 --> 00:38:23.880]  Funken. Bei Mehrkehrensystemen ist es ein bisschen komplizierter, weil man dann nämlich natürlich
+[00:38:23.880 --> 00:38:29.320]  ja auch sehr viel Nebenläufigkeit auf dem System entfernen würde, deswegen würde man das
+[00:38:29.320 --> 00:38:36.720]  normalerweise dort entsprechend auch nicht machen. So was in Interrupts tatsächlich funktioniert,
+[00:38:36.720 --> 00:38:42.280]  ist die einseitige Synchronisation, wenn man jetzt nicht den Interrupt schlafen legen möchte,
+[00:38:42.280 --> 00:38:49.160]  also wenn praktisch der Interrupt die signalisierende Seite, also die Erzeugerseite einnimmt, dann
+[00:38:49.160 --> 00:38:55.240]  kann man tatsächlich sagen über den Interrupt-Händler lassen sich warten be-threads aufwecken und das
+[00:38:55.240 --> 00:39:02.880]  ist ja genau das, was erreicht werden soll. Das heißt also, wenn Interrupt festst oder wenn
+[00:39:02.880 --> 00:39:09.400]  ein Block-Anlack aufgerufen wird, auch in einem Interrupt-Händler, dann können darauf warten,
+[00:39:09.400 --> 00:39:14.200]  dass wir jetzt über Block-Lock, die sich über Block-Lock schlafen gelegt haben, dann tatsächlich
+[00:39:14.200 --> 00:39:23.720]  auch aufgeweckt werden. So, das geht relativ gut. Da muss dann eben dafür gesorgt werden, dass das
+[00:39:23.720 --> 00:39:31.000]  Block-Lock auch wiederum initial die Schlüsselvariable auf True gesetzt wird, das heißt also so getan
+[00:39:31.000 --> 00:39:38.440]  wird, als wäre hier ein kritischer Abschnitt belegt und das heißt also ein Block-Lock funktioniert
+[00:39:38.440 --> 00:39:44.080]  dann wiederes Weight, das wir vorher gesehen haben und im Interrupt-Händler über Block-Anlack kann
+[00:39:44.080 --> 00:39:52.760]  es dann freigegeben werden. So, das funktioniert also grundsätzlich, bedeutet, dass diese,
+[00:39:52.760 --> 00:39:59.800]  diese klasse Block der Konstruktor auch wiederum über eine Initialisierung verfügt, in der
+[00:39:59.800 --> 00:40:05.000]  gesteuert werden kann, soll das Block-Lock verwendet werden, um wirklich mehrseitige
+[00:40:05.000 --> 00:40:11.040]  Synchronisierungen zu realisieren, dann würde der Wert initial auf false gesetzt werden oder
+[00:40:11.040 --> 00:40:21.320]  eben für einseitige Synchronisation auf True. So, was natürlich jetzt noch nicht gelöst ist,
+[00:40:21.320 --> 00:40:28.160]  ist das Lost Wake-Up, wenn also eine Unterbrechung dieses Threads im Aufruf von Block-Lock passiert
+[00:40:28.160 --> 00:40:34.640]  nach dem Prüfen der While-Abbruchbedingungen, aber vor dem erfolgreichen Eintragen in die Sleep-Queue,
+[00:40:34.640 --> 00:40:41.160]  dann hilft es auch nicht, dass aus irgendwelchen Kontexten, auch aus dem Interrupt-Context heraus
+[00:40:41.160 --> 00:40:49.720]  Block-Anlack aufgerufen werden kann. Es muss also dafür gesorgt werden, dass genau dieses Wake-Up
+[00:40:49.720 --> 00:40:56.960]  gerade noch nicht aufgerufen werden kann, bis das Sleep abgeschlossen ist. Das könnte man
+[00:40:56.960 --> 00:41:05.240]  wiederum versuchen, indem man Interrupts abschaltet kurzzeitig und dann wieder einschaltet. Und da ist
+[00:41:05.240 --> 00:41:11.200]  es eben wichtig, dass das Scheduling hier bzw. überhaupt die Interrupt-Bearbeitung, die potenziell
+[00:41:11.200 --> 00:41:19.440]  Block-Anlack aufrufen könnte, hier in diesem Bereich nicht aufgerufen wird. Das Problem ist allerdings
+[00:41:19.440 --> 00:41:28.440]  in dem Fall würde ja die Ausführung, würde der Prozess ja die Ausführung abgeben mit dem Sleep.
+[00:41:28.440 --> 00:41:33.400]  Der Kern aus dem Sleep nicht zurück, bevor nicht das entsprechende Wake-Up aufgerufen worden ist.
+[00:41:33.400 --> 00:41:44.680]  Dummerweise sind aber ja die Interrupts ausgeschaltet. Das heißt also im Zweifel, wenn die Funktion auf
+[00:41:44.680 --> 00:41:52.320]  dem selben Kern läuft, die wieder aufwecken könnte, dann wird dieser Thread das gesamte System blockieren
+[00:41:52.320 --> 00:41:57.760]  oder den gesamten Kern blockieren, weil er eben nie wieder geweckt werden kann. So, das funktioniert
+[00:41:57.760 --> 00:42:11.760]  so erst mal nicht so gut. Wenn zumindest so lange es für diesen Prozess oder dieser Prozess blockiert
+[00:42:11.760 --> 00:42:18.800]  sich, also in Unix hat eigentlich jeder Prozess seinen eigenen Interrupt-Context und der Anwendungs-
+[00:42:18.800 --> 00:42:25.400]  im User Mode kann ein Prozess eben nicht die Interrupts für alle Systemfunktionen abschalten.
+[00:42:25.400 --> 00:42:32.480]  Das heißt also, hier würde tatsächlich nur der eigene Prozess jetzt ernsthaft blockiert. So, das heißt also
+[00:42:32.480 --> 00:42:42.400]  auf einem einen Prozessor, Unix, wenn man Blocklocks gar nicht in Interrupts benutzen möchte oder die
+[00:42:42.400 --> 00:42:49.040]  einserte Synchronisation nicht über Interrupts oder Interrupts das nicht tun sollen, dann hatte man
+[00:42:49.040 --> 00:42:55.040]  eh kein Problem. Mit Interrupt-Endland kann man das über diesen Interrupt-Ausschluss prozesslokal
+[00:42:55.040 --> 00:43:00.920]  tatsächlich hinbekommen. So, bei mehr Prozessor-Systemen, das ich gerade schon erwähnt habe, hat man
+[00:43:00.920 --> 00:43:07.080]  natürlich eben andere Kerne, die andere Dinge tun können und da wird es dann ein bisschen
+[00:43:07.080 --> 00:43:12.240]  schwieriger und das ist dann für die modernen Realisierungen natürlich relevant. Da müssen
+[00:43:12.240 --> 00:43:18.480]  tatsächlich noch ein paar Anpassungen an diesem Sleep-Mechanismus vorgenommen werden. Das heißt also
+[00:43:18.480 --> 00:43:24.840]  auf heutigen in heutigen Betriebssystem ist dieses Blocklock einfach ein bisschen aufwendiger,
+[00:43:24.840 --> 00:43:31.480]  als man das früher brauchte. Das heißt also nach wie vor wird versucht diese Unterbrechung vor
+[00:43:31.480 --> 00:43:38.480]  dem Sleep oder beziehungsweise zwischen Wild-Bedingungen prüfen und Sleep zu unterbinden, hat aber eben
+[00:43:38.480 --> 00:43:47.240]  jetzt damit zu kämpfen, dass das Sleep diesen Fett komplett blockieren würde und das bedeutet,
+[00:43:47.240 --> 00:43:53.240]  dass eigentlich dieser Bereich jetzt nicht unterwochen werden darf. Das heißt es muss einen
+[00:43:53.240 --> 00:44:02.240]  Spinlock geben statt die Interrupts auszuschalten. Der Spinlock wird hier extra noch mit angelegt
+[00:44:02.240 --> 00:44:06.760]  und deswegen eben auch wirklich die Unterscheidung zwischen Spinlock und Blocklock. Wenn das ein
+[00:44:06.760 --> 00:44:11.760]  Blocklock wäre, dann hätten wir ja rekursiv dasselbe Problem, weil ein Blocklock potenziell
+[00:44:11.760 --> 00:44:17.600]  diesem Fett versucht, Schlafen zu legen, was ja gerade nicht funktioniert. Das heißt also
+[00:44:17.600 --> 00:44:23.920]  hier wirklich busy waiting über ein Spinlock. Das Prüfen der Abbrauchbedingung für Wild und
+[00:44:23.920 --> 00:44:29.800]  das Schlafen legen ist geschützt in diesem kritischen Abschnitt. Wenn das Wild zurückkehrt,
+[00:44:29.800 --> 00:44:35.600]  nachdem eben potenziell das Schlafen auch ein oder mehrfach passiert ist, wird der kritische
+[00:44:35.600 --> 00:44:42.720]  Abschnitt wieder freigegeben mit dem Spinlock und entsprechend damit zwischen dem Setzen der
+[00:44:42.720 --> 00:44:49.080]  Schlüsselvariablen und dem Wakeup in dem Unlock auch keine Unterbrechung stattfindet, wird über
+[00:44:49.080 --> 00:44:58.160]  denselben Spinlock auch dieser Bereich geschützt. So, das ist eigentlich schon mal ganz nett. Das
+[00:44:58.160 --> 00:45:04.680]  einzige Problem ist, wenn sich dieser Prozess dieser Fett, der hier Blocklock aufruft, Schlafen
+[00:45:04.680 --> 00:45:13.640]  legt, dann ruft er das Unlock ja nicht mehr auf. Das heißt also der kritische Abschnitt über den in
+[00:45:13.640 --> 00:45:19.520]  dem Blockunlock, das Wakeup passieren könnte und die Schlüsselvariable zurückgesetzt wird,
+[00:45:19.520 --> 00:45:27.720]  wird nie betreten, weil dieser Fett, der das versucht ja immer in dem entsprechenden Spinlock
+[00:45:27.720 --> 00:45:36.400]  hängen bleibt, weil wir ja gegenseitigen Ausschloss haben. So, das heißt also dieses Slip muss den
+[00:45:36.400 --> 00:45:46.440]  umgebenden Spinlock freigeben können und deswegen gibt es eine sozusagen eine Erweiterung, die in
+[00:45:46.440 --> 00:45:54.480]  der Slip Queue jetzt praktisch eine zusätzliche zusätzliches Argument bekommt und deswegen
+[00:45:54.480 --> 00:46:01.760]  wird die Funktion hier ja auch anders genannt, Slip L, damit das wirklich ganz deutlich voneinander
+[00:46:01.760 --> 00:46:12.040]  getrennt ist, also L für sie weiß, dass es ein Lock gibt und das muss einfach eine Referenz auf
+[00:46:12.040 --> 00:46:18.840]  das Spinlock sein, was den kritischen Abschnitt um diese Funktion schützt. Das ist designmäßig
+[00:46:18.840 --> 00:46:23.940]  natürlich sehr fragwürdig, lässt sich an dieser Stelle aber nicht so ohne weiteres auf der
+[00:46:23.940 --> 00:46:29.880]  Ebenimplementierungsebene anders lösen, weil das Slip zwei Aufgaben hat, nämlich einmal das
+[00:46:29.880 --> 00:46:36.880]  Einreihen in die Slip Queue, also in die Datenstruktur, in der eben klar ist, dass auf diesen Kanal
+[00:46:36.880 --> 00:46:42.720]  gewartet wird, was auch immer das ist. Das wird jetzt hier in dem Blockblock über den Wiss-Pointer
+[00:46:42.720 --> 00:46:48.400]  gemacht, also über das Objekt selber. Es ist im Prinzip einigermaßen egal, ob das die Schlüsselvariable
+[00:46:48.400 --> 00:46:54.520]  oder eben das ganze Objekt ist. Wichtig ist, dass das Wake-Up nachher auf genau demselben
+[00:46:54.520 --> 00:47:01.880]  Objekt geschieht und das ist ja der Fall. Also als allererstes in die Slip Queue einreihen und
+[00:47:01.880 --> 00:47:07.880]  dann würde es den Kontextwechsel, also das Scheduling Triggern in dem Switch intern aufgerufen
+[00:47:07.880 --> 00:47:15.400]  wird, also den nächsten Prozess Running macht und das Wake-Up entsprechend vor allen Dingen
+[00:47:15.400 --> 00:47:21.160]  aus der Slip Queue diesen Prozess wieder entnehmen, dafür sorgen, dass er ready to run ist und irgendwann
+[00:47:21.160 --> 00:47:26.480]  wird dann natürlich auch gescheduled. Je nachdem wann dieses Ereignis hier eintritt, ist ja nicht
+[00:47:26.480 --> 00:47:30.560]  gesagt, dass der Thread sofort weitermachen darf, der da gerade aufgeweckt worden ist.
+[00:47:30.560 --> 00:47:41.240]  So jetzt kann es natürlich passieren und auch da gilt die Aufgabe genau zu analysieren,
+[00:47:41.240 --> 00:47:45.560]  haben wir gerade neue kritische Abschnitte erzeugt, die nicht unterbrechen, unterbrochen
+[00:47:45.560 --> 00:47:53.600]  werden dürfen oder wo eben auch kein, wo das Lost Wake-Up verhindert werden muss und im Prinzip
+[00:47:53.600 --> 00:47:59.920]  haben wir hier natürlich neue kritische Abschnitte, weil zum einen in eine Slip Queue eingereit wird
+[00:47:59.920 --> 00:48:06.640]  und zum anderen aus derselben Datenstruktur etwas rausgenommen wird. Da ist eben immer die Frage,
+[00:48:06.640 --> 00:48:12.400]  je komplexer die Datenstruktur, desto unwahrscheinlicher, dass atomare Operationen an dieser Stelle
+[00:48:12.400 --> 00:48:19.280]  ausreichen und da wir eben in einer Hashtabelle Einträge ändern müssen, Listen verwalten müssen,
+[00:48:19.280 --> 00:48:26.880]  haben wir da mehrere Operationen, das heißt also die müssen tatsächlich geschützt werden. Es muss
+[00:48:26.880 --> 00:48:35.520]  also ja die Möglichkeit geben zum einen, den Spin-Lock freizugeben rechtzeitig,
+[00:48:35.520 --> 00:48:40.880]  bevor der Kontextwechsel stattfindet, also das ist der übergebende, der von links übergebende
+[00:48:40.880 --> 00:48:47.600]  Spin-Lock-Objekt, wird also nach dem Einreihen in die Slip Queue freigegeben, Kontextwechsel und
+[00:48:47.600 --> 00:48:56.320]  wichtig, wenn dieser Thread wieder Running ist, wenn er also aufgeweckt worden ist, dann setzt sich die
+[00:48:56.320 --> 00:49:02.960]  Programmausführung ja hinter diesem Switch fort, weil ja der Program Counter sozusagen an der Stelle
+[00:49:02.960 --> 00:49:10.560]  eingefroren wurde und das bedeutet, dass als allererstes dieser Lock wieder belegt werden muss, weil ja
+[00:49:10.560 --> 00:49:18.400]  hier links von der Programmlogik her, wenn das Lieb-L zurückkehrt, ja, dagegen der Spin-Lock,
+[00:49:18.400 --> 00:49:24.320]  dieses S immer noch den kritischen Abschnitt schützt und deswegen der Zustand wieder hergestellt
+[00:49:24.320 --> 00:49:32.880]  sein muss. So, das ist natürlich designmäßig jetzt ziemlich wirr und sehr unangenehm, lässt sich
+[00:49:32.880 --> 00:49:38.640]  aber wie gesagt an der Stelle nicht anders lösen. Darüber hinaus braucht es eben einen weiteren
+[00:49:38.640 --> 00:49:44.560]  Lock und auch hier wird ein Spin-Lock genommen, weil natürlich ist jetzt um die Implementierung des
+[00:49:44.560 --> 00:49:52.400]  Zufügens in die Slip Queue selber geht, also ein zweiter Lock, der mit dem aus dem Block-Lock,
+[00:49:52.400 --> 00:49:57.920]  aus der Block-Lock-Klasse erstmal nichts zu tun hat, der aber genutzt werden muss, um die Zugriffe auf
+[00:49:57.920 --> 00:50:05.040]  diese gemeinsame Datenstruktur die Slip Queue dann zu schützen, sowohl beim Einfügen als auch beim Entnehmen.
+[00:50:05.040 --> 00:50:11.520]  So, wenn man ganz genau hinschaut, dann kann man ein bisschen mehr Nebenläufigkeit erzeugen,
+[00:50:11.520 --> 00:50:20.400]  indem man das Anlock für diese Block-Lock-Klasse sehr frühzeitig macht, also sobald der kritische
+[00:50:20.400 --> 00:50:26.160]  Abschnitt für das Einfügen in die Slip Queue geschützt ist, wenn der Thread dort eingetreten ist,
+[00:50:26.160 --> 00:50:34.560]  dann geht auf der linken Seite schon nichts mehr schief, auch wenn Anlock aufgerufen wird, weil die
+[00:50:34.560 --> 00:50:39.680]  einzige Operation, die jetzt problematisch war, nämlich das Wake-Up, weil das sehr verloren gehen
+[00:50:39.680 --> 00:50:46.800]  könnte, kann im Moment nicht aufgerufen werden, weil das Wake-Up über denselben Spin-Lock geschützt
+[00:50:46.800 --> 00:50:55.680]  ist, über den eben die Operation auf der Slip Queue realisiert wird. Das heißt also an der Stelle kann
+[00:50:55.680 --> 00:51:01.600]  man wieder ein kleines bisschen Nebenläufigkeit mehr erzeugen, indem diese beiden Operationen
+[00:51:01.600 --> 00:51:10.480]  miteinander ein bisschen verschränkt werden. So, dann kann man eben noch, müsste eben noch eine
+[00:51:10.480 --> 00:51:17.840]  kerninterne Implementierung, die wirklich erlauben will, auch Interrupts, das Block-Anlock aufrufen
+[00:51:17.840 --> 00:51:24.560]  zu lassen, dann eben tatsächlich dafür sorgen, dass die Interrupts vorher aus und anschließend
+[00:51:24.560 --> 00:51:32.560]  wieder eingeschaltet werden, damit eben der Interrupt-Händler nicht in dem, in dieses Spin-Lock
+[00:51:32.560 --> 00:51:45.360]  hier unten hängen bleibt, denn wenn der dort nicht reinkommt, weil hier oben der Thread etwas tut,
+[00:51:45.360 --> 00:51:55.360]  und dann aber keine nicht blockierenden Operationen mehr möglich sind, wird normalerweise hier
+[00:51:55.360 --> 00:52:05.200]  entsprechend ausgeschaltet. So, aber das nur ein Detail, also zu merken, blockierendes Warten im
+[00:52:05.200 --> 00:52:11.400]  Kern ist immer dann kritisch, wenn Interrupts abgeschaltet sind, weil es dann keine Threads mehr
+[00:52:11.400 --> 00:52:16.200]  gibt, die entsprechend diese Warten in Threads wieder aufwecken könnten. Deswegen findet man
+[00:52:16.200 --> 00:52:23.800]  im Kern, gerade wenn es um Interrupts geht, hauptsächlich die Spin-Locks, also das aktive Warten.
+[00:52:23.800 --> 00:52:36.320]  Und damit haben wir jetzt die gesamte Situation, wie man entsprechend dieses Sleep mit der Lock-Freigabe
+[00:52:36.320 --> 00:52:42.760]  wieder hinbekommen könnte. Und das ist so ein bisschen, muss man eben so ein bisschen immer
+[00:52:42.760 --> 00:52:50.560]  schauen, dass, was eben im Kern hier passiert und hier ist es dadurch, dass der Thread dann auf
+[00:52:50.560 --> 00:52:55.040]  einmal blockiert, muss man aufpassen, dass auch alle, dass er auch wieder aufgeweckt werden kann.
+[00:52:55.040 --> 00:53:01.840]  So, das war also nochmal ein Blick, wie so eine Funktion in einem Mehrprozessorsystem oder
+[00:53:01.840 --> 00:53:07.600]  mehr Kernsystem realisiert werden kann. Dort, wo Interrupt-Händler keine Rolle spielen, kann man
+[00:53:07.600 --> 00:53:14.840]  eben wirklich Spin-Locks und blockierend Sleep-L verwarten verwenden. Und da, wo Interrupt-Händler
+[00:53:14.840 --> 00:53:19.680]  das auch benutzen können sollen, muss dann eben auch Interrupt-Ausschluss geschehen, was aber
+[00:53:19.680 --> 00:53:29.680]  normalerweise ja sehr ungünstig ist und vermieden wird. Im User Mode gibt es diese ganzen Probleme
+[00:53:29.680 --> 00:53:36.400]  so nicht. Da können eben einfach wirklich mit Spin-Locks und der Freigabe über Sleep-L dann
+[00:53:36.400 --> 00:53:41.520]  tatsächlich dafür gesorgt werden, dass eine Anwendung, also eine Anwendung, die ja im User
+[00:53:41.520 --> 00:53:48.000]  Mode läuft, dann so eine vergleichsweise einfache Block-Lock-Implementierung verwenden kann.
+[00:53:48.000 --> 00:54:01.080]  Also, zusammenfassend, Blockverfahren können, wenn die Initialisierung korrekt gemacht wird,
+[00:54:01.080 --> 00:54:09.720]  dafür sorgen, dass man dieses Leserschreiberproblem beheben kann. Eben einfach ein durchlocks
+[00:54:09.720 --> 00:54:16.560]  geschützter Zähler kann dafür sorgen, dass solange ein Leser am Lesen ist, dann keinen Schreiber
+[00:54:16.560 --> 00:54:22.640]  in den kritischen Abschnitt darf, um die Daten zu verändern, während sie gelesen werden. Was in
+[00:54:22.640 --> 00:54:27.840]  dieser Situation oder bei dieser Modellierung, die dann gerade noch auf eine Folie passte,
+[00:54:27.840 --> 00:54:32.440]  das Problem hatte, dass Leser bevorzugt werden. So lange irgendein Leser da ist,
+[00:54:32.440 --> 00:54:38.120]  können keine schreibenden Updates realisiert werden. Das kann man mit ein bisschen Aufwand
+[00:54:38.120 --> 00:54:42.440]  dann auch lösen. Da würde man praktisch die Schreiber sich zuerst anmelden lassen und die
+[00:54:42.440 --> 00:54:47.400]  Leser auch. Und wenn ein Schreiber angemeldet ist, dürfen sich erst mal keine Leser mehr anmelden.
+[00:54:47.400 --> 00:54:51.840]  Die würden dann entsprechend vor einem weiteren kritischen Abschnitt warten müssen.
+[00:54:51.840 --> 00:55:02.240]  So, Ereignisvariablen können bei der einseitigen Synchronisation helfen und dann eben normalerweise
+[00:55:02.240 --> 00:55:09.240]  in der Methode "wait", die darauf wartet, dass irgendein Ereignis überhaupt erst eintritt,
+[00:55:09.240 --> 00:55:17.080]  dann sich blockierend schlafen legen und damit Ressourcen schronend darauf warten,
+[00:55:17.080 --> 00:55:23.120]  dass irgendwann mal dieses Ereignis eintritt, also im Prinzip analog zu den übrigen blockierenden
+[00:55:23.120 --> 00:55:32.000]  Systemaufrufen auch. So, und wenn man blockierende Loks hinbekommen kann, hatten wir dann eben gerade gesehen.
+[00:55:32.000 --> 00:55:34.000]  [Musik]

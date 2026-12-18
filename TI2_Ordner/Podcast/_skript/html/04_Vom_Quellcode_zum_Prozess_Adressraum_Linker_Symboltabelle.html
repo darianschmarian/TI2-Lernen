@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 4: Vom Quellcode zum Prozess: Adressraum, Linker, Symboltabelle (Stapel 4)</h1><h3>Prozessadressraum</h3>
+<p>Ein übersetztes Programm braucht zur Ausführung Speicher. Die Menge der Adressen, die ein Prozess benutzt, ist sein <strong>(virtueller) Adressraum</strong>:</p>
+<ul>
+<li><strong>Textsegment (Code):</strong> der Maschinencode, meist <strong>read-only</strong>.</li>
+<li><strong>Datensegment:</strong> globale Daten (z. B. das Array <code>ndigit</code>), <strong>read-write</strong>. Es wächst bei <code>new</code>/<code>malloc</code> nach oben (Heap).</li>
+<li><strong>Stack:</strong> Für jeden Prozeduraufruf entsteht ein <strong>Activation Record / Stackframe</strong> mit Rücksprungadresse, Parametern und lokalen Variablen. Der Stack liegt oben und <strong>wächst nach unten</strong>, der <strong>Stackpointer</strong> zeigt auf sein Ende.</li>
+<li>Dazwischen liegen <strong>unbenutzte, also ungültige Adressen</strong>. Das BS muss aufpassen, dass Heap und Stack nicht ineinander wachsen. Adresse 0 bleibt bewusst frei, damit Nullpointer-Zugriffe auffallen.</li>
+<li>Der <strong>Program Counter (PC)</strong> zeigt auf die nächste Instruktion.</li>
+</ul>
+<p>Beim Übersetzen werden Sprungmarken (z. B. <code>.LL3</code>) durch Adressen ersetzt. Bei einer 32-Bit-Maschine belegt jede Instruktion 4 Byte.</p>
+<h3>Warum „virtuell“?</h3>
+<p>Eine <strong>1:1-Abbildung</strong> auf den Hauptspeicher wäre einfach, aber zwei Prozesse könnten dann nicht gleichzeitig dieselben Adressen benutzen. Bei jedem Prozesswechsel müsste der ganze Adressraum ausgetauscht werden. Deshalb nutzt man heute <strong>Paging</strong>: Der Adressraum wird in <strong>Seiten</strong> zerlegt, der Hauptspeicher in gleich große <strong>Kacheln</strong>. Teile mehrerer Prozesse liegen gleichzeitig im Speicher, und die <strong>MMU</strong> bildet bei jedem Zugriff virtuelle auf reale Adressen ab (Details in Abschnitt 9).</p>
+<h3>Bibliotheken</h3>
+<p>Funktionen wie <code>cin.get</code> und <code>cout &lt;&lt;</code> stammen aus der <strong>C++-Bibliothek</strong>, und <code>main</code> wird vom <strong>Laufzeitsystem</strong> (<code>crt0.o</code>) angesprungen. Auch <code>read</code> und <code>write</code> sind zunächst <strong>Bibliotheksroutinen</strong>, die intern den echten Systemaufruf auslösen. Alles muss im <strong>selben Adressraum</strong> liegen, damit Sprünge aufgelöst werden können.</p>
+<h3>Linker (<code>ld</code>)</h3>
+<ul>
+<li><strong>Getrennte Übersetzung:</strong> <code>main.cc</code>, <code>count.cc</code> und <code>print.cc</code> werden einzeln zu <strong>Objektdateien</strong> (<code>.o</code>) übersetzt. Jede <code>.o</code>-Datei hat ihren eigenen kleinen Adressraum. Interne Sprünge sind darin aufgelöst, <strong>Querbezüge</strong> (z. B. main → count) noch nicht.</li>
+<li>Der <strong>Linker</strong> bindet alle <code>.o</code>-Dateien, die Bibliothek und <code>crt0.o</code> zu <strong>einem Executable</strong> zusammen. Er hängt alle Textsegmente und alle Datensegmente jeweils aneinander und trägt danach die fehlenden Adressen ein (z. B. <code>call 2000</code>).</li>
+<li>„ld“ kommt historisch von <strong>Loader</strong>: Der Lader hat früher das Programm an seine reale Adresse geladen und einen Offset auf alle Adressen addiert (<strong>Relocation</strong>).</li>
+<li><strong>Absolute Adressen</strong> müssen beim Verschieben angepasst werden. Bei <strong>Shared Libraries</strong>, die in verschiedenen Prozessen an verschiedenen Stellen liegen, aber nur einmal im Speicher stehen, geht das nicht. Die Lösung sind <strong>PC-relative Sprünge</strong> (<em>Position Independent Code</em>, PIC): „Springe 116 Byte zurück.“ Das funktioniert unabhängig davon, wo der Code liegt.</li>
+</ul>
+<h3>Symboltabelle und a.out-Format</h3>
+<ul>
+<li>Der Compiler schreibt für den Linker eine <strong>Symboltabelle</strong> in jede <code>.o</code>-Datei. Sie enthält die <strong>definierten Symbole</strong> mit ihrer lokalen Adresse (z. B. <code>count</code>: Text, Adresse 0; <code>ndigit</code>: Daten) und die <strong>undefinierten Symbole</strong> (z. B. <code>get</code>).</li>
+<li><strong>Name Mangling:</strong> In C++ gibt es überladene Funktionen, daher erweitert der Compiler den Namen um seinen Kontext: <code>count__Fv</code> (globale Funktion, void-Parameter), <code>get__7istreamRc</code> (Klasse istream mit 7 Zeichen, Parameter char&amp;). Operatoren bekommen eigene Kürzel, z. B. <code>__pl</code> und <code>__ls</code>. Datenobjekte brauchen kein Mangling.</li>
+<li><strong>a.out (SunOS 4)</strong> besteht aus:</li>
+<li><strong>Header:</strong> Magic-Nummer und die Längen von Text, Daten, <strong>BSS</strong>, Symboltabelle und Relocation-Tabellen, beim Executable zusätzlich die <strong>Einsprungadresse</strong>.</li>
+<li><strong>Textsegment</strong> und <strong>Datensegment</strong>.</li>
+<li><strong>Text- und Data-Relocation-Table:</strong> „an Byte 12 wird Symbol 1 benutzt, Typ PC-relativ“. Das ist der <em>Arbeitsauftrag</em> an den Linker. Rechenbeispiel: main liegt bei 2000, count bei 2100, der Call steht an Byte 12 von main, also wird ein Sprung um 2100 − 2000 − 12 = 88 eingetragen.</li>
+<li><strong>Symboltabelle</strong> mit Einträgen fester Länge. Die Namen stehen in einer eigenen <strong>String-Tabelle</strong> (Längenangabe, dann nullterminierte Namen), weil Namen unterschiedlich lang sind.</li>
+<li><strong>BSS</strong> ist der Teil des Datensegments, der beim Start nur Nullen enthält. In der Datei wird nur seine Länge gespeichert.</li>
+</ul>
+<h3>Prüferfrage</h3>
+<p><strong>„Was macht der Linker, und wozu braucht er die Symboltabelle?“</strong>
+Getrennt übersetzte Teile haben jeweils eigene Adressräume, und Aufrufe zwischen ihnen sind noch offen. Der Linker legt alle Text- und Datensegmente zu einem gemeinsamen Adressraum zusammen. Aus den Symboltabellen weiß er, welches Symbol wo definiert ist. Aus den Relocation-Tabellen weiß er, an welchen Stellen welche Adresse eingetragen werden muss.</p>
+<hr /></html>

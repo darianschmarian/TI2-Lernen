@@ -1,0 +1,187 @@
+Dieser Teil gibt einen Überblick über verschiedene einfache Scheduling-Verfahren, insbesondere
+auch das UNIX-basierte Scheduling.
+Und das Scheduling versteht mal in diesem Kontext Verfahren, wie die CPU den Prozessen
+zugeteilt wird.
+Wichtige Voraussetzung dafür ist, dass der ausgewählte Prozess sich derzeit gerade
+in der RunCube findet, also lauffähig ist.
+Es gibt eine Vielzahl möglicher Scheduling-Verfahren, die mehr oder weniger komplex sind, allerdings
+bietet sich hier ein Verfahren an, was selbst nicht zu viel Zeit verbrauchen sollte, da
+das natürlich auch CPU-Zeit kostet, die dann eben nicht für die Ausführung der eigentlichen
+Anwendungsprozesse zur Verfügung steht.
+Um einen gewissen Überblick über solche Verfahren zu bekommen, schauen wir uns mal zwei grundsätzlich
+verschiedene Ansätze kurz an, nämlich das sogenannte auftragsorientierte Scheduling
+und das zeitscheibenorientierte Scheduling.
+Das vielleicht einfachste Scheduling-Verfahren heißt FIVO, das steht für First-In, First-Out
+und wir kennen es eigentlich auch von der Kassenschlange im Supermarkt.
+Ein neuer Prozess reiht sich einfach hinten an eine Auftragswarteschlange an und er kommt
+dran, sobald alle anderen davor abgearbeitet wurden.
+Das ist sehr leicht umzusetzen, wird aber nicht unbedingt zufrieden der Kunden produzieren,
+weil das unter Umständen sehr lange dauern kann, bis man dann tatsächlich an der Reihe
+ist, wenn die Prozesse davor eine sehr lange Laufdauer haben, was man aus dem Kassenschlange-Szenario
+ja auch zur Genüge kennt.
+In diesem Szenario gibt es ja wohl eine Alternative, als Scheduling-Verfahren könnte man das shortest
+Job Next nennen.
+Der Kunde mit der einzelnen Milchtüte in der Hand stellt sich einfach nicht hinten an
+die Schlange an, sondern wird eher vorne eingereit, weil er eben einfach sehr schnell
+abgearbeitet werden kann.
+Bezogen auf einen Scheduling-Verfahren würden die Prozesse also nach ihrer voraussichtlichen
+Bearbeitungszeit sortiert, kürzere Prozesse werden bevorzugt und das erzeugt insgesamt
+mehr zufriedene Kunden.
+Allerdings könnte es hier sein, dass immer wieder neue Prozesse mit kurzer Laufzeit dazukommen
+und der Prozess mit der längsten Life-Laufzeit überhaupt nicht zum Tragen kommt, also gewissermaßen
+verhungert.
+Das deutlich macht, dass auch dieses Scheduling-Verfahren wahrscheinlich nicht das Optimale ist.
+Überhaupt sind auftragsorientierte Scheduling-Verfahren eher für batchähnliche Systeme geeignet.
+Viele unserer heutigen Anwendungen sind aber eher interaktiv, erfordern also ein möglichst
+schnelles Antwortzeitverhalten, damit der jeweilige Nutzer regelmäßig über den Fortschritt
+der Ausführung dieser Anwendungen formiert werden kann.
+Dies lässt sich eigentlich nur mit einem Zeitscheibenbasierten Scheduling-Verfahren
+realisieren.
+Das einfachste Zeitscheibenorientierte Scheduling-Verfahren heißt Round Robin, was das englische
+Wort für ein Ringelrein Spiel ist.
+In gewisser Weise werden die Prozesse in der Run Queue also im Kreis aufgestellt und dann
+der Reihe nach für eine gewisse Zeitscheibe zyklisch abgearbeitet.
+Das heißt, der laufende Prozess darf die CPU also für maximal Q Sekunden behalten.
+Wenn er während seiner Zeitscheibe auf ein Ereignis warten muss, also sleep aufruft,
+wird er die CPU natürlich schon früher wieder abgeben.
+Nach Ablauf der Zeitscheibe wird er hinten wieder eingereit und kommt wieder dran, so
+bald alle anderen Prozesse in der Run Queue ihre Zeitscheibe gehabt haben.
+Natürlich nur so lange, wie er überhaupt noch etwas zu abarbeiten hat.
+Prozess beendet ist, sind natürlich raus aus der Run Queue.
+Wenn die aktuelle Run Queue, also A, B, C, D heißen würde, würde als nächstes A ausgewählt
+werden, seine Q Sekunden laufen und danach hat die Run Queue die Reihenfolge B, C, D,
+A.
+Dabei stellt sich natürlich noch die Frage, wie groß eigentlich Q ist.
+Das kann man nicht pauschal sagen, aber man kann schon mal grob sagen, wenn es zu klein
+ist, wird zu viel CPU Zeit für zu häufige Prozessewechsel benötigt.
+Was natürlich ineffizient ist, weil zu wenig Zeit übrig bleibt, um die eigentlichen
+Prozesse abzuarbeiten.
+Wenn Q allerdings eher groß ist und wer viele im Prinzip aktive Prozesse haben, die sich
+in der Run Queue befinden, können sehr schlechte Antwortzeiten entstehen.
+Ein guter Wert für Q wird daher auch abhängig von der derzeitigen Anzahl der lauffähigen
+Prozesse sein.
+Kann also im Laufe der Zeit auch variieren.
+Als Größenordnung kann man sich vielleicht mal eine Sekunde als Dauer der Zeitscheibe
+vorstellen.
+Round Robin ist ein sehr einfacher Scheduling Mechanismus und er behandelt auch alle Prozesse
+gleich, sodass man auf den ersten Blick erstmal auf die Idee kommen kann, dass es ein tolles
+Verfahren ist.
+Die spannende Frage ist natürlich, ob es wirklich sinnvoll ist, alle Prozesse gleich
+zu behandeln.
+Da gibt es zum Beispiel ein Ausgabeintensive Prozesse, die häufig ihrer Zeitscheibe gar
+nicht ausnutzen, weil sie schon viel früher wieder auf ein Ausgabekommando stoßen und
+erst mal wieder auf die nächste Einausgabe warten müssen, also das Liebaufrufen.
+Falls Sie dabei ein Gerät exklusiv nutzen, belegen Sie dieses Gerät während des gesamten
+Vorgangs, auch während Sie warten, sodass andere Prozesse dieses Gerät erst mal nicht
+verwenden können, was diese anderen Prozesse nun wiederum verzögern könnte.
+Dies spricht dafür, dass solche Prozesse vielleicht eher eine höhere Priorität haben
+sollten.
+Auf der anderen Seite gibt es eben auch Prozesse, die vielleicht etwas wie Sicherungskopin anfertigen
+oder Statistiken ausrechnen oder ähnliches, was also vielleicht erst gemacht werden sollte,
+wenn keine anderen dringlicheren Aufgaben anstehen.
+Solche Prozesse hätten also eher niedrigere Priorität.
+Diese beiden Beispiele zeigen, dass Prozesse unterschiedliche Prioritäten haben können
+und deshalb sollte man das natürlich auch beim Scheduling berücksichtigen.
+Das kann man tatsächlich auch im Rahmen eines Round Robin Verfahrens tun, zum Beispiel könnte
+man den Prozessen unterschiedlich lange Zeitscheiben geben oder man könnte sie auch mehrfach in
+die Round Queue einhängen, wenn sie eine besonders hohe Priorität haben.
+Oder man nutzt eben doch kein reines Round Robin, sondern verwendet ein Scheduling Verfahren,
+das immer den Prozessen mit der momentan höchsten Priorität auswählt.
+Das bringt uns zu Scheduling Verfahren, die nach Prioritäten arbeiten.
+Dabei stellt sich die Frage, wie sich eigentlich diese Priorität ermittelt.
+Da gibt es natürlich einerseits statische Aspekte, also zum Beispiel eine gewisse Dringlichkeit
+eines Prozesses oder Wichtigkeit, vielleicht auch die beabsichtigte Betriebsmittel Nutzung,
+sofern man es überhaupt im Vorfeld entscheiden kann.
+Das wären grundlegende Eigenschaften von Prozessen, die also dann zu starren Prioritäten führen,
+womit wir allerdings wieder ein Problem rennen könnten, was wir schon bei dem Shortest Job
+Next hatten.
+Bei einer hohen Auslastung des Systems könnten jene Prozesse verhungern, die eben dann eine
+schlechte Priorität haben, weil andere immer irgendwie wichtiger sind.
+Deshalb ist es sinnvoll, solche statischen Prioritäten mit Dynanien, die sich in den
+dynamischen Aspekten zu kombinieren, also letztlich dann doch wieder auch ein Round
+Robin Prinzip als Basis zu verwenden.
+Dass ich zum Beispiel so darstellen könnte, dass man die CPU-Nutzung in jüngerer Zeit
+mitführt und wer gerade dran war, hat halt für die nächste Runde eher schlechtere Karten.
+Eine Kombination aus beiden Aspekten bietet sich also an, sollte aber auch nicht zu aufwendig
+sein.
+Es geht also auch hier nicht unbedingt um die optimale Lösung, damit nicht zu viel
+CPU-Zeit damit verbraucht wird.
+Ein zentraler Baustein des Unix Schedulingsverfahrens ist tatsächlich genauso eine Kombination.
+Jeder Prozess hat eine einstellbare Basispriorität, den sogenannten Nice-Wert, der defaultmäßig
+Null ist, der vom Nutzer allerdings auf einen anderen Wert eingestellt werden kann.
+Ein positiver Wert bedeutet dabei eine schlechtere Priorität, ein negativer Wert eine bessere
+Priorität als der Default.
+Das Einstellen auf einen negativen Nice-Wert ist allerdings häufig den Systemadministratoren
+vorbehalten, weil vermutlich befürchtet wird, dass normale Nutzer dann gerne auch mal ihre
+Prozesse bevorzugen gegenüber anderen, auch wenn dies vielleicht inhaltlich gar nicht
+gerechtfertigt ist.
+Außerdem verwaltet das Unix Scheduling die CPU-Nutzung in jüngerer Zeit.
+Die CPU-Laufzeit wird auf das sogenannte CPU-Konto des Prozesses regelmäßig aufgeschlagen.
+Dieser Wert allerdings mit der Zeit auch wieder reduziert, damit langlebige Prozesse
+nicht benachteiligt werden.
+Ein hoher Wert des CPU-Kontos und auch ein hoher Nice-Wert verschlechtern die Chancen
+des Prozesses auf eine CPU-Zuteilung oder andersrum gesagt, je kleiner der Wert ist, der sich
+aus dieser Berechnung ergibt, desto besser höher ist die Priorität.
+Um das Prinzip dieses Verfahrens zu durchdringen, schauen wir uns einfach mal ein kleines Beispiel
+an.
+Es gibt gerade zwei lauffähige Prozesse, zwischen denen die CPU irgendwie hin- und hergeschaltet
+werden muss anhand dieses Scheduling-Verfahrens.
+Prozess A hat einen Nice-Wert von 0, Prozess B hat einen Nice-Wert von 60, zum Zeitpunkt
+0 sind beide Prozesse frisch gestartet worden, das heißt das CPU-Konto ist gerade auf 0.
+In diesem Fall wird also erstmal Prozess A ausgewählt.
+Nach Ablauf der Zeitscheibe erfolgt eine Neube-Rechnung der effektiven Priorität der
+beiden Prozesse.
+Das kann man sich in etwa wie folgt vorstellen.
+Auf dem bisherigen Wert des CPU-Kontos wird die Prozentzahl der CPU-Nutzung in dieser
+Zeitscheibe aufgeschlagen, bei Prozess A also 100%, bei Prozess B 0%, der so ermittelte
+Wert wird dann halbiert, um einen Veraltern der CPU-Nutzung zu modellieren, bei Prozess
+A also auf 50, bei Prozess B natürlich weiterhin auf 0.
+Auf diesen Werten wird nun noch die Basispriorität aufadiert.
+Entsprechend hat Prozess A jetzt eine effektive Priorität von 50 und B von 60, da der kleinste
+Wert gewinnt, wird also erneut Prozess A die CPU zugeteilt bekommen.
+Nach Ende der zweiten Zeitscheibe wiederholt sich diese ganze Berechnung.
+Bei Prozess B ändert sich dabei erstmal gar nichts, bei A wird auf das bisherige CPU-Konto
+von 50 wieder die 100 addiert und das Ganze dann durch 2 dividiert, sodass das aktuelle
+CPU-Konto nun den Wert 75 hat, was auch der effektiven Priorität entspricht.
+In diesem Fall hat also Prozess B den besseren Prioritätswert und bekommt nun die CPU zugeteilt.
+Am Ende der dritten Zeitscheibe hat die CPU jetzt 100% Prozess B abgearbeitet.
+Das aktuelle CPU-Konto von A wird also auf 37,5 reduziert werden.
+Hier sieht man sehr schön, dass veraltern diese Angaben.
+Während bei B erst mal 100% aufgeschlagen werden und dann wieder auf 50 reduziert wird.
+Zusammen mit der Basispriorität hat Prozess A diesmal einen deutlich besseren Prioritätswert.
+Bekommt also erneut die CPU zugeteilt.
+Und hier noch ein vierter Schritt.
+An den Rechnungslagen ändert sich natürlich auch diesmal nichts.
+Diesmal kommt am Schluss bei Prozess A eine effektive Priorität von 68,75 aus,
+während B eine Priorität von 85 hat, also erneut A das Rennen macht.
+Ganz grob wird bei dieser Verteilung der Basispriorität also Prozess A etwa doppelt so oft die CPU bekommen.
+Man kann sich also fragen, ob es eigentlich sinnvoll ist, nach jeder Zeitscheibe eine neue Berechnung zu machen.
+Wenn man vielleicht schon vorweg an kann, wie sie ausgehen wird.
+Mittlerweile gibt es auch Schedulingverfahren, die auch als tickles Scheduling bezeichnet werden,
+wo es keine festen Zeitscheiben zur Neubechreibung gibt,
+sondern eben die aktuellen Werte der effektiven Priorität der verschiedenen Prozesse als Basis dafür genommen werden,
+wann sich mal wieder eine Neubechreibung lohnt.
+Sollte sich bei einer Prioritätsneube-Rechnung herausstellen, dass der gerade laufende Prozess,
+also der Prozess, von dem die CPU zu dieser Neube-Rechnung gerade ausgeliehen worden ist,
+jetzt nicht mehr die höchste Priorität hat, wird Kernintern ein Flag gesetzt, was den Namen Run Run hat,
+und auf das wir im nächsten Teil nochmal wieder zu sprechen kommen werden.
+Das bisher vorgestellte Schedulingverfahren in UNIX war allerdings noch nicht ganz vollständig.
+Bisher haben wir uns nur angeschaut, wie eine Prioritätsneube-Rechnung erfolgt,
+wenn die CPU nach Ablauf einer Zeitscheibe neu verteilt werden soll.
+Hat ein Prozess allerdings die CPU abgegeben, weil er auf ein Ereignis warten muss,
+also sozusagen im Vorfeld des Endes seiner Zeitscheibe,
+ermittelt sich die effektive Priorität dieses Prozesses unter Umständen auf andere Weise.
+So kann es sinnvoll sein, dass Betriebsmittel, die dieser Prozess gerade belegt,
+möglichst schnell wieder freigegeben werden sollen,
+sodass dieser Prozess bei einem späteren Wakeup potenziell eine bessere Priorität bekommen kann,
+als ihm sonst vielleicht zugestanden hätte.
+Dies hängt also nicht zuletzt davon ab,
+und was für ein Ereignis es sich gerade handelt, auf das dieser Prozess wartet.
+An dieser Stelle bietet sich eine kleine Aufgabe an.
+Auch diesmal gibt es zwei gleichzeitig gestartete Prozesse,
+die dem hier vorbestellten Unix-ähnlichen Scheduling Verfahren unterliegen.
+Prozess A hat diesmal einen Nice-Wert von 40, Prozess B einen von 20,
+und beide Prozesse nutzen die Ihnen zugewiesenen Zeitscheiben für 100%.
+Wann läuft also welcher Prozess?
+Hier noch das entsprechende Bildchen dazu, dass ihr ihn gerne ausfüllen könnt.
+Abschließend noch die Verständnisfragen zum Thema Scheduling.

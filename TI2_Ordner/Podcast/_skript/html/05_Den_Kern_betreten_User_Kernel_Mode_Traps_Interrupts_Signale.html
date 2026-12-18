@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 5: Den Kern betreten: User/Kernel-Mode, Traps, Interrupts, Signale (Stapel 5)</h1><h3>User-Mode vs. Kernel-Mode</h3>
+<p>Auch der Kern hat einen eigenen Adressraum (Text, Daten, Stack). Ein <strong>eigener Adressraum allein schützt aber nicht</strong>, denn der Kerncode greift direkt auf Geräte und Dateien zu. Ein Anwendungsprogramm darf ihn deshalb nicht einfach anspringen. Die Lösung ist <strong>Hardwareunterstützung mit zwei Modi</strong>:</p>
+<ul>
+<li>Anwendungen laufen im <strong>User-Mode</strong>.</li>
+<li>Im <strong>Kernel-Mode</strong> sind der Kernadressraum und die <strong>privilegierten Instruktionen</strong> (z. B. Gerätezugriffe) verfügbar.</li>
+<li>Der Wechsel ist nur über eine <strong>definierte Schnittstelle</strong> möglich (Trap). Ein Systemaufruf ist deshalb <em>kein</em> normaler Prozeduraufruf.</li>
+</ul>
+<h3>Traps: Kernbetreten aus prozessinternen Gründen</h3>
+<ul>
+<li><strong>Gewollt:</strong> Systemaufruf über eine Trap-Instruktion.</li>
+<li><strong>Ungewollt:</strong> Division durch null oder illegale Adresse. Der Prozess wird dann meist abgebrochen.</li>
+<li>Sonderfall <strong>Page Fault</strong>: Die Seite wird nachgeladen, danach läuft das Programm normal weiter.</li>
+</ul>
+<p><strong>Normaler Prozeduraufruf:</strong> Parameter kommen auf den Stack (oder in Register), dann wird der PC (Rücksprungadresse) gesichert und gesprungen. Lokale Variablen kommen auf den Stack, der Rückgabewert in ein Register. Danach wird der Stack abgeräumt und der PC zurückgeladen.</p>
+<p><strong>Ablauf eines Systemaufrufs am Beispiel <code>write(fd, buf, len)</code></strong> (gut zum Erklären):</p>
+<ol>
+<li><code>write</code> ist zuerst eine <strong>Bibliotheksroutine</strong>, also ein normaler Aufruf.</li>
+<li>Die Bibliothek legt die drei Parameter und die <strong>Systemaufrufnummer</strong> (write = 4) auf den <strong>User-Stack</strong>.</li>
+<li><strong>Trap 0</strong> wird per Hardware ausgelöst: Umschalten in den <strong>Kernel-Mode</strong>, PC und <strong>Programmstatuswort</strong> kommen auf den <strong>Kernel-Stack</strong>.</li>
+<li>Der Eintrag 0 der <strong>Trap-Tabelle</strong> führt zur allgemeinen Systemaufrufroutine.</li>
+<li>Der User-Stackpointer und die Register werden auf dem Kernel-Stack gesichert. Die Parameter werden <strong>vom User-Stack auf den Kernel-Stack kopiert</strong>.</li>
+<li>Anhand der Nummer wird die kerninterne <code>write</code>-Routine aufgerufen. Der Rückgabewert (Anzahl geschriebener Bytes) landet in einem Register.</li>
+<li>Der Kernel-Stack wird aufgeräumt, es geht <strong>zurück in den User-Mode</strong> und in die Bibliothek, und der User-Stack wird abgeräumt.</li>
+<li><strong>Vor dem Rücksprung</strong> wird noch geprüft: Steht eine <strong>Prozessumschaltung</strong> an? Steht ein <strong>Signal</strong> an? Ein Signal kann den Prozess sogar terminieren.</li>
+</ol>
+<h3>Interrupts: Kernbetreten aus prozessexternen Gründen</h3>
+<ul>
+<li>Auslöser sind z. B. ein Tastendruck, eine Fertigmeldung der Platte oder ein <strong>Clock-Tick</strong>. Das hat oft <em>nichts mit dem laufenden Prozess zu tun</em>, braucht aber <strong>schnell</strong> die CPU: Sonst wird ein Zeichen überschrieben, die Uhr geht nach oder die Platte steht still. Die CPU wird deshalb vom laufenden Prozess „<strong>ausgeliehen</strong>“.</li>
+<li>Der Ablauf ist wie beim Trap: Zustand retten, in den Kern springen, über eine Tabelle den <strong>Interrupt-Handler</strong> (ISR) finden, danach zurückkehren.</li>
+<li><strong>Trap vs. Interrupt am Beispiel Tastatur:</strong> Das Tippen von „A“ löst einen <strong>Interrupt</strong> aus. Der Handler holt das A aus dem Tastaturpuffer in einen Kernpuffer. Später macht der Vordergrundprozess <code>read</code>. Das ist ein <strong>Trap</strong>, der das A aus dem Kernpuffer abholt. Ist noch nichts da, <strong>blockiert</strong> der Prozess.</li>
+<li><strong>Nebenläufigkeitsproblem im Kern:</strong> <code>read</code> und der Tastatur-Interrupt arbeiten am selben Pufferzähler. Die Lösung ist, den Interrupt <strong>kurz auszumaskieren</strong> (nur kurz, weil Interrupts zeitkritisch sind).</li>
+<li><strong>Edge-triggered</strong> (ereignisorientiert) verpufft, wenn er nicht rechtzeitig behandelt wird (z. B. Clock-Tick). <strong>Level-triggered</strong> (zustandsorientiert) liegt an, bis er behandelt ist (z. B. „Puffer voll“).</li>
+<li><strong>Prioritäten:</strong> Die Uhr ist wichtiger als die Tastatur, die Tastatur wichtiger als die Platte. Ein höher priorisierter Interrupt unterbricht die Behandlung eines niedrigeren, was eine Art Interrupt-Stack ergibt. Der Anwendungsprozess hat Priorität 0. Kommt derselbe Interrupt ein zweites Mal, bevor der erste behandelt ist, geht er ohne Zähler verloren.</li>
+<li><strong>Softwareinterrupts:</strong> Damit die Behandlung kurz bleibt (sonst gehen z. B. Clock-Ticks verloren), erledigt der Handler nur das Zeitkritische. Den Rest lagert er in einen Softwareinterrupt der <strong>niedrigsten</strong> Interrupt-Priorität aus. Die moderne Alternative sind <strong>Kernel-Threads</strong>.</li>
+<li><em>Übungsaufgabe:</em> ein Zeit-/Prioritätsdiagramm vervollständigen. Das sollte man zeichnen können.</li>
+</ul>
+<h3>BS-Komponenten</h3>
+<p>Alle Kerneintritte werden ähnlich behandelt: Zustand retten, in den Kernel-Mode wechseln, Handler abarbeiten, zurückkehren. Kernaktivität findet <strong>im Kernel-Mode eines Prozesses</strong> (nach einem Trap) oder in einem <strong>Interrupt-Handler</strong> statt. Davon unabhängige Aufgaben laufen in <strong>Systemprozessen</strong> oder Kernel-Threads. Daraus ergeben sich die ersten zwei Zustände: <em>läuft im User-Mode</em> und <em>läuft im Kernel-Mode</em>.</p>
+<p>Die Komponenten sind <strong>Prozessverwaltung, Speicherverwaltung, Dateiverwaltung, Geräteverwaltung und IPC</strong>. Sie sind miteinander verzahnt, und genau in dieser Reihenfolge ist die Vorlesung aufgebaut. Nach den Geräten geht es zurück zur Nebenläufigkeit.</p>
+<h3>Signale im Detail</h3>
+<ul>
+<li><strong>Drei Quellen:</strong></li>
+<li>Ein <strong>Interrupt-Handler</strong>, z. B. Tastatur: Ctrl-Z wird zu SIGSTOP, Ctrl-C zu SIGINT.</li>
+<li><strong>Ein anderer Prozess</strong> über den Systemaufruf <code>kill(pid, sig)</code>, nur mit den entsprechenden Rechten.</li>
+<li>Ein <strong>Trap-Handler</strong> bei Fehlern: SIGFPE (Division durch 0), SIGILL (illegale Instruktion), SIGSEGV / SIGBUS (illegaler Speicherzugriff). <em>Warum ein Signal statt sofortigem Abbruch?</em> So kann das Programm eine <strong>eigene Fehlerbehandlung</strong> ausführen, z. B. eine sinnvolle Fehlermeldung.</li>
+<li><strong>Mögliche Reaktionen:</strong> terminieren (der Default bei vielen Signalen), anhalten (SIGSTOP, wird im Kern behandelt), ein <strong>eigener Handler im User-Mode</strong> oder <strong>ignorieren</strong>. Der Prozess meldet seine Wahl mit dem Systemaufruf <code>signal(typ, handler | SIG_IGN)</code> an. <strong>SIGKILL kann man weder abfangen noch ignorieren.</strong></li>
+<li><strong>Senden:</strong> Die kerninterne Funktion <code>psignal(proc, sig)</code> vermerkt das Signal in der <strong>proc-Struktur</strong> des Empfängers, außer es wird ignoriert.</li>
+<li><strong>Ausliefern</strong> geschieht erst später, und zwar <strong>immer kurz bevor der Prozess wieder in den User-Mode zurückkehrt</strong>:</li>
+<li>Hat der Prozess gerade selbst die CPU (Trap oder ausgeliehener Interrupt), wird das Signal am Ende der Kernaktivität ausgeliefert.</li>
+<li>Hatte ein anderer Prozess die CPU, bleibt das Signal liegen, bis der Empfänger wieder die CPU bekommt (Scheduling).</li>
+<li><strong>Neuer Zustand „gestoppt“:</strong> SIGSTOP führt hinein, <strong>SIGCONT</strong> bringt den Prozess in den Zustand zurück, aus dem er gestoppt wurde.</li>
+</ul>
+<h3>Prüferfragen</h3>
+<ul>
+<li><strong>„Was ist der Unterschied zwischen Trap und Interrupt?“</strong> Beide unterbrechen den Prozess und führen in den Kernel-Mode zu einem Handler, den man über eine Tabelle findet. Ein <strong>Trap</strong> hat seine Ursache <em>im laufenden Prozess</em> (Systemaufruf, Fehler, Page Fault) und ist synchron zum Programm. Ein <strong>Interrupt</strong> kommt <em>von außen</em> (Gerät, Uhr), meist für jemand anderen, und ist asynchron.</li>
+<li><strong>„Warum ist ein Systemaufruf kein normaler Prozeduraufruf?“</strong> Er muss in den privilegierten Kernel-Mode wechseln. Das darf nur über einen kontrollierten Einsprung (Trap und Trap-Tabelle) gehen, sonst könnte jedes Programm beliebigen Kerncode anspringen und den Zugriffsschutz umgehen.</li>
+<li><strong>„Wann wird ein Signal zugestellt?“</strong> Zuerst wird es nur in der proc-Struktur vermerkt. Zugestellt wird es, wenn der Empfänger das nächste Mal aus dem Kern in den User-Mode zurückkehrt.</li>
+</ul>
+<hr /></html>

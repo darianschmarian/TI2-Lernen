@@ -1,0 +1,628 @@
+﻿[00:00:00.000 --> 00:00:06.360]  Heute soll es um Petrinetze gehen, ist euch sicherlich im Veranstaltungsverzeichnis auch schon mal
+[00:00:06.360 --> 00:00:13.440]  aufgefallen als eigene Veranstaltung. Soweit werden wir hier nicht in die Tiefe gehen,
+[00:00:13.440 --> 00:00:20.040]  sondern es geht darum, euch einen kleinen Eindruck davon zu geben, wo für Petrinetze
+[00:00:20.040 --> 00:00:26.360]  gut sind und wie sie in das Bild passen, das ich in den letzten Wochen gezeichnet habe,
+[00:00:26.360 --> 00:00:34.080]  wo wir eben um Nebenläufigkeit und über die Synchronisierung von Prozessen gesprochen
+[00:00:34.080 --> 00:00:41.480]  habe. Da ist dieses Bild entstanden, in dem die verschiedenen Mechanismen, die wir zur Synchronisierung
+[00:00:41.480 --> 00:00:47.720]  und zur Ressourcenverwaltung bei nebenläufigen Aktivitäten im Betriebssystem zur Verfügung
+[00:00:47.720 --> 00:00:55.280]  haben, aufgeführt sind. Und quer darüber können wir jetzt als Beschreibungsmechanismus von
+[00:00:55.280 --> 00:01:02.680]  Synchronisations- bzw. überhaupt von nebenläufigen Operationen dann die Petrinetze legen.
+[00:01:02.680 --> 00:01:12.360]  Diese wurden wie viele dieser anderen Beschreibungsmechanismen für Nebenläufigkeit in den
+[00:01:12.360 --> 00:01:21.600]  1960ern intensiv entwickelt. Der Name Petrinetz kommt von dem Informatiker Karl-Anam Petri,
+[00:01:21.600 --> 00:01:30.920]  der sich so etwa ab 1962 damit beschäftigt und dazu publiziert hat und mittlerweile gibt es viele,
+[00:01:30.920 --> 00:01:36.440]  viele Varianten mit vielen unterschiedlichen Eigenschaften und da werden wir jetzt nur einen
+[00:01:36.440 --> 00:01:43.320]  ganz kurzen Einblick hier haben und wenn ihr euch da sehr genau mit beschäftigen wollt,
+[00:01:43.320 --> 00:01:48.600]  dann kann ich eben auf die eigenständige Lehrveranstaltung von den Kolleginnen aus
+[00:01:48.600 --> 00:01:59.440]  der Theorie dann verweisen. Grundsätzlich geht es darum, dass wir Systeme ja betrachten als eine
+[00:01:59.440 --> 00:02:09.000]  Abfolge von Zuständen, die nacheinander auftreten können oder eben auch nicht und letztendlich
+[00:02:09.000 --> 00:02:17.040]  sind Petrinetze einfach Grafen, die versuchen sollen, dass also die Zustandsübergänge, die möglich
+[00:02:17.040 --> 00:02:25.320]  sind und passieren können, über die Zeit zu beschreiben und dazu haben wir mehrere unterschiedliche
+[00:02:25.320 --> 00:02:34.280]  Arten von Knoten und zwar diese runden Stellen sagt man, diese Knoten im Graf, das sind die Dinge,
+[00:02:34.280 --> 00:02:41.160]  die Zustände eines Prozesses beschreiben sollen und dann gibt es Zustandsübergänge und die werden
+[00:02:41.160 --> 00:02:49.680]  über diese eckigen Knotentypen beschrieben und nach einem Zustandsübergang kommt man natürlich
+[00:02:49.680 --> 00:02:58.120]  in einen neuen Zustand und deswegen ist es normalerweise in Petrinetzen so, dass niemals zwei
+[00:02:58.120 --> 00:03:04.160]  Zustände direkt hintereinander, also durch eine Kante verbunden sein können, sondern immer nur
+[00:03:04.160 --> 00:03:11.000]  über eine Transition miteinander verbunden sein können und genauso sind auch Transitionen nie
+[00:03:11.000 --> 00:03:17.280]  direkt miteinander verbunden, sondern nach einer Transition, wenn die also geschaltet hat,
+[00:03:17.280 --> 00:03:25.760]  ausgeführt worden ist, dann kommt man anschließend immer in einen neuen Zustand. So und wir fassen
+[00:03:25.760 --> 00:03:31.680]  sozusagen unsere Funktionen, die irgendetwas in einem Prozess tun, typischerweise als Transitionen
+[00:03:31.680 --> 00:03:38.320]  auf und wie so oft bei theoretischen Beschreibungsmodellen muss man dann in der Praxis sich überlegen,
+[00:03:38.320 --> 00:03:46.160]  wie viel Abstraktion man noch zulassen möchte, um sinnvolle Aussagen über ein System machen zu
+[00:03:46.160 --> 00:03:51.720]  können und abstrakt haben wir jetzt einfach mal gesagt eine Funktion A, die irgendetwas sinnvolles
+[00:03:51.720 --> 00:04:01.360]  tut, soll eben jetzt diese Transition A oder durch diese Transition A dargestellt werden und um jetzt
+[00:04:01.360 --> 00:04:07.920]  den Zustandsübergang eines Prozesses von der Situation vor dem Ausführen dieser Funktion A
+[00:04:07.920 --> 00:04:16.880]  und nach dem Ausführen dieser Funktion A darzustellen, können wir in der Stelle, die den
+[00:04:16.880 --> 00:04:24.000]  aktuellen Zustand darstellen soll, so eine Marke platzieren, einfach einen dicken schwarzen Punkt
+[00:04:24.000 --> 00:04:31.080]  im englischen Token genannt und deswegen werde ich meistens auch von Token sprechen und wenn
+[00:04:31.080 --> 00:04:41.320]  jetzt dieser Zustandsübergang stattfindet, dann würde diese Marke von links nach rechts wandern,
+[00:04:41.320 --> 00:04:50.200]  also von der Situation vor dem Schalten der Transition zu der Situation danach. Und das
+[00:04:50.200 --> 00:04:56.440]  modellieren wir als eher mathematisches Beschreibungsmodell, typischerweise so, dass diese Transition
+[00:04:56.440 --> 00:05:03.760]  in Nullzeit schaltet. Das ist nicht immer der Fall, also es gibt durchaus Modelle und natürlich
+[00:05:03.760 --> 00:05:10.160]  auch eine Menge Werkzeuge, die man zum modellieren von Petrinetzen einsetzen kann, wo man auch eine
+[00:05:10.160 --> 00:05:16.280]  zeitliche Verzögerung einstellen kann. Das mag bei bestimmten Nebenläufigkeitsbetrachtungen
+[00:05:16.280 --> 00:05:22.440]  sinnvoll sein, dass das eben auch noch mit erfasst wird und deswegen gibt es das dann in der Praxis
+[00:05:22.440 --> 00:05:28.280]  auch für unsere Betrachtung hier, wo wir eigentlich nur davon ausgehen wollen oder
+[00:05:28.280 --> 00:05:34.440]  betrachten wollen, wie sind Dinge miteinander synchronisiert, können wir von Nullzeit ausgehen.
+[00:05:34.440 --> 00:05:42.800]  Allerdings kann von einem Schritt zum nächsten in einem Petrinetz immer nur eine Transition
+[00:05:42.800 --> 00:05:47.920]  schalten. Das heißt also, da würden wir immer noch eine Reihenfolge betrachten können, aber wie
+[00:05:47.920 --> 00:05:55.200]  ihr gleich sehen werdet, können die in vielen Fällen beliebig sein. So interessant wird es,
+[00:05:55.200 --> 00:06:04.920]  wenn wir Bedingungen so formulieren, dass wir zum Beispiel mehrere Stellen haben, die auf der
+[00:06:04.920 --> 00:06:13.360]  Eingangsseite einer Transition sind, wo die Pfeile dann in Richtung der Transition zeigen und die
+[00:06:13.360 --> 00:06:19.440]  Bedingungen, die erfüllt sein muss, damit diese Transition schalten kann, ist, dass in jeder
+[00:06:19.440 --> 00:06:29.240]  eingehenden Kante auf der Stelle, die da vor sich befindet, mindestens eine Marke sein muss. Das
+[00:06:29.240 --> 00:06:36.400]  heißt also, diese Transition, die hier gezeichnet ist, eckig wieder, die kann nur schalten, wenn
+[00:06:36.400 --> 00:06:41.240]  da unten oder könnte nur schalten, wenn da unten auch eine Marke wäre. Das heißt also im Moment
+[00:06:41.240 --> 00:06:49.200]  würde hier überhaupt nichts passieren. So auf der Ausgangsseite, die ihr hier seht, mit den
+[00:06:49.200 --> 00:06:56.960]  Kanten, die eben gerichtet von dieser Transition wegführen, wiederum immer auf eine neue Stelle,
+[00:06:56.960 --> 00:07:04.760]  also ein neues Feld für den Zustand. Da würden, wenn die Transition schaltet, für jede ausgehende
+[00:07:04.760 --> 00:07:10.600]  Kante in der entsprechenden folgenden Stelle eine neue Marke erzeugt werden. Das heißt also,
+[00:07:10.600 --> 00:07:16.120]  auf dieser Art könnte man Marken duplizieren oder in diesem Fall sogar verdreifachen.
+[00:07:16.120 --> 00:07:22.320]  Also zum Schalten müssten wir jetzt jede Position auf der Eingangsseite belegt haben,
+[00:07:22.320 --> 00:07:29.440]  dann könnte diese Transition schalten und das geht natürlich auch, wenn mehr als eine Marke
+[00:07:29.440 --> 00:07:41.120]  auf der Eingangsseite in einer Stelle sind. Allerdings, weil da unten in der unteren Position nur
+[00:07:41.120 --> 00:07:46.920]  eine Marke, es könnte diese Transition dann eben auch nur einmal schalten. Und das Schalten funktioniert
+[00:07:46.920 --> 00:07:53.520]  so, dass für jede eingehende Kante auf der Eingangsseite eine Marke abgezogen wird. Das ist
+[00:07:53.520 --> 00:07:58.680]  also hier passiert, oben sind aus drei Marken jetzt zwei geworden und unten, wo nur eine Marke
+[00:07:58.680 --> 00:08:05.600]  in der Stelle war, ist jetzt komplett entfernt worden und auf der Ausgangsseite wird eben für
+[00:08:05.600 --> 00:08:13.200]  jede ausgehende Kante in der danach folgenden Stelle eine Marke neu erzeugt. Deswegen haben wir
+[00:08:13.200 --> 00:08:19.560]  hier aus zwei Marken auf der Eingangsseite jetzt drei auf der Ausgangsseite gemacht. So, das sind
+[00:08:19.560 --> 00:08:25.360]  die wesentlichen Regeln, die ihr braucht, um Petri-Netze zu modellieren. Das heißt also im
+[00:08:25.360 --> 00:08:31.640]  Wesentlichen könnt ihr jetzt losgehen und Synchronisationsmechanismen als Petri-Netz aufschreiben.
+[00:08:31.640 --> 00:08:39.400]  In der Praxis kommt es dann eben darauf an, wie man diese Grafen wirklich modelliert. Also,
+[00:08:39.400 --> 00:08:44.080]  was wir gleich oft sehen werden, ist das, was jetzt hier oben gezeigt ist, dass von einer
+[00:08:44.080 --> 00:08:50.560]  Transition eine Marke wieder zurückgeführt wird, entweder direkt oder eben, wenn wir mehrere
+[00:08:50.560 --> 00:08:55.960]  miteinander verketten, dann vielleicht auch über mehrere Schritte, um dieses Netz am Laufen zu halten.
+[00:08:55.960 --> 00:09:00.280]  Denn in der Situation, die wir eben hatten, würde ja nicht mehr viel passieren, weil die
+[00:09:00.280 --> 00:09:06.080]  Transition nicht mehr schalten konnte. Und jetzt könnte man auf diese Weise, das hier gezeigt ist
+[00:09:06.080 --> 00:09:12.280]  mit dem Fall der zurück auf die Eingangsseite führt. Also letztendlich hat man da auch ja aufgrund
+[00:09:12.280 --> 00:09:17.680]  der Regeln, dass wir immer Transitionen und Stellen abwechselnd haben müssen, entsprechend diesen
+[00:09:17.680 --> 00:09:24.960]  Zustand. Und das würde jetzt dafür sorgen, dass diese Transition immer dann schalten kann, wenn
+[00:09:24.960 --> 00:09:31.840]  auf der Eingangsseite oben in der Stelle noch Marken vorhanden sind, weil die unten immer
+[00:09:31.840 --> 00:09:38.240]  wieder neu erzeugt wird. Das ist ein Trick, den wir oft ausnutzen werden. Macht bei diesem Netz
+[00:09:38.240 --> 00:09:43.080]  natürlich jetzt nicht so viel Sinn, weil es genauso gut funktionieren würde, wenn man diesen Kreis
+[00:09:43.080 --> 00:09:48.800]  weggelassen hätte. Aber das soll euch erstmal nur einen Eindruck davon geben in sehr knapper Form,
+[00:09:48.800 --> 00:09:58.760]  wie man das realisieren könnte. So, ich hatte gesagt, normalerweise werden wir, um sinnvolle
+[00:09:58.760 --> 00:10:08.240]  Netze zu erzeugen, Transitionen und bzw. diese Zustandsfolgen, die durch Transitionen als
+[00:10:08.240 --> 00:10:13.440]  Zustandsübergänge oder wo die Zustandsübergänge als Transitionen realisiert sind, miteinander
+[00:10:13.440 --> 00:10:20.160]  verketten. Also zum Beispiel so etwas, dass wir irgendwie eine Eingangsstelle haben und dann
+[00:10:20.160 --> 00:10:25.840]  eine Transition. Und hier haben wir praktisch eine Verzweigung, die also aus einem Thread,
+[00:10:25.840 --> 00:10:33.400]  zwei Threads macht, wenn wir diesen Ausführungsablauf mal als Thread auffassen wollen, weil wir dann ja,
+[00:10:33.400 --> 00:10:38.320]  wenn die Transition, die hier ganz links ist, schaltet, auf einmal oben und unten jeweils eine
+[00:10:38.320 --> 00:10:45.240]  Marke haben und damit dann einen zueinander parallelen Ausführungsablauf haben. Das heißt,
+[00:10:45.240 --> 00:10:52.080]  also jetzt könnte die obere oder die untere Transition schalten. Da wissen wir nicht,
+[00:10:52.080 --> 00:10:57.800]  welche das ist. Also bei Petrinetzen ist es grundsätzlich erstmal nicht deterministisch. Das
+[00:10:57.800 --> 00:11:04.240]  ist ja gewollt bei dieser Beschreibung der Nebenläufigkeit. Da gibt es auch wiederum
+[00:11:04.240 --> 00:11:09.480]  Spezialisierungen, wo man vielleicht Gewichtungen oder Ähnliches haben kann. Aber normalerweise
+[00:11:09.480 --> 00:11:14.600]  geht es eben darum zu sagen, beides kann passieren und wir wissen aber nicht, welches genau. In diesem
+[00:11:14.600 --> 00:11:20.040]  Fall hat mal die obere Transition geschaltet und im nächsten Moment würde es vielleicht die Unterrichtung.
+[00:11:20.040 --> 00:11:30.480]  Aus rein praktischen Gründen gibt es noch zwei Mechanismen, wie man sowohl die Stellen als auch
+[00:11:30.480 --> 00:11:38.320]  die Kanten anotieren kann mit einer Gewichtung. Und zwar, wenn man an eine Stelle, wie hier rechts
+[00:11:38.320 --> 00:11:47.000]  oben gezeigt, eine Zahl ran schreibt, dann bedeutet das, diese Stelle darf maximal so viele Marken
+[00:11:47.000 --> 00:11:52.920]  enthalten, wie diese Zahl angibt. Das heißt, also wenn wir nichts ran schreiben, dann steht da sozusagen
+[00:11:52.920 --> 00:11:58.960]  unendlich. Und das würden wir jetzt verringern, indem wir sagen, in dieser Stelle dürfen nur vier
+[00:11:58.960 --> 00:12:08.440]  Marken gleichzeitig sein. Und wenn das Schalten der Transition sozusagen das nicht erlauben würde,
+[00:12:08.440 --> 00:12:14.840]  dann kann sie nicht schalten. Dann seht ihr an der Eingangskante und an der Ausgangskante zu
+[00:12:14.840 --> 00:12:21.360]  der Transition jeweils auch noch eine entsprechende Annotation, eine drei auf der Eingangsseite,
+[00:12:21.360 --> 00:12:30.160]  eine vier aus der Ausgangsseite. Diese Zahl gibt an, wie viele Marken wandern, also wenn wir bei der
+[00:12:30.160 --> 00:12:37.280]  Eingangsseite einer Transition eine drei haben, bedeutet das, dass von der Stelle, wo diese Kante
+[00:12:37.280 --> 00:12:43.000]  beginnt, drei Marken abgezogen werden. Und die Transition könnte nicht schalten, wenn wir keine drei
+[00:12:43.000 --> 00:12:47.880]  Marken dort an dieser Stelle hätten, weil wir dann ja nicht entsprechend diese Anzahl entfernen
+[00:12:47.880 --> 00:12:54.760]  könnten. Mehr dürfen drin sein, das ist okay. Das heißt also in der Situation, die wir hier haben,
+[00:12:54.760 --> 00:13:00.520]  könnte diese Transition schalten, weil oben eine Marke und unten drei Marken enthalten sind. Und
+[00:13:00.520 --> 00:13:08.120]  bei der ausgehenden Kante, wenn dort eine Gewichtung steht, dann bedeutet das, dass so viele Marken am
+[00:13:08.120 --> 00:13:15.040]  Ende dieser Kante erzeugt werden. Das heißt auf der oberen Seite würden wir vier Marken erzeugen.
+[00:13:15.040 --> 00:13:20.960]  Und da unten ist keine Annotation, das bedeutet bei Kanten dann also offensichtlich implizit,
+[00:13:20.960 --> 00:13:26.680]  dass das jeweils die Eins sein soll. Also Gewichtung bei Kanten, wenn nichts dasteht,
+[00:13:26.680 --> 00:13:34.720]  ist es Eins. Und bei Stellen, wenn nichts dasteht, ist es unendlich. So, wenn die Transition schaltet,
+[00:13:34.720 --> 00:13:40.720]  dann haben wir eben die Situation. Auf der linken Seite sind entsprechend drei Marken abgezogen
+[00:13:40.720 --> 00:13:46.520]  worden, wo wir diese Kanten an Notation haben und auf der rechten Seite vier, beziehungsweise unten
+[00:13:46.520 --> 00:13:52.080]  eine Marke neu erzeugt worden. Das heißt also hier können wir noch mehr Nebenläufigkeit erzeugen,
+[00:13:52.080 --> 00:13:57.400]  einfach darüber, dass wir das entsprechend hinschreiben. Das ist letztendlich eine Abkürzung.
+[00:13:57.400 --> 00:14:05.000]  Man könnte theoretisch mit den Mechanismen, die wir haben, wenn wir diese Gewichtung nicht
+[00:14:05.000 --> 00:14:09.640]  zulassen würden, die gleichen Effekte erzielen. Da muss man an diesen Stellen entsprechend viele
+[00:14:09.640 --> 00:14:16.900]  Kanten erzeugen und anschließend die Marken wieder zusammenführen. Und bei entsprechenden
+[00:14:16.900 --> 00:14:22.480]  Begrenzungen müsste man so viele Stellen aufschreiben, wie man gerade an Begrenzung haben will,
+[00:14:22.480 --> 00:14:29.680]  um erstmal zu sammeln. Und das würde letztendlich vor allen Dingen mehr Schreibarbeit und komplexere
+[00:14:29.680 --> 00:14:37.720]  Bilder beziehungsweise, wenn man das als Mengenlehre auffasst, Mengen von Grafen erzeugen, mit der
+[00:14:37.720 --> 00:14:44.480]  gleichen Aussagekraft. Also man kann im Prinzip beweisen, dass wir hier keine neuen Mechanismen
+[00:14:44.480 --> 00:14:51.840]  haben, sondern nur abkürzende Schreibweisen eingeführt haben. So, interessant wird es auch
+[00:14:51.840 --> 00:14:59.720]  dadurch, dass wir eine Gewichtung haben. Ich hatte gesagt, wenn die Anzahl der Marken auf der
+[00:14:59.720 --> 00:15:05.280]  Eingangsstelle entsprechend der Kante nicht gegeben ist, also der Kantengewichtung, dann würde die
+[00:15:05.280 --> 00:15:09.560]  Transition nicht schalten. Aber hier haben wir auch noch eine interessante Nachbedingung,
+[00:15:09.560 --> 00:15:18.720]  denn in dieser Situation ist rechts oben die Stelle, die eine maximale Markenanzahl von 4
+[00:15:18.720 --> 00:15:25.080]  zulässt bereits mit einer Marke besetzt, woher auch immer die kamen, vielleicht aus einem
+[00:15:25.080 --> 00:15:31.880]  früheren Schaltvorgang ist sie dann übrig geblieben. Und wenn die Transition schalten würde,
+[00:15:31.880 --> 00:15:37.800]  aufgrund der Gewichtung 4 der Kante, müssten jetzt ja vier zusätzliche Marken in dieser
+[00:15:37.800 --> 00:15:42.880]  Stelle geschrieben werden. Dann wären dort fünf. Und das ist nicht erlaubt und deswegen kann in
+[00:15:42.880 --> 00:15:47.600]  dieser Situation, obwohl die Vorbedingungen erfüllt sind, diese Transition doch nicht
+[00:15:47.600 --> 00:15:53.800]  schalten, weil sie dann eben auf der bei dem Nachfolgezustand eine Verletzung der Bedingungen,
+[00:15:53.800 --> 00:16:00.400]  dass maximal vier Marken dort enthalten sind, begehen würde und das ist nicht erlaubt. Also
+[00:16:00.400 --> 00:16:05.520]  darüber kann man dann eben auch nochmal ein paar Synchronisationsbedingungen formulieren.
+[00:16:05.520 --> 00:16:14.880]  So, und was wir normalerweise erreichen möchten, ist ein Zustand, wo ein Petrinetz immer funktioniert.
+[00:16:14.880 --> 00:16:20.160]  Man sagt lebendig, also auf der linken Seite haben wir die Situation, dass wir zyklisch
+[00:16:20.160 --> 00:16:27.880]  praktisch immer zwischen zwei Zuständen wechseln und der Zustandsübergang von dem einen in
+[00:16:27.880 --> 00:16:34.120]  den zweiten Zustand geht jetzt ja quasi durch die obere Transition und in den Ausgangszustand
+[00:16:34.120 --> 00:16:39.680]  zurück würden wir durch die untere Transition kommen und dieses Netz kann offensichtlich immer,
+[00:16:39.680 --> 00:16:45.000]  also da gibt es immer mindestens eine Transition, in diesem Fall genau eine, die schalten kann.
+[00:16:45.000 --> 00:16:54.720]  Auf der rechten Seite haben wir eine andere Situation, da haben wir eine Marke und die kann
+[00:16:54.720 --> 00:17:00.640]  jetzt einen dieser beiden Wege wählen, also eine der beiden Transitionen oben und unten kann
+[00:17:00.640 --> 00:17:07.080]  schalten, theoretisch, die untere offensichtlich nicht, denn die andere Eingangsbedingungen,
+[00:17:07.080 --> 00:17:13.440]  rechts, die ist nicht erfüllt, das heißt also dort, diese könnte dort nicht schalten, also bleibt
+[00:17:13.440 --> 00:17:19.320]  nur die obere und da haben wir jetzt dummerweise die Situation, wenn die schaltet, dann fehlt ja
+[00:17:19.320 --> 00:17:24.160]  die Marke auf der linken Seite, das heißt also die Eingangsbedingungen dieser unteren Transition
+[00:17:24.160 --> 00:17:30.440]  ist weiterhin nicht erfüllt und damit haben wir jetzt nach dem einmaligen Schalten der oberen
+[00:17:30.440 --> 00:17:35.640]  Transition die Situation, dass jetzt überhaupt keine Transition mehr schalten kann, das heißt also
+[00:17:35.640 --> 00:17:41.400]  dieser Prozess ist in einem Zustand geraten, aus dem man nicht mehr rauskommt und man spricht dann
+[00:17:41.400 --> 00:17:48.120]  eben von Todesgefährdet und das ist ganz oft eine Situation, gerade wenn man Petrinetze benutzt,
+[00:17:48.120 --> 00:17:55.720]  um sicherheitskritische Anwendungen zu modellieren, im Sinne von Safety, also man möchte, dass ein
+[00:17:55.720 --> 00:18:01.880]  Gerät, ein technisches Gerät, das entwickelt wird und für das jetzt die Software beziehungsweise
+[00:18:01.880 --> 00:18:07.200]  vielleicht auch in bestimmten Fällen die Hardware evaluiert wird, sicherstellen, dass die nicht
+[00:18:07.200 --> 00:18:12.600]  in einen Zustand kommt, aus dem sie nicht wieder herauskommt, weil dann eben vielleicht Bremsen
+[00:18:12.600 --> 00:18:18.440]  nicht mehr funktionieren, Flugzeug, Triebwerke ausfallen oder ähnliches und deswegen würde man
+[00:18:18.440 --> 00:18:27.800]  eben Petrinetze verwenden, dann sicherzustellen, entweder durch mathematische Beweise oder durch
+[00:18:27.800 --> 00:18:33.560]  Simulation, dass man eben nie in den Zustand kommt, dass keine Transition mehr ausgeführt werden kann.
+[00:18:33.560 --> 00:18:39.920]  Ja bitte. Also die Frage, wenn ich dich jetzt richtig verstanden habe, wäre, wenn man diese
+[00:18:39.920 --> 00:18:47.360]  Kante umdreht, dass man praktisch, wenn die Transition schaltet, in einen Folgezustand kommen kann,
+[00:18:47.360 --> 00:18:56.480]  dann hätten wir, wie du gerade richtig angedeutet hast, ein lebendiges Petrinetz, denn wenn,
+[00:18:56.480 --> 00:19:02.440]  dann hätten wir ja die Situation, ich gehe mal eben zurück, Ursprungssituationen, wir kommen immer
+[00:19:02.440 --> 00:19:08.760]  durch die obere Transition in den rechten Zustand und vom rechten Zustand würde diese
+[00:19:08.760 --> 00:19:15.360]  Transition, wenn sie schaltet und die Kante hier umgedreht wäre, eine Marke hier oben erzeugen,
+[00:19:15.360 --> 00:19:20.960]  das heißt, wir haben wiederum den Weg oben herum ermöglicht und eine Kante hier unten,
+[00:19:20.960 --> 00:19:26.000]  das heißt, also da unten würden wir praktisch mitzählen, wie oft wir einmal den kompletten
+[00:19:26.000 --> 00:19:30.160]  Kreis gemacht haben. Das wäre wiederum ein sehr gut funktionierendes Petrinetz,
+[00:19:30.160 --> 00:19:33.920]  das dann eben sogar noch eine interessante Semantik hätte als Zähler.
+[00:19:33.920 --> 00:19:49.360]  So, was uns interessiert ist natürlich jetzt, wie kann man mit diesen Mechanismen interessante
+[00:19:49.360 --> 00:19:55.640]  Synchronisation Eigenschaften, insbesondere die drei Situationen, die wir auch anfangs in dieser
+[00:19:55.640 --> 00:20:00.080]  Übersichts-Grafik nochmal aufgeführt hatten, realisieren, das eine ist die Ressourcenbeschränkung,
+[00:20:00.080 --> 00:20:08.680]  dann die mehrseitige Synchronisation, also gegenseitigen Ausschluss zwischen FALZ und das dritte
+[00:20:08.680 --> 00:20:14.360]  wäre, was wir typischerweise beim Erzeuger Verbraucher-Szenario haben, die einseitige
+[00:20:14.360 --> 00:20:20.160]  Synchronisation, also eine Sequenz, erst muss eine Sache passiert sein, bevor eine andere
+[00:20:20.160 --> 00:20:25.320]  passieren kann. Und interessanterweise finden wir alles, was wir dazu brauchen in diesem
+[00:20:25.320 --> 00:20:35.760]  Vergleichsweise übersichtlichen Netz. Was wir in jedem Petrinetz brauchen, ist eine Ausgangssituation,
+[00:20:35.760 --> 00:20:43.400]  theoretisch kann man Petrinetz machen, wo eine Transition sich befindet, die keine
+[00:20:43.400 --> 00:20:48.440]  eingehenden Kanten hat, sondern nur ausgehende Kanten. Das wäre dann ein Tokengenerator,
+[00:20:48.440 --> 00:20:54.040]  weil die Vorbedingungen ja immer erfüllt ist, könnte diese Transition immer mal schalten und
+[00:20:54.040 --> 00:20:59.240]  damit ein oder mehrere Token erzeugen. Bei abgeschlossenen Systemen, wo wir praktisch sagen,
+[00:20:59.240 --> 00:21:05.600]  wir haben eine bestimmte Anzahl an Threads oder nebenläufigen Aktionen, werden wir das eher so
+[00:21:05.600 --> 00:21:12.640]  machen, wie es hier zu sehen ist, zum Beispiel eine Stelle, praktisch als Startpunkt, meinetwegen
+[00:21:12.640 --> 00:21:19.200]  den Eintritt in die Mainfunktion oder in eine Weihschleife, die wir hier über diesen Rückwärtsfeil,
+[00:21:19.200 --> 00:21:26.760]  der wieder an den Ausgangspunkt zurückverweist, realisieren und sagen, wir haben hier eine bestimmte
+[00:21:26.760 --> 00:21:32.800]  Anzahl an Ressourcen, an Dingen, die nebenläufig passieren sollen, das sind in diesem Fall drei
+[00:21:32.800 --> 00:21:42.000]  Marken. Und dann beliebig komplexe Sequenzen von Transitionen und Folgezuständen. Und in dieser
+[00:21:42.000 --> 00:21:47.880]  Situation, die Modellierung ist relativ klar, würde das bedeuten, dass für jede Marke, die
+[00:21:47.880 --> 00:21:58.560]  links abgezogen wird, erstmal die Transition A schalten muss. Und ab da haben wir eine Menge
+[00:21:58.560 --> 00:22:05.760]  unterschiedlicher Transitionen, die anschließend schalten könnten, also weil hier durch das Schalten
+[00:22:05.760 --> 00:22:11.680]  von A ja eine Marke dupliziert worden ist, also jede ausgehende Kante macht ja eine neue Marke,
+[00:22:11.680 --> 00:22:20.080]  haben wir gewissermaßen zwei Threads oder aus einem Thread zwei gemacht und ab jetzt können
+[00:22:20.080 --> 00:22:26.600]  wir nicht mehr voraussagen, schaltet zum Beispiel die Transition B oder C oder D oder sogar nochmal
+[00:22:26.600 --> 00:22:35.120]  A, weil ja weitere Token vorhanden sind und deswegen haben wir ab diesem Zustand eine Menge
+[00:22:35.120 --> 00:22:42.560]  möglicher Folgezustände, also zum Beispiel, dass jetzt als erstes Transition B schaltet und unten
+[00:22:42.560 --> 00:22:49.960]  ist jetzt mal die Sequenz, die dann gerne mit einem Pfeilausgangs oder naja die Transition,
+[00:22:49.960 --> 00:22:56.120]  die als erstes ein Zustandsübergang realisiert und dann als Folge die nächste Transition,
+[00:22:56.120 --> 00:23:03.440]  die da schaltet, dann könnte zum Beispiel mal C schalten, hätte aber auch D sein können,
+[00:23:03.440 --> 00:23:11.280]  interessanterweise B oder E hätte nicht schalten können, da waren die Eingangsbedingungen nicht
+[00:23:11.280 --> 00:23:19.400]  erfüllt, A wäre noch gegangen, weil wir da ja einen Token haben und entsprechend würden wir
+[00:23:19.400 --> 00:23:27.560]  jetzt eine mögliche Folge haben, wenn E jetzt wieder schaltet, sind wir wieder beim Ausgangsposition
+[00:23:27.560 --> 00:23:39.040]  und weitere Verläufe, wie eben schon angedeutet, haben wir entsprechend hier auch. So, was nicht
+[00:23:39.040 --> 00:23:45.320]  geht, ist zum Beispiel, wenn wir wieder von der Ausgangssituation losgehen, dass als allererstes
+[00:23:45.320 --> 00:23:53.360]  eine der Transitionen schaltet, B, C, D oder auch E, weil da ja die Vorausbedingungen nicht erfüllt
+[00:23:53.360 --> 00:24:04.120]  sind, also dass ja die Marke nicht zu sehen oder wir haben das A geschaltet hat und dann C,
+[00:24:04.120 --> 00:24:10.160]  aber wenn sozusagen die Marke dann vor dieser Eingangsposition weg ist, kann D nicht mehr
+[00:24:10.160 --> 00:24:15.880]  schalten, also hier sind unten ein paar Beispiele, wo praktisch die Situationen, die nicht eintreten
+[00:24:15.880 --> 00:24:22.080]  können, also die Transitionen, die nicht schalten können, dann eben farbig markiert.
+[00:24:22.080 --> 00:24:39.240]  So, wir hatten die, ja, die wesentliche Eigenschaft, dass bestimmte Transitionsfolgen über so ein
+[00:24:39.240 --> 00:24:45.800]  Petrinetz erlaubt sind und andere eben nicht und das ist praktisch das, worum es uns auch gerade
+[00:24:45.800 --> 00:24:53.200]  geht und was dann eben in vielen Werkzeugen zur Simulation komplexer Systeme und deren
+[00:24:53.200 --> 00:24:58.760]  Eigenschaften insbesondere vor allem eben auch zum Beispiel der Verklemmungsfreiheit genutzt wird.
+[00:24:58.760 --> 00:25:09.560]  Und ihr könnt schon erahnen, dadurch dass wir nebenläufig sehr viele Folgen von Zuständen
+[00:25:09.560 --> 00:25:16.280]  modellieren können, wächst natürlich in einem Simulationswerkzeug der Zustandsraum bei ernsthaften
+[00:25:16.280 --> 00:25:24.760]  Systemen auch relativ schnell auf große Größen an und das macht natürlich dann genau das Nachweisen,
+[00:25:24.760 --> 00:25:31.080]  dass Systeme fehlerfrei und verklemmungsfrei arbeiten, selbst mit solchen Simulationswerkzeugen
+[00:25:31.080 --> 00:25:38.520]  recht aufwendig, aber es ist immerhin noch einfacher als die Software wirklich, die Maschinenstrukturen
+[00:25:38.520 --> 00:25:47.160]  so laufen zu lassen, dass man jede mögliche Abfolge dann eben simuliert hat, also eine leichte
+[00:25:47.160 --> 00:25:59.440]  Vereinfachung getroffen. So, das möchte ich jetzt abbilden auf das, was wir an Synchronisationsaussagen
+[00:25:59.440 --> 00:26:07.840]  insbesondere mit dem Werkzeug der Simmerfohren bereits kennengelernt haben und die Dualität
+[00:26:07.840 --> 00:26:16.920]  so ein bisschen aufzeigen, dann im zweiten Teil jetzt. Bisher hatten wir eigentlich die Situation,
+[00:26:16.920 --> 00:26:23.600]  dass wir einen einzelnen Thread haben oder hier ist es ein Prozess genannt als sequenziales Programm,
+[00:26:23.600 --> 00:26:30.080]  das ist dann eine Folge von Zustandsübergängen und erst mal relativ langweilig. Ihr habt gesehen,
+[00:26:30.080 --> 00:26:37.520]  ich kann eine Art Schleife erzeugen, indem ich dann mal den Weg wieder zurückführe, das kann
+[00:26:37.520 --> 00:26:43.240]  man natürlich machen und wir haben schon die Situation, wenn ich eine Transition habe,
+[00:26:43.240 --> 00:26:49.080]  die mehrere ausgehende Kanten hat, dann habe ich so etwas ähnliches wie das Erzeugen eines neuen
+[00:26:49.080 --> 00:26:56.840]  Threads hier angedeutet über die unterliegende Bibliotheksfunktion pthread create, also wenn
+[00:26:56.840 --> 00:27:03.600]  ich im Konstruktor eines Threads eine Funktion angebe, dann läuft dieser Thread los, das wäre
+[00:27:03.600 --> 00:27:10.000]  also hier gezeigt und wenn ich ein entsprechendes Join mache, dann können diese nebenläufigen
+[00:27:10.000 --> 00:27:15.600]  Threads dann auch wieder zusammengeführt werden und dadurch, dass diese Transition hier unten
+[00:27:15.600 --> 00:27:21.160]  dieses Join symbolisiert, ja zwei eingehende Kanten hat, würde das auch bedeuten, dass dieser
+[00:27:21.160 --> 00:27:28.960]  linke Hauptthread so lange wartet, bis dieser Nebenthread dann eben auch abgearbeitet ist,
+[00:27:28.960 --> 00:27:34.960]  bevor es dann gemeinsam weitergeht. So das ist das, was wir typischerweise haben und was wir
+[00:27:34.960 --> 00:27:41.440]  in dem Beispiel davor ja auch schon gesehen haben. So und das nochmal systematisch zusammenzuführen.
+[00:27:41.440 --> 00:27:48.880]  Sequenzen, also das was wir auch haben, wenn wir explizit Erzeugerverbraucher-Szenario anschauen,
+[00:27:48.880 --> 00:27:53.840]  da hätten wir nicht eine Sequenz innerhalb eines Threads, sondern wie wir gleich sehen werden,
+[00:27:53.840 --> 00:28:02.720]  Threads die unabhängig voneinander sind und dann eben über einen Zustandsübergang praktisch
+[00:28:02.720 --> 00:28:09.320]  symbolisiert wird, dass der eine auf den anderen wartet. Also hier könnte ja die Transition B,
+[00:28:09.320 --> 00:28:16.280]  die in diesem Fall Thread 2 symbolisiert, nicht schalten, also nicht ausgeführt werden,
+[00:28:16.280 --> 00:28:21.400]  die Funktionalität, bevor nicht das was in A passiert, erfolgt ist, weil wir ja nur diese eine
+[00:28:21.400 --> 00:28:27.640]  Marke haben. So das wäre der einfachste Fall eine Sequenz zu modellieren, das machen wir eben immer
+[00:28:27.640 --> 00:28:35.400]  dann, wenn wir sehr deutlich machen wollen, dass diese Transitionen von unterschiedlichen Threads
+[00:28:35.400 --> 00:28:41.800]  bearbeitet werden. Also wenn man es ganz weit runterbrechen will, fasst man einfach jede Transition
+[00:28:41.800 --> 00:28:50.840]  als eigenen Thread auf und hätte dann als Sequenz immer diese Erzeugerverbraucher-Situation. Um
+[00:28:50.840 --> 00:28:57.120]  eine Auswahl zu treffen und zwar nicht deterministisch, hätte man jetzt eine Stelle von der mehrere
+[00:28:57.120 --> 00:29:03.160]  Kanten ausgehen zu unterschiedlichen Transitionen und weil wir nur eine Marke haben in diesem
+[00:29:03.160 --> 00:29:10.480]  Szenario, müssten wir uns entscheiden, ob die Transition A, also der Thread 1 bedient wird oder
+[00:29:10.480 --> 00:29:17.360]  die Transition B hier als Thread 2 aufgefasst und anschließend geht es dann eben vielleicht
+[00:29:17.360 --> 00:29:23.840]  gemeinsam weiter oder wie in dem anderen Beispiel von vorhin eben auch nicht. Also nicht deterministische
+[00:29:23.840 --> 00:29:31.240]  Auswahl zwischen unterschiedlichen Threads, die was tun könnten und wenn wir auch noch beschränken
+[00:29:31.240 --> 00:29:37.800]  wollen, wie viele Ressourcen zur Verfügung stehen, das hatten wir mehrfach auch schon gesehen, also
+[00:29:37.800 --> 00:29:43.000]  zum Beispiel Anzahl der Pufferplätze zu begrenzen, wenn man das auf diese Weise modellieren will,
+[00:29:43.000 --> 00:29:51.120]  dann werden wir in der Stelle, die den Start unseres Szenarios symbolisiert, einfach die bestimmte
+[00:29:51.120 --> 00:29:57.720]  Anzahl an Marken, die wir davor sehen, hineinschreiben und das würde bedeuten, dass diese Abfolge erst
+[00:29:57.720 --> 00:30:05.840]  A dann B in diesem Beispiel nur dreimal erfolgen kann. Aber wir haben ja weiterhin die Situation,
+[00:30:05.840 --> 00:30:10.520]  dass A und B nicht deterministisch schalten können, das heißt also, wenn A einmal geschaltet hat,
+[00:30:10.520 --> 00:30:15.920]  dann wissen wir nicht, schaltet als nächstes B oder ein weiteres Mal A. Da könnten wir wieder
+[00:30:15.920 --> 00:30:26.800]  eine Menge per Mutation zwischen den Abläufen bekommen. Um den gegenseitigen Ausschluss für
+[00:30:26.800 --> 00:30:34.360]  einen kritischen Abschnitt zu modellieren, machen wir das so, dass wir erstmal zwei Threads haben,
+[00:30:34.360 --> 00:30:42.160]  die völlig unabhängig voneinander arbeiten, das heißt also auf der linken Seite haben wir eine
+[00:30:42.160 --> 00:30:48.160]  Transition, die praktisch den Eintritt in den kritischen Abschnitt darstellen soll, dann zwei
+[00:30:48.160 --> 00:30:54.560]  Stellen, also zwei Zustände innerhalb des kritischen Abschnitts, weil da irgendwas passieren soll und
+[00:30:54.560 --> 00:31:01.680]  dann eben das, was wir nachher das Anlog nennen werden, eine Transition, die den Austritt aus dem
+[00:31:01.680 --> 00:31:09.480]  kritischen Abschnitt symbolisieren soll. Und weil diese beiden Threads jetzt im selben kritischen
+[00:31:09.480 --> 00:31:14.520]  Abschnitt sich befinden sollen, das heißt also in dieser mittleren Transition passiert in beiden
+[00:31:14.520 --> 00:31:19.880]  Fällen etwas, wo wir gegenseitigen Ausschluss haben möchten, das also nicht gleichzeitig passieren
+[00:31:19.880 --> 00:31:26.480]  darf. Und das bedeutet, wir müssen jetzt irgendwie eine Synchronisation zwischen diesen beiden,
+[00:31:26.480 --> 00:31:32.520]  also dem linken grünen und dem rechten grünen Ablauf schaffen, die es erlauben, dass immer nur
+[00:31:32.520 --> 00:31:38.840]  ein Thread von diesen beiden in den kritischen Abschnitt hinein darf. Und das bedeutet natürlich,
+[00:31:38.840 --> 00:31:46.640]  dass diese Eintrittstransitionen eine weitere Vorbedingung brauchen, nämlich einen Token,
+[00:31:46.640 --> 00:31:51.520]  was dafür sorgt, dass immer nur eine dieser beiden Transitionen schalten kann. Und das
+[00:31:51.520 --> 00:32:00.480]  können wir so realisieren, indem wir eine weitere Stelle einfügen und die hat Kanten eben zu diesen
+[00:32:00.480 --> 00:32:05.600]  beiden betreffenden Transitionen und weil sie nun mit einer Marke belegt ist, das könnt ihr
+[00:32:05.600 --> 00:32:12.240]  jetzt euch als ein Semmer vor vorstellen, das mit dem Wert 1 initialisiert ist. Da hatten wir ja die
+[00:32:12.240 --> 00:32:18.360]  Situation, dass wenn man dann für das Lock und Anlock dort die Methode P benutzt, die würde
+[00:32:18.360 --> 00:32:23.440]  ja genau einmal runterzählen können und der nächste Thread, der dann versucht P aufzurufen
+[00:32:23.440 --> 00:32:28.520]  bzw. P aufruft, um zu versuchen in den kritischen Abschnitt zu kommen, der würde dann so lange
+[00:32:28.520 --> 00:32:34.760]  blockieren bis der eingebaute Zähler wieder größer ist als Null. Und die Situation zeigen wir
+[00:32:34.760 --> 00:32:44.160]  eben sehr gut mit dieser zentralen Stelle. Und die würde dann eben so funktionieren, jetzt schaltet
+[00:32:44.160 --> 00:32:50.640]  zufällig die linke Transition von dem Thread 1 und Thread 1 kommt in den kritischen Abschnitt und
+[00:32:50.640 --> 00:32:58.320]  weil damit die Marke aus dieser Stelle in der Mitte entfernt worden ist, kann natürlich keinen
+[00:32:58.320 --> 00:33:03.440]  nachfolgender Thread 1 da reinkommen, aber da haben wir auch eh die Vorbedingungen nicht erfüllt,
+[00:33:03.440 --> 00:33:10.720]  aber bei Thread 2, weil diese Lock-Transition nicht nur die Marke von oben braucht, sondern eben auch
+[00:33:10.720 --> 00:33:18.360]  von ihr links unten aus der mittleren Position, kann sie nicht schalten. Das heißt also der Thread
+[00:33:18.360 --> 00:33:23.880]  auf der linken Seite ist erstmal der Einzige, der diese mittlere Transition ausführen kann. Und
+[00:33:23.880 --> 00:33:29.920]  wenn das Anlock geschieht, da seht ihr es jetzt neu hinzugekommen, eben die ausgehende Kante, die
+[00:33:29.920 --> 00:33:35.360]  dafür sorgt, dass wieder eine Stelle in der Mitte erscheint und wir damit den kritischen
+[00:33:35.360 --> 00:33:41.240]  Abschnitt wieder freigeben und sowohl die linke als auch die rechte Lock-Transition damit schalten
+[00:33:41.240 --> 00:33:47.200]  können. Das heißt also so haben wir sichergestellt, dass genau ein Thread in den kritischen Abschnitt
+[00:33:47.200 --> 00:33:53.080]  reinkommt und wenn der wieder rausgeht, wir eben auch Platz oder die Vorbedingungen erfüllt haben,
+[00:33:53.080 --> 00:34:00.000]  dass der nächste Thread hineinkam. So das ist das wesentliche Muster, was wir immer haben,
+[00:34:00.000 --> 00:34:08.000]  wenn wir kritische Abschnitte schützen wollen. Vorhin gab es mal dieses Entweder/Oder, was auf
+[00:34:08.000 --> 00:34:13.600]  die Seite gelegt war. Da gab es dann eine obere Transition A und eine untere B und das haben wir
+[00:34:13.600 --> 00:34:20.760]  jetzt praktisch um 90 Grad gedreht und auf den Kopf gestellt. Also die Vorbedingungen aus genau,
+[00:34:20.760 --> 00:34:28.960]  also für das Entweder/Oder haben wir jetzt in die Mitte nach unten verlagert, haben aber im
+[00:34:28.960 --> 00:34:34.360]  Prinzip die gleiche Situation und das wieder zusammenführen, das wird dann eben jetzt hier auch
+[00:34:34.360 --> 00:34:39.520]  einmal umgedreht von unten nach oben. Also da muss man manchmal ein bisschen umdenken und zu sehen,
+[00:34:39.520 --> 00:34:45.240]  das sind eigentlich die Ursprungsmuster, die aus der Übersicht vorhin schon bekannt sind,
+[00:34:45.240 --> 00:34:54.680]  nur eben ein bisschen anders hingemalt. So für das Leserschreiberproblem hat das allein noch nicht
+[00:34:54.680 --> 00:35:00.200]  geholfen, denn da wollen wir ja viele Leser in den gewissermaßen kritischen Abschnitt reinlassen,
+[00:35:00.200 --> 00:35:09.080]  aber da hilft uns jetzt die Gewichtung. Das heißt, wir können ein Leserschreiber-Szenario
+[00:35:09.080 --> 00:35:16.200]  ähnlich wie das Schützen des kritischen Abschnitts von eben realisieren, nur dass wir jetzt sagen,
+[00:35:16.200 --> 00:35:26.600]  wir haben in der Mitte beschränkte Nebenläufigkeit in dem Sinne, dass N-Leser zugelassen werden.
+[00:35:26.600 --> 00:35:31.720]  Hier müssen wir dummerweise eine Obergrenze N festlegen, ansonsten können wir es nicht
+[00:35:31.720 --> 00:35:38.560]  modellieren, aber die könnten wir ja so groß wählen, wir sagen mehr als diese Anzahl an
+[00:35:38.560 --> 00:35:48.080]  Leser-Threads soll es gar nicht geben. Und der Trick ist eigentlich, dass wir zur rechten Seite zu
+[00:35:48.080 --> 00:35:53.600]  den Schreibern, wenn wir immer genau einen Schreiber zulassen wollen, dort eine Gewichtung an die
+[00:35:53.600 --> 00:35:58.920]  Kante schreiben, das heißt also, damit oder wenn der Schreiber in den kritischen Abschnitt
+[00:35:58.920 --> 00:36:07.720]  gelangt, dann werden aus der Mitte N-Marken abgezogen. Und das bedeutet, da ja dort N-Marken von
+[00:36:07.720 --> 00:36:14.920]  vornherein nur drin waren, ist die Stelle in der Mitte anschließend leer. Sondern dann kann der
+[00:36:14.920 --> 00:36:22.520]  Schreiber Sachen schreiben und wenn er rauskommt, dann werden eben wieder N-Marken produziert. Das
+[00:36:22.520 --> 00:36:26.280]  ist erstmal kein großer Unterschied, aber der wesentliche Unterschied ist auf der linken Seite,
+[00:36:26.280 --> 00:36:32.200]  wenn wir aus diesen N-Marken nämlich auch nur eine rausnehmen, dann sind dort N-1-Marken drin und
+[00:36:32.200 --> 00:36:40.320]  dann kann rechts diese Schreiber-Eintritts-Transition eben nicht mehr schalten, weil dann eben ein
+[00:36:40.320 --> 00:36:47.240]  Leser im kritischen Abschnitt ist. Und es wird eben auch nur immer wieder eine Marke zurückgelegt,
+[00:36:47.240 --> 00:36:53.840]  was also bedeutet, dass alle Leser raus sein müssen, wenn eben in der Zwischenzeit weiterhin
+[00:36:53.840 --> 00:37:00.520]  zukommen, weil ja N-Marken in der Mitte verfügbar sind, können insgesamt auch N-Leser gleichzeitig
+[00:37:00.520 --> 00:37:07.280]  links in diesen Lesen-Kritischen Abschnitt hinein und jede würde eine Marke zurücklegen und wenn alle
+[00:37:07.280 --> 00:37:13.960]  N-Marken zurückgelegt haben, dann hat der Schreiber auch wiederum eine Chance dran zu kommen, aber
+[00:37:13.960 --> 00:37:19.720]  auch hier ähnlich wie bei den Implementierungen, die bisher vorkamen, ist es eben so, dass die Leser
+[00:37:19.720 --> 00:37:27.760]  bevorzugt werden, weil sobald ein Leser drin ist, kann der Schreiber nicht mehr zum Zug kommen. Das
+[00:37:27.760 --> 00:37:35.640]  könnte man realisieren, indem man da oben noch eine Art einfache Synchronisierung vor sieht,
+[00:37:35.640 --> 00:37:42.680]  wo man das Eintreten in diesem Bereich erst mal anmeldet und wenn der Schreiber dann da drin ist,
+[00:37:42.680 --> 00:37:46.240]  sorgt man dafür, dass andere erst mal nicht reinkommen, also würde das genauso machen,
+[00:37:46.240 --> 00:37:51.040]  wie man einen kritischen Abschnitt schützen würde. Und dann muss er nur noch abwarten,
+[00:37:51.040 --> 00:37:55.720]  bis alle Leser raus sind und dann darf er auch mal, das wäre Eintritt, wie man das realisieren könnte.
+[00:37:55.720 --> 00:38:03.320]  So, und schließlich haben wir noch die einseitige Synchronisierung, Erzeuger-Verbraucher-Szenario,
+[00:38:03.320 --> 00:38:12.160]  diesmal mit ein paar mehr Threads, also wir haben einen ersten Prozess, das soll jetzt hier irgendwie
+[00:38:12.160 --> 00:38:19.440]  eine Art Ticketbuchungssystem sein, also wir wählen erst mal was aus, dann wird eine Buchung gemacht
+[00:38:19.440 --> 00:38:25.000]  und anschließend wird noch irgendwie ein Papier bedruckt, wo dann der QR-Code draufsteht oder so,
+[00:38:25.000 --> 00:38:29.920]  irgendwas in der Art und diese Schritte bauen aufeinander auf, das heißt, also wir müssen
+[00:38:29.920 --> 00:38:41.400]  auch hier wieder diese drei Prozesse so miteinander synchronisieren, dass wir eine Art Zustandsübergang
+[00:38:41.400 --> 00:38:44.880]  haben, jetzt nochmal ein kleines bisschen komplizierter gemacht, also wir haben einen
+[00:38:44.880 --> 00:38:53.920]  Prozess, der immer wieder passiert und ganz wichtig als Mechanismus, damit die Einzelschritte
+[00:38:53.920 --> 00:39:01.360]  gut voneinander getrennt sind, fügen wir jetzt so eine Art Ablage hier ein und das ist dann der
+[00:39:01.360 --> 00:39:08.320]  Postkorb, wenn Prozess 1 seinen Arbeitsschritt gemacht hat, wird das Papier in den Postkorb
+[00:39:08.320 --> 00:39:14.720]  gelegt und Prozess 2 kann es dort herausnehmen und hat dann entsprechend eine Abnehmentransition
+[00:39:14.720 --> 00:39:21.320]  und die Synchronisierung wird jetzt darüber gemacht, dass wir sagen, dass diese Aufgabe
+[00:39:21.320 --> 00:39:27.240]  jeweils nur passieren kann, wenn eine davor gelagerte Stelle entsprechend mit einem Token
+[00:39:27.240 --> 00:39:32.080]  belegt ist. So und das würden wir dann eben in diesem Ablageprozess erzeugen, das ist dann
+[00:39:32.080 --> 00:39:39.640]  das Papier, was in den Korb geht. So und wichtig ist, anders als in den Beispielen davor,
+[00:39:39.640 --> 00:39:45.040]  darf jetzt in dieser Stelle, die wir dort zwischen zur Synchronisierung einfügen,
+[00:39:45.040 --> 00:39:52.240]  noch keine Marke drin sein. Also vorher hatten wir die Situation ein Thema vor, das mit einem Wert
+[00:39:52.240 --> 00:39:57.200]  größer als 1 initialisiert ist, also für den Schutz vom kritischen Abschnitt, hätten wir eben
+[00:39:57.200 --> 00:40:04.760]  die Initialisierung mit 1 gehabt und das ist jetzt das Beispiel, wo wir die Initialisierung mit 0
+[00:40:04.760 --> 00:40:11.720]  haben, das heißt es wird erst mal hochgezählt, bevor der darauf wartende Prozess in seinem P,
+[00:40:11.720 --> 00:40:20.400]  also in der Bedingung, die erfüllt sein muss, dann erfolgreich sein kann. So das haben wir also
+[00:40:20.400 --> 00:40:28.120]  vorhin mal in der horizontalen modelliert eben als Sequenz zwischen zwei Transitionen,
+[00:40:28.120 --> 00:40:33.440]  wo dazwischen eben auch die Stelle erst mal nicht belegt worden ist und das ist jetzt hier einfach
+[00:40:33.440 --> 00:40:41.160]  nur diagonal aufgeschrieben. Also wieder eines der ursprünglichen Grundmuster. So und das kann
+[00:40:41.160 --> 00:40:48.360]  man jetzt auch durchspielen, also zuerst muss vom Prozess 1 diese Lesentransitionen schalten,
+[00:40:48.360 --> 00:40:54.480]  anschließend kommt das Ablegen, erzeugt einen genau Eindrucken für ein Ding, das abgelegt
+[00:40:54.480 --> 00:41:00.120]  worden ist, mit dem Prozess 2 weiterarbeiten kann und Prozess 1 könnte schon den nächsten
+[00:41:00.120 --> 00:41:05.080]  Schritt machen und auch das nächste Element dann anschließend erzeugen, so dass hier je nachdem,
+[00:41:05.080 --> 00:41:11.080]  wie schnell Prozess 2 es dann eben auch sich mehr Marken ansammeln könnten. In diesem Beispiel
+[00:41:11.080 --> 00:41:17.680]  arbeitet Prozess 2 jetzt, sobald er kann, macht dann seine Buchung und wenn die erfolgt ist,
+[00:41:17.680 --> 00:41:23.040]  dann würde eben Prozess 3 Dinge tun können. Und wenn wir jetzt auch noch modellieren wollen,
+[00:41:23.040 --> 00:41:28.920]  dass zum Beispiel unserer Postkorp eine bestimmte Größe hat oder eben wir sagen, es dürfen nur
+[00:41:28.920 --> 00:41:40.520]  eine bestimmte Anzahl an Arbeitsschritten anfallen, bevor sie dann oder unbearbeitet rumliegen,
+[00:41:40.520 --> 00:41:45.600]  dann könnte man eben diese Stelle mit einer Gewichtung versehen, sowohl auf der linken,
+[00:41:45.600 --> 00:41:52.000]  also auf der rechten Seite dort in blau und sagen, der Profar hat vier Plätze und wenn die belegt sind,
+[00:41:52.000 --> 00:41:57.400]  dann kann der jeweilige Erzeuger erst mal nicht neu erzeugen. Wenn hier jetzt vier Marken drin wären,
+[00:41:57.400 --> 00:42:03.720]  dann könnte dieser Prozess 1, wenn er vor der Ablagetransition noch ein Token hat,
+[00:42:03.720 --> 00:42:09.800]  könnte diese Transition nicht schalten, weil sie dann dort erst mal ein fünftes Token erzeugen
+[00:42:09.800 --> 00:42:15.480]  würde und das ist nicht erlaubt. Das heißt, also dann müssen wir wirklich warten, bis diese abnehmenden
+[00:42:15.480 --> 00:42:22.040]  Transition von Prozess 2 mindestens einmal geschaltet hat, bevor der Erzeugerprozess weiter
+[00:42:22.040 --> 00:42:31.480]  arbeiten darf. So im Tutorium, dann im neuen Jahr eine kleine Aufgabe, das ist dann eine schöne
+[00:42:31.480 --> 00:42:37.680]  Auffrischung, weil möglicherweise, das steht allerdings noch nicht fest, auf dem Übungsblatt
+[00:42:37.680 --> 00:42:44.320]  eben auch Petrin jetzt vorkommen könnte, könnt ihr ja mal überlegen, was eigentlich die Semantik
+[00:42:44.320 --> 00:42:49.520]  dieses Netzes ist, das ist eigentlich immer das Schwierige, dass man ein Netz sieht und sagt,
+[00:42:49.520 --> 00:42:56.200]  ja ich weiß, was es tut, aber was bedeutet das eigentlich, dass bestimmte Transitionen hier
+[00:42:56.200 --> 00:43:02.840]  zu bestimmten Zeiten schalten können. So ein anderes praktisches Beispiel,
+[00:43:02.840 --> 00:43:08.240]  das ich jetzt noch mit euch durchgehen möchte, sind die Speisen in Philosophen. Da hatten wir ja
+[00:43:08.240 --> 00:43:14.480]  das Problem, dass es zu einem Detlock kommen kann und Detlock heißt ein Todesgefährdetes
+[00:43:14.480 --> 00:43:21.040]  Petrinetz, das heißt also wir wollen versuchen eine Modellierung zu finden, der man ansieht,
+[00:43:21.040 --> 00:43:26.720]  dass es eben nicht Todesgefährdet ist. In der Implementierung mit Sima-Fooren wurde das
+[00:43:26.720 --> 00:43:34.120]  realisiert darüber, dass praktisch ein Stuhl oder die Anzahl der Stühle begrenzt worden ist,
+[00:43:34.120 --> 00:43:39.640]  dass also nicht wie auf dem Bildrecht sich fünf Philosophen gleichzeitig an den Tisch setzen
+[00:43:39.640 --> 00:43:45.120]  können und dann eben jeweils ein Stäbchen aufnehmen und auf dem zweiten Blockieren,
+[00:43:45.120 --> 00:43:50.520]  sondern dadurch, dass ein Stuhl weniger da ist, gibt es mindestens einen Philosophen,
+[00:43:50.520 --> 00:43:55.560]  der zwei Stäbchen in seiner Reichweite hat, müssten im Prinzip sogar zwei sein,
+[00:43:55.560 --> 00:44:03.320]  wenn es geschickt gemacht wird und man dadurch eben eine begrenzte Lebensläufigkeit hat,
+[00:44:03.320 --> 00:44:09.040]  also der Bankiersalgorithmus, den ich mal als es um die Verklemmungen ging vorgestellt habe,
+[00:44:09.040 --> 00:44:16.720]  der hat ja so funktioniert, dass wir die Ressourcen beschränken und sagen, es werden für, also zu
+[00:44:16.720 --> 00:44:23.800]  jedem Zustand für das Ausführen einer Transition nur so viele Ressourcen gegeben,
+[00:44:23.800 --> 00:44:31.240]  einem Prozess gewährt, dass wir immer einen validen Folgezustand bekommen. So, das ist die
+[00:44:31.240 --> 00:44:37.480]  Grundidee und dafür sind Petrinetse natürlich perfekt geeignet, um das dann auch einigermaßen
+[00:44:37.480 --> 00:44:44.080]  leicht entweder schon sehen zu können oder in einem Simulationswerkzeug zu sehen. Wir würden also
+[00:44:44.080 --> 00:44:55.240]  jeden Philosophen als ein Minithread modellieren, der einen Zustand für das Denken hat, da braucht
+[00:44:55.240 --> 00:45:01.000]  er gerade keine S-Stäbchen und dann einen Zustand für das Essen und wenn er jetzt mit Fingern essen
+[00:45:01.000 --> 00:45:05.040]  würde, dann wäre dieses Netz fertig, dann hätten wir also hier die Transitionen, der erwart den
+[00:45:05.040 --> 00:45:11.360]  Zustand immer zwischen Denken und Essen, die abwechselnd passieren, modellieren. Aber wir haben ja die
+[00:45:11.360 --> 00:45:17.120]  Bedingungen, dass wir S-Stäbchen brauchen, das heißt also wir haben im Prinzip die Situation,
+[00:45:17.120 --> 00:45:23.520]  bevor diese linke Transition schalten kann, wird zum Essen übergehen, müssen zwei Stäbchen
+[00:45:23.520 --> 00:45:30.920]  aufgenommen werden und wenn er dann fertig ist mit Essen und denken würde, also diese zweite
+[00:45:30.920 --> 00:45:38.120]  Transition würde praktisch noch für das Zurücklegen der Stäbchen sorgen. Und das kann man so realisieren,
+[00:45:38.120 --> 00:45:44.120]  dass wir jetzt leider, also das kann man ja tatsächlich noch kreuzungsfrei aufmalen. Aufgrund
+[00:45:44.120 --> 00:45:52.440]  der Symmetrie haben wir jetzt hier mal Kreuzungen, die ihr ignorieren könnt. Also das ist jetzt, hat
+[00:45:52.440 --> 00:45:56.840]  keine besondere Semantik, sondern das konnte man jetzt in diesem Fall nicht viel anders hinmalen.
+[00:45:56.840 --> 00:46:03.840]  Was wir haben, sind zwei zusätzliche Zustände, eine Marke für Stäbchen 0 und eine Marke für
+[00:46:03.840 --> 00:46:12.520]  Stäbchen 1, weil das der Philosoph 0 ist, der eben 0 und 0 plus 1 Modulo 5 an Stäbchen aufnimmt
+[00:46:12.520 --> 00:46:22.160]  in der Modellierung, die wir eben vorher hatten. Und weil wir von jeder dieser Stäbchen-Stelle
+[00:46:22.160 --> 00:46:29.840]  eine eingehende Kante zu unserer Transition haben, die vor dem Essen ausgeführt werden muss, würde
+[00:46:29.840 --> 00:46:36.800]  das bedeuten, wenn das Stäbchen aufgenommen wird, um zu essen, dann sind beide Stäbchen nicht mehr
+[00:46:36.800 --> 00:46:43.680]  vorhanden, der Philosoph ist. Und wenn er dann mit Essen fertig ist, dadurch, dass wir bei der nachfolgenden
+[00:46:43.680 --> 00:46:51.320]  Transition zwei neue Marken erzeugen, die in diese Stäbchen-Positionen gehen, würde das
+[00:46:51.320 --> 00:46:59.000]  das zurücklegen der Stäbchen und wieder verfügbar machen, modellieren. So, das ist die Situation,
+[00:46:59.000 --> 00:47:07.960]  die wir bei Petrinetzen sehr leicht haben können oder sehr leicht modellieren können, dass anders
+[00:47:07.960 --> 00:47:14.320]  als in unserem Programmcode das Aufnehmen der Stäbchen jetzt eine atomare Operation ist, weil
+[00:47:14.320 --> 00:47:20.960]  diese Transition ja nur dann schaltet, wenn alle Vorbedingungen erfüllt sind und dann schaltet
+[00:47:20.960 --> 00:47:28.120]  sie aber eben in einem Schritt, der nicht unterbrochen werden kann. Also jetzt in unserer Abstraktion auf
+[00:47:28.120 --> 00:47:35.440]  dieser Art ein idealisiertes Bild geschafft, aber damit könnten wir, wenn wir fünf Philosophen
+[00:47:35.440 --> 00:47:42.360]  zusammensetzen, so dass sie sich praktisch immer ihr Stäbchen mit dem jeweiligen Vorgänger und
+[00:47:42.360 --> 00:47:48.400]  Nachfolger teilen, schön symmetrisch und deswegen war das eben nicht kreuzungsfrei aufgemalt,
+[00:47:48.400 --> 00:47:56.680]  dann eine Situation haben, wo wir ein lebendiges Petrinetz haben, bei dem wirklich gewährleistet
+[00:47:56.680 --> 00:48:04.960]  ist, dass jeder essende Philosoph dann auch genau die beiden Stäbchen hat, die links und rechts
+[00:48:04.960 --> 00:48:10.120]  von ihm liegen und in der Zeit dann eben die Philosophen links und rechts neben ihm nicht
+[00:48:10.120 --> 00:48:14.960]  essen können und einer von den beiden, die gegenüber sind, haben dann Glück, dass sie auch noch
+[00:48:14.960 --> 00:48:25.000]  genug Stäbchen haben, um essen zu können. Also das ist das, was wir haben bei Petrinetzen, die
+[00:48:25.000 --> 00:48:30.920]  lebendig sind, geht man davon aus, dass sie unendlich lang laufen können und dass die
+[00:48:30.920 --> 00:48:37.240]  Transitionen alle gleichberechtigt sind. Das heißt also im Schnitt müssten dann hier auch alle
+[00:48:37.240 --> 00:48:44.120]  gleichermaßen satt werden. Da haben wir natürlich jetzt kein Bayes, was dafür sorgt, dass das
+[00:48:44.120 --> 00:48:49.280]  vielleicht ein Philosoph immer bevorzugt wird. Da muss man natürlich, wenn man ein Simulationswerkzeug
+[00:48:49.280 --> 00:48:54.280]  sich schreibt, ein bisschen aufpassen ist, dass nicht passiert, sondern man da dann eben auch
+[00:48:54.280 --> 00:49:00.000]  eine wirklich zufällige Verteilung hat. Also wir gehen hier jetzt mal davon aus,
+[00:49:00.000 --> 00:49:04.160]  dass keiner der Philosophen verhungert, weil immer nur dieselbe Transition schaltet.
+[00:49:04.160 --> 00:49:16.080]  So, was wir also gemacht haben, wenn ich auf eine frühere Folie zurück komme, wo es darum ging,
+[00:49:16.080 --> 00:49:21.920]  Verklemmungen zu behandeln und die passieren ja immer dann, wenn wir ähnlich wieder in der
+[00:49:21.920 --> 00:49:30.560]  Situation eben Prozess haben, der irgendwie Betriebsmittel anfordert und ein anderer Prozess
+[00:49:30.560 --> 00:49:35.320]  hat die aber gerade belegt. Dafür hat aber der Ausgangsprozess irgendwie auch gerade was belegt
+[00:49:35.320 --> 00:49:41.000]  und wir haben jetzt eben diese zyklische Abhängigkeit und keiner rückt das raus, was er bisher hatte
+[00:49:41.000 --> 00:49:48.400]  und da gab es ja eben mehrere Strategien, wie man das verhindern kann und da haben wir gesagt,
+[00:49:48.400 --> 00:49:54.400]  alles auf einmal anfordern ist eher schwierig und das ist genau das, was dieses Petrinetz uns ja
+[00:49:54.400 --> 00:50:02.160]  erlaubt hat, zu modellieren, dass wir eben alles auf einmal anfordern, um genau diese Situation
+[00:50:02.160 --> 00:50:13.600]  zu verhindern. Es gibt noch eine Variante, wie man jetzt dieses Petrinetz von eben auch modellieren
+[00:50:13.600 --> 00:50:21.040]  könnte. Da haben wir jetzt praktisch das Essen als Transition aufgefasst und das Denken als
+[00:50:21.040 --> 00:50:27.840]  Transition und dann einen Zwischenzustand, der praktisch den Übergang von "Ich habe, also ich
+[00:50:27.840 --> 00:50:32.880]  bin satt und jetzt kann ich denken" modelliert. Das ist dann eben einfach eine Frage, wie man es
+[00:50:32.880 --> 00:50:42.240]  abstrahiert, ob man jetzt Transitionen mit einer Tätigkeit versehen will oder nur als technisches
+[00:50:42.240 --> 00:50:47.960]  Mittel, um zwischen den Zuständen, die die Tätigkeit symbolisieren sollen, realisiert. Das ist letztendlich
+[00:50:47.960 --> 00:50:53.400]  immer so ein bisschen eurer Fantasie oder der Fantasie, die etwas, der ein Petrinetz modellieren
+[00:50:53.400 --> 00:50:59.280]  überlassen, also wenn man das so machen würde, dann hätte man eben diese Stäbchen wieder als
+[00:50:59.280 --> 00:51:05.640]  Zustand, weil wenn wir Ressourcen, die wir verteilen wollen, modellieren wollen, dann müssen wir
+[00:51:05.640 --> 00:51:11.120]  eigentlich dafür sorgen, dass wir eine Stelle haben, in die die Anzahl an Marken hineingegeben
+[00:51:11.120 --> 00:51:17.680]  werden kann, die gerade exklusiven Zugriff auf ein Betriebsmittel realisieren sollen und das
+[00:51:17.680 --> 00:51:24.040]  Essen würde eben bedeuten, zwei Stäbchen werden benutzt, um in den Folgezustand zu gehen und
+[00:51:24.040 --> 00:51:30.800]  den haben wir vor allen Dingen, um zu zeigen, es gibt einen Zustand, in dem diese beiden Stäbchenfelder
+[00:51:30.800 --> 00:51:37.080]  nicht belegt sind und damit dann die Links- und Rechts- davon angeordneten Philosophen gerade
+[00:51:37.080 --> 00:51:44.880]  nicht essen können, solange bis er dann fertig ist und das zurückgibt. So, das also nur eine
+[00:51:44.880 --> 00:51:50.280]  Variante, die im Prinzip des sementisches Gleiche aussagt und vor allen Dingen die gleichen
+[00:51:50.280 --> 00:51:59.160]  Synchronisationseigenschaften modelliert. So, das nochmal eben hier deutlich in zwei Schritten
+[00:51:59.160 --> 00:52:07.320]  durchgespielt. Also, das ist so ein bisschen, da haben wir vor allen Dingen, dass das Hochnehmen
+[00:52:07.320 --> 00:52:14.040]  der Stäbchen jetzt ja auf diese Art realisiert und da oben dann eben wie vorhin auch das ablegen.
+[00:52:14.040 --> 00:52:25.560]  So, damit haben wir Mechanismen, um diese drei Synchronisationsaufgaben in Petrinetzen auszudrücken
+[00:52:25.560 --> 00:52:32.480]  und ich hatte gesagt, dass wir an vielen Stellen eigentlich eine Equivalenz zusammen vorn haben,
+[00:52:32.480 --> 00:52:41.560]  wo wir die Initialisierungswerte, also beliebige N oder eine 1 oder eine 0 durch die Verteilung
+[00:52:41.560 --> 00:52:47.920]  unserer Marken in der Ausgangsposition oder in der Position, die wir, wo wir etwas über
+[00:52:47.920 --> 00:52:54.320]  die Synchronisierung ausdrücken wollen, dann modellieren können und das möchte ich einmal noch
+[00:52:54.320 --> 00:53:02.880]  eben systematisch an mehreren Beispielen zeigen. Also, in manchen Fällen reichen uns Ereignisvariablen,
+[00:53:02.880 --> 00:53:08.520]  aber sie mal vorn haben eben vor allen Dingen ja die eingebauten Locks und die eingebaute
+[00:53:08.520 --> 00:53:14.600]  Ereignisvariable, um wartende Threads aufzuwecken und entsprechend den Zähler, das heißt also,
+[00:53:14.600 --> 00:53:21.920]  als Beschreibungsmittel sind die eigentlich hier perfekt geeignet und wenn ich auf das Beispiel
+[00:53:21.920 --> 00:53:27.720]  von vorhin zurück komme, da hatten wir die Sequenz, wir haben einen Thread, der durch unsere
+[00:53:27.720 --> 00:53:34.400]  Transition A symbolisiert wird und einen davon völlig unabhängigen Thread, der durch eine
+[00:53:34.400 --> 00:53:42.480]  Transition B symbolisiert wird, also Thread 1 und Thread 2 hier unten, unseren Pseudokod und die
+[00:53:42.480 --> 00:53:50.640]  Unabhängigkeit oder die Abhängigkeit zwischen den beiden, die wird jetzt als Erzeuger, Verbraucher-Szenario
+[00:53:50.640 --> 00:53:55.880]  hier über diese Stelle in der Mitte realisiert und wenn wir das als Simmer vor aufschreiben würden,
+[00:53:55.880 --> 00:54:01.920]  dann hätten wir einen Thread, da eine Funktion A aufruft, zum Beispiel etwas zu produzieren und
+[00:54:01.920 --> 00:54:08.000]  auf dem Simmer vor, dass wir Eingangs mit Null initialisiert haben, um zu sagen, es wurde
+[00:54:08.000 --> 00:54:15.920]  noch nichts produziert, würden wir die Methode V aufrufen, also das Wecken von wartenden Threads
+[00:54:15.920 --> 00:54:26.520]  bei Atomare gleichzeitig raufzählen des Zellers um 1 und der Thread 2, bevor er dieses B ausführen
+[00:54:26.520 --> 00:54:34.000]  kann, würde auf dem selben Simmer vor dann ein P aufrufen, was er bedeutet, wenn er eingebaute
+[00:54:34.000 --> 00:54:39.720]  Zeller den Wert Null hat, dann blockiert dieses P und die Funktion B wird noch nicht ausgeführt,
+[00:54:39.720 --> 00:54:46.320]  also ein Bild oben, die Transition B schaltet noch nicht, sondern eben erst, wenn die Vorbedingungen
+[00:54:46.320 --> 00:54:51.440]  erfüllt ist, bzw. frühestens dann, weil wir auch hier natürlich wieder die Situation haben,
+[00:54:51.440 --> 00:54:56.960]  dadurch, dass die Threads dem Scheduling unterliegen, wissen wir jetzt nicht genau, wann welcher Thread
+[00:54:56.960 --> 00:55:03.840]  was macht, aber die grundsätzliche Reihenfolge erst muss A passieren, dann B, die haben wir mit
+[00:55:03.840 --> 00:55:12.360]  dieser Abhängigkeit von V und P relativ gut abgebildet. Das kann man auch für gegenseitigen
+[00:55:12.360 --> 00:55:17.080]  Ausschluss nutzen, da haben wir ja die Situation, dass wir eine Stelle haben, von der zwei Kanten
+[00:55:17.080 --> 00:55:23.320]  zu unterschiedlichen Transitionen ausgehen und es wird nicht deterministisch entweder die eine
+[00:55:23.320 --> 00:55:31.560]  oder die andere ausgeführt, aber eben nie beide und das ist natürlich ein perfekter kritischer
+[00:55:31.560 --> 00:55:38.280]  Abschnitt und den realisieren wir, indem wir einen Simmer vor mit 1 initialisieren und
+[00:55:38.280 --> 00:55:44.360]  unsere beiden Transitionen A und B jetzt einfach einkleiden in die Aufrufe von P und V auf diesem
+[00:55:44.360 --> 00:55:51.440]  Simmer vor, wiederum die Transitionen als unabhängige Threads voneinander erst einmal
+[00:55:51.440 --> 00:55:58.160]  aufgefasst, die dann durch unsere zusätzliche Simmer vor legeinander geschützt werden,
+[00:55:58.160 --> 00:56:02.960]  das heißt also, dass wir rechts als Grafik sehen, könnte man dann eben im Pseudocode so
+[00:56:02.960 --> 00:56:12.040]  modellieren, wie hier abgebildet. Manchmal vereinfacht man sich das, wenn wir im selben
+[00:56:12.040 --> 00:56:21.160]  Thread eine Folge von Dingen haben, also zum Beispiel hier Transition A1 und A2 in dem Thread 1,
+[00:56:21.160 --> 00:56:26.200]  der blau gemalt ist und B1 und B2 in dem entsprechend rot gemalten Thread, dann kann man das ganze
+[00:56:26.200 --> 00:56:32.280]  abkürzen, muss da jetzt nicht noch zusätzliche Synchronisation innerhalb eines Threads einführen,
+[00:56:32.280 --> 00:56:38.960]  denn da haben wir natürlich die Sequenz dadurch, dass wir im Pseudocode natürlich die sequenzelle
+[00:56:38.960 --> 00:56:45.720]  Programmausführung haben, können wir in diesem Fall die Transitionen für diesen internen Teil
+[00:56:45.720 --> 00:56:51.400]  untereinander schreiben und müssen das nicht auch noch auseinanderziehen. Also da ist immer dann
+[00:56:51.400 --> 00:56:58.200]  die Frage, betrachtet man etwas als unabhängiger Feds voneinander und da ist der Indikator eben,
+[00:56:58.200 --> 00:57:06.040]  dass ein Token bzw. dass wir eine Aufspaltung haben. Das ergibt sich dann oft aus der Formulierung
+[00:57:06.040 --> 00:57:12.520]  der eigentlichen Aufgabe, ob man das machen kann oder nicht. Ressourcenverwaltung,
+[00:57:12.520 --> 00:57:18.680]  hatte ich gesagt, realisieren wir in Petrinetzen, indem wir einfach in unserer Ausgangsmarke,
+[00:57:18.680 --> 00:57:29.360]  Ausgangsstelle mehrere Marken vorsehen und sagen, so viele nebenläufige Aspekte erlauben wir
+[00:57:29.360 --> 00:57:34.840]  gleichzeitig. Also hier ist dieses Netz sehr vereinfacht, Transition A kann offensichtlich
+[00:57:34.840 --> 00:57:43.560]  immer schalten, aber als Grundmuster, A kann ja komplizierter sein und noch andere Dinge dort
+[00:57:43.560 --> 00:57:49.200]  passieren und dann wird es auch einmal interessant, wie viele Token da gleichzeitig in dieses A
+[00:57:49.200 --> 00:57:56.280]  reingehen können und da hätten wir jetzt die Situation, das erlauben wir dreimal zur Zeit und
+[00:57:56.280 --> 00:58:01.240]  diese Token werden eben erst aufgefüllt bzw. eins nach dem anderen aufgefüllt, wenn A wieder
+[00:58:01.240 --> 00:58:08.760]  verlassen worden ist und links seht ihr, wie wir das als FED, der zum Beispiel nebenläufig zu
+[00:58:08.760 --> 00:58:16.000]  sich selbst aufgerufen werden könnte und hier könnte man beliebig viele Threads erzeugen,
+[00:58:16.000 --> 00:58:23.080]  aber nur drei gleichzeitig können diese Transition A, also hier als Funktion A modelliert
+[00:58:23.080 --> 00:58:31.360]  ausführen, weil wir mit diesem Thema vor N, was einen Initialwert von 3 für seinen Counter hat,
+[00:58:31.360 --> 00:58:37.880]  dafür sorgen, dass das P nur drei Threads durchlässt, bevor V aufgerufen worden ist und
+[00:58:37.880 --> 00:58:43.120]  anschließend für den vierten blockieren würde und alle Nachfolgenen, solange bis durch das V,
+[00:58:43.120 --> 00:58:50.280]  durch den Aufruf von V, der Zähler wieder hochgezählt wird und dann ein weiterer FED jeweils an dem
+[00:58:50.280 --> 00:59:00.960]  P vorbeikommt. So, das ist dann eben interessant, wenn wir Dinge haben, die dazwischen noch passieren
+[00:59:00.960 --> 00:59:09.120]  können. Und die können wir natürlich jetzt wiederum so modellieren, also praktisch zusammensetzen. Wir
+[00:59:09.120 --> 00:59:16.000]  haben wieder zwei einzelne Threads für die Transition A und in diesem Fall M und da auch
+[00:59:16.000 --> 00:59:22.440]  wieder eine Abhängigkeit untereinander und würden das jetzt in der Modellierung auseinanderziehen.
+[00:59:22.440 --> 00:59:29.360]  Im Moment haben wir das Problem, weil es eben war es ja noch zusammenhängt, da konnten wir das
+[00:59:29.360 --> 00:59:34.320]  als Sequenz hinschreiben. Jetzt sind es zwei unterschiedliche Threads, das heißt hier brauchen
+[00:59:34.320 --> 00:59:41.520]  wir dann auch noch eine Synchronisierung, die die Sequenz erst a dann M realisiert, das heißt also
+[00:59:41.520 --> 00:59:48.000]  wir kombinieren das Ganze mit einem Sema vor, das wir vorhin gesehen haben, mit null initialisiert
+[00:59:48.000 --> 00:59:55.520]  und hätten jetzt dieses komplexere Netz, Beschränkung der Nebenläufigkeit auf maximal drei
+[00:59:55.520 --> 01:00:03.680]  Aktivitäten und bei allen drei muss erst a ausgeführt werden und über das Sema vor,
+[01:00:03.680 --> 01:00:09.160]  das mit null initialisiert worden ist, damit die Sequenz, die dann zeigt, danach erst kann
+[01:00:09.160 --> 01:00:17.920]  M ausgeführt werden. Aber das kann natürlich, da wir das Ganze dreimal gleichzeitig zulassen,
+[01:00:17.920 --> 01:00:22.800]  können wir natürlich die Situation haben, dass zweimal a ausgeführt worden ist, dann einmal M,
+[01:00:22.800 --> 01:00:29.720]  dann wieder einmal a, dann zweimal M oder ähnliches, also relativ gut die Situation abgebildet,
+[01:00:29.720 --> 01:00:36.120]  dass sobald hier in diesem mittleren Feld eintrocken ist, wer nicht deterministisch die
+[01:00:36.120 --> 01:00:40.800]  Situation haben können, dass das vielleicht a schaltet, vielleicht aber auch b als erstes.
+[01:00:40.800 --> 01:00:47.040]  So an dieser Pfeil zurück, der ist jetzt hier im Pseudokot nicht drin, der würde natürlich
+[01:00:47.040 --> 01:00:54.640]  bedeuten, dass wir das dann zyklisch immer wieder machen, also praktisch nach diesem
+[01:00:54.640 --> 01:01:03.120]  n.v dafür gesorgt werden müsste, dass da oben es vorangehen kann, dass wir da wieder kommen,
+[01:01:03.120 --> 01:01:08.440]  das heißt also, da würden wir, das haben wir sogar hier mit dem P in diesem Fall realisiert.
+[01:01:08.440 --> 01:01:25.800]  Also das zurückgeben würde das, diesen Pfeil hier unten symbolisieren. So, ein Problem ist,
+[01:01:25.800 --> 01:01:34.120]  nicht jedes Petrinetz lässt sich mit diesem Muster der Abbildung auf Sima-Foern realisieren.
+[01:01:34.120 --> 01:01:39.720]  Seht ihr man von euch, warum? Ich behaupte einfach, dass es mit den Regeln nicht umsetzbar ist.
+[01:01:39.720 --> 01:01:58.720]  Wir haben hier die Situation, kommen wir zurück auf die Transition von unserem Philosoph Null,
+[01:01:58.720 --> 01:02:07.520]  der Stäbchen 0 und 1 aufnimmt. Das macht er ja als atomare Operation. Mit den Regeln,
+[01:02:07.520 --> 01:02:14.520]  diese Transition hier oben kann erst schalten, wenn in der Mitte ein Drucken ist, das heißt also,
+[01:02:14.520 --> 01:02:21.560]  diese Transition geschaltet hat, würden wir hier ja als Vorbedingungen eben formulieren,
+[01:02:21.560 --> 01:02:27.040]  dass es in Sima-Foern Stäbchen für Stäbchen 0 und Sima-Foern Stäbchen 1 gibt und die dann eben
+[01:02:27.040 --> 01:02:32.560]  als Eingangsbedingungen für diese Transitionen zum Erzeugen eines Torgens hier sind. Das heißt,
+[01:02:32.560 --> 01:02:41.160]  zwei unterschiedliche Sima-Foern müssten als Block gleichzeitig P aufrufen, also gelockt werden.
+[01:02:41.160 --> 01:02:50.920]  Das haben wir typischerweise bei diesen Sima-Foern nicht. Dafür gibt es Mechanismen,
+[01:02:50.920 --> 01:03:00.760]  die uns netterweise moderne Programmiersprachen und auch das Thread oder Concurrency API von C++
+[01:03:00.760 --> 01:03:08.760]  zur Verfügung stellen. Das was man heute typischerweise hat, sind für Mutex-Klassen und eben auch für Sima-Foern
+[01:03:08.760 --> 01:03:15.240]  Funktionen, die versuchen ein Sima-Foern zu locken. Wenn der Versuch erfolgreich war,
+[01:03:15.240 --> 01:03:23.760]  dann kehrt diese Methode TryLock oder TryEquire im Falle von Sima-Foern zurück, hat wirklich
+[01:03:23.760 --> 01:03:32.720]  das Lock ausgelöst bzw. Counter runtergezählt und gibt True zurück und im Fall wo das Fehl
+[01:03:32.720 --> 01:03:38.520]  geschlagen ist, weil das Sima-Foer gerade gelockt ist, also der Zähler auf 0 ist oder eben Mutex
+[01:03:38.520 --> 01:03:44.280]  gelockt ist. Wenn man das auf den Mutex aufruft, würde eben nicht gelockt und false zurückgegeben
+[01:03:44.280 --> 01:03:54.520]  werden und damit kann man dann komplexere Funktionen schreiben, die eben mehrere Locks auf einmal als
+[01:03:54.520 --> 01:04:00.360]  Block versuchen anzulegen und wenn man es geschickt implementiert, dann eben auch verklemmungsfrei das
+[01:04:00.360 --> 01:04:12.600]  hinbekommen bzw. könnte man das auf Sima-Foern ausdehnen. Das erlaubt C++ mit den eingebauten
+[01:04:12.600 --> 01:04:19.560]  Sima-Foern nicht. Das baue ich eventuell in unsere TI2 Sima-Foern mal ein, wenn wir das brauchen.
+[01:04:19.560 --> 01:04:28.920]  Deswegen zeige ich das anhand unserer Philosophen mal mit, also der Speisende Philosoph, Mutex. Das heißt,
+[01:04:28.920 --> 01:04:36.000]  also wir haben hier unsere S-Stäbchen, davon haben wir fünf Stück, N-Philosophas habe ich
+[01:04:36.000 --> 01:04:44.080]  oben auf fünf gesetzt, haben wir als Mutex, die eben erst einmal freigegeben sind, das heißt,
+[01:04:44.080 --> 01:04:50.120]  also wir können darauf Lock aufrufen und die Implementierung ist eigentlich so, wie das Beispiel
+[01:04:50.120 --> 01:04:56.760]  von vorhin realisiert ist, außer dass wir jetzt gar nicht mehr die Anzahl der Stühle begrenzen,
+[01:04:56.760 --> 01:05:03.600]  sondern die spannende Zeile beginnt hier mit dem Anlegen einer Rapperklasse, die in diesem Fall
+[01:05:03.600 --> 01:05:10.760]  "Scoped Lock" heißt. "Scoped Lock", weil die funktioniert, wie wir das zum Beispiel von
+[01:05:10.760 --> 01:05:18.040]  Lock Guard oder Uniklock gewohnt sind, dass wenn der umgebende Block, den ich jetzt hier explizit
+[01:05:18.040 --> 01:05:23.760]  mit geschweiften Klammern realisiert habe, wenn der verlassen wird, dann werden die gelockten
+[01:05:23.760 --> 01:05:29.920]  Mutexe wieder freigegeben. Das heißt, also statt jetzt zweimal Anlock auf jedem Stäbchen aufzurufen,
+[01:05:29.920 --> 01:05:34.960]  habe ich ausgenutzt, dass das im Destruktor automatisch passiert und auch da wieder gilt,
+[01:05:34.960 --> 01:05:41.320]  wenn ein Exeption auftreten würde in dem, was ich hier tue, dann würde eben auch automatisch
+[01:05:41.320 --> 01:05:47.880]  das Anlock aufgerufen. Das heißt, also das ist der gute Stil, den man dort anwenden sollte.
+[01:05:47.880 --> 01:05:58.520]  Und dieses "Scoped Lock" funktioniert so, dass eine beliebige Anzahl an lockable Objekten,
+[01:05:58.520 --> 01:06:04.720]  also an Objekten, die lock anlock und das von mir eben erwähnte Trylock implementieren,
+[01:06:04.720 --> 01:06:12.000]  ihr übergeben kann. Und die werden dann als Block verklemmungsfrei gelockt. Das heißt,
+[01:06:12.000 --> 01:06:19.800]  ich habe hier Stick Number und Stick Number plus 1 Modulo 5 übergeben und weiß, wenn ich die nächste
+[01:06:19.800 --> 01:06:27.560]  Zeile erreiche, wenn dann das Essen passiert, dass diese beiden Mutexe in diesem Fall gelockt sind.
+[01:06:27.560 --> 01:06:33.560]  Das heißt, also die beiden Stäbchen sind aufgenommen. Das ist meine Krücke, um eben
+[01:06:33.560 --> 01:06:40.320]  SEMA-Fore, die mit 1 initialisiert werden müssten, hier nicht verwenden zu müssen.
+[01:06:40.320 --> 01:06:48.520]  So, damit man auch ein bisschen was sehen kann, habe ich da noch ein Slip eingebaut. Ihr könnt das
+[01:06:48.520 --> 01:06:59.720]  ja in einer freien Minute mal ausprobieren. Das sollte eben ein relativ gutes Bild darüber geben,
+[01:06:59.720 --> 01:07:04.080]  dass alle fünf Philosophen irgendwann mal essen und wenn man das lange genug macht,
+[01:07:04.080 --> 01:07:10.840]  dann werdet ihr auch sehen, essen die typischerweise gleich häufig. Unter anderem sorgt diese kleine
+[01:07:10.840 --> 01:07:20.960]  Verzögerung für das Denken und das Essen dafür, dass nicht die ersten immer wieder in den kritischen
+[01:07:20.960 --> 01:07:25.640]  Abschnitt kommen und dann der Letzte vielleicht das Nachsehen hat. Wenn man die ein bisschen
+[01:07:25.640 --> 01:07:32.360]  ausbremst, dann kann man das recht gut modellieren bzw. simulieren, dass das wirklich funktioniert.
+[01:07:32.360 --> 01:07:45.240]  Apropos simulieren, kommen wir zu den, also die Grenzen sind eben Petrinette, werden oft
+[01:07:45.240 --> 01:07:52.160]  unübersichtlich und Simulatoren, mit denen man wirklich zum einen Petrinette relativ gut malen
+[01:07:52.160 --> 01:07:59.200]  kann. Das ist natürlich nicht besonders schwierig, solche Grafen zu malen und manche Simulatoren
+[01:07:59.200 --> 01:08:04.000]  erlauben es auch, dass man praktisch eine textuelle Beschreibung des Petrinettes macht und
+[01:08:04.000 --> 01:08:10.720]  der faltet das dann als Graf auch noch ganz nett auf, sodass man nicht selber überlegen muss,
+[01:08:10.720 --> 01:08:19.240]  was positioniere ich wo. Die haben so ein bisschen das Problem, dass sie bei kleinen Petrinetzen
+[01:08:19.240 --> 01:08:23.960]  super funktionieren und man dann eben auch sehr gut Schritt für Schritt durchgehen kann, um zu
+[01:08:23.960 --> 01:08:29.080]  sehen, was passiert in meinem Netz eigentlich und dann kann man es auch laufen lassen, um festzustellen,
+[01:08:29.080 --> 01:08:34.000]  okay, jetzt läuft das seit einer halben Stunde und ich sehe immer dieselben Zustandsübergänge,
+[01:08:34.000 --> 01:08:40.200]  dann ist es möglicherweise lebendig und wenn es Todesgefährdet wäre, dann hätte es diesen
+[01:08:40.200 --> 01:08:46.280]  Zweig bestimmt schon gegeben. Das ist ganz gut, allerdings der Zustandsraum, je nachdem wie viele
+[01:08:46.280 --> 01:08:52.080]  Stellen und Transitionen ich habe, wird dann irgendwann so groß, dass es relativ viel Speicher
+[01:08:52.080 --> 01:09:01.280]  frisst und damit eben nicht für beliebige Programme besonders gut funktioniert, also eben vor
+[01:09:01.280 --> 01:09:07.760]  allen Dingen immer um kleine Teilaspekte damit zu simulieren. Ich hatte schon gesagt,
+[01:09:07.760 --> 01:09:13.160]  bestimmte Aussagen, die man treffen will, vielleicht eben eine Transition wahrscheinlicher
+[01:09:13.160 --> 01:09:18.880]  machen als andere oder eben auch erfassen, dass es eben dann doch in der Realität ja eine bestimmte
+[01:09:18.880 --> 01:09:26.320]  Zeit dauert, die irgendeine Funktion zum Ausführen braucht. Da will man dann vielleicht tatsächlich
+[01:09:26.320 --> 01:09:33.280]  Werkzeuge haben, die auch weitere Einschränkungen erlauben und das gibt es natürlich heute alles
+[01:09:33.280 --> 01:09:41.080]  als Modellierungswerkzeuge. Und das zweite, was ich eben versucht habe, so ein bisschen zu illustrieren,
+[01:09:41.080 --> 01:09:48.920]  man kann nicht so leicht ein Petri-Netz nehmen und daraus dann 1 zu 1 Programmcode erzeugen.
+[01:09:48.920 --> 01:09:54.200]  Manchmal muss man da eben wirklich ein bisschen drüber nachdenken, vor allen Dingen, wie man es dann
+[01:09:54.200 --> 01:09:59.240]  auch so hinkriegt, dass da wirklich im Programm das steht, was man im Petri-Netz modelliert hat.
+[01:09:59.240 --> 01:10:08.200]  Das ist nicht immer ganz einfach. Falls ihr das mal ausprobieren wollt, es gibt ein Online-Werkzeug,
+[01:10:08.200 --> 01:10:12.800]  das relativ gut funktioniert, das ich allerdings vergessen habe, vor und nach zu gucken, wie es heißt.
+[01:10:12.800 --> 01:10:26.080]  Das andere Werkzeug heißt Pipe. Das findet ihr, dass das lag ursprünglich auf einem Vorläufer von
+[01:10:26.080 --> 01:10:32.440]  Github. Der hieß SourceForge. Also nicht wundern, wenn ihr nämlich nach Pipe 2 sucht, das ist eigentlich
+[01:10:32.440 --> 01:10:40.120]  die Versionsnummer, die stabil läuft. Wenn sie denn noch läuft, ich habe es unter Windows 11 nicht
+[01:10:40.120 --> 01:10:44.760]  verfolgt, ob das noch geht. Unter Windows 10 hat es auf jeden Fall noch funktioniert. Da hat man so
+[01:10:44.760 --> 01:10:49.920]  ein bisschen das Problem, dass es nicht mehr so intensiv maintained wird. Und das ist in Java
+[01:10:49.920 --> 01:10:56.440]  geschrieben und irgendwann sind die JDKs, auf denen das aufgesetzt hat, dann eben einfach zu alt.
+[01:10:56.440 --> 01:11:06.440]  Das Problem hatten wir mit der Nachfolgerversion, der heißt Pipe 5, wird im Prinzip von derselben
+[01:11:06.440 --> 01:11:15.160]  Entwicklerin maintained wie auch Pipe 2. Das findet ihr tatsächlich auf Github. Allerdings auch mit
+[01:11:15.160 --> 01:11:21.680]  dem Problem JDK zu alt und dann gibt es da irgendwo ein Pull request, der sagt, was man tun muss, damit
+[01:11:21.680 --> 01:11:28.560]  man es dann jetzt wirklich auf einem modernen Java auch verwenden kann. Und diese Frau hat
+[01:11:28.560 --> 01:11:34.760]  möglicherweise nach ihrer Promotion das Interesse daran verloren und deswegen diesen Pull
+[01:11:34.760 --> 01:11:43.240]  request bis heute nicht gemirkt. Das ist ein bisschen unangenehm. Aber da werde ich euch noch,
+[01:11:43.240 --> 01:11:48.160]  wenn ihr Lust habt, da drauf zu gucken, einfach nochmal einen Link in MetaMouse reinschreiben,
+[01:11:48.160 --> 01:11:54.040]  wo ihr dann auch das Online-Tool nachgucken könnt, das eben auch ganz nett zu benutzen ist,
+[01:11:54.040 --> 01:12:00.680]  wenn ihr da Spaß dran habt, das mal selber anzuschauen. Was ihr bei diesen Werkzeugen ganz
+[01:12:00.680 --> 01:12:06.960]  oft haben werdet, ist, dass die Transition selber kein quadratisches Kästchen mehr ist,
+[01:12:06.960 --> 01:12:11.880]  wie in diesen Folien und wie man es eben ursprünglich per Hand hingemalt hat,
+[01:12:11.880 --> 01:12:17.720]  sondern die werden meistens zu einem dicken schwarzen Balken vereinfacht. Also nicht
+[01:12:17.720 --> 01:12:21.200]  wundern, dass die ein bisschen anders aussehen. Der Rest ist übersicherweise genau gleich.
+[01:12:21.200 --> 01:12:23.200]  [Aufregende Musik]
+[01:12:25.200 --> 01:12:27.200]  [Aufregende Musik]

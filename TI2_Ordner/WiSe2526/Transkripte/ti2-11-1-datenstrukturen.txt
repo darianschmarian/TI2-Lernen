@@ -1,0 +1,29 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Folienstapel wollen wir uns mit den Unix-Internat zur Dateiverwaltung beschäftigen.
+[00:00:07.000 --> 00:00:13.000]  Auch dies besteht aus mehreren Teilen.
+[00:00:13.000 --> 00:00:22.000]  Im ersten Teil geht es um die kerninternen Datenstrukturen zur Dateiverwaltung.
+[00:00:26.000 --> 00:00:36.000]  In unserer Abfolge der Behandlung des Unix-Dateisystems befinden wir uns also nun in dem Themenfeld 3, mitten im Betriebssystem Kern.
+[00:00:36.000 --> 00:00:47.000]  Die kerninternen Datenstrukturen zur Dateiverwaltung dienen der Verwaltung geöffneter Dateien.
+[00:00:47.000 --> 00:01:06.000]  Wie wir bereits aus dem vorigen Folienstapel wissen, wird bei einem Open-Systemaufruf die gewünschte Datei auf der Platte lokalisiert und ein Eintrag in der Prozesseigenen der Skriptortabelle vorgenommen, der für die zukünftigen Zugriffe bis zum nächsten Close als Referenz auf diese Datei dient.
+[00:01:06.000 --> 00:01:12.000]  So dass zukünftige Reads und Rides sich direkt auf diesen Fall der Skriptorte ziehen können.
+[00:01:14.000 --> 00:01:31.000]  Der Eintrag in der Skriptortabelle verweist allerdings nicht direkt auf die Datei auf der Platte, wie hier in dem Bildchen angedeutet, sondern er verweist auf eine weitere Datenstruktur, die global im Betriebssystem Kern ist, also nicht spezifisch für jeden einzelnen Prozess und die File-Tabelle genannt wird.
+[00:01:35.000 --> 00:01:43.000]  Wir können das Bild also dadurch verfeinern, dass der Eintrag 3 der Skriptortabelle auf einen Eintrag in der File-Tabelle verweist.
+[00:01:43.000 --> 00:01:50.000]  Diese enthält einen Eintrag für jede Datei-Öffnung, jeder dieser Einträge enthält drei Angaben.
+[00:01:50.000 --> 00:01:56.000]  Erstens einen Zähler, der angibt, wie viele File-Diskriptoren auf diesen Eintrag verweisen.
+[00:01:56.000 --> 00:02:15.000]  Der Wert ist normalerweise 1, es sei denn, wir haben es mit duplizierten Diskriptoren zu tun. Also zum Beispiel, wenn der System auf Hof DIP verwendet worden ist, aber auch nach einem Forg, denn beim Forg wird hier ein Kindprozess erzeugt, der eine logische Kopie des Vaters ist und entsprechend auch die Diskriptoren der offenen Dateien dupliziert.
+[00:02:15.000 --> 00:02:29.000]  Des Weiteren enthält ein File-Tabelleneintrag, eine aktuelle Schreibleseposition innerhalb dieser Datei. In unserem Beispiel offensichtlich befindet sich diese aktuelle Position gerade an der Byte Position 40.
+[00:02:29.000 --> 00:02:36.000]  Der im Bild je angegebene Ried-Systemaufruf würde diese Position offensichtlich um 317 Byte 2. verschieben.
+[00:02:36.000 --> 00:02:48.000]  Als drittes besitzt ein File-Tabelleneintrag noch einen Verweis auf die sogenannte Einot-Tabelle, die ebenfalls System global ist und die wir uns auf der nächsten Folge anschauen werden.
+[00:02:52.000 --> 00:03:10.000]  In der Einot-Tabelle sind Einot-Kopien aller geöffneten Dateien enthalten, sogenannte INCOREINOTS, was den großen Vorteil hat, dass man sehr schnell auf diese Informationen zugreifen kann, wenn man mal wieder auf diese Dateien zugreift, also zum Beispiel wieder einlesen oder schreiben, auf irgendwelchen Datenblöcken machen möchte.
+[00:03:10.000 --> 00:03:19.000]  Durch den INCOREINOT kann man auf die 13-erweise auf Plattenblöcke innerhalb des Einots dann halt direkt im Hauptspeicher zugreifen.
+[00:03:19.000 --> 00:03:27.000]  Bei den ersten 10 Blöcken bekommt man dann ja sofort die Blocknummer des Datenblocks, kann also dann direkt an die Platte rangehen und diesen Datenblock lesen.
+[00:03:27.000 --> 00:03:38.000]  Die Einträge in der Einot-Tabelle enthalten auch wieder einen Zähler. Diesmal zählt er, wie viele Einträge aus der File-Tabelle auf diesen Eintrag in der Einot-Tabelle verweisen.
+[00:03:38.000 --> 00:03:50.000]  Wenn es mehrere unabhängige Datei-Öffnungen auf derselben Datei gibt, würde dennoch nur ein Eintrag in der Einot-Tabelle für diesen entsprechenden Einot enthalten sein und entsprechend dieser Zähler dann eben größer als 1 sein.
+[00:03:50.000 --> 00:04:07.000]  Zusätzlich muss so ein Eintrag in die Einot-Tabelle aber auch die Bezeichnung des Geräts enthalten, auf dem das Datei-System mit dieser Datei abgelegt ist, damit ein potenzieller späterer Plattenzugriff auf der richtigen Platte landet, dann natürlich die Dateisysteme lokaler.
+[00:04:07.000 --> 00:04:15.000]  Einotnummer und eben die Kopie des Platteneinots.
+[00:04:15.000 --> 00:04:27.000]  Diese drei Betriebssystem-Internen-Datenstrukturen zur Dateiverwaltung werden offensichtlich aktualisiert, wenn die Systeme auf "Hufe Open, Close, Read, Write" und "Elsec" ausgeführt werden.
+[00:04:27.000 --> 00:04:43.000]  "Open" erzeugt immer einen neuen Eintrag in der Prozessspezifischen Deskriptortabelle und in der Falt-Tabelle, gegebenenfalls einen neuen Eintrag in der Einot-Tabelle oder eben das Hochzählen des entsprechenden Zählers, das schon vorhandenen Eintrags dieser Datei.
+[00:04:43.000 --> 00:04:54.000]  "Close" löscht die entsprechenden Einträge oder zählt gegebenenfalls den Zähler runter und bei "Read, Write" und "Elsec" wird die aktuelle Position in dem Eintrag in der Falt-Tabelle verschoben.
+[00:04:56.000 --> 00:05:01.000]  An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+[00:05:01.000 --> 00:05:19.000]  Gegeben seien zwei Programmauszüge, die auf den ersten Blick relativ ähnlich aussehen, mit dem in gelb markierten Unterschied, dass das Öffnen der Datei "Bla" im ersten Fall nach einem Fork ausgeführt wurde, während es im zweiten Fall vor dem Aufruf von Fork stattgefunden hat.
+[00:05:19.000 --> 00:05:32.000]  Vater- und Kennprozess lesen Informationen aus dieser Datei "Bla" in ihren lokalen Puffer "Buff 1" bzw. "Buff 2 1". Die spannende Frage ist, haben Sie euch das Gleiche gelesen oder unterschiedliche Dinge?
+[00:05:32.000 --> 00:05:38.000]  Dies beschließt Teil 1.

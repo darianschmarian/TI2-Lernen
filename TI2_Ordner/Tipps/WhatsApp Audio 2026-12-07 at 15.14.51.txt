@@ -1,0 +1,11 @@
+Er hat mich erst mal gefragt, was ein Betriebsprozess ist. Prozesse können in verschiedenen Zuständen sein.
+Was machen diese Zustände auch? Wer entscheidet oder was passiert oder warum?
+Kann ein Prozess ready to run sein und wann run?
+Danach hat er mich gefragt, was ein Page-Fault ist.
+Dann hat er mich gefragt, was der Unterschied zwischen Massenspeicher und SSD ist.
+Das konnte ich alles ganz gut. Dann kamen die Nebenläufigkeiten, da hat er mir das Problem mit Erzeuger-Verbrauchere gegeben.
+Da habe ich das sogar gut gesetzt mit den Logs und mit den New Texts, aber ich konnte nicht erklären, was genau das Ding tut.
+Ich wusste es einfach nicht. Ich habe das sogar gesagt, dass er nicht automatisch ist und keine Ahnung, so ein Scheiß.
+Er hat das auch gut gemacht, wenn man im 2-0-Bereich das erste, was ich hatte.
+Aber das hat mit den Nebenläufigkeiten noch nicht gereicht.
+Deswegen hat er auch gar nicht das mit irgendwas zu Netzwerken oder, wie heißt das, Betrinnetzungen gefragt.

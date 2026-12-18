@@ -1,0 +1,64 @@
+In diesem Folienstapel beginnen wir das Themenfeld Speicherverwaltung.
+In der Betrachtung der verschiedenen Betriebssystemkomponenten befinden wir uns also sozusagen
+nach der Prozessverwaltung und vor der Dateiverwaltung und Geräteverwaltung.
+Nach ein paar grundlegenden Bemerkungen geht es zunächst um die sogenannte Prozessinterne
+Speicherverwaltung. Danach beschäftigen wir uns mit den Grundprinzipien der Abbildung der
+Prozessadressräume auf den Hauptspeicher, bevor wir uns im letzten Teil mit Segmentierung
+und vor allen Dingen Paging beschäftigen.
+Also zunächst zu den grundlegenden Bemerkungen.
+Aus früheren Betrachtungen wissen wir ja bereits, dass jeder Prozess einen eigenen
+Adressraum hat, grob bestehend aus einem Textsegment, wo der eigentliche Code steht,
+einem Datensegment für die globalen Daten und einem Stacksegment für die lokalen Daten.
+Dazwischen wird es in der Regel Adressbereiche geben, die derzeit nicht in Nutzung sind durch
+diesen Prozess. Hier schraffiert er gestellt. Solange der Prozess im User-Mod arbeitet, hat er
+genau diese Adressbereiche zur Nutzung zur Verfügung. Auf andere Adressbereiche kann
+er nicht zugreifen.
+Belöst der Prozess beim Ablaufen einen Trap aus, insbesondere einen Systemaufruf. So wird
+ja in den Kernadressraum gesprungen und dort sind jetzt also auch weitere Adressbereiche
+verfügbar, nämlich der Betriebssystem-Code, die Betriebssystem-Globalen-Daten und natürlich
+auch noch der Kernel-Stack. Die verschiedenen Segmenten dieses gesamten Adressraums dienen
+offensichtlich unterschiedlicher Zwecke. Sofern wir es nicht mit selbstveränderndem
+Code zu tun haben und auch kein dynamisches Linken verwenden, wird sich der Inhalt des
+Textsegments während der Laufzeit des Prozesses nicht verändern. Das ist sozusagen read-only.
+Ganz im Gegenteil zu dem Datensegment und natürlich auch den Stack-Bereich. Hier werden
+durch das Programm in der Regel immer wieder neue Datenwerte reingeschrieben. Diese Bereiche
+sind also read-write. Stack und Datensegment unterscheiden lokale Daten versus globalen
+Daten und der User-Adressraum unterscheidet sich eben auch vom Kernel-Adressraum, insbesondere
+auch in seinen Zugriffsberechtigungen.
+Man kann den Adressraum allerdings auch noch viel feiner aufteilen, also zum Beispiel
+im Textsegment verschiedene Modula eines Programms oder vielleicht eine dazugebundene Bibliothek
+explizit unterscheidbar machen oder auch im Datensegment einen Bereich vorsehen, der
+mit mehreren anderen Prozessen geteilt wird, um möglicherweise über diese Speicherbereiche
+eine Interaktion zwischen diesen Prozessen zu realisieren. Dieses Konzept ist unter
+dem Begriff Shared Memory bekannt. Des Weiteren kann man auch den Inhalt von Dateien in das
+Datensegment des Adressraums einblenden, um diese Inhalte leichter zugänglich zu machen,
+wie wir in einem späteren Termin noch sehen werden. Was diese Beispiele vielleicht schon
+deutlich gemacht haben bei der Segmentierung des Adressraums, geht es um eine arthologische
+Gliederung dieses Adressraums.
+Aber all dies gesagter bezieht sich weiterhin auf den virtuellen Adressraum eines Prozesses.
+Um dann wirklich abgearbeitet werden zu können, muss dieser virtuelle Adressraum auf den realen
+Hauptspeicher abgebildet werden, was durch das Betriebssystem vorgenommen wird. In diesem
+Bildchen noch mal wieder als 1 zu 1 Abbildung angedeutet, was aber normalerweise nicht
+der Realität entspricht. Damit das Betriebssystem dieser Abbildung vornehmen kann, muss das
+natürlich Wissen über den virtuellen Adressraum des Prozesses haben. Beim Prozess Start in
+FORG entsteht ja erst mal eine Kopie des Vaterprozesses. Beim Programm Start im EXEC wird der
+initiale virtuelle Adressraum dieses neuen Programms durch die A.out-Datei bestimmt,
+die dann praktisch geladen wird. Das heißt, daraus ermitteln sich die initialgültigen virtuellen
+Adressen.
+Während des Programmlaufs bleibt das Textsegment jetzt in unseren einfachen Beispielen unverändert,
+also dynamisches Linken werden wir jetzt hier nicht weiter betachten. Der Stack wächst und
+schrumpft nach Bedarf streng linear, wobei das Betriebssystem in der Regel implizit eine maximale
+Größe bereitstellt und die Grenze des belegten Bereichs ja durch den Stack-Pointer, also ein
+spezielles Register bestimmt ist, sodass beim Programmablauf jederzeit bekannt ist, wo sich
+diese Grenze gerade befindet. Auch das Datensegment kann seine Größe nach Bedarf verändern,
+dies geschieht allerdings explizit über das Betriebssystem. Ein neuer Speichelbereich kann
+angefordert werden, beziehungsweise ein Alter auch wieder freigegeben werden über den System
+auf Hof BREAK. Auch dies erfolgt streng linear, daher wird dem BREAK-System auf Hof die erste
+ungültige Adresse als neue Obergrenze des Datensegments mitgeteilt. Ist dieser Wert größer
+als der bisherige, ist offensichtlich das Datensegment damit vergrößert worden, ist der
+kleiner, ist es entsprechend verkleinert worden. Hier das ganze nochmal im Bildchen angedeutet,
+durch den BREAK-System auf Hof wird das Betriebssystem über diese Veränderung des
+Prozessadressraums informiert, beziehungsweise auch der Prozess in einem Rückgabewert informiert,
+ob das überhaupt geklappt hat, ob überhaupt noch genug Speichelbereich verfügbar war.
+Auf diese Weise kann verhindert werden, dass Datensegment und Stack-Segment ineinander fließen.
+Das beschließt den Teil 1.

@@ -1,0 +1,1195 @@
+﻿[00:00:00.000 --> 00:00:09.000]  Heute soll es mit dem dritten und damit letzten Teil des Ausflugs in die Rechnernetze weitergehen.
+[00:00:09.000 --> 00:00:20.000]  Ich habe beim letzten Mal schon etwas zu dem Dienst von DCP gesagt und wie einige Aspekte dieses Dienstes umgesetzt werden.
+[00:00:20.000 --> 00:00:27.000]  Da möchte ich heute insbesondere mit der wichtigen Aufgabe der sogenannten Staukontrolle fortfahren
+[00:00:27.000 --> 00:00:34.000]  und dann noch ein bisschen was dazu sagen, wie man jetzt praktisch eine Web-Anwendung bauen würde
+[00:00:34.000 --> 00:00:45.000]  und dazu noch das Hilfsprotokoll DNS einführen, das dazu dient symbolische Hostnahmen in IP-Adressen umwandeln zu können
+[00:00:45.000 --> 00:00:50.000]  und in Wirklichkeit kann DNS auch noch ein bisschen mehr. Das werdet ihr dann gleich sehen.
+[00:00:50.000 --> 00:00:58.000]  Wir befinden uns in unserer Kommunikationsarchitektur jetzt mit TCP, also auf der Schicht 4, der sogenannten Transportschicht.
+[00:00:58.000 --> 00:01:03.000]  Da geht es darum, dass Anwendungen miteinander sprechen können
+[00:01:03.000 --> 00:01:11.000]  und TCP liegt eben oberhalb des Protokolls IP, basiert also auf dem Best Effort Dienst des Internetprotokolls
+[00:01:11.000 --> 00:01:15.000]  und soll eben bestimmte Aspekte hinzufügen.
+[00:01:15.000 --> 00:01:25.000]  Und da das oberhalb des Protokolls IP passiert, haben wir hier eben bei TCP insbesondere die Anwendungsadressierung,
+[00:01:25.000 --> 00:01:32.000]  also Prozesse auf den Endsystemen, die dort miteinander kommunizieren möchten, sprechen miteinander,
+[00:01:32.000 --> 00:01:38.000]  werden adressiert über die sogenannten Portnummern, die wir bei den Protokollen TCP und UDP haben
+[00:01:38.000 --> 00:01:47.000]  und TCP dient eben insbesondere dazu, der da drüber liegenden Anwendungsschicht einen Beidstrom zur Verfügung zu stellen,
+[00:01:47.000 --> 00:01:53.000]  der Fehler gesichert ist, das heißt also, wenn wir auf unteren Schichten Bittfehler haben,
+[00:01:53.000 --> 00:02:00.000]  die dazu führen, dass IP-Pakete oder TCP-Segmente weggeworfen werden, dann repariert TCP das,
+[00:02:00.000 --> 00:02:04.000]  insbesondere dadurch, dass Pakete einfach wiederholt werden
+[00:02:04.000 --> 00:02:11.000]  und sorgt auch dafür, dass dieser Beidstrom in der richtigen Reihenfolge ankommt,
+[00:02:11.000 --> 00:02:16.000]  weil es da sein kann, dass die Nutzdaten auf mehrere Pakete aufgeteilt worden sind
+[00:02:16.000 --> 00:02:22.000]  und der TCP-Empfänger setzt die so wieder zusammen, dass eben auf der Anwendungsschicht,
+[00:02:22.000 --> 00:02:28.000]  hier ist ein Beispiel ein Webserver, der das Anwendungsprotokoll HTTP implementiert,
+[00:02:28.000 --> 00:02:32.000]  dort wirklich die Daten so bekommt, wie sie auf der anderen Seite,
+[00:02:32.000 --> 00:02:41.000]  der Sender, dort wäre es dann eben der HTTP implementierende Webbrowser, der Transportschicht übergeben hat,
+[00:02:41.000 --> 00:02:43.000]  das ist die Grundidee.
+[00:02:43.000 --> 00:02:50.000]  Und ein Aspekt, um den es heute geht, ist eben, dass wir diese Zwischenknoten, die Router, die die IP-Pakete,
+[00:02:50.000 --> 00:02:55.000]  die ja nichts von TCP wissen, das sind ja transparente Nutzdaten für diese Router,
+[00:02:55.000 --> 00:03:03.000]  wie wir als TCP-Sender versuchen wollen, diese Router davor zu schützen,
+[00:03:03.000 --> 00:03:08.000]  dass deren internen Speicher voll laufen und sie deswegen Pakete wegwerfen müssen,
+[00:03:08.000 --> 00:03:10.000]  weil sie die gar nicht mehr annehmen können.
+[00:03:10.000 --> 00:03:19.000]  Das kann eben passieren, wenn auf der Eingangsseite mehr Daten pro Zeit-Einheit empfangen werden,
+[00:03:19.000 --> 00:03:22.000]  als auf der Ausgangsseite so ein Router weiter senden kann.
+[00:03:22.000 --> 00:03:34.000]  So, wir haben also diese Dienste, die den Best-Erford-Dienst von IP verbessern sollen
+[00:03:34.000 --> 00:03:38.000]  und heute eben dann die Staukontrolle dazu.
+[00:03:38.000 --> 00:03:46.000]  Und diese Staukontrolle funktioniert so, dass wir eigentlich auf den Bestätigungsmechanismus von TCP aufsetzen,
+[00:03:46.000 --> 00:03:49.000]  deswegen der noch mal eben in der Wiederholung.
+[00:03:49.000 --> 00:03:55.000]  Wir haben in jedem TCP-Paket zwei Laufnummer, nämlich einmal die in die Sende-Richtung
+[00:03:55.000 --> 00:04:01.000]  und einmal die von der anderen Seite, was also für eine TCP-Implementierung dann die Empfangsrichtung ist.
+[00:04:01.000 --> 00:04:07.000]  Das heißt, zwei getrennte Nummernräume und wenn ein TCP-Sender Daten sendet,
+[00:04:07.000 --> 00:04:13.000]  dann erwartet er von der anderen Seite, dass er eine Bestätigung dafür zurückbekommt
+[00:04:13.000 --> 00:04:19.000]  und die Bestätigungen kommen, wie ihr hier seht, in Acknowledgement-Paketen
+[00:04:19.000 --> 00:04:29.000]  und sind numerisch so berechnet, dass immer die Sequenznummer, die der Sender mitgegeben hat,
+[00:04:29.000 --> 00:04:35.000]  plus der Länge der Daten, die dieses Paket enthielt, also da haben wir ja auch ein Längenfeld im TCP-Header,
+[00:04:35.000 --> 00:04:42.000]  und die Summe daraus würde dann eben als Empfangslaufnummer zurückgeschickt werden in dem Acknowledgement.
+[00:04:42.000 --> 00:04:51.000]  So, das habe ich aus der Literatur noch einmal hier als Abbildung sozusagen im zeitlichen Ablauf gezeigt.
+[00:04:51.000 --> 00:04:57.000]  Das ist jetzt aus dem Buch von James Kuroz, eines der Standardwerke der Rechnernetze,
+[00:04:57.000 --> 00:05:03.000]  die wir teilweise in der Läferanstaltung Rechnernetze auch verwenden.
+[00:05:03.000 --> 00:05:08.000]  Dort ist das andere Standardwerk, das auch von Andrew Tannenbaum ist,
+[00:05:08.000 --> 00:05:13.000]  so genau wie das Betriebssysteme-Standardwerk, das, was wir typischerweise verwenden.
+[00:05:13.000 --> 00:05:19.000]  Hier ein Beispiel, eine Anwendung, das ist einfach eine interaktive Terminalanwendung, im Prinzip so wie SSH.
+[00:05:19.000 --> 00:05:27.000]  Da wird jetzt gesagt, dass ein Benutzer ein Buchstaben C tippt und dann schickt der TCP-Sender
+[00:05:27.000 --> 00:05:31.000]  mit der Sequenznummer bei er, der er sich gerade befindet, 42.
+[00:05:31.000 --> 00:05:37.000]  Diese Daten C und Implicit ist dann natürlich auch die Länge dieser Zeichenkette 1 mitenthalten,
+[00:05:37.000 --> 00:05:43.000]  also als Angabe im Hedderfeld dann in TCP-Explicit gemacht, aber hier nicht draufgemalt.
+[00:05:43.000 --> 00:05:48.000]  Und dann gibt es einen Acknowledgement in die Gegend Richtung, weil Horst B.
+[00:05:48.000 --> 00:05:53.000]  irgendwie vorher mal was gesendet hat oder wir eben einfach den Verbindungsaufbau hatten
+[00:05:53.000 --> 00:05:58.000]  mit einer Sequenznummer 78, deswegen wird jetzt hier ein Acknowledgement 79 zurückgeschickt,
+[00:05:58.000 --> 00:06:05.000]  was eben heißt, das ist die nächste Laufnummer, die ich von dir lieber Empfänger dieser Nachricht erwarten würde.
+[00:06:05.000 --> 00:06:15.000]  So und so würde der Horst B. jetzt genauso das, was er mit Sequenznummer 42 und Länge 1 von Horst A.
+[00:06:15.000 --> 00:06:21.000]  erhalten hat, bestätigen, indem er in seinen Acknowledgement die Laufnummer 43 schreibt
+[00:06:21.000 --> 00:06:27.000]  und vielleicht üben eine eigene Sequenznummer, da er dieselbe wiederholt, die er vorher als Acknowledgement bekommen hat,
+[00:06:27.000 --> 00:06:32.000]  heißt es, das ist ein leeres Acknowledgement, das keine weiteren Mutzdaten trägt.
+[00:06:32.000 --> 00:06:38.000]  Das hätte der Horst B. hier machen können und dieses Data hier ist eigentlich,
+[00:06:38.000 --> 00:06:44.000]  ah, so, sorry, der ECHO das zurück, also insofern hat der hier Nutzdaten
+[00:06:44.000 --> 00:06:52.000]  und die werden im letzten Schritt, was denn jetzt aber tatsächlich ein leeres Ackpaket ist von Horst A.
+[00:06:52.000 --> 00:06:59.000]  dann auch bestätigt Acknowledgement 80 und weil er selber nicht sendet, hat er die Sequenznummer 43.
+[00:06:59.000 --> 00:07:07.000]  So, das ist der grundsätzliche Ablauf, den wir immer haben und ich hatte beim letzten Termin schon kurz gesagt,
+[00:07:07.000 --> 00:07:16.000]  dass wir mit kumulativen Bestätigungen arbeiten, das heißt also, wenn der Horst A mehr Daten schicken möchte,
+[00:07:16.000 --> 00:07:24.000]  kann er mehr als ein TCP-Segment auf den Weg bringen und Horst B kann alles natürlich sofort bestätigen,
+[00:07:24.000 --> 00:07:30.000]  was er kriegt, aber man sieht schon, wenn das einzelne Buchstaben sind, die in jedem Paket sind,
+[00:07:30.000 --> 00:07:34.000]  dann musst du mal überlegen, wir haben den Overhead der ganzen unterliegenden Schichten,
+[00:07:34.000 --> 00:07:41.000]  also zum Beispiel IP-Header mit 20 bytes normalerweise und dann kommt der TCP-Header mit seinen 20 bytes da oben drauf
+[00:07:41.000 --> 00:07:50.000]  und das für ein byte Nutzdaten bedeutet, also normalerweise würde man sammeln
+[00:07:50.000 --> 00:07:55.000]  und dann auch, wenn schon so wenig Nutzdaten mit so viel Overhead kommen,
+[00:07:55.000 --> 00:08:01.000]  vielleicht eben mehr als ein Zeichen aufsammeln, mehr als einen Segment abwarten
+[00:08:01.000 --> 00:08:06.000]  und dann, was weiß ich, nach 500 Millisekunden oder so entscheiden,
+[00:08:06.000 --> 00:08:13.000]  jetzt schicke ich mal ein Acknowledgement zurück, damit die Anwendung, die hier auf Horst A läuft,
+[00:08:13.000 --> 00:08:19.000]  weiß, dass Daten angekommen sind, aber muss dann eben nicht ein Acknowledgement praktisch für jedes byte,
+[00:08:19.000 --> 00:08:25.000]  was da geschickt worden ist, verschicken, sondern komlativ für die höchste Sequenznummer,
+[00:08:25.000 --> 00:08:27.000]  die bisher lückenlos angekommen ist.
+[00:08:27.000 --> 00:08:33.000]  Das ist das, was wir später auch in der Staukontrolle nämlich ausnutzen werden
+[00:08:33.000 --> 00:08:39.000]  und es bleibt jetzt letztendlich dem Empfänger einer Nachricht so ein bisschen überlassen,
+[00:08:39.000 --> 00:08:46.000]  wie viel er zwischen speichern kann, ob er eben, wenn irgendwo ein Segment verloren gegangen ist,
+[00:08:46.000 --> 00:08:53.000]  erstmal eine Lücke lässt und dann weitere Pakete, die korrekt empfangen worden sind, abspeichert
+[00:08:53.000 --> 00:08:59.000]  und wenn dann diese Lücke behoben worden ist, dann eben nicht nur dieses Segment,
+[00:08:59.000 --> 00:09:02.000]  die The Retransmission für diese Lücke bestätigt,
+[00:09:02.000 --> 00:09:07.000]  sondern alles, was er schon vorausschauend abgespeichert hat, was er eben bekommen hatte,
+[00:09:07.000 --> 00:09:09.000]  dann gleich mitbestätigt.
+[00:09:09.000 --> 00:09:15.000]  Das ist die zweite Effizie oder Optimierung, die wir hier mit diesen komlativen Acks haben
+[00:09:15.000 --> 00:09:23.000]  und das zweite ist eben, dass Acknowledgements und Nutzdaten in die Gegenrichtung eben kombiniert sein können.
+[00:09:23.000 --> 00:09:30.000]  Sondern gibt es eben ja diese, noch auf der Senderseite, der kann natürlich auch noch sagen,
+[00:09:30.000 --> 00:09:34.000]  es wird nicht jedes eingetippte Zeichen jetzt einzeln versendet,
+[00:09:34.000 --> 00:09:42.000]  sondern man nimmt etwas mehr Verzögerung in Kauf, wartet darauf, dass von der Tastatur vielleicht noch ein paar mehr Zeichen kommen
+[00:09:42.000 --> 00:09:48.000]  und schickt die dann als Segment eben um diesen Overhead für ein bisschen Nutzdaten
+[00:09:48.000 --> 00:09:55.000]  und viel Hader-Daten etwas optimaler zu gestalten, das ist der sogenannte Nägel-Algorithmus.
+[00:09:55.000 --> 00:10:04.000]  So zusammenfassend, wir haben also diese, ja dieses sogenannte Pipelining,
+[00:10:04.000 --> 00:10:07.000]  mehrere Segmenten dürfen zur Bestätigung ausstehen
+[00:10:07.000 --> 00:10:16.000]  und die Bestätigungen können dann eben kumulativ alle Segmenten bestätigen, die bisher lückenlos bekommen sind.
+[00:10:16.000 --> 00:10:21.000]  Weil wir nur eine Sequenznummer haben, haben wir sozusagen implizit die Verabredung,
+[00:10:21.000 --> 00:10:26.000]  wenn diese Bestätigung kommt, ist alles, was davor kam, auch angekommen
+[00:10:26.000 --> 00:10:32.000]  und der Sender kann seinen Sliding-Window verschieben und hat dann sozusagen neue Sequenznummern zur Verfügung,
+[00:10:32.000 --> 00:10:38.000]  die in den folgenden Paketen verwendet werden können und das nennt man eben diese kumulativen Bestätigungen
+[00:10:38.000 --> 00:10:46.000]  und der Sender hat natürlich immer so ein bisschen das Problem, dass er erstmal herausfinden muss,
+[00:10:46.000 --> 00:10:54.000]  wo sind denn beim Empfänger Lücken aufgetaucht, weil er ja vor allen Dingen sagt, was er gekriegt hat
+[00:10:54.000 --> 00:10:56.000]  und nicht sagt, was er nicht gekriegt hat.
+[00:10:56.000 --> 00:10:58.000]  Das ist ein grundsätzliches Problem in Rechnernetzen,
+[00:10:58.000 --> 00:11:04.000]  denn ein Empfänger weiß normalerweise nicht, ob er jetzt noch Daten bekommt und wie viele das sind
+[00:11:04.000 --> 00:11:10.000]  und kann deswegen normalerweise wenig dazu sagen, es sei denn die Anwendung speziell gibt das her,
+[00:11:10.000 --> 00:11:15.000]  das zu Anfang mal gesagt worden ist, du kriegst alle 10 Millisekunden von mir 100 Beiz,
+[00:11:15.000 --> 00:11:18.000]  dann weiß ein Empfänger das und solche Protokolle gibt es auch,
+[00:11:18.000 --> 00:11:26.000]  aber im Allgemeinen haben wir diese Situation eben nicht, sondern der Sender stellt eine Uhr
+[00:11:26.000 --> 00:11:34.000]  und wenn der Wecker klingelt und der Sender hat bis dahin keine Bestätigung bekommen,
+[00:11:34.000 --> 00:11:39.000]  dann nimmt da an, dass da entweder seine geschickten Daten verloren gegangen ist,
+[00:11:39.000 --> 00:11:44.000]  das heißt der Empfänger weiß gar nicht, dass er was hätte bestätigen sollen, weil er es ja nie gekriegt hat
+[00:11:44.000 --> 00:11:49.000]  oder aber die Daten sind beim Empfänger angekommen und er hat seine Bestätigung geschickt,
+[00:11:49.000 --> 00:11:51.000]  aber diese Bestätigung ist verloren gegangen
+[00:11:51.000 --> 00:11:56.000]  und beide Situationen würden jetzt einfach über diesen Timeout abgehandelt,
+[00:11:56.000 --> 00:12:00.000]  dass der Sender nach einiger Zeit sagt, wenn ich bis jetzt keine Bestätigung bekommen habe,
+[00:12:00.000 --> 00:12:05.000]  dann schicke ich das Segment, das nicht bestätigt worden ist, einfach nochmal
+[00:12:05.000 --> 00:12:10.000]  und dann nimmt man normalerweise das mit der niedrigsten Laufnummer, das ist ja auch das,
+[00:12:10.000 --> 00:12:15.000]  was zuerst geschickt worden ist, das heißt also der Wecker dafür würde auch als allererstes klingeln,
+[00:12:15.000 --> 00:12:24.000]  wenn man mehrere hätte und da hilft dann eben, dass wir wissen, bis zu einer bestimmten Laufnummer hat
+[00:12:24.000 --> 00:12:27.000]  der Empfänger ja bestätigt und hat deswegen alles bekommen
+[00:12:27.000 --> 00:12:33.000]  und das Segment, was als nächstes jetzt zur Bestätigung aussteht, das wird dann einfach nochmal wiederholt
+[00:12:33.000 --> 00:12:38.000]  und dann sehen wir auf der Empfängerseite, wenn er das bestätigt, alles ist fein,
+[00:12:38.000 --> 00:12:43.000]  wenn er eine viel höhere Laufnummer bestätigt, das ist super, dann hat er die nachfolgenden Segmenten noch bekommen
+[00:12:43.000 --> 00:12:54.000]  und es war jetzt nur das eine, das fehlte und wenn er das nicht tut, dann haben wir die Situation,
+[00:12:54.000 --> 00:13:05.000]  dass zum Beispiel wir sehen, dass Bestätigungen immer wieder kommen für diese niedrige Laufnummer
+[00:13:05.000 --> 00:13:12.000]  vor dem Paket, was zu wiederholen ist und daran sehen wir, dass das eben auch verloren gegangen ist.
+[00:13:12.000 --> 00:13:24.000]  Also, wir waren bei den Wiederholungen, ein TCP-Sender möchte also eben implizit darüber Aussagen treffen,
+[00:13:24.000 --> 00:13:28.000]  welche Segmenten sind jetzt beim Empfänger angekommen, welche nicht
+[00:13:28.000 --> 00:13:38.000]  und ein großes Problem, das er hat, wenn er eben Daten verschickt und keine Acknowledgements bekommt,
+[00:13:38.000 --> 00:13:43.000]  dann muss er wissen, auf welche Zeit soll ich eigentlich meinen Wecker stellen.
+[00:13:43.000 --> 00:13:51.000]  Er hat ja eigentlich Wissen über das Netz und die Laufzeiten, die die Pakete im Netz haben,
+[00:13:51.000 --> 00:13:57.000]  nur implizit darüber, dass er in früheren Übertragungsrunden was verschickt hat
+[00:13:57.000 --> 00:14:03.000]  und irgendwann hat er eine Bestätigung bekommen und TCP nutzt diese Information,
+[00:14:03.000 --> 00:14:09.000]  wird also praktisch diesen zeitlichen Versatz sich merken und auch ein bisschen schauen,
+[00:14:09.000 --> 00:14:15.000]  wie verändert der sich über die Zeit, wir machen also praktisch den Ablauf der Zeit
+[00:14:15.000 --> 00:14:22.000]  gewichtetes Histogramm über Round Transmission Times, sagt man,
+[00:14:22.000 --> 00:14:27.000]  also die Zeit, die das hin und zurück braucht, weil wir praktisch nur das sehen,
+[00:14:27.000 --> 00:14:36.000]  was wir selber gerade als TCP-Sender messen können und die wird dann praktisch über
+[00:14:36.000 --> 00:14:42.000]  den Dauer der Übertragungen angepasst und da wird gesagt, wir haben mindestens diese Laufzeit,
+[00:14:42.000 --> 00:14:48.000]  nehmen dann noch ein bisschen Sicherheitsfaktor oben drauf, weil wir natürlich auch gelegentlich mal Ausreißer haben,
+[00:14:48.000 --> 00:14:54.000]  wenn ein Router vielleicht jetzt ein bisschen mehr Datenpakete zu verarbeiten hat als vorher,
+[00:14:54.000 --> 00:15:01.000]  dann wird die Zeit mal ansteigen und das eben als Indiz dafür, ob jetzt entweder das Segment selber
+[00:15:01.000 --> 00:15:04.000]  oder das Acknowledgement verloren gegangen ist.
+[00:15:04.000 --> 00:15:10.000]  So das wäre eben das Ereignis Timeout aufgetreten und das zweite, wie eben schon gesagt,
+[00:15:10.000 --> 00:15:17.000]  was diese Retransmissions triggern würde, wäre, dass ein Sender Pakete schickt
+[00:15:17.000 --> 00:15:25.000]  und kriegt aber Bestätigungen für frühere Laufnummern, gar nicht für die, die jetzt bestätigt werden müssten.
+[00:15:25.000 --> 00:15:32.000]  Das bedeutet für ihn, dass vorher ein Segment verloren gegangen ist, was irgendwann zu einem Timeout führen würde,
+[00:15:32.000 --> 00:15:36.000]  aber weil er jetzt schon weiß, da ist offensichtlich was verloren gegangen,
+[00:15:36.000 --> 00:15:44.000]  kann er dann auch sofort die Retransmission für dieses Segment, was nach der bestätigten Zahl ausgesendet worden ist, kommt.
+[00:15:44.000 --> 00:15:51.000]  Das Einzige ist, dass wir natürlich nicht sicherstellen können, ob sich ein neu geschicktes Segment
+[00:15:51.000 --> 00:15:55.000]  und die vorherige Bestätigung auf dem Weg vielleicht kreuzen.
+[00:15:55.000 --> 00:15:59.000]  Das heißt, also wir praktisch zu schnell, zu voreilig retransmitten würden,
+[00:15:59.000 --> 00:16:02.000]  was ja wiederum Verschwendung von Ressourcen ist.
+[00:16:02.000 --> 00:16:08.000]  Und deswegen sagt man, wir machen dieses schnelle Bestätigen,
+[00:16:08.000 --> 00:16:15.000]  fast recovery nennt man das, oder fast retransmit und dann kommt die fast recovery Phase hinterher.
+[00:16:15.000 --> 00:16:21.000]  Das macht man nicht sofort, sondern nur, wenn man mehrfach diese doppelten Bestätigungen sieht,
+[00:16:21.000 --> 00:16:25.000]  also praktisch ein Segment bestätigt wird, das schon mal vorher bestätigt worden ist.
+[00:16:25.000 --> 00:16:31.000]  Das sieht man, dass das merkt sich der Sender, weil er weiß, welche Acknowledgements noch ausstehen
+[00:16:31.000 --> 00:16:35.000]  und dann halt ein Bit dafür setzt, die habe ich schon.
+[00:16:35.000 --> 00:16:43.000]  So, und genau dieser Mechanismus oder diese beiden Ereignisse, Timeouts und diese mehrfach doppelten Bestätigungen,
+[00:16:43.000 --> 00:16:48.000]  sind das, was den Staukontrollmechanismus in TCP steuert,
+[00:16:48.000 --> 00:16:54.000]  Congestion Control im Englischen, also man würde eigentlich Control als Steuerung übersetzen
+[00:16:54.000 --> 00:16:58.000]  und das ist auch das, was wir machen, um eben zu verhindern,
+[00:16:58.000 --> 00:17:05.000]  dass unsere Gesamtzahl an TCP-Sendern, die Router, die wir haben, überlastet.
+[00:17:05.000 --> 00:17:10.000]  Und da ist es ganz wichtig, da geht es darum, das Netz vor der Überlastung zu schützen
+[00:17:10.000 --> 00:17:13.000]  und nicht etwa die Empfangssysteme.
+[00:17:13.000 --> 00:17:15.000]  Das ist die Flusskontrolle.
+[00:17:15.000 --> 00:17:22.000]  Dazu kann der Empfänger auf der TCP-Empfänger-Seite in seinen Antworten eben immer seinen Empfangsfenster,
+[00:17:22.000 --> 00:17:26.000]  die Größe seines Empfangsfensters mit reinschreiben, dafür gibt es ein Headerfeld,
+[00:17:26.000 --> 00:17:31.000]  um zu sagen, ich kann übrigens jetzt noch so an Zufildaten verarbeiten.
+[00:17:31.000 --> 00:17:34.000]  Das ist der große Unterschied zwischen diesen beiden Mechanismen.
+[00:17:34.000 --> 00:17:42.000]  So, und diese Staus, die wir haben, wollen wir nicht, weil sie zum einen dazu führen können,
+[00:17:42.000 --> 00:17:49.000]  dass durch diese wartisch langen Bildung in den Routern Pakete natürlich erst langsam mal durchgeleitet werden.
+[00:17:49.000 --> 00:17:54.000]  Das heißt, unsere Anwendung hat eine größere Latenz, würde sie dadurch bemerken
+[00:17:54.000 --> 00:18:00.000]  und das zweite ist natürlich im ungünstigsten Fall werden Pakete sogar verworfen,
+[00:18:00.000 --> 00:18:06.000]  wenn ein Router auf dem Weg nämlich keine zusätzlichen Pakete mehr speichern kann.
+[00:18:06.000 --> 00:18:13.000]  So der Mechanismus für die Congestion Control ist unter Snow-Start, also langsamer Anfang bekannt,
+[00:18:13.000 --> 00:18:21.000]  der ungefähr so funktioniert, dass ein TCP-Sender sich einfach versucht an die maximale Kapazität,
+[00:18:21.000 --> 00:18:26.000]  die er erreichen kann, ohne dass zu lange Verzögerungen und gar Paketverluste auftreten,
+[00:18:26.000 --> 00:18:34.000]  herantastet, indem er die Senderate niedrig beginnt und dann so lange steigert,
+[00:18:34.000 --> 00:18:40.000]  bis die ersten Paketverluste auftreten und dies niedrig beginnen, darauf bezieht sich eben das Low-Start.
+[00:18:40.000 --> 00:18:47.000]  Also wir senden erst mal ein Segment, das hat eine bestimmte Größe, also es gibt eine Maßzahl in TCP,
+[00:18:47.000 --> 00:18:55.000]  in dem Standard, der heißt Maxenum Segments, heißt, wo man sagt, wir finden normalerweise beim Verbindungsaufbau heraus,
+[00:18:55.000 --> 00:19:00.000]  aber vielleicht auch aus früheren Übertragungen, was die größte Segmentgröße ist,
+[00:19:00.000 --> 00:19:04.000]  die durchs Netz geht und die vom Empfänger verarbeitet werden kann.
+[00:19:04.000 --> 00:19:10.000]  Und so viele Daten werden geschickt und normalerweise dann auch bestätigt.
+[00:19:10.000 --> 00:19:18.000]  Wenn das erfolgreich war, würde der Sender, solange er noch Daten zu senden hat,
+[00:19:18.000 --> 00:19:26.000]  das ist hier immer die Grundannahme, einfach ein weiteres Segment pro Empfang einer Bestätigung zusätzlich schicken.
+[00:19:26.000 --> 00:19:30.000]  Also im zweiten Schritt 2, dann kriegt er auch zwei Bestätigungen zurück
+[00:19:30.000 --> 00:19:35.000]  und hier ist jetzt, die können kumulativ sein, angenommen rechnerisch 2.
+[00:19:35.000 --> 00:19:42.000]  Also wenn wir kumulativ dann beide Segmenten bestätigt haben, würde natürlich der TCP-Sender dann auch sagen,
+[00:19:42.000 --> 00:19:49.000]  okay, das zählt jetzt für zwei bestätigte Segmenten, weil sie ja als zwei Segmenten versendet worden ist.
+[00:19:49.000 --> 00:19:57.000]  Und wenn wir für jede Bestätigung einen weiteren zunehmen, dann kommen wir auf einmal im dritten Schritt auf vier verschickte Segmenten.
+[00:19:57.000 --> 00:20:04.000]  So, das ist die Grundidee und wenn ihr das jetzt in der Kurve aufzeichnen würde, dann seht ihr eine exponentielle Kurve.
+[00:20:04.000 --> 00:20:09.000]  Das heißt also, wir haben niedrige Anfangsrate, exponentielle Zunahme
+[00:20:09.000 --> 00:20:15.000]  und in der Literatur werdet ihr auch immer den Start mit einem Segment finden.
+[00:20:15.000 --> 00:20:21.000]  Das hat man bei heutigen Netzen, die ja relativ hohe Übertragungsraten haben
+[00:20:21.000 --> 00:20:25.000]  und wir auch mehr Speicherkapazitäten in Routern haben als früher,
+[00:20:25.000 --> 00:20:30.000]  inzwischen auf einen höheren Wert, teilweise sogar bis zu 10 hochgesetzt,
+[00:20:30.000 --> 00:20:36.000]  so dass man eben schon relativ viele Daten auch zu Anfang normalerweise erfolgreich durchbekommt
+[00:20:36.000 --> 00:20:42.000]  und nur bei schlechten Netzen würde man niedrigere Werte bis eben hin zum Wert 1 nehmen.
+[00:20:42.000 --> 00:20:47.000]  So, jetzt haben wir genau diese exponentielle Kurve
+[00:20:47.000 --> 00:20:51.000]  und was wenn man so vorgeht, unweigerlich passieren wird,
+[00:20:51.000 --> 00:20:57.000]  ist, als wenn wir irgendwo die realistische Kapazität, die Datenübertragungsrate,
+[00:20:57.000 --> 00:21:04.000]  die unser Netz Ende zu Ende uns gerade ermöglicht mit potenziell eben mehreren Routern auf den Weg,
+[00:21:04.000 --> 00:21:08.000]  werden in irgendeinem Punkt überschreiten und überschreiten bedeutet,
+[00:21:08.000 --> 00:21:15.000]  dass wir Paketverluste bekommen, weil die in irgendeinem Router weggeworfen werden,
+[00:21:15.000 --> 00:21:18.000]  der sie nicht speichern kann oder will, also da gibt es ein paar Optimierungen,
+[00:21:18.000 --> 00:21:29.000]  so dass Router, wenn sie merken, meine Netzlast steigt auch schon im Vorgriff auf das unvermeidliche Chaos,
+[00:21:29.000 --> 00:21:35.000]  gelegentlich mal zufällig ein Paket wegwerfen, um nämlich genau diesen Effekt auszulösen,
+[00:21:35.000 --> 00:21:40.000]  dass ein TCP-Sender weiß, aha, da steigt die Netzlast irgendwo so an,
+[00:21:40.000 --> 00:21:44.000]  dass ich gleich gar nichts mehr durchbekomme und das ist natürlich das, was man verhindern möchte,
+[00:21:44.000 --> 00:21:50.000]  lieber bisschen Daten mit niedriger Rate, als dass man in einem Moment eine ganz hohe Rate hat
+[00:21:50.000 --> 00:21:54.000]  und danach praktisch null, weil der Router komplett überlastet ist.
+[00:21:54.000 --> 00:22:02.000]  So, das bedeutet, ein Sender stellt implizit fest entweder über Timeout
+[00:22:02.000 --> 00:22:08.000]  oder eben über mehrfach doppelte Acknowledgements, das ist in dieser, in der Grafik hier gerade der Fall,
+[00:22:08.000 --> 00:22:14.000]  dass Segmente verloren gegangen sind und weiß, dass er die Senderrate drosseln muss,
+[00:22:14.000 --> 00:22:16.000]  sonst wird es gleich wieder passieren.
+[00:22:16.000 --> 00:22:21.000]  Und da, ja, praktisch von jedem Schritt zu jedem Schritt, also die Zeitschritte,
+[00:22:21.000 --> 00:22:25.000]  sind praktisch hier diese Runden, die wir auf der Grafik vorher hatten,
+[00:22:25.000 --> 00:22:29.000]  wo also ein Segment aus oder Endsegment ausgeschickt werden
+[00:22:29.000 --> 00:22:31.000]  und dann kommen End-Acknowledgements wieder an
+[00:22:31.000 --> 00:22:36.000]  und die Zeiteinheiten hier sagen praktisch, dass es jeweils in dieser Runde passiert,
+[00:22:36.000 --> 00:22:45.000]  außer da, wo wir jetzt diese ausgezeichneten Punkte haben, wo wir feststellen, da ist es eben schief gegangen.
+[00:22:45.000 --> 00:22:50.000]  Und weil der letzte Schritt eine Verdopplung war, macht es jetzt ganz viel Sinn zu sagen,
+[00:22:50.000 --> 00:22:53.000]  wir gehen auf die Hälfte wieder zurück.
+[00:22:53.000 --> 00:23:01.000]  Und wenn wir dann Daten übertragen und die Netzlast ist jetzt nicht, also die theoretische Kapazität,
+[00:23:01.000 --> 00:23:03.000]  die wir erreichen können, wird ja irgendwo dazwischen sein,
+[00:23:03.000 --> 00:23:07.000]  kann natürlich zufällig sein, dass wir gerade an der Kante da drunter waren,
+[00:23:07.000 --> 00:23:10.000]  meistens ist es aber ja irgendwo dazwischen.
+[00:23:10.000 --> 00:23:13.000]  Das heißt, wir tasten uns jetzt vorsichtig wieder ran.
+[00:23:13.000 --> 00:23:15.000]  Wenn wir wieder verdoppeln würden, können wir davon ausgehen,
+[00:23:15.000 --> 00:23:17.000]  wir kriegen wieder Paketverluste.
+[00:23:17.000 --> 00:23:24.000]  Deswegen sieht die CP jetzt vor, dass wir unsere Übertragungsrate linear steigern.
+[00:23:24.000 --> 00:23:29.000]  Das mag auch mal über die Linkkapazität hinaus gut gehen,
+[00:23:29.000 --> 00:23:31.000]  weil die ja auch ein bisschen schwankend ist.
+[00:23:31.000 --> 00:23:38.000]  Und wir haben uns vorher einfach gemerkt, zu welchem Punkt wir maximal kommen,
+[00:23:38.000 --> 00:23:44.000]  bzw. wieder eben unter Umständen Paketverluste realisieren.
+[00:23:44.000 --> 00:23:50.000]  Und dann würden wir wieder auf den halben Wert zurückfallen und wieder linear hochgehen.
+[00:23:50.000 --> 00:23:55.000]  Es gibt in echten T-CP-Implementierungen, da gibt es ganz viele Varianten,
+[00:23:55.000 --> 00:23:58.000]  wie man mit diesen Stellschrauben umgeht, die wir hier haben.
+[00:23:58.000 --> 00:24:04.000]  Ein paar Optimierungen, die dann hier im ersten Moment ein kleines bisschen mehr Segment schicken,
+[00:24:04.000 --> 00:24:10.000]  weil sie sagen, wir haben ja die Acknowledgements, die hier uns klar gemacht haben,
+[00:24:10.000 --> 00:24:13.000]  dass da nur ein einzelnes Segment verloren gegangen ist.
+[00:24:13.000 --> 00:24:16.000]  Aber da sind die Acknowledgements ja doch noch durchs Netz gegangen.
+[00:24:16.000 --> 00:24:21.000]  Und später folgende Segmenten, die nämlich diese Acknowledgements getriggert haben.
+[00:24:21.000 --> 00:24:23.000]  Das heißt also, da können wir dann ein bisschen mehr schicken,
+[00:24:23.000 --> 00:24:26.000]  als einfach nur früheren Wert plus eins.
+[00:24:26.000 --> 00:24:30.000]  Und das ist aber auf diesen Grafiken nicht so deutlich gemacht.
+[00:24:30.000 --> 00:24:33.000]  Was ihr aber seht, ist so eine Art Segezahnmuster,
+[00:24:33.000 --> 00:24:37.000]  das eine Weile relativ gut funktioniert.
+[00:24:37.000 --> 00:24:43.000]  Und dann kann es aber eine Situation geben, dass das Netz mal so überlastet ist,
+[00:24:43.000 --> 00:24:49.000]  oder es wirklich einen Fehler gab, dass da kurzzeitig mal Strom weg war,
+[00:24:49.000 --> 00:24:51.000]  Kabel rausgezogen oder was auch immer,
+[00:24:51.000 --> 00:24:55.000]  wo wir nicht nur diese doppelten Acknowledgements sehen,
+[00:24:55.000 --> 00:24:59.000]  sondern wo wir wirklich über die Zeit, die unser Timeout-Wecker angibt,
+[00:24:59.000 --> 00:25:02.000]  überhaupt keine Bestätigungen bekommen.
+[00:25:02.000 --> 00:25:05.000]  Und das zeigt uns, Netz funktioniert gerade nicht.
+[00:25:05.000 --> 00:25:10.000]  Das heißt also, wir können auch nicht mit einer halben Rate jetzt davon ausgehen,
+[00:25:10.000 --> 00:25:12.000]  dass wir erfolgreich Pakete durchs Netz bekommen.
+[00:25:12.000 --> 00:25:17.000]  Und deswegen würde ein TCP-Sender wirklich in die Slow Start Phase
+[00:25:17.000 --> 00:25:21.000]  mit dem niedrigen Initialwert zurückfallen,
+[00:25:21.000 --> 00:25:28.000]  Senderate sehr drastisch drosseln und von da wieder anfangen mit dem Hochfahren.
+[00:25:28.000 --> 00:25:33.000]  Was hoffentlich funktioniert, also wenn er auf diesen Initialwert,
+[00:25:33.000 --> 00:25:35.000]  weil er wegen einsehgemendenden Bestätigungen bekommt,
+[00:25:35.000 --> 00:25:38.000]  dann sieht er ja, das Netz funktioniert wieder.
+[00:25:38.000 --> 00:25:42.000]  Und dann kann man tatsächlich mit der exponentiellen Steigerung auch loslegen.
+[00:25:42.000 --> 00:25:47.000]  Er weiß aber ja aus der früheren Slow Start Phase,
+[00:25:47.000 --> 00:25:53.000]  dass ab einer bestimmten Stelle das Verdoppeln auf jeden Fall für die Linkkapazität
+[00:25:53.000 --> 00:25:56.000]  unter den gegebenen Umständen nicht funktionieren wird.
+[00:25:56.000 --> 00:26:01.000]  Und deswegen hat er sich als das mal schiefgegangen ist,
+[00:26:01.000 --> 00:26:07.000]  den Wert gemerkt, diesen Slow Start Threshold nennt man das,
+[00:26:07.000 --> 00:26:13.000]  also die Grenze, wo das Slow Start beim vorherigen Versuch gescheitert ist,
+[00:26:13.000 --> 00:26:17.000]  beziehungsweise diese Grenze würde in diesen Zwischenstellen,
+[00:26:17.000 --> 00:26:22.000]  die hier aber zufällig gleich sind, immer wieder aktualisiert werden.
+[00:26:22.000 --> 00:26:27.000]  Wenn die erreicht ist, weiß er ab da macht Verdoppeln keinen Sinn mehr,
+[00:26:27.000 --> 00:26:30.000]  sondern wir gehen dort sofort in die lineare Phase der sogenannten
+[00:26:30.000 --> 00:26:32.000]  congestion avoidance über.
+[00:26:32.000 --> 00:26:38.000]  Also da verhindern oder versuchen wir durch ganz vorsichtiges Randhassten
+[00:26:38.000 --> 00:26:41.000]  die Stausituation so gut wie möglich zu umschiffen.
+[00:26:41.000 --> 00:26:49.000]  Und das führt dazu, dass wir uns relativ gut der Kapazitätsgrenze,
+[00:26:49.000 --> 00:26:53.000]  die ein Netz gerade hat, die in diesen Grafiken immer konstant gemalt ist,
+[00:26:53.000 --> 00:26:58.000]  das stimmt natürlich nicht, weil wir ja zu jedem Zeitpunkt unterschiedlich
+[00:26:58.000 --> 00:27:03.000]  unterschiedlich stark belastete Router haben, unterschiedlich viele TCP-Sender,
+[00:27:03.000 --> 00:27:07.000]  die indirekt im Zusammenspiel miteinander versuchen,
+[00:27:07.000 --> 00:27:11.000]  diese Kapazitätsgrenze zu erreichen, weil wir natürlich auch keine Ressourcen
+[00:27:11.000 --> 00:27:14.000]  verschwenden wollen, aber immer ein Stück drunter bleiben,
+[00:27:14.000 --> 00:27:16.000]  dadurch, dass das zurückgefahren wird.
+[00:27:16.000 --> 00:27:21.000]  Und so würden alle zusammen ungefähr die Maximalauslastung erreichen
+[00:27:21.000 --> 00:27:26.000]  und dabei eben immer ein paar Paketverluste in Kauf nehmen.
+[00:27:26.000 --> 00:27:34.000]  So mittlerweile gibt es auch noch Erweiterungen von letztendlich IP und TCP,
+[00:27:34.000 --> 00:27:43.000]  wo ein Router diesen Effekt, dass wir mehrere verlor oder mehrere
+[00:27:43.000 --> 00:27:48.000]  doppelte Bestätigungen triggern, nicht dadurch auslösen muss,
+[00:27:48.000 --> 00:27:52.000]  dass er vorzeitig mal zufällig ein Paket weggwirft,
+[00:27:52.000 --> 00:27:56.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:27:56.000 --> 00:27:59.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:27:59.000 --> 00:28:02.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:02.000 --> 00:28:05.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:05.000 --> 00:28:08.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:08.000 --> 00:28:11.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:11.000 --> 00:28:14.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:14.000 --> 00:28:17.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:17.000 --> 00:28:20.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:20.000 --> 00:28:22.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:22.000 --> 00:28:24.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:24.000 --> 00:28:26.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:26.000 --> 00:28:28.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:28.000 --> 00:28:30.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:30.000 --> 00:28:32.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:32.000 --> 00:28:34.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:34.000 --> 00:28:36.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:36.000 --> 00:28:38.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:38.000 --> 00:28:40.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:40.000 --> 00:28:42.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:42.000 --> 00:28:44.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:44.000 --> 00:28:46.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:46.000 --> 00:28:48.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:48.000 --> 00:28:50.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:50.000 --> 00:28:52.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:52.000 --> 00:28:54.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:54.000 --> 00:28:56.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:56.000 --> 00:28:58.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:28:58.000 --> 00:29:00.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:00.000 --> 00:29:02.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:02.000 --> 00:29:04.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:04.000 --> 00:29:06.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:06.000 --> 00:29:08.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:08.000 --> 00:29:10.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:10.000 --> 00:29:12.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:12.000 --> 00:29:14.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:14.000 --> 00:29:16.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:16.000 --> 00:29:18.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:18.000 --> 00:29:20.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:20.000 --> 00:29:22.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:22.000 --> 00:29:24.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:24.000 --> 00:29:26.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:26.000 --> 00:29:28.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:28.000 --> 00:29:30.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:30.000 --> 00:29:32.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:32.000 --> 00:29:34.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:34.000 --> 00:29:36.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:36.000 --> 00:29:38.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:38.000 --> 00:29:40.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:40.000 --> 00:29:42.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:42.000 --> 00:29:44.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:44.000 --> 00:29:46.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:46.000 --> 00:29:48.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:48.000 --> 00:29:50.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:50.000 --> 00:29:52.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:52.000 --> 00:29:54.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:54.000 --> 00:29:56.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:56.000 --> 00:29:58.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:29:58.000 --> 00:30:00.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:00.000 --> 00:30:02.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:02.000 --> 00:30:04.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:04.000 --> 00:30:06.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:06.000 --> 00:30:08.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:08.000 --> 00:30:10.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:10.000 --> 00:30:12.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:12.000 --> 00:30:14.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:14.000 --> 00:30:16.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:16.000 --> 00:30:18.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:18.000 --> 00:30:20.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:20.000 --> 00:30:22.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:22.000 --> 00:30:24.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:24.000 --> 00:30:26.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:26.000 --> 00:30:28.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:28.000 --> 00:30:30.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:30.000 --> 00:30:32.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:32.000 --> 00:30:34.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:34.000 --> 00:30:36.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:36.000 --> 00:30:38.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:38.000 --> 00:30:40.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:40.000 --> 00:30:42.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:42.000 --> 00:30:44.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:44.000 --> 00:30:46.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:46.000 --> 00:30:48.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:48.000 --> 00:30:50.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:50.000 --> 00:30:52.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:52.000 --> 00:30:54.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:54.000 --> 00:30:56.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:56.000 --> 00:30:58.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:30:58.000 --> 00:31:00.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:00.000 --> 00:31:02.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:02.000 --> 00:31:04.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:04.000 --> 00:31:06.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:06.000 --> 00:31:08.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:08.000 --> 00:31:10.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:10.000 --> 00:31:12.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:12.000 --> 00:31:14.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:14.000 --> 00:31:16.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:16.000 --> 00:31:18.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:18.000 --> 00:31:20.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:20.000 --> 00:31:22.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:22.000 --> 00:31:24.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:24.000 --> 00:31:26.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:26.000 --> 00:31:28.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:28.000 --> 00:31:30.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:30.000 --> 00:31:32.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:32.000 --> 00:31:34.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:34.000 --> 00:31:36.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:36.000 --> 00:31:38.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:38.000 --> 00:31:40.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:40.000 --> 00:31:42.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:42.000 --> 00:31:44.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:44.000 --> 00:31:46.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:46.000 --> 00:31:48.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:48.000 --> 00:31:50.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:50.000 --> 00:31:52.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:52.000 --> 00:31:54.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:54.000 --> 00:31:56.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:56.000 --> 00:31:58.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:31:58.000 --> 00:32:00.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:00.000 --> 00:32:02.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:02.000 --> 00:32:04.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:04.000 --> 00:32:06.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:06.000 --> 00:32:08.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:08.000 --> 00:32:10.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:10.000 --> 00:32:12.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:12.000 --> 00:32:14.000]  und dann wird er dann immer wieder in den Router verlor,
+[00:32:14.000 --> 00:32:16.000]  und dann wird er dann normalerweise einen sogenannten
+[00:32:16.000 --> 00:32:18.000]  Name Resolver,
+[00:32:18.000 --> 00:32:22.000]  ein Auflösungsdienst,
+[00:32:22.000 --> 00:32:24.000]  lokal auf unserem Rechner laufen,
+[00:32:24.000 --> 00:32:26.000]  das heißt, unsere Anwendung fragt,
+[00:32:26.000 --> 00:32:30.000]  das Betriebssystem lösen wir mal bitte folgenden Hausnahmen auf.
+[00:32:30.000 --> 00:32:32.000]  Es gibt natürlich sehr einfache Systeme,
+[00:32:32.000 --> 00:32:34.000]  da ist das nicht der Fall, wenn man das da haben wollte,
+[00:32:34.000 --> 00:32:38.000]  müsste man dieses DNS-Protokoll selber implementieren.
+[00:32:38.000 --> 00:32:42.000]  So bringt es normalerweise das Betriebssystem mit,
+[00:32:42.000 --> 00:32:50.000]  und das würde sich an diese weltweite Infrastruktur
+[00:32:50.000 --> 00:32:54.000]  aus miteinander vernetzten Nameservern
+[00:32:54.000 --> 00:32:58.000]  dann wenden, um zu sagen, ich brauche mal
+[00:32:58.000 --> 00:33:02.000]  eine IP-Adresse zu folgendem Namen,
+[00:33:02.000 --> 00:33:05.000]  und dann kann so ein Nameserver entweder sagen,
+[00:33:05.000 --> 00:33:08.000]  ja, kann ich dir nicht sagen,
+[00:33:08.000 --> 00:33:10.000]  aber ich kann dir sagen, wie du fragen musst,
+[00:33:10.000 --> 00:33:12.000]  und dann würde man sich durchhangeln
+[00:33:12.000 --> 00:33:18.000]  durch diese letztendlich Hierarchie von Nameservern,
+[00:33:18.000 --> 00:33:20.000]  die ausgehend von einer Wurzel,
+[00:33:20.000 --> 00:33:23.000]  auch da haben wir unsere typische Baumstruktur,
+[00:33:23.000 --> 00:33:25.000]  ähnlich wie bei einem Dateisystem,
+[00:33:25.000 --> 00:33:28.000]  und das seht ihr auch an den Domainnamen,
+[00:33:28.000 --> 00:33:31.000]  kommen wir auch gleich wieder, wie der Namensraum aufgebaut ist,
+[00:33:31.000 --> 00:33:33.000]  kennt ihr, der ist hierarchisch aufgebaut,
+[00:33:33.000 --> 00:33:38.000]  dass wir Server haben, die eben für die Wurzel
+[00:33:38.000 --> 00:33:40.000]  dieser Hierarchie zuständig sind,
+[00:33:40.000 --> 00:33:42.000]  und im Zweifel fragt man die,
+[00:33:42.000 --> 00:33:45.000]  und die wissen dann eben, wie man in die nächste Hierarchiestufe kommt,
+[00:33:45.000 --> 00:33:49.000]  und welche Namensserver dafür zuständig sind.
+[00:33:49.000 --> 00:33:53.000]  So, das ist sehr wichtig,
+[00:33:53.000 --> 00:33:56.000]  ist eine der wesentlichen Infrastrukturen,
+[00:33:56.000 --> 00:34:00.000]  die dafür sorgen, dass unser Netz, wie wir es kennen, funktioniert,
+[00:34:00.000 --> 00:34:04.000]  weil wir eben uns die verschiedenen IP-Adressen
+[00:34:04.000 --> 00:34:07.000]  für die ganzen Dienste, die wir täglich verwenden,
+[00:34:07.000 --> 00:34:10.000]  natürlich nicht merken, und die ändern sich ja auch gelegentlich,
+[00:34:10.000 --> 00:34:17.000]  wenn ihr überlegt, dass wenn ihr ein Video Stream
+[00:34:17.000 --> 00:34:23.000]  von irgendeinem Video-on-Demand-Anbieter konsumiert,
+[00:34:23.000 --> 00:34:28.000]  dann haben die natürlich eine Infrastruktur an Serversystemen,
+[00:34:28.000 --> 00:34:30.000]  die diesen Videostrom ausspielen,
+[00:34:30.000 --> 00:34:33.000]  der weltweit so verteilt ist,
+[00:34:33.000 --> 00:34:40.000]  dass sie euer System praktisch an einen nahegelegenen Server
+[00:34:40.000 --> 00:34:43.000]  weiterleiten können, und ihr mit dem sprecht,
+[00:34:43.000 --> 00:34:46.000]  und das bedeutet, je nachdem, wo ihr euch befindet,
+[00:34:46.000 --> 00:34:48.000]  kann das immer dann ein anderer Server
+[00:34:48.000 --> 00:34:50.000]  mit einer anderen IP-Adresse sein,
+[00:34:50.000 --> 00:34:52.000]  und aus das Lastverteilungsgründen
+[00:34:52.000 --> 00:34:54.000]  wird das teilweise eben sogar absichtlich gemacht.
+[00:34:54.000 --> 00:34:56.000]  Und das bedeutet natürlich,
+[00:34:56.000 --> 00:35:01.000]  dass wir hier diesen Namensauflösungsmechanismus
+[00:35:01.000 --> 00:35:03.000]  eben auch dafür benutzen,
+[00:35:03.000 --> 00:35:08.000]  um konkrete IP-Adressen für konkrete Anwendungssysteme,
+[00:35:08.000 --> 00:35:10.000]  also Clients, die sich an einen Dienst wenden,
+[00:35:10.000 --> 00:35:12.000]  dann eben auch zu nutzen.
+[00:35:12.000 --> 00:35:18.000]  So, der Namensraum, wie gerade schon gesagt, ist hierarchisch.
+[00:35:18.000 --> 00:35:20.000]  Wir haben also eine Wurzel,
+[00:35:20.000 --> 00:35:23.000]  wir hatten das beim Dateisystem, da war das ein Schrägstrich,
+[00:35:23.000 --> 00:35:25.000]  hier ist die Wurzel der Punkt,
+[00:35:25.000 --> 00:35:29.000]  das heißt also von einem Domain oder Hostname,
+[00:35:29.000 --> 00:35:33.000]  den ihr hinschreibt, könnt ihr praktisch explizit sagen,
+[00:35:33.000 --> 00:35:37.000]  hier hört der auf, da ist der Wurzelknoten,
+[00:35:37.000 --> 00:35:39.000]  indem ihr einen Punkt dahinter setzt.
+[00:35:39.000 --> 00:35:42.000]  Das wäre also wirklich ein kompletter Name,
+[00:35:42.000 --> 00:35:44.000]  immer wenn man den weglässt,
+[00:35:44.000 --> 00:35:47.000]  hat man eigentlich einen relativen Namen gebildet.
+[00:35:47.000 --> 00:35:50.000]  Die oberste Hierarchieebene kennt ihr,
+[00:35:50.000 --> 00:35:54.000]  trägt in ganz vielen Fällen Länderkennung,
+[00:35:54.000 --> 00:35:57.000]  da gibt es so einen sogenannten Country Code,
+[00:35:57.000 --> 00:36:00.000]  also Landeskennzahlen, Top-Level-Domains,
+[00:36:00.000 --> 00:36:03.000]  das ist diese Ebene heißt Top-Level-Domain,
+[00:36:03.000 --> 00:36:06.000]  weil es eben die oberste Schicht ist,
+[00:36:06.000 --> 00:36:09.000]  die wirklich eine nicht leere Zeichenkette als Namen trägt.
+[00:36:09.000 --> 00:36:14.000]  Und ihr wisst auch, dass es neben den Ländercodes,
+[00:36:14.000 --> 00:36:18.000]  wie DE und FR und OS ist hier angegeben,
+[00:36:18.000 --> 00:36:22.000]  auch noch historisch Funktionsadressen gibt.
+[00:36:22.000 --> 00:36:27.000]  Net war gedacht für Dienste im Netz,
+[00:36:27.000 --> 00:36:29.000]  die man verwenden kann.
+[00:36:29.000 --> 00:36:34.000]  Komm für commercial, also für geschäftliche Anwendungen,
+[00:36:34.000 --> 00:36:37.000]  Edu für den akademischen Bereich,
+[00:36:37.000 --> 00:36:39.000]  vor allen Dingen in den USA,
+[00:36:39.000 --> 00:36:40.000]  inzwischen wurde das,
+[00:36:40.000 --> 00:36:42.000]  zwischen vor vielen Jahrzehnten,
+[00:36:42.000 --> 00:36:45.000]  wurde das dann eben auch für den Rest der Welt freigegeben.
+[00:36:45.000 --> 00:36:49.000]  Org für normalerweise gemeinnützige Organisationen,
+[00:36:49.000 --> 00:36:54.000]  nicht aufgeführt, ist hier GAF für die amerikanische Administration
+[00:36:54.000 --> 00:36:57.000]  und Milch für militärische Zwecke.
+[00:36:57.000 --> 00:37:03.000]  Aber ungefähr in den frühen 2000er Jahren
+[00:37:03.000 --> 00:37:08.000]  hat sich dort mal die Sichtweise geändert,
+[00:37:08.000 --> 00:37:11.000]  wie kostbar Top-Level-Domains sind.
+[00:37:11.000 --> 00:37:16.000]  Die sind insbesondere dadurch ursprünglich beschränkt gewesen,
+[00:37:16.000 --> 00:37:19.000]  auf eben diese ungefähr 180 Countrycodes,
+[00:37:19.000 --> 00:37:20.000]  ein paar mehr sind es,
+[00:37:20.000 --> 00:37:23.000]  da kommt so was wie dort CAT für Katalonien dazu und so weiter.
+[00:37:23.000 --> 00:37:27.000]  Also wir haben mehr Countrycodes, als wir eigentlich starten haben.
+[00:37:27.000 --> 00:37:34.000]  Und dann eben eine gute Handvoll von diesen anderen Domainnahmen.
+[00:37:34.000 --> 00:37:36.000]  Die Informationen,
+[00:37:36.000 --> 00:37:39.000]  welche Server jeweils für eine Top-Level-Domain zuständig sind,
+[00:37:39.000 --> 00:37:43.000]  weil letztendlich diese Hierarchie sich auch in der Namensserver-
+[00:37:43.000 --> 00:37:47.000]  Hierarchie widerspiegelt,
+[00:37:47.000 --> 00:37:52.000]  hat ja bedeutet, dass hier oben in der Wurzel relativ viel Speicher
+[00:37:52.000 --> 00:37:54.000]  dafür vorgesehen werden muss,
+[00:37:54.000 --> 00:37:58.000]  um diese Information, welcher Server ist für welche Top-Level-Domain
+[00:37:58.000 --> 00:38:03.000]  zuständig, dann eben auch anfragenden Stationen weitergeben zu können.
+[00:38:03.000 --> 00:38:09.000]  Und wenn weltweit statt interessierte Rechner,
+[00:38:09.000 --> 00:38:11.000]  die eine Namensauflösung haben,
+[00:38:11.000 --> 00:38:14.000]  wollen sich immer an diesen Wurzelknoten richten,
+[00:38:14.000 --> 00:38:16.000]  dann hat der natürlich eine hohe Last.
+[00:38:16.000 --> 00:38:18.000]  Und das hat dazu geführt,
+[00:38:18.000 --> 00:38:23.000]  dass gerade in den ersten 25, 30 Jahren des Internets
+[00:38:23.000 --> 00:38:29.000]  in dieser Top-Level-Ebene relativ wenig passiert ist.
+[00:38:29.000 --> 00:38:30.000]  Da sind keine,
+[00:38:30.000 --> 00:38:33.000]  oder höchstens wenn ein Staat neu gegründet worden ist,
+[00:38:33.000 --> 00:38:36.000]  mal eine Countrycode Top-Level-Domain hinzugekommen,
+[00:38:36.000 --> 00:38:42.000]  aber keine weiteren für diese autogonalen Funktionsaufgaben.
+[00:38:42.000 --> 00:38:48.000]  Und dann wurde praktisch mit der starken geschäftlichen Nutzung
+[00:38:48.000 --> 00:38:53.000]  des Web, also der HTTP-basierten Anwendungen,
+[00:38:53.000 --> 00:38:58.000]  beschlossen, dass diese Markenbildung,
+[00:38:58.000 --> 00:39:01.000]  dass das Namen wirklich einen Wert haben,
+[00:39:01.000 --> 00:39:05.000]  und deswegen ist stark per Lobbyismus,
+[00:39:05.000 --> 00:39:09.000]  daraufhin gearbeitet worden, die Sicher-Rachie zu erweitern,
+[00:39:09.000 --> 00:39:13.000]  und hier eben beliebigen neue Top-Level-Domains hinzuzufügen,
+[00:39:13.000 --> 00:39:16.000]  was aber mittlerweile technisch auch möglich war.
+[00:39:16.000 --> 00:39:19.000]  Also die Systeme waren gut genug,
+[00:39:19.000 --> 00:39:22.000]  redundant ausgelegt, um Lastverteilungen zu machen.
+[00:39:22.000 --> 00:39:27.000]  Wir haben also im Prinzip im Moment logisch 13 Wurzelknoten,
+[00:39:27.000 --> 00:39:31.000]  die sich auf über 2000 Server, die weltweit verteilt sind,
+[00:39:31.000 --> 00:39:35.000]  aufteilen und ihren Datenbestand eben regelmäßig austauschen,
+[00:39:35.000 --> 00:39:39.000]  um dafür zu sorgen, dass diese Anfragelast abgefangen wird.
+[00:39:39.000 --> 00:39:44.000]  Und dadurch kann man eben hier neue Top-Level-Domains hinzufügen.
+[00:39:44.000 --> 00:39:47.000]  Und ihr wisst, dass das passiert ist, also drei habe ich hier mal genannt,
+[00:39:47.000 --> 00:39:51.000]  Science für wissenschaftliche Anwendungen,
+[00:39:51.000 --> 00:39:56.000]  Aero für die Luftfahrt, ein Museum, ganz offensichtlich für ein Museum.
+[00:39:56.000 --> 00:39:59.000]  Und da gibt es mittlerweile eben auch große Unternehmen,
+[00:39:59.000 --> 00:40:02.000]  die sich praktisch ihre Top-Level-Domain kaufen.
+[00:40:02.000 --> 00:40:06.000]  Da gibt es einen Prozess dafür, wie man das macht.
+[00:40:06.000 --> 00:40:10.000]  Also man muss dann eben an die politische Verwaltung hier,
+[00:40:10.000 --> 00:40:18.000]  die Organisation ICANN, dann die praktischen Antragsstellen,
+[00:40:18.000 --> 00:40:22.000]  dass man jetzt für folgende Zwecke folgende Top-Level-Domain einrichten möchte.
+[00:40:22.000 --> 00:40:24.000]  Und dann gibt es da eine Diskussionsphase,
+[00:40:24.000 --> 00:40:27.000]  wo Leute Einspruch erheben können.
+[00:40:27.000 --> 00:40:34.000]  Und dann wird das normalerweise gewährt und als neue Top-Level-Domain eingefügt.
+[00:40:34.000 --> 00:40:38.000]  Ein bisschen einfacher ist es in den Ebenen darunter.
+[00:40:38.000 --> 00:40:47.000]  Da kann dann eben die Organisation der Inhaber dieser Top-Level-Domain
+[00:40:47.000 --> 00:40:49.000]  praktisch entscheiden.
+[00:40:49.000 --> 00:40:55.000]  Und normalerweise wird das dann eben vertraglich gegen Zahlungen von Geld eingerichtet.
+[00:40:55.000 --> 00:41:02.000]  Dann kann man dann zu der Organisation, das ist in diesem Fall für die Top-Level-Domain.de,
+[00:41:02.000 --> 00:41:04.000]  ist das der DENIC.
+[00:41:04.000 --> 00:41:09.000]  Und da kann dann eine Organisation Uni Bremen dahergehen und sagen,
+[00:41:09.000 --> 00:41:15.000]  wir haben sowieso ziemlich starke Namensrechte an der Zeichenkette Uni Bremen.
+[00:41:15.000 --> 00:41:19.000]  Und deswegen möchten wir gerne diesen Namen haben.
+[00:41:19.000 --> 00:41:24.000]  Und normalerweise ist es eben so, dass es da ein Reservierungsmechanismus
+[00:41:24.000 --> 00:41:26.000]  auf der Basis First-Camp-First-Serve gibt.
+[00:41:26.000 --> 00:41:35.000]  Wenn ein Domainname frei ist, also praktisch in dieser Second-Level-Domain,
+[00:41:35.000 --> 00:41:38.000]  dann kann man den einfach reservieren.
+[00:41:38.000 --> 00:41:42.000]  Und wenn ihr das über diese typischen Registrare macht,
+[00:41:42.000 --> 00:41:44.000]  also da muss man jetzt nicht direkt zum DENIC gehen,
+[00:41:44.000 --> 00:41:48.000]  da kann man auch Wiederverkäufer beauftragen,
+[00:41:48.000 --> 00:41:51.000]  die dann die Registrierung für einen übernehmen
+[00:41:51.000 --> 00:41:57.000]  und normalerweise auch gleich den Dienst, das ins DNS einzutragen
+[00:41:57.000 --> 00:42:00.000]  und Namenserver zu betreiben gleich mitverkaufen.
+[00:42:00.000 --> 00:42:02.000]  Denn das ist sozusagen das eine, was man sicherstellen muss,
+[00:42:02.000 --> 00:42:06.000]  dass dieser Name dann eben auch im DNS auflösbar ist.
+[00:42:06.000 --> 00:42:11.000]  So, und eine Organisation wie die Uni Bremen, die kann einfach dahin gehen
+[00:42:11.000 --> 00:42:16.000]  und sagen, wir haben ja unsere Infrastruktur, wir betreiben sowieso DNS-Server.
+[00:42:16.000 --> 00:42:20.000]  Natürlich können wir da einen Primär und einen Sekundär-Server,
+[00:42:20.000 --> 00:42:24.000]  weil man natürlich ein bisschen Ausfallsicherheit gewährleisten möchte,
+[00:42:24.000 --> 00:42:28.000]  benennen, in die dieser Name eingetragen wird.
+[00:42:28.000 --> 00:42:35.000]  Und diese Organisation der Inhaber dieses Namens darf dann eben für die Ebenen darunter,
+[00:42:35.000 --> 00:42:39.000]  das kann im Prinzip beliebig weitgehen, rein technische Beschränkungen,
+[00:42:39.000 --> 00:42:45.000]  was die Namenserver-Records da erlauben,
+[00:42:45.000 --> 00:42:48.000]  dann beliebig weitere Eintragungen machen.
+[00:42:48.000 --> 00:42:52.000]  Zum Beispiel hier für die Informatik haben wir dann eine,
+[00:42:52.000 --> 00:42:57.000]  auf der dritten Hierarchieebene den Namen Informatik
+[00:42:57.000 --> 00:43:01.000]  und dort noch irgendwelche weiteren Einträge darunter.
+[00:43:01.000 --> 00:43:07.000]  Für Uni Bremen hat natürlich sein Web-Server, Mail-Server,
+[00:43:07.000 --> 00:43:11.000]  Stutt-IP, lebt unter elearningunibremen.de.
+[00:43:11.000 --> 00:43:16.000]  Das kann so eine Organisation einfach durch das Eintragen in die Datenbank,
+[00:43:16.000 --> 00:43:21.000]  das von Ihnen betriebenen Name-Servers realisieren.
+[00:43:21.000 --> 00:43:27.000]  Und wenn am anderen Ende der Welt irgendjemand jetzt mit dem Web-Server der Uni reden will,
+[00:43:27.000 --> 00:43:34.000]  dann fragt er, wenn er überhaupt nichts über diese Zeichenkette www.unibremen.de weiß,
+[00:43:34.000 --> 00:43:39.000]  den Wurzel-Server, also den Punkt hier hinter,
+[00:43:39.000 --> 00:43:44.000]  danach wer ist denn eigentlich als Name-Server für die Top-Level-Domain-DE zuständig?
+[00:43:44.000 --> 00:43:49.000]  Dann landet er bei entsprechend einem Name-Server für die E.
+[00:43:49.000 --> 00:43:53.000]  Der wiederum befragt wird, wer ist denn für Uni Bremen zuständig?
+[00:43:53.000 --> 00:43:57.000]  Dann landet er bei dem DNS-Server der Uni
+[00:43:57.000 --> 00:44:02.000]  und kann dort dann eben den Eintrag www.abrufen.
+[00:44:02.000 --> 00:44:05.000]  So, das ist der normale Weg.
+[00:44:05.000 --> 00:44:08.000]  Clevererweise casht man diese Einträge,
+[00:44:08.000 --> 00:44:12.000]  das heißt also, wenn von www.unibremen.de anschließend auf,
+[00:44:12.000 --> 00:44:17.000]  zum Beispiel, wir klicken auf den UI e-Learning.unibremen.de,
+[00:44:17.000 --> 00:44:24.000]  der nächste IP-Adresse ermittelt werden soll,
+[00:44:24.000 --> 00:44:28.000]  dann hat normalerweise das anfragende System mindestens gecached,
+[00:44:28.000 --> 00:44:34.000]  wer ist für DE zuständig, wenn die der Abruf kurze Zeit später kam,
+[00:44:34.000 --> 00:44:38.000]  hat er vielleicht sogar gecached, wer für Uni Bremen.DE zuständig ist
+[00:44:38.000 --> 00:44:42.000]  und muss dann nicht mehr den Umweg über die Spitze,
+[00:44:42.000 --> 00:44:46.000]  also die Wurzel unserer Hierarchie der Name-Server gehen,
+[00:44:46.000 --> 00:44:50.000]  sondern kann sich direkt an den Uni Bremen-Server wenden
+[00:44:50.000 --> 00:44:54.000]  und dort dann eben nach dem Hostname e-Learning fragen
+[00:44:54.000 --> 00:44:57.000]  und kriegt dann eben die Antwort genannt.
+[00:44:57.000 --> 00:45:00.000]  Damit auch ein bisschen klar ist,
+[00:45:00.000 --> 00:45:04.000]  welche Quelle ist für welche Antwort zuständig,
+[00:45:04.000 --> 00:45:08.000]  befindet sich in dem Anfrage- und Antwort-Protokoll für DNS,
+[00:45:08.000 --> 00:45:10.000]  zusätzlich noch die Information,
+[00:45:10.000 --> 00:45:15.000]  wer eigentlich der maßgebliche Namens-Server dafür ist,
+[00:45:15.000 --> 00:45:18.000]  Authoritative Name-Server im Englischen,
+[00:45:18.000 --> 00:45:20.000]  da ist dann eben praktisch gesagt,
+[00:45:20.000 --> 00:45:24.000]  wenn du es genau wissen willst, musst du diesen Server fragen.
+[00:45:24.000 --> 00:45:28.000]  Das ist natürlich bei den erfolgreichen Anfragen
+[00:45:28.000 --> 00:45:30.000]  mäßig interessant, da ist eigentlich,
+[00:45:30.000 --> 00:45:33.000]  solange sie richtig sind, egal woher sie kommen.
+[00:45:33.000 --> 00:45:36.000]  Bei Anfragen, wenn etwas nicht gefunden worden ist,
+[00:45:36.000 --> 00:45:38.000]  dann ist es natürlich interessant,
+[00:45:38.000 --> 00:45:42.000]  hat mir der Namens-Server, den ich gerade gefragt habe,
+[00:45:42.000 --> 00:45:46.000]  gesagt, kenne ich nicht, weil es das nicht gibt
+[00:45:46.000 --> 00:45:48.000]  oder nur weil er es nicht gespeichert hat
+[00:45:48.000 --> 00:45:51.000]  oder gerade nicht weiß, welchen Name-Server er fragen soll.
+[00:45:51.000 --> 00:45:53.000]  Wenn er mir aber sagt, das kenne ich nicht,
+[00:45:53.000 --> 00:45:56.000]  zum Beispiel für blafaseluni Bremen.de kommt
+[00:45:56.000 --> 00:45:59.000]  von dem Name-Server der Uni,
+[00:45:59.000 --> 00:46:01.000]  dann habe ich die Informationen,
+[00:46:01.000 --> 00:46:03.000]  dass es in diesem Domain-Namen
+[00:46:03.000 --> 00:46:06.000]  gibt es wohl gerade wirklich nicht.
+[00:46:06.000 --> 00:46:11.000]  So, ohne jetzt in die Details dieses Protokolls gehen zu wollen,
+[00:46:11.000 --> 00:46:14.000]  das ist ein relativ altes Protokoll,
+[00:46:14.000 --> 00:46:18.000]  dort hat man sehr viel, wie auch bei API und TCP,
+[00:46:18.000 --> 00:46:21.000]  mit fest zugeordneten Feldern gemacht.
+[00:46:21.000 --> 00:46:23.000]  Das heißt, da haben wir nicht den Fall,
+[00:46:23.000 --> 00:46:25.000]  dass wir sagen, wir speichern so ein bisschen Platz,
+[00:46:25.000 --> 00:46:30.000]  indem wir sagen, wir haben variable Bestandteile
+[00:46:30.000 --> 00:46:32.000]  und dann müssen Paar-Sader erst mal reingucken
+[00:46:32.000 --> 00:46:35.000]  und das richtige Feld in den richtigen Grenzen finden.
+[00:46:35.000 --> 00:46:37.000]  Dort hat man einfach gesagt,
+[00:46:37.000 --> 00:46:40.000]  wir haben hier klare Aufteilungen,
+[00:46:40.000 --> 00:46:43.000]  hier wird gesagt, wie viele Anfragen da stehen,
+[00:46:43.000 --> 00:46:45.000]  dann kommen die Anfragen,
+[00:46:45.000 --> 00:46:49.000]  dann gibt es eine Anzahl, wie viele Antworten da,
+[00:46:49.000 --> 00:46:51.000]  kommt dann dahinter
+[00:46:51.000 --> 00:46:54.000]  und an einer festen Stelle in dem Heder
+[00:46:54.000 --> 00:46:58.000]  steht, welcher Domainname eigentlich angefragt worden ist.
+[00:46:58.000 --> 00:47:01.000]  Dann gibt es noch einen Anfragetyp, das ist ganz interessant.
+[00:47:01.000 --> 00:47:03.000]  Dann kann man zum Beispiel sagen,
+[00:47:03.000 --> 00:47:05.000]  ich möchte eine IPv4-Adresse haben
+[00:47:05.000 --> 00:47:08.000]  oder ich möchte eine IPv6-Adresse haben
+[00:47:08.000 --> 00:47:11.000]  und es gibt noch weitere Typen, die man haben kann.
+[00:47:11.000 --> 00:47:14.000]  Im Prinzip gibt es sogar Anfrageklassen,
+[00:47:14.000 --> 00:47:17.000]  weil DNS, als es entwickelt worden ist,
+[00:47:17.000 --> 00:47:19.000]  auch andere Systeme,
+[00:47:19.000 --> 00:47:22.000]  als das damals noch gar nicht so große
+[00:47:22.000 --> 00:47:26.000]  und erfolgreiche Internet dann eben auch
+[00:47:26.000 --> 00:47:28.000]  abfragbar machen sollte.
+[00:47:28.000 --> 00:47:30.000]  Und insofern haben wir da
+[00:47:30.000 --> 00:47:32.000]  ein bisschen Historie immer noch drin,
+[00:47:32.000 --> 00:47:34.000]  dass wir immer noch sehen,
+[00:47:34.000 --> 00:47:36.000]  dass alle unsere Anfragen für die klasse Internet
+[00:47:36.000 --> 00:47:38.000]  gemacht worden sind.
+[00:47:38.000 --> 00:47:41.000]  Es gibt natürlich ein paar Felder in dem Heder unter anderem.
+[00:47:41.000 --> 00:47:45.000]  Können wir ja mehrere Anfragen
+[00:47:45.000 --> 00:47:47.000]  nach Namen abschicken,
+[00:47:47.000 --> 00:47:51.000]  gerade wenn wir eine Website
+[00:47:51.000 --> 00:47:53.000]  über HTML bekommen haben,
+[00:47:53.000 --> 00:47:56.000]  dann stehen da ja unter Amständen weitere Links mit drin
+[00:47:56.000 --> 00:47:58.000]  und für die alle wollen wir den Namen
+[00:47:58.000 --> 00:48:00.000]  unter Amständen auflösen
+[00:48:00.000 --> 00:48:04.000]  und machen das eben in mehreren DNS-Anfragen
+[00:48:04.000 --> 00:48:07.000]  und um die Antworten, die dann zurückkommen,
+[00:48:07.000 --> 00:48:09.000]  der jeweiligen Anfrage zuordnen zu können,
+[00:48:09.000 --> 00:48:12.000]  gibt es dann hier eben auch eine entsprechende Laufnummer
+[00:48:12.000 --> 00:48:15.000]  beziehungsweise die kann dann eben der Sender
+[00:48:15.000 --> 00:48:18.000]  so vergeben, wie es ihm am besten passt.
+[00:48:18.000 --> 00:48:22.000]  Und wie immer gibt es natürlich dann auch eine Response Code,
+[00:48:22.000 --> 00:48:25.000]  der uns sagt, ob eigentlich die Anfrage
+[00:48:25.000 --> 00:48:28.000]  fehlerhaft war, ob die beantwortet werden konnten
+[00:48:28.000 --> 00:48:31.000]  oder ob es eben dieses, ich habe keine Antwort gefunden,
+[00:48:31.000 --> 00:48:33.000]  dazu gibt.
+[00:48:33.000 --> 00:48:38.000]  So, und dann gibt es entsprechend die Antworten,
+[00:48:38.000 --> 00:48:41.000]  die wir haben können, also der Heder ist für Anfragen
+[00:48:41.000 --> 00:48:43.000]  und Antworten im Prinzip gleich
+[00:48:43.000 --> 00:48:46.000]  und die Antworten kommen dann eben da dran.
+[00:48:46.000 --> 00:48:48.000]  Haben wir die Auflösungen.
+[00:48:48.000 --> 00:48:51.000]  Jedes aufgelöste Record,
+[00:48:51.000 --> 00:48:57.000]  weil die Soft State sind, also nicht stabil
+[00:48:57.000 --> 00:49:00.000]  bis ans Ende der Zeit existieren, sondern wir sagen,
+[00:49:00.000 --> 00:49:04.000]  diese Antwort hat eine bestimmte Time to live,
+[00:49:04.000 --> 00:49:07.000]  eine in Sekunden angegeben.
+[00:49:07.000 --> 00:49:09.000]  Bis dahin geht man davon aus,
+[00:49:09.000 --> 00:49:12.000]  dass sich diese Zuordnungnahme zum Nummer nicht ändert
+[00:49:12.000 --> 00:49:16.000]  und darüber hinaus wollen wir jetzt keine Aussagen treffen.
+[00:49:16.000 --> 00:49:18.000]  Das ist natürlich vor allem dafür nützlich,
+[00:49:18.000 --> 00:49:23.000]  dass wenn ein Administrierender eines DNS-Servers mal
+[00:49:23.000 --> 00:49:26.000]  die Zuordnungnahme zu IP-Adresse ändern möchte,
+[00:49:26.000 --> 00:49:29.000]  weil zum Beispiel der Rechner oder nur dessen Netzwerkarte
+[00:49:29.000 --> 00:49:33.000]  ausgetauscht worden ist, dann macht es natürlich Sinn,
+[00:49:33.000 --> 00:49:36.000]  dafür zu sorgen, dass es keine alten Einträge mehr gibt
+[00:49:36.000 --> 00:49:41.000]  und dazu würde man dann sagen, nach dieser typischen Zeit,
+[00:49:41.000 --> 00:49:44.000]  also ein ganz typischer Eintrag dafür,
+[00:49:44.000 --> 00:49:47.000]  sind 86.400 Sekunden, das ist ein Tag
+[00:49:47.000 --> 00:49:50.000]  oder 24 Stunden, um genau zu sein.
+[00:49:50.000 --> 00:49:54.000]  Und dann würde die Administratorin diese Zeit
+[00:49:54.000 --> 00:49:56.000]  erst mal runter setzen und sagen,
+[00:49:56.000 --> 00:49:59.000]  wir machen jetzt unsere Einträge nur noch eine Stunde
+[00:49:59.000 --> 00:50:02.000]  oder vielleicht 30 Minuten gültig
+[00:50:02.000 --> 00:50:06.000]  und die Cashes würden die nach dieser Zeit dann auch wegwerfen
+[00:50:06.000 --> 00:50:10.000]  und können dann die Änderung vornehmen
+[00:50:10.000 --> 00:50:13.000]  und wissen, nach einer halben Stunde sind auch
+[00:50:13.000 --> 00:50:16.000]  alle alten Einträge aus den Cashes weg
+[00:50:16.000 --> 00:50:20.000]  und neue Anfragen kriegen dann immer das neue Ergebnis.
+[00:50:20.000 --> 00:50:24.000]  Und wenn ihr jetzt mal DNS-Anfragen der großen Anbieter anschaut,
+[00:50:24.000 --> 00:50:28.000]  werdet ihr sehen, um mehr Flexibilität zu haben,
+[00:50:28.000 --> 00:50:32.000]  da tatsächlich dieser TTL-Wert immer relativ gering ist,
+[00:50:32.000 --> 00:50:34.000]  also Größenordnung eine Stunde,
+[00:50:34.000 --> 00:50:37.000]  bei in bestimmten Fällen sogar weniger,
+[00:50:37.000 --> 00:50:40.000]  in Richtung 10 Minuten oder so.
+[00:50:40.000 --> 00:50:43.000]  So, da sagen die einfach unsere Systeme,
+[00:50:43.000 --> 00:50:47.000]  können die Anfrage last ab, da sind wir gar nicht darauf angewiesen,
+[00:50:47.000 --> 00:50:51.000]  das Server dazwischen so lange cashen.
+[00:50:51.000 --> 00:50:54.000]  So, und hier seht ihr am Ende eben auch die Authority,
+[00:50:54.000 --> 00:50:59.000]  die genannt wird, also praktisch die IP-Adresse des Servers,
+[00:50:59.000 --> 00:51:02.000]  bzw. IP-Adresse und normalerweise Hostnummer,
+[00:51:02.000 --> 00:51:04.000]  sorry, Portnummer, des Servers,
+[00:51:04.000 --> 00:51:07.000]  der diese Antwort geliefert hat,
+[00:51:07.000 --> 00:51:12.000]  weil wir im DNS auch sehr viele rekursive Resolven
+[00:51:12.000 --> 00:51:16.000]  haben, also Systeme, die wir etwas fragen können,
+[00:51:16.000 --> 00:51:19.000]  und die besorgen sich dann die Antwort und geben die uns zurück,
+[00:51:19.000 --> 00:51:21.000]  und dann weiß ich natürlich nicht,
+[00:51:21.000 --> 00:51:24.000]  ist das der Server, der die Antwort auch erzeugt hat,
+[00:51:24.000 --> 00:51:27.000]  oder reicht er sie nur weiter und über dieses Authority fällt,
+[00:51:27.000 --> 00:51:29.000]  kriegt man das mit.
+[00:51:29.000 --> 00:51:33.000]  Und dann gibt es noch gleich ein zusätzliches Feld,
+[00:51:33.000 --> 00:51:35.000]  Additional Answers,
+[00:51:35.000 --> 00:51:40.000]  weil in bestimmten Fällen so ein maßgeblicher DNS-Server
+[00:51:40.000 --> 00:51:43.000]  sich ausrechnen kann, wenn dieser Ausnahme aufgelöst worden ist,
+[00:51:43.000 --> 00:51:45.000]  dann kommt gleich der folgende hinterher.
+[00:51:45.000 --> 00:51:48.000]  Und diese Information wird dann hier gleich mitgeliefert,
+[00:51:48.000 --> 00:51:51.000]  oder was man machen kann, ist man kann Aliasnamen auflösen,
+[00:51:51.000 --> 00:51:55.000]  dann führt Einnahme zu einem anderen Namen,
+[00:51:55.000 --> 00:51:58.000]  und das nächste, was man machen würde,
+[00:51:58.000 --> 00:52:00.000]  ist diesen Zielnamen aufzulösen.
+[00:52:00.000 --> 00:52:04.000]  Und damit nicht eine neue DNS-Anfrage gestellt werden muss,
+[00:52:04.000 --> 00:52:07.000]  schickt dann der Server die Information typischerweise
+[00:52:07.000 --> 00:52:10.000]  gleich in diesem Additional Record mit.
+[00:52:10.000 --> 00:52:15.000]  So, ich hatte gerade schon angedeutet,
+[00:52:15.000 --> 00:52:19.000]  wir haben unterschiedliche Arten von Einträgen im DNS,
+[00:52:19.000 --> 00:52:21.000]  die abgefragt werden können,
+[00:52:21.000 --> 00:52:24.000]  diese sogenannten Resource Records, und die haben Typen.
+[00:52:24.000 --> 00:52:26.000]  Der Typen sind hier links aufgeführt,
+[00:52:26.000 --> 00:52:31.000]  der einfachste Typ ist eine Adresse abgekürzt mit A,
+[00:52:31.000 --> 00:52:33.000]  also ein A-Record,
+[00:52:33.000 --> 00:52:37.000]  das auch meint, dass ein Haustname aufgelöst wird
+[00:52:37.000 --> 00:52:39.000]  zu einer IPv4-Adresse.
+[00:52:39.000 --> 00:52:41.000]  Hier steht Domainname,
+[00:52:41.000 --> 00:52:44.000]  da muss man bei der Namensgebung ein kleines bisschen aufpassen.
+[00:52:44.000 --> 00:52:48.000]  Wir sind es gewohnt, dass wir einen Web-Server ansprechen,
+[00:52:48.000 --> 00:52:52.000]  dass wir praktisch unter dem Domainnamen der Organisation,
+[00:52:52.000 --> 00:52:54.000]  für die wir diesen Web-Server haben wollen,
+[00:52:54.000 --> 00:52:56.000]  wir dann einfach diesen Domainnamen angeben.
+[00:52:56.000 --> 00:53:01.000]  Unibrem.de oder google.com oder apple.com.
+[00:53:01.000 --> 00:53:04.000]  Technisch gesehen sind das die Domainnamen,
+[00:53:04.000 --> 00:53:06.000]  die sie registriert haben,
+[00:53:06.000 --> 00:53:11.000]  und dort hat es sich einfach mit der Zeit herauskristallisiert,
+[00:53:11.000 --> 00:53:13.000]  dass man einen Eintrag macht,
+[00:53:13.000 --> 00:53:17.000]  der dann eben diesem Domainnamen schon eine Adresse vergibt,
+[00:53:17.000 --> 00:53:19.000]  und dort einen Web-Server laufen lässt.
+[00:53:19.000 --> 00:53:21.000]  Das war nicht immer so,
+[00:53:21.000 --> 00:53:25.000]  als das Web noch nicht so große Bedeutung hatte wie heute,
+[00:53:25.000 --> 00:53:27.000]  sondern einfach ein Dienst unter vielen war.
+[00:53:27.000 --> 00:53:30.000]  Da hat man dann eben ein Web-Server gehabt,
+[00:53:30.000 --> 00:53:33.000]  der heißt historisch gesehen www.unibrem.de,
+[00:53:33.000 --> 00:53:36.000]  und den hat man dann abgefragt und hat praktisch geraten.
+[00:53:36.000 --> 00:53:39.000]  Ich möchte zu einer Domain einen Web-Server haben.
+[00:53:39.000 --> 00:53:43.000]  Dann frage ich mal nach www.unibrem.de,
+[00:53:43.000 --> 00:53:45.000]  und das Erste, was passierte,
+[00:53:45.000 --> 00:53:49.000]  ist, dass Browser-Hersteller dieses Stück Zeichenkette
+[00:53:49.000 --> 00:53:52.000]  gar nicht mehr oben in der Adressezeile eingeblendet haben,
+[00:53:52.000 --> 00:53:54.000]  beziehungsweise automatisch ergänzt haben,
+[00:53:54.000 --> 00:53:56.000]  wenn man es nicht eingetippt hat.
+[00:53:56.000 --> 00:53:58.000]  Und die nächste logische Schritt war dann eben,
+[00:53:58.000 --> 00:54:02.000]  es wegzulassen und für den Domainnamen selber dann auch
+[00:54:02.000 --> 00:54:04.000]  ein A-Record anzulegen.
+[00:54:04.000 --> 00:54:07.000]  Deswegen haben wir es heute,
+[00:54:07.000 --> 00:54:11.000]  dass die Unterscheidung zwischen Hoßnahme und Domainname
+[00:54:11.000 --> 00:54:14.000]  eigentlich sehr schwammig geworden ist
+[00:54:14.000 --> 00:54:16.000]  und selten beachtet wird.
+[00:54:16.000 --> 00:54:21.000]  Andere Typen von DNS-Records, 4 As, Quad A,
+[00:54:21.000 --> 00:54:26.000]  IPv6-Adressen sind viermal so lang wie IPv4-Adressen,
+[00:54:26.000 --> 00:54:29.000]  deswegen hat man gesagt, wenn in der Quad A
+[00:54:29.000 --> 00:54:33.000]  ganz pragmatische Variante, das heißt, wir müssen,
+[00:54:33.000 --> 00:54:37.000]  wenn wir alle Adressen eines Hoßes erfahren wollen,
+[00:54:37.000 --> 00:54:41.000]  beides abfragen, sowohl V4 als auch V6,
+[00:54:41.000 --> 00:54:44.000]  viele der Werkzeuge, die man heute benutzt,
+[00:54:44.000 --> 00:54:46.000]  machen das auch automatisch.
+[00:54:46.000 --> 00:54:49.000]  Da gibt es aber durchaus Unterschiede von Werkzeug zu Werkzeug,
+[00:54:49.000 --> 00:54:51.000]  ob man nehmen das das explizit sagen muss.
+[00:54:51.000 --> 00:54:57.000]  Dann gibt es Anwendungen, wo wir die Rückwärtsabbildung brauchen,
+[00:54:57.000 --> 00:55:03.000]  wo wir eine IP-Adresse haben und dazu den Domainnamen wissen wollen.
+[00:55:03.000 --> 00:55:07.000]  Und dazu gibt es die sogenannten PTR-Records,
+[00:55:07.000 --> 00:55:14.000]  die so aufgebaut sind, dass für jede,
+[00:55:14.000 --> 00:55:17.000]  praktisch für jede Ziffer in unserer IP-Adresse
+[00:55:17.000 --> 00:55:19.000]  einen Eintrag gemacht wird.
+[00:55:19.000 --> 00:55:22.000]  Wir haben dann sehr viele Punkte in der Kette.
+[00:55:22.000 --> 00:55:25.000]  Und ja, kann dann eben rausfinden,
+[00:55:25.000 --> 00:55:28.000]  was sozusagen der kanonische Rostname dafür ist.
+[00:55:28.000 --> 00:55:31.000]  Das ist mal ganz nützlich, wenn man in seinen Logs sieht,
+[00:55:31.000 --> 00:55:35.000]  in einer Firewall oder so, ich bekomme unheimlich viel Datentraffik
+[00:55:35.000 --> 00:55:38.000]  von einer IP-Adresse, das finde ich ja sehr verdächtig.
+[00:55:38.000 --> 00:55:40.000]  Wer versteckt sich eigentlich dahinter,
+[00:55:40.000 --> 00:55:42.000]  insbesondere vor dem Hintergrund,
+[00:55:42.000 --> 00:55:45.000]  welchen Anbieter muss ich darauf aufmerksam machen,
+[00:55:45.000 --> 00:55:49.000]  dass aus dem System gerade irgendwie eine Dinal-of-Service-Angriff,
+[00:55:49.000 --> 00:55:53.000]  also ein Versuch der Überlastung meines Systems, passiert,
+[00:55:53.000 --> 00:55:58.000]  da kann dann tatsächlich diese Rückwärtsabfrage interessant sein.
+[00:55:58.000 --> 00:56:01.000]  Da hatte ich aliaser angesprochen.
+[00:56:01.000 --> 00:56:05.000]  Da haben wir Einträge, wo der alias auf den Canonical Name,
+[00:56:05.000 --> 00:56:09.000]  also den kanonischen Rostnamen, verweist.
+[00:56:09.000 --> 00:56:13.000]  Da ist, theoretisch kann man alias auf alias auf alias machen
+[00:56:13.000 --> 00:56:18.000]  und schlecht administrierte Systeme oder bestimmten Gründen,
+[00:56:18.000 --> 00:56:21.000]  würde man das vielleicht machen.
+[00:56:21.000 --> 00:56:26.000]  Die Empfehlung ist aber, dass ein alias genau auf den primären Namen
+[00:56:26.000 --> 00:56:30.000]  eines Hosts zeigen soll, also auf den kanonischen Namen.
+[00:56:30.000 --> 00:56:33.000]  Und wenn man den abfragt, kriegt man das A-Record.
+[00:56:33.000 --> 00:56:35.000]  Und das ist eben auch der Fall, wo typischerweise
+[00:56:35.000 --> 00:56:41.000]  der Server gleich in den Additional Data dieses A-Record mitliefert.
+[00:56:41.000 --> 00:56:47.000]  Wir haben eine Art Datenbank.
+[00:56:47.000 --> 00:56:51.000]  Und immer, wenn man eine Datenbank anlegt, gibt es natürlich Leute,
+[00:56:51.000 --> 00:56:53.000]  die sich überlegen, was kann man damit noch machen.
+[00:56:53.000 --> 00:57:01.000]  Und da hat man sich so eine Art Freiformfeld, freigehalten Text.
+[00:57:01.000 --> 00:57:05.000]  Da kann man einfach Text reinschreiben, der zum Beispiel
+[00:57:05.000 --> 00:57:09.000]  beschreibt für einen Domain, was es damit auf sich hat.
+[00:57:09.000 --> 00:57:14.000]  Das wird für diesen Zweck aber nicht benutzt, sondern man hat sich überlegt,
+[00:57:14.000 --> 00:57:18.000]  man kann diese Textrecords ja auch benutzen, um Dienste zu beschreiben
+[00:57:18.000 --> 00:57:21.000]  und sagen, dieser Host erbringt folgenden Dienst.
+[00:57:21.000 --> 00:57:25.000]  Und letztendlich hat das dazu geführt, dass wir diese Arten von
+[00:57:25.000 --> 00:57:29.000]  Beschreibungen haben, die wir jetzt haben, wenn wir unseren Rechner
+[00:57:29.000 --> 00:57:31.000]  neu in ein Netz bringen.
+[00:57:31.000 --> 00:57:35.000]  Und dann suchen wir zum Beispiel nach Druckern oder anderen Diensten,
+[00:57:35.000 --> 00:57:36.000]  die es in diesem Netz gibt.
+[00:57:36.000 --> 00:57:41.000]  Da gibt es Protokolle, das wurde ursprünglich mal von Apple
+[00:57:41.000 --> 00:57:44.000]  unter dem Namen Bonjour entwickelt.
+[00:57:44.000 --> 00:57:50.000]  Das heißt, heute als standardisierte Version MultiCast DNS, MDNS,
+[00:57:50.000 --> 00:57:54.000]  und das ist praktisch eine Art, lokal über Gruppenkommunikation
+[00:57:54.000 --> 00:57:59.000]  DNS Anfragen und DNS Informationen zu verteilen.
+[00:57:59.000 --> 00:58:03.000]  Und für die Dienstbeschreibungen wird typischerweise diese Form
+[00:58:03.000 --> 00:58:04.000]  der Textrecords benutzt.
+[00:58:04.000 --> 00:58:06.000]  Da gibt es inzwischen auch noch andere Varianten,
+[00:58:06.000 --> 00:58:08.000]  aber insbesondere dann eben Beschreibungen, die sagen,
+[00:58:08.000 --> 00:58:11.000]  wenn da Folgendes drinsteht, dann kann man das auf folgende Arten
+[00:58:11.000 --> 00:58:13.000]  interpretieren und dann eben rausfinden.
+[00:58:13.000 --> 00:58:16.000]  Das ist irgendwie ein Drucker der Marke sowieso.
+[00:58:16.000 --> 00:58:21.000]  Den erreiche ich eben unter folgender IP-Adresse, um darüber zu drucken.
+[00:58:21.000 --> 00:58:28.000]  Email, ganz wichtige Anwendung in den ganz frühen Jahren des Internet.
+[00:58:28.000 --> 00:58:30.000]  Lange vor dem Web entwickelt.
+[00:58:30.000 --> 00:58:36.000]  Und dort hatte man ja die Aufgabe, dass man eine Email-Adresse hat.
+[00:58:36.000 --> 00:58:40.000]  Meine wegen username@uni-bremendee.
+[00:58:40.000 --> 00:58:44.000]  Und muss jetzt rausfinden, wo lebt eigentlich der Mail-Server,
+[00:58:44.000 --> 00:58:48.000]  den ich ansprechen muss, wenn ich diesen User in der Domain
+[00:58:48.000 --> 00:58:50.000]  UniBremendee erreichen möchte.
+[00:58:50.000 --> 00:58:55.000]  Und dazu hat man diese MX-Records für die Mail-Exchanges eingeführt,
+[00:58:55.000 --> 00:59:01.000]  wo ich als Antwort bekomme, folgender Host, typischerweise
+[00:59:01.000 --> 00:59:05.000]  in Alias Name, der ich dann anschließend mit CNAME auflösen kann,
+[00:59:05.000 --> 00:59:09.000]  folgender Host ist für die Verteilung von Emails an der Uni Bremen zuständig.
+[00:59:09.000 --> 00:59:14.000]  Da würde also dann entweder die Zeichenkette smtpuni-bremendee
+[00:59:14.000 --> 00:59:17.000]  rauskommen oder gleich dessen IP-Adresse.
+[00:59:17.000 --> 00:59:21.000]  Aber auch da gilt, wir haben mehrere IP-Adressen, also macht es mehr Sinn,
+[00:59:21.000 --> 00:59:25.000]  einen Namen zurückzugeben, der dann anschließend in A und Quad A-Records
+[00:59:25.000 --> 00:59:27.000]  aufgelöst werden kann.
+[00:59:27.000 --> 00:59:34.000]  So, und dieser Ansatz, ich frage für einen bestimmten Dienst,
+[00:59:34.000 --> 00:59:38.000]  welches Server für diesen Dienst zuständig sind, war so erfolgreich,
+[00:59:38.000 --> 00:59:43.000]  dass man einige Jahrzehnte später diesen Mechanismus der MX-Records
+[00:59:43.000 --> 00:59:48.000]  generalisiert hat und sogenannte Service-Records eingeführt hat.
+[00:59:48.000 --> 00:59:54.000]  Das wurde ziemlich stark durch die aufkommende Voice-over-IP-Standardisierung,
+[00:59:54.000 --> 01:00:00.000]  also Multimedia-Konferenzen übers Internet gepusht, wo man den gleichen Fall hatte.
+[01:00:00.000 --> 01:00:07.000]  Man hatte jetzt nicht E-Mail-URIs, User-Add-Domain, sondern man hatte ZIP-URIs
+[01:00:07.000 --> 01:00:10.000]  für das Session Initiation Protocol, das Protokoll ist,
+[01:00:10.000 --> 01:00:15.000]  was wir heute für alle unsere Conferencing-Anwendungen,
+[01:00:15.000 --> 01:00:18.000]  zumindest die standardisiert sind, verwenden und auch Wäub,
+[01:00:18.000 --> 01:00:23.000]  wenn wir über irgendwelche Anbieter wie ZIP-Gate, da steht es sogar im Namen,
+[01:00:23.000 --> 01:00:28.000]  gehen, aber auch eins und eins und Ähnliches, die benutzen eben alle intern dieses Protokolls ZIP.
+[01:00:28.000 --> 01:00:35.000]  Und da hatte man jetzt die Möglichkeit, auch dafür einen speziellen
+[01:00:35.000 --> 01:00:39.000]  Rieshaus-Record-Typen einzuführen oder zu sagen, wir machen das so,
+[01:00:39.000 --> 01:00:43.000]  dass wir diese Information einfach in den Service-Record reinschreiben.
+[01:00:43.000 --> 01:00:52.000]  Dann gibt es eine bestimmte Konvention, wie man in der Anfrage das Protokoll
+[01:00:52.000 --> 01:00:56.000]  für das man jetzt diese Namensauflösung machen will, reinkodiert.
+[01:00:56.000 --> 01:01:02.000]  Also man würde eine Anfrage machen für unterstrich SIP-Punkt, unterstrich UDP-Punkt,
+[01:01:02.000 --> 01:01:07.000]  unibrem.de, wenn man den UDP-SIP-Server der unibrem.de finden will,
+[01:01:07.000 --> 01:01:12.000]  da wird nicht eingetragen sein, aber an anderen Systemen kann man das haben.
+[01:01:12.000 --> 01:01:17.000]  Und kriegt dann eine Information zurück, das ist folgender Hostname,
+[01:01:17.000 --> 01:01:25.000]  und der Dienst den du suchst, läuft auf Port 5060 oder 5061, wenn es die sichere Variante ist.
+[01:01:25.000 --> 01:01:31.000]  So, das ist die Art, wie heute solche Dienste im Netz beschrieben werden.
+[01:01:31.000 --> 01:01:37.000]  Es gibt eine Menge weiterer Rieshaus-Records, insbesondere auch für Optimierungen,
+[01:01:37.000 --> 01:01:43.000]  für Webdienste, weil wir mittlerweile mehrere Varianten des Protokolls HTTP haben,
+[01:01:43.000 --> 01:01:50.000]  und man jetzt sehr viel Overhead hätte, wenn man da erstmal eine Protokoll-Aushandlung macht.
+[01:01:50.000 --> 01:01:54.000]  Und deswegen ist man dazu übergegangen, die Informationen gleich schon ins DNS zu schreiben,
+[01:01:54.000 --> 01:01:59.000]  um rauszufinden, der Web-Server der Uni spricht folgender HTTP-Variante
+[01:01:59.000 --> 01:02:02.000]  und kann die dann von vornherein benutzen.
+[01:02:02.000 --> 01:02:10.000]  Oder eben, wenn ihr im Moment drüber nachdenkt, kommt ihr dahinter,
+[01:02:10.000 --> 01:02:17.000]  dass dieses DNS-Protokoll so erstmal überhaupt keine Sicherheitseigenschaften aufweist.
+[01:02:17.000 --> 01:02:21.000]  Also man kann sichere Anfragen machen und zurückbekommen,
+[01:02:21.000 --> 01:02:27.000]  also DNS wird ganz typischerweise über UDP, das User-Datagram-Protokoll, verschickt.
+[01:02:27.000 --> 01:02:31.000]  Das ist aber nicht ganz so einfach abzusichern, das ist mit TCP ein bisschen einfacher,
+[01:02:31.000 --> 01:02:35.000]  da haben wir TLS und wissen sehr genau, wie das funktioniert,
+[01:02:35.000 --> 01:02:40.000]  und das ist vergleichsweise einfach zu implementieren, nicht,
+[01:02:40.000 --> 01:02:43.000]  aber es ist relativ klar, wie man es machen muss.
+[01:02:43.000 --> 01:02:49.000]  Und deswegen wird heute vermehrt eben auch sichere Kanäle über TLS aufgebaut,
+[01:02:49.000 --> 01:02:52.000]  um DNS Anfragen zu machen.
+[01:02:52.000 --> 01:02:57.000]  Aber wir haben eben diese verteilte Resolver-Infrastruktur
+[01:02:57.000 --> 01:03:01.000]  mit dem Weiterreichen, also mit der rekosiven Auflösung.
+[01:03:01.000 --> 01:03:05.000]  Die Frage ist, was hindert eigentlich jemanden daran,
+[01:03:05.000 --> 01:03:10.000]  an einer entsprechend wichtigen Stelle einen falschen Resolver,
+[01:03:10.000 --> 01:03:14.000]  der falsche Ergebnisse zurückliefert, einzubauen,
+[01:03:14.000 --> 01:03:23.000]  wenn dann eben auf einmal unsere, die V4-Adresse, die angefragte V4-Adresse
+[01:03:23.000 --> 01:03:28.000]  für unsere Bank eine andere ist, mit eben der Adresse des Angreifers,
+[01:03:28.000 --> 01:03:32.000]  der uns da irgendwie Daten unterschieben will.
+[01:03:32.000 --> 01:03:38.000]  Das wäre über DNS im Prinzip möglich, und deswegen gibt es auch Resource Records,
+[01:03:38.000 --> 01:03:46.000]  in denen kriptografische Informationen, also signierte Signaturen abgelegt werden,
+[01:03:46.000 --> 01:03:51.000]  die sagen sollen, ob ein DNS-Record in dieser Hierarchie,
+[01:03:51.000 --> 01:03:55.000]  also ein Eintrag in der Datenbank, von der dafür autorisierten Stelle
+[01:03:55.000 --> 01:04:00.000]  wirklich gemacht worden ist und eben auch nicht verfälscht worden ist.
+[01:04:00.000 --> 01:04:05.000]  Und Resolver kann diese Informationen abfragen
+[01:04:05.000 --> 01:04:10.000]  und kann mir dann eben sagen, das ist jetzt ein gesicherter Eintrag oder nicht.
+[01:04:10.000 --> 01:04:16.000]  DNS-Sec heißt dieser Mechanismus.
+[01:04:16.000 --> 01:04:22.000]  So, damit können wir Namen auflösen, insbesondere auch für Web Server,
+[01:04:22.000 --> 01:04:26.000]  und können jetzt in den verbleibenden 20 Minuten nochmal schnell
+[01:04:26.000 --> 01:04:30.000]  den Datenverkehr hier über HTTP anschauen.
+[01:04:30.000 --> 01:04:34.000]  Also, WWW, World Wide Web ist viel auszusprechen,
+[01:04:34.000 --> 01:04:39.000]  und wir sprechen deswegen in den letzten 20 Jahren eigentlich nur noch Web genannt,
+[01:04:39.000 --> 01:04:45.000]  und damit ist es immer klar, dass dieser HTTP basierte Dienst gemeint ist,
+[01:04:45.000 --> 01:04:50.000]  entwickelt Ende der 1980er Jahre von einem Forscher
+[01:04:50.000 --> 01:04:55.000]  am Kernforschungszentrum in Genf, dem Zern, Tim Berners-Lee heißt der Mensch,
+[01:04:55.000 --> 01:05:02.000]  und ist eben heute eine wirtschaftlich und natürlich auch für private
+[01:05:02.000 --> 01:05:06.000]  und politische Zwecke nützliche weltweite Infrastruktur.
+[01:05:06.000 --> 01:05:13.000]  Davor hat man Daten nur als Dateiaustausch miteinander verteilen können,
+[01:05:13.000 --> 01:05:18.000]  also Protokolle wie das File Transfer Protocol, FDP.
+[01:05:18.000 --> 01:05:22.000]  Man hat, wenn man dann nicht rein ASCII-Text verteilen wollte,
+[01:05:22.000 --> 01:05:27.000]  das noch ein bisschen hübsch machen können mit dem Vorgänger von PDF.
+[01:05:27.000 --> 01:05:31.000]  Das war Post Script, da hat man wirklich eine Formatierungssprache,
+[01:05:31.000 --> 01:05:35.000]  die dann eben sagt, wie der Text aussehen soll,
+[01:05:35.000 --> 01:05:38.000]  Bilder dort mit einfügen etc.
+[01:05:38.000 --> 01:05:44.000]  Und in den 1980er Jahren bzw. auch schon ein bisschen vorher
+[01:05:44.000 --> 01:05:49.000]  gab es relativ viele Forschung zu verteilten Informationssystemen,
+[01:05:49.000 --> 01:05:51.000]  aber eben nicht weltweit über das Internet,
+[01:05:51.000 --> 01:05:56.000]  sondern lokal, dass man eben versucht hat, Informationsdatenbanken
+[01:05:56.000 --> 01:06:03.000]  für mehrere zusammenarbeitende Forschende dann verfügbar zu machen.
+[01:06:03.000 --> 01:06:07.000]  Und Tim Berners-Lee hat sich eben überlegt,
+[01:06:07.000 --> 01:06:10.000]  wie man dieses System skalierbar machen kann
+[01:06:10.000 --> 01:06:14.000]  und wie man ein Dokumentformat entwickeln könnte,
+[01:06:14.000 --> 01:06:17.000]  das er auch nicht aus der Luft herausgemacht hat,
+[01:06:17.000 --> 01:06:24.000]  sondern basierend auf einem Standard aus dem Publikationswesen in den USA,
+[01:06:24.000 --> 01:06:32.000]  wo früher dann schon Buchdruckinformationen ausgezeichnet worden sind
+[01:06:32.000 --> 01:06:39.000]  und hat diesen Mechanismus genommen, um Hypertext-Dokumente im Web verfügbar zu machen.
+[01:06:39.000 --> 01:06:44.000]  Das hat drei wesentliche Säulen.
+[01:06:44.000 --> 01:06:48.000]  Einmal dieses Dokumentformat, die Hypertext Markup Language,
+[01:06:48.000 --> 01:06:53.000]  als eine Anwendung dieser vier generischeren Sprache,
+[01:06:53.000 --> 01:06:57.000]  dem Vorläufer von XML, da heißt es SGML,
+[01:06:57.000 --> 01:07:01.000]  und hat XML war eben einfach eine bestimmte SGML Grammatik,
+[01:07:01.000 --> 01:07:06.000]  die da verwendet worden ist, und die es eben erlaubt, Auszeichnungen zu machen.
+[01:07:06.000 --> 01:07:11.000]  Die sagt, das ist eine Überschrift, das hier ist normaler Fließtext.
+[01:07:11.000 --> 01:07:14.000]  Hier kann ich nochmal ein Bereich besonders auszeichnen
+[01:07:14.000 --> 01:07:19.000]  und insbesondere die Auszeichnung, das ist ein Hyperlink,
+[01:07:19.000 --> 01:07:24.000]  ein Verweis auf ein anderes Dokument, unidirektional in eine Richtung.
+[01:07:24.000 --> 01:07:27.000]  Also das Dokument weiß nicht, wie es den Verweis zurückverfolgen würde
+[01:07:27.000 --> 01:07:31.000]  und das war eine der wesentlichen Dinge, die das Web skalierbar machen,
+[01:07:31.000 --> 01:07:34.000]  das man gesagt hat, wir brauchen gar keine komplexen Systeme,
+[01:07:34.000 --> 01:07:36.000]  die diese Verlinkungen in beide Richtungen machen,
+[01:07:36.000 --> 01:07:39.000]  sondern wir machen sie nur in eine Richtung.
+[01:07:39.000 --> 01:07:45.000]  Und der zweite geniale Schachzug war eben zu sagen,
+[01:07:45.000 --> 01:07:50.000]  wir machen einen hierarchischen Namensraum, wo wir sagen,
+[01:07:50.000 --> 01:07:54.000]  das ist der Ort, an dem diese Ressource lebt.
+[01:07:54.000 --> 01:08:01.000]  Und das System, also der Web-Server an diesem Ort hat die alleinigung,
+[01:08:01.000 --> 01:08:06.000]  woher wir seinen eigenen Namensraum unterhalb dieser Ortsangabe strukturiert.
+[01:08:06.000 --> 01:08:09.000]  Das waren die sogenannten Uniform Resource Locators,
+[01:08:09.000 --> 01:08:15.000]  also die Zeichenketten, die eben angeben den Ort
+[01:08:15.000 --> 01:08:19.000]  und die Ressource an diesem Ort, den Namen der Ressource an diesem Ort.
+[01:08:19.000 --> 01:08:22.000]  Das hat man in der Folge generalisiert,
+[01:08:22.000 --> 01:08:26.000]  als sogenannte URIs, die Uniform Resource Identifiers,
+[01:08:26.000 --> 01:08:32.000]  weil nicht in jedem Fall immer ein Ort direkt darin stehen muss.
+[01:08:32.000 --> 01:08:36.000]  Denkt zum Beispiel an das, was ich gerade über Voice Over IP gesagt habe,
+[01:08:36.000 --> 01:08:41.000]  wo man URIs hat, die heißen "sipdoppelpunktusername@domainname".
+[01:08:41.000 --> 01:08:46.000]  Und man findet über diesen Domainnamen dann den eigentlichen Ort heraus.
+[01:08:46.000 --> 01:08:52.000]  In der Umgangssprache werden diese beiden Begriffe oft synonym verwendet.
+[01:08:52.000 --> 01:08:58.000]  Normalerweise würde man immer von URIs sprechen als den Oberbegriff.
+[01:08:58.000 --> 01:09:02.000]  Wenn man sich ganz genau mit der Theorie befasst, wird man auch noch finden,
+[01:09:02.000 --> 01:09:06.000]  dass es als Unterklasse dann auch noch die sogenannten URIs gibt,
+[01:09:06.000 --> 01:09:09.000]  die Uniform Resource Names, was wirklich reine Namen sind,
+[01:09:09.000 --> 01:09:15.000]  wo man dann eben zum Beispiel Biblotheken nehmen,
+[01:09:15.000 --> 01:09:17.000]  um ISPN-Nummern für Büchern zu kodieren,
+[01:09:17.000 --> 01:09:21.000]  oder auch große Verlage für andere Schriftstücke,
+[01:09:21.000 --> 01:09:24.000]  die würden dann URIs herausgeben.
+[01:09:24.000 --> 01:09:27.000]  Die dritte Säule, die wir haben, ist eben das Übertragungsprotokoll,
+[01:09:27.000 --> 01:09:29.000]  Hypertext Transfer Protocol,
+[01:09:29.000 --> 01:09:37.000]  was es erlaubt, die Kommunikation zwischen Webbrowser und WebServer zu realisieren.
+[01:09:37.000 --> 01:09:44.000]  Und darüber dann eben unter anderem Dokumente in HTML auszutauschen
+[01:09:44.000 --> 01:09:48.000]  und als Adressierungsformat wird, eben wenn eben die URIs benutzt.
+[01:09:48.000 --> 01:09:53.000]  Aber clevererweise hat man in der Webarchitektur vorgesehen,
+[01:09:53.000 --> 01:09:59.000]  dass dieses HTTP-Protokoll auch andere Arten von Informationen
+[01:09:59.000 --> 01:10:02.000]  oder Inhaltsrepräsentationen übertragen kann,
+[01:10:02.000 --> 01:10:07.000]  nicht notwendigerweise HTML-Dokumente, sondern zum Beispiel auch Grafiken.
+[01:10:07.000 --> 01:10:11.000]  Und dann wird da einfach als zusätzliche Information mitgegeben,
+[01:10:11.000 --> 01:10:17.000]  das ist ein Ping oder das ist ein JPEG oder eben HTML-Dokument, PDF-Dokument und so weiter.
+[01:10:17.000 --> 01:10:22.000]  Das ist eine der Dinge, die eben heute dazu geführt haben,
+[01:10:22.000 --> 01:10:28.000]  dass HTTP nicht nur für das Web, sondern für ganz vielfältige Anwendungen verwendet werden.
+[01:10:28.000 --> 01:10:35.000]  So, und kürzlich ist von Tim Berners-Lee letztendlich seine Biografie rausgekommen.
+[01:10:35.000 --> 01:10:40.000]  Unter dem Titel "This is for everyone" kann ich nur empfehlen,
+[01:10:40.000 --> 01:10:47.000]  weil dort auch gleich zu Anfang relativ viel über die Historie, die Entstehung
+[01:10:47.000 --> 01:10:52.000]  und die Gedankenwelt, die dazu geführt haben, dass wir zum einen Internetanwendungen haben,
+[01:10:52.000 --> 01:10:55.000]  zum anderen eben eher das Web entwickelt hat.
+[01:10:55.000 --> 01:10:59.000]  Und um zu verstehen, wie diese ganze Entwicklung war, ist das ein sehr nützliches Buch.
+[01:10:59.000 --> 01:11:04.000]  Und das zweite ist, dass es natürlich eben auch eine bestimmte Denkweise rüberbringen will.
+[01:11:04.000 --> 01:11:07.000]  Und der Titel deutet das an.
+[01:11:07.000 --> 01:11:11.000]  Eine wesentliche Eigenschaft des Web ist ja auch,
+[01:11:11.000 --> 01:11:16.000]  dass es ein verteiltes System ist, wo ein Serverbetreiber entscheiden kann,
+[01:11:16.000 --> 01:11:22.000]  welche Informationen dieser Dienst publiziert.
+[01:11:22.000 --> 01:11:24.000]  Das ging ja vorher nicht.
+[01:11:24.000 --> 01:11:29.000]  Da musste man sich an einen Verlag oder eine Fernsehstation oder irgendwie einen Nachrichtendienst,
+[01:11:29.000 --> 01:11:32.000]  im Sinne von Radionachrichten oder so, wenden.
+[01:11:32.000 --> 01:11:34.000]  Und jetzt konnte man das selber machen.
+[01:11:34.000 --> 01:11:41.000]  Und das hat natürlich gerade in der Anfangszeit auch sehr viel Regulierungsfantasien
+[01:11:41.000 --> 01:11:46.000]  und ausgelöst und versucht darauf Einfluss zu nehmen,
+[01:11:46.000 --> 01:11:51.000]  wer jetzt wie eigentlich Web-Server betreiben darf und welche Informationen darüber dann austauschen.
+[01:11:51.000 --> 01:11:59.000]  Das ist ja, wie ihr wisst, auch immer eine heikle Urheberrechtsfrage,
+[01:11:59.000 --> 01:12:02.000]  die da dann auf einmal mit auftaucht.
+[01:12:02.000 --> 01:12:09.000]  Die Grundidee war aber eben immer für alle Menschen gleichartig mit sehr geringem technischen Aufwand nutzbar.
+[01:12:09.000 --> 01:12:12.000]  Und das ist der wichtige Punkt hier.
+[01:12:12.000 --> 01:12:19.000]  Technisch haben wir das Kleinsterver-Modell, das eben sehr stark auch durch diesen Web-Ansatz
+[01:12:19.000 --> 01:12:26.000]  und den Vorschlag der 1989 dann in die Standardisierungsorganisation IETF gegeben worden ist
+[01:12:26.000 --> 01:12:32.000]  von Tim Berners-Liedern eben auch geprägt worden.
+[01:12:32.000 --> 01:12:36.000]  Wir haben als Kunden, als Klient typischerweise den Webbrowser
+[01:12:36.000 --> 01:12:41.000]  oder für andere Anwendungen eben beliebige Systeme, die HTTP implementieren
+[01:12:41.000 --> 01:12:49.000]  und die Mithilfe der Information aus dem URL eben ein Web-Server ansprechen
+[01:12:49.000 --> 01:12:59.000]  und hier ist die Grafik so zu verstehen, dass da eben sehr vielfältige Arten von Informationen,
+[01:12:59.000 --> 01:13:04.000]  also als Art von Dokumentendatensätzen vorhanden sind,
+[01:13:04.000 --> 01:13:10.000]  miteinander verlinkt sind auf andere Web-Server vielleicht verweisen, die haben wieder was
+[01:13:10.000 --> 01:13:17.000]  und manche Dinge sind rund und manche sind rompemförmig oder quadratisch oder dreieckig.
+[01:13:17.000 --> 01:13:27.000]  Also sehr viele, sehr heterogene Informationen, die eingebettet werden können in ein HTML-Dokument
+[01:13:27.000 --> 01:13:33.000]  und wo letztendlich der Server mit jeder dieser Ressourcen, wie man sie nennt,
+[01:13:33.000 --> 01:13:37.000]  die Information zurückliefert, welchen Typ sie eigentlich hat
+[01:13:37.000 --> 01:13:44.000]  und da gibt es eine lange Liste standardisierter Typen, hinter denen sich eine Beschreibung verbirgt,
+[01:13:44.000 --> 01:13:49.000]  wie man die Daten zu interpretieren hat, die als dieser Typ ausgezeichnet werden.
+[01:13:49.000 --> 01:13:54.000]  Also da steht dann zum Beispiel drin Text HTML, dann weiß ich, ich kann jetzt meinen HTML-Paser
+[01:13:54.000 --> 01:13:59.000]  über dieses Dokument laufen lassen oder da steht drin Application PDF,
+[01:13:59.000 --> 01:14:02.000]  dann weiß ich, dass ich das mit einem PDF-Reader anzeigen kann.
+[01:14:02.000 --> 01:14:07.000]  So das ist die Grundidee hier, das heißt also wir haben auch immer eine Art
+[01:14:07.000 --> 01:14:12.000]  Aushandlung des Inhaltsformats, weil der Web Browser natürlich im Gegenzug sagen kann,
+[01:14:12.000 --> 01:14:14.000]  welche Inhaltsformate er versteht.
+[01:14:14.000 --> 01:14:23.000]  So, die URIs mit denen die Adressierung geschieht, kennt ihr, da haben wir einen Bezeichner für,
+[01:14:23.000 --> 01:14:29.000]  also das ist der sogenannte Schema-Bezeichner, der sagt, welches Zugangsprotokoll wir verwenden,
+[01:14:29.000 --> 01:14:39.000]  ist historisch, HTTP, heute wird man dort immer HTTPS sehen, also HTTP über einen sicheren Kanal,
+[01:14:39.000 --> 01:14:44.000]  der heute typischerweise fast ausschließlich mit TLS realisiert wird.
+[01:14:44.000 --> 01:14:54.000]  Und vor grob zehn Jahren sind insbesondere die großen Browserhersteller und die großen Dienstbetreiber,
+[01:14:54.000 --> 01:15:02.000]  die teilweise auch identisch sind, haben sich verabredet, dass sie den ungesicherten Zugang
+[01:15:02.000 --> 01:15:09.000]  zu Informationen im Web abstellen wollen, weil einfach sehr viel Sicherheitslücken,
+[01:15:09.000 --> 01:15:19.000]  sehr viele Systemeinbrüche und Betrug dadurch passiert ist, dass die Datenkommunikation nicht gesichert war
+[01:15:19.000 --> 01:15:27.000]  und deswegen gab es diese Verabredung, also der Kommunikationskanal, das sogenannte Browserforum,
+[01:15:27.000 --> 01:15:33.000]  wo eben die Browserhersteller gesagt haben, wir haben die technische Infrastruktur sowohl auf Serverseite
+[01:15:33.000 --> 01:15:38.000]  als auch auf der Clientseite und genug Interoperabilität zwischen den Systemen,
+[01:15:38.000 --> 01:15:43.000]  dass wir von heute auf morgen im Prinzip sagen können, das ungesicherte Web wird abgeschaltet
+[01:15:43.000 --> 01:15:48.000]  und wir lassen nur noch TLS gesicherten Traffic zu.
+[01:15:48.000 --> 01:15:54.000]  Abschalten geht natürlich nicht, ihr werdet sehen, es gibt immer noch Serverbetreiber,
+[01:15:54.000 --> 01:16:03.000]  die HTTP Traffic zulassen auf Port 80, das sind entweder sehr alte Systeme,
+[01:16:03.000 --> 01:16:09.000]  sehr luschige Serveradministriende oder eben, was wir natürlich ganz oft haben,
+[01:16:09.000 --> 01:16:16.000]  dass auf diesem Port 80, weil das der Default für HTTP ist, einfach einen Web Server haben,
+[01:16:16.000 --> 01:16:25.000]  der sagt, die Ressourcen, die du suchst, findest du bei mir, aber auf Port 443 unter HTTPS.
+[01:16:25.000 --> 01:16:28.000]  So, und dann hat man eben diesen redirect.
+[01:16:28.000 --> 01:16:32.000]  So, diese Portnummer steht hier gar nicht da drin, die würde ein Webbrowser,
+[01:16:32.000 --> 01:16:37.000]  um zu wissen, an welche Portnummer soll ich mich wenden, jetzt aus dem Schema-Bezeichner hier ableiten.
+[01:16:37.000 --> 01:16:43.000]  Die HTTPS hat seinen Default 80, die HTTPS seinen Default 443.
+[01:16:43.000 --> 01:16:49.000]  Und wenn man einen anderen Wert haben möchte, zum Beispiel, weil wir in der CTF-Plattform
+[01:16:49.000 --> 01:16:54.000]  ganz viele Web-Server betreiben müssen in Docker-Containern oder weil wir selber
+[01:16:54.000 --> 01:16:59.000]  einen Test-Server haben, mit dem wir erstmal Sachen ausprobieren, bevor sie dann publiziert werden,
+[01:16:59.000 --> 01:17:05.000]  dann würde man hinter diesen Orts-Bezeichner einen Doppelpunkt
+[01:17:05.000 --> 01:17:07.000]  und anschließend die Portnummer schreiben.
+[01:17:07.000 --> 01:17:12.000]  Noch bevor der Schrigstrich kommt, wo dann der lokale Bezeichner losgeht.
+[01:17:12.000 --> 01:17:18.000]  Und in your eyes habt ihr eben einen Orts-Bezeichner, und da ist eben klar,
+[01:17:18.000 --> 01:17:25.000]  Ort umfasst sowohl die IP-Adresse, die sich hinter dem Hausnamen hier verbirgt,
+[01:17:25.000 --> 01:17:30.000]  als auch entweder die Default oder die explizit hingeschriebene Portnummer.
+[01:17:30.000 --> 01:17:34.000]  Also explizit hingeschrieben überschreibt natürlich immer den Default.
+[01:17:34.000 --> 01:17:39.000]  So, und der Server-Betreiber hier ist eben die Informatik-Abteilung der TU Berlin.
+[01:17:39.000 --> 01:17:47.000]  Die darf dann sagen, wie der lokale Name der Ressource auf diesem Server heißt,
+[01:17:47.000 --> 01:17:53.000]  und da kann man sich dann im Prinzip im Rahmen des syntaktisch zulässigen beliebigen Namen ausdenken.
+[01:17:53.000 --> 01:17:58.000]  Und ihr seht, auch hier haben wir ganz typischerweise eine hierarchische Strukturierung.
+[01:17:58.000 --> 01:18:03.000]  Natürlich auch vor dem Hintergrund, dass man lokal im Dateisystem die statischen Ressourcen
+[01:18:03.000 --> 01:18:09.000]  natürlich sehr schön auf diese Art ablegen kann und sie dann auf diesem Weg wiederfindet.
+[01:18:09.000 --> 01:18:15.000]  So, da kann es dann noch Zusätze geben.
+[01:18:15.000 --> 01:18:24.000]  Also ein Webbrowser, oder wenn man ein Webbrowser in einem sehr langen Dokument lokal auf ein internes Stück,
+[01:18:24.000 --> 01:18:28.000]  meinetwegen ein einzelnes Kapitel hinweisen will oder ähnliches,
+[01:18:28.000 --> 01:18:38.000]  dann kann man für die lokale Nutzung in einem Hyperlink dann eben auch so ein Hashtag reinmachen,
+[01:18:38.000 --> 01:18:41.000]  dieses Doppelkreuz, und dann einfach einen Bezeichner vergeben,
+[01:18:41.000 --> 01:18:48.000]  und den würde man entsprechend dann als Identifier auch in seinen HTML-Dokumenten reinschreiben.
+[01:18:48.000 --> 01:18:52.000]  Das hat für die Server-Seite überhaupt keine Relevanz und wird dahin auch nicht übertragen,
+[01:18:52.000 --> 01:18:56.000]  sondern ist rein, dass Lokale dahin scrollen.
+[01:18:56.000 --> 01:19:01.000]  Anders ist es bei sogenannten Query-Parametern, das werdet ihr auch manchmal sehen.
+[01:19:01.000 --> 01:19:06.000]  Da haben wir als letzte Komponente in dem UI ein Fragezeichen,
+[01:19:06.000 --> 01:19:10.000]  und dahinter kann dann im Prinzip eine beliebige Zeichenkette kommen,
+[01:19:10.000 --> 01:19:14.000]  mit der eine Anfrage an den Server gestellt wird.
+[01:19:14.000 --> 01:19:18.000]  Das hat man zum Beispiel benutzt, wenn man so einen Lageplan habt.
+[01:19:18.000 --> 01:19:22.000]  Hier seht ihr grob den Grundriss der höheren Ebenen des MZH.
+[01:19:22.000 --> 01:19:30.000]  Den konnte man zum Beispiel als Grafik damals im Format GIF zurückliefern,
+[01:19:30.000 --> 01:19:33.000]  und wenn man dann auf einen bestimmten Punkt hinweisen wollte,
+[01:19:33.000 --> 01:19:37.000]  konnte man den Server sagen, macht doch mal eine Markierung an diese Stelle
+[01:19:37.000 --> 01:19:40.000]  mit den Koordinaten 305, 208.
+[01:19:40.000 --> 01:19:45.000]  Und der Server hat dann quasi das Protokoll vorgegeben,
+[01:19:45.000 --> 01:19:51.000]  dass man das als X gleich 305,Y gleich 208 hinschreiben soll.
+[01:19:51.000 --> 01:19:57.000]  Und weil normalerweise der Serverbetreiber diesen Link in dem HTML-Dokument selber hinschreibt,
+[01:19:57.000 --> 01:20:03.000]  kann er das natürlich entsprechend vorgeben und braucht deswegen,
+[01:20:03.000 --> 01:20:09.000]  also das ist sozusagen die Art, wie man cleverer Web-Anwendungen gestaltet,
+[01:20:09.000 --> 01:20:16.000]  dass die URIs für die nutzenden Systeme, für die Browser total transparent sind,
+[01:20:16.000 --> 01:20:18.000]  die müssen da also nichts Besonderes reinlesen,
+[01:20:18.000 --> 01:20:24.000]  sondern man schreibt als URI das dahin, was anschließend der Server selber wieder um PASen
+[01:20:24.000 --> 01:20:30.000]  und interpretieren kann, um den Zustand dieser Hypertextanweisung voranzutreiben.
+[01:20:30.000 --> 01:20:36.000]  So würde man das machen können, Bibliotheksanwendungen kann zum Beispiel sagen,
+[01:20:36.000 --> 01:20:41.000]  gibt mir mal, also wenn man Schlüsselwort hat, was dann eben einfach eine Suchanfrage
+[01:20:41.000 --> 01:20:47.000]  in den Datenbank geschickt wird, also das ist dann wirklich abhängig von der jeweiligen Anwendung auf dem Server.
+[01:20:47.000 --> 01:20:58.000]  So, ich hatte gerade schon gesagt, unser Dokument-Spezifikationsformat ist eine Anwendung,
+[01:20:58.000 --> 01:21:04.000]  die auf die Standard-Generalized Markup Language ursprünglich im amerikanischen Verlagswesen
+[01:21:04.000 --> 01:21:12.000]  in den 1960er Jahren entstanden und benutzt worden, wo die Autoren dann eben ihre Manuskripte,
+[01:21:12.000 --> 01:21:16.000]  die in den Druck gehen sollten, in dieser Sprache auszeichnen.
+[01:21:16.000 --> 01:21:21.000]  Das hat man sehr generisch gemacht und hat im Prinzip einzelne Grammatiken rausgegeben,
+[01:21:21.000 --> 01:21:26.000]  die sagten dann eben, wie dieses Buch, also wie die Komponenten dieses Buchs gekennzeichnet sein sollen,
+[01:21:26.000 --> 01:21:32.000]  also so etwas wie "Das ist die Überschrift, das ist der Autorenname, das ist der Text,
+[01:21:32.000 --> 01:21:35.000]  das ist vielleicht dann eine Unterüberschrift".
+[01:21:35.000 --> 01:21:42.000]  Und diese Grammatiken hießen dann eben DTD, also Document Type Definition,
+[01:21:42.000 --> 01:21:45.000]  also im deutschen Dokumenttyp Spezifikation.
+[01:21:45.000 --> 01:21:51.000]  Orntem Berners-Lie hat das genommen und hat dann eben gesagt, für unsere Hypertext-Anwendung
+[01:21:51.000 --> 01:21:56.000]  macht es eben Sinn, dass man zum Beispiel einen Kopfbereich hat, der sagt, was ist der Titel,
+[01:21:56.000 --> 01:22:02.000]  der von Webbrowser angezeigt werden soll, ein paar Meterangaben, zum Teil auch über Autoren,
+[01:22:02.000 --> 01:22:07.000]  vielleicht welcher Server das ist, heute eben auch ein bisschen, kann man da,
+[01:22:07.000 --> 01:22:13.000]  da Style-Schieds verlinken und sagen, wir haben noch ein bisschen Informationen darüber,
+[01:22:13.000 --> 01:22:18.000]  wie man das jetzt hübsch machen könnte, war ursprünglich alles gar nicht vorgesehen.
+[01:22:18.000 --> 01:22:24.000]  Da ging es wirklich darum, dass man gesagt hat, ich habe auf der Kleinen Seite einen Webbrowser,
+[01:22:24.000 --> 01:22:29.000]  über den ich überhaupt nicht weiß, was für eine Art Anzeige-Interface hat,
+[01:22:29.000 --> 01:22:35.000]  der ist das ein 80 mal 50 Terminal oder kann der schon grafik, kann er vielleicht nur drucken.
+[01:22:35.000 --> 01:22:43.000]  Also musste man inhaltlich die Informationen auszeichnen und das Interpretieren wirklich den Browser überlassen
+[01:22:43.000 --> 01:22:53.000]  und so ist dann eben auch das Markup in HTML zu verstehen, dass man sagt, wir haben Überschriften,
+[01:22:53.000 --> 01:22:59.000]  wir haben Hyperlinks, wir haben Bereiche, die als Tabelle, die dann natürlich irgendwann dazugekommen sind,
+[01:22:59.000 --> 01:23:01.000]  ausgezeichnet sind und so weiter.
+[01:23:01.000 --> 01:23:05.000]  Und nur wenige Elemente, die wirklich sagen, das soll jetzt Fett sein,
+[01:23:05.000 --> 01:23:09.000]  stattdessen hat man normalerweise die Information, das ist wichtig
+[01:23:09.000 --> 01:23:14.000]  und dann kann der Browser entscheiden, ob er das Fett drucken soll oder irgendwie anders.
+[01:23:14.000 --> 01:23:23.000]  So, und das haben wir in sehr einfacher Form, in dem ursprünglichen Web, in dem ursprünglichen Vorschlag,
+[01:23:23.000 --> 01:23:29.000]  das ist inzwischen einer Standardisierungsorganisation übergeben worden,
+[01:23:29.000 --> 01:23:35.000]  weil man gesagt hat, es macht Sinn, wenn Web-Dokumente, also HTML-Dokumente,
+[01:23:35.000 --> 01:23:41.000]  auf unterschiedlichen Browsern zumindest nach gleichen Grundsätzen behandelt und dargestellt werden,
+[01:23:41.000 --> 01:23:49.000]  weil man natürlich zwischendurch auch die Phase hatte, wo Browserhersteller dann ihre eigenen Elementtypen für HTML erfunden haben
+[01:23:49.000 --> 01:23:53.000]  und dann musste man in seinen Anwendungen erst mal rausfinden,
+[01:23:53.000 --> 01:23:59.000]  und dann musste man sich gerade mit dem Browser von Microsoft, von Apple, von Mozilla und so weiter,
+[01:23:59.000 --> 01:24:03.000]  um dann bestimmte Dokumentarten zu generieren.
+[01:24:03.000 --> 01:24:11.000]  Das macht überhaupt keinen Sinn und deswegen hat die Standardisierung von dem auch durch Tim Berners-Lies
+[01:24:11.000 --> 01:24:20.000]  Aktivitäten gegründeten World Wide Web Consortium, W3C, unter anderem die Standardisierung von HTML übernommen.
+[01:24:20.000 --> 01:24:26.000]  Dann gibt es die Zweitheilung, IETF, die Internet Engineering Taskforce, macht die Standardisierung der Protokolle,
+[01:24:26.000 --> 01:24:33.000]  einschließlich HTTPS und TLS, und auf der Anwendungsschicht, die Sachen, die mit HTML zu tun haben,
+[01:24:33.000 --> 01:24:36.000]  die standardisiert das W3C.
+[01:24:36.000 --> 01:24:44.000]  Und wenn man noch Javascript hinzunimmt, hat man dann auch noch ECMA als dritte Standardisierungsorganisation, wenn man das so will.
+[01:24:44.000 --> 01:24:52.000]  So, wir sind mittlerweile bei HTML5 und das ist eine Version von HTML, die richtig gut funktioniert
+[01:24:52.000 --> 01:24:56.000]  und die auch richtig gut in modernen Browsern implementiert ist, mit denen man tolle Sachen machen kann.
+[01:24:56.000 --> 01:25:03.000]  Und deswegen sehen unsere interaktiven, modernen Web-Anwendungen auch so aus, wie sie aussehen,
+[01:25:03.000 --> 01:25:09.000]  sehr stark eben der Standardisierung von HTML5 zu verdanken.
+[01:25:09.000 --> 01:25:18.000]  Als Illustration noch schnell ein Beispiel, wie HTML grundsätzlich aussieht, also das könnte man in HTML5 genau so hinschreiben,
+[01:25:18.000 --> 01:25:28.000]  wie es jetzt hier als ein frühes HTML-Stand, wo ihr auch seht, eben den Kopf mit dem Titel, dann den Body H1,
+[01:25:28.000 --> 01:25:35.000]  ist die Header Level 1, also die oberste Überschrift Ebene, irgendwo haben wir vielleicht ein H2, nähern wir nicht,
+[01:25:35.000 --> 01:25:38.000]  bis H5 geht es halt im Prinzip runter.
+[01:25:38.000 --> 01:25:48.000]  UL-Annamen-Batt-List sagt, wir haben hier eben eine Liste, die als Bullet-Liste ausgezeichnet werden oder dargestellt werden könnte.
+[01:25:48.000 --> 01:25:56.000]  Ein eingebettete Grafik, da ist wirklich der UI angegeben mit Expeciter Server-Angabe,
+[01:25:56.000 --> 01:26:08.000]  dann haben wir Hyperlinks, da ist nur der Pfadname angegeben, was dann bedeutet, dass es lokal zu dem Server ist, von dem dieses Dokument kommt.
+[01:26:08.000 --> 01:26:18.000]  Da kann er dann eben zum Beispiel, zum einen ist das Schreiben der Inhalter einfacher, wenn man nicht wissen muss, welchen Namen hat der Server gerade,
+[01:26:18.000 --> 01:26:25.000]  und kann dann eben auch steuern, wenn das über HTTPS abgerufen worden ist, wird die nächste Ressource eben auch über HTTPS abgerufen
+[01:26:25.000 --> 01:26:33.000]  und nicht etwa wie das Bild hier über HTTPS, deswegen würde man das normalerweise so hinschreiben.
+[01:26:33.000 --> 01:26:41.000]  So, und auch hier seht ihr, da haben wir in die Serialisierung einer strikt hierarchischen Dokumentstruktur,
+[01:26:41.000 --> 01:26:51.000]  also ihr findet praktisch überall Tags, die den Anfang und das Ende eines Elements kennzeichnen, die ineinander auch verschachtelt werden können.
+[01:26:51.000 --> 01:26:59.000]  Und es gibt wenige Ausnahmen, sogenannte MT-Elements, wo es in dieser Version nur ein Starttag gibt.
+[01:26:59.000 --> 01:27:07.000]  Ihr kennt möglicherweise die XML-Variante von HTML, da werden diese leeren Elemente ein bisschen anders hingeschrieben.
+[01:27:07.000 --> 01:27:18.000]  Also, nach dem Bezeichner für das Element, aber das ist eine Besonderheit, die hier gemacht worden ist.
+[01:27:18.000 --> 01:27:22.000]  Interessanterweise wird HR hier tatsächlich falsch verwendet.
+[01:27:22.000 --> 01:27:26.000]  Das Beispiel muss ich wohl mal reparieren.
+[01:27:26.000 --> 01:27:40.000]  So, bevor wir zu HTTPS kommen, mache ich offensichtlich Montag dann doch noch ein rechner Nizzi 4, indem ich euch dann noch ein bisschen was zu der Kommunikation erzähle
+[01:27:40.000 --> 01:27:48.000]  und wir dann eben auch noch ein bisschen auf die Sicherheit gucken, die im Web natürlich jetzt auch sehr wichtig geworden ist.

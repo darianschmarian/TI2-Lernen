@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 13: Geräteverwaltung: Terminals, Controller, Gerätetreiber, Booten (Stapel 13)</h1><h3>Zeichengeräte, Terminals, Monitore (13.1)</h3>
+<ul>
+<li>Unix unterscheidet <strong>Blockgeräte</strong> (Platte: Blöcke mit Nummer, wahlfreier Zugriff) und <strong>Zeichengeräte</strong> (Byteströme, <strong>rein sequenziell</strong>: Tastatur, Monitor, Drucker, Maus).</li>
+<li><strong>Geschichte:</strong> Erst gab es <strong>schreibende Terminals</strong> (Teletypes, <strong>TTY</strong>), also Schreibmaschinen mit Rechneranschluss, die zeilenweise arbeiteten. Danach kamen <strong>Glas-TTYs</strong> mit 24×80 Zeichen plus Statuszeile, bei denen Scrollen die Papierrolle ersetzte. Beide nutzten eine serielle Schnittstelle (V.24) mit <strong>ASCII</strong> und Steuerzeichen wie CR (Wagenrücklauf) und LF (Zeilenvorschub). Daher kommt der Name <code>tty</code> bis heute.</li>
+<li><strong>Heutige Monitore</strong> arbeiten mit einer <strong>Pixelmatrix</strong>, getrennt von der Tastatur. Die Videoschnittstelle hat drei Farbsignale <strong>R, G, B</strong>. Früher war sie analog (Elektronenstrahl in der Kathodenstrahlröhre), heute digital (LCD/TFT mit Hintergrundlicht und Farbfiltern). Das Bild wird zeilenweise z. B. 60-mal pro Sekunde aufgefrischt, und zwar aus dem <strong>Bildspeicher</strong> im Controller. Früher gab es einen Textmodus (25×80 Zeichen plus Attribute), heute einen Grafikmodus (Farbe und Intensität pro Pixel).</li>
+<li><strong>Gerätecontroller:</strong></li>
+<li>Sie enthalten die <strong>Ansteuerungslogik</strong>, z. B. die Armimpulse bei der Platte oder die Pixelsignale beim Monitor.</li>
+<li>Sie haben <strong>Puffer</strong>: Blockpuffer, Bildspeicher, oder bei der Tastatur einen <strong>UART</strong>. Das ist ein Seriell-parallel-Wandler: Das Zeichen kommt seriell herein und geht parallel über den Bus.</li>
+<li>Sie haben einen <strong>eigenen Prozessor</strong>, der Aufträge unabhängig von der CPU abarbeitet, und <strong>Geräteregister</strong>.</li>
+</ul>
+<h3>Systemaufrufe und Gerätetreiber (13.2)</h3>
+<ul>
+<li><strong>Ziel ist Geräteunabhängigkeit.</strong> Geräte werden als <strong>Special Files</strong> angesprochen, mit derselben Schnittstelle wie Dateien. Deshalb funktioniert E/A-Umlenkung auch auf Geräte. Es gibt <code>mknod</code> (Gerätedatei anlegen), <code>open</code> (anmelden, evtl. reservieren), <code>close</code>, <code>read</code> und <code>write</code> (nicht jedes Gerät kann beides) sowie <strong><code>ioctl</code></strong> für gerätespezifische Einstellungen.</li>
+<li><strong><code>open</code> auf einer Gerätedatei</strong> läuft wie bei einer normalen Datei: Pfad auflösen, Deskriptor, File-Tabelle, Inode-Tabelle. <strong>Aber:</strong> Der Inode enthält keine Blocknummern, sondern die <strong>Major Number</strong> (Gerätetyp) und die <strong>Minor Number</strong> (welches konkrete Gerät). Die Major Number indiziert die <strong>Device Switch Table</strong>, und die verweist auf die Funktionen des <strong>Gerätetreibers</strong>.</li>
+<li><strong>Treibertypen:</strong></li>
+<li><strong>Blockgerätetreiber</strong> bieten <code>open</code>, <code>close</code> und <strong><code>strategy</code></strong> (Lesen und Schreiben mit einem Richtungsparameter).</li>
+<li><strong>Zeichengerätetreiber</strong> bieten <code>open</code>, <code>close</code>, <code>read</code>, <code>write</code> (getrennt) und <code>ioctl</code>.</li>
+<li>Es gibt <strong>einen Treiber pro Gerätetyp</strong>, parametrisiert mit der Minor Number.</li>
+</ul>
+<p><strong>Aufbau eines Treibers in zwei Hälften:</strong></p>
+<ul>
+<li><strong>Obere Hälfte (Auftrag):</strong> <code>read</code> kommt an. Ist das Gerät belegt, wird der Auftrag in die <strong>Auftragswarteschlange</strong> gestellt und der Prozess schlafen gelegt, weil <code>read</code> meist blockierend ist.</li>
+<li><strong>Untere Hälfte (Interrupt-Handler):</strong> Das Gerät meldet „fertig“. Der Handler holt die Daten aus dem Controllerpuffer in einen Kernpuffer, <strong>weckt den wartenden Prozess</strong> und gibt den <strong>nächsten Auftrag</strong> ans Gerät.</li>
+<li><code>write</code> funktioniert analog. Die Warteschlange enthält dann auch die Daten, und <code>write</code> kann blockierend sein oder nicht.</li>
+<li><strong>Flusskontrolle:</strong> Ist die <strong>High Watermark</strong> erreicht, nimmt der Treiber keine Aufträge mehr an und der Prozess schläft. Bei der <strong>Low Watermark</strong> weckt der Interrupt-Handler ihn wieder. <em>Das ist im Kern ein Erzeuger/Verbraucher-Problem!</em></li>
+<li><strong>Aufgaben eines Treibers zusammengefasst:</strong></li>
+<li>Aufträge hardwareabhängig an den Controller geben</li>
+<li>Fertigmeldungen (Interrupts) entgegennehmen, Puffer auslesen, Ergebnisse melden</li>
+<li>Prozess und Gerät über <strong>Warteschlangen entkoppeln</strong></li>
+<li>nach einer Fertigmeldung automatisch den nächsten Auftrag abschicken (nach einer Strategie, nicht unbedingt FCFS)</li>
+<li>Flusskontrolle</li>
+<li><strong>Programmed I/O vs. DMA:</strong></li>
+<li>Bei <strong>Programmed I/O</strong> (typisch für die Tastatur) behält die CPU bzw. der Treiber die Kontrolle. Der Tastaturtreiber besteht fast nur aus der Interrupt-Hälfte, weil Tastendrücke asynchron kommen.</li>
+<li>Bei <strong>DMA</strong> (<em>Direct Memory Access</em>, typisch für Platten) kopiert der <strong>Controller die Daten selbst in den Hauptspeicher</strong>. Er muss dafür die Zieladresse kennen, und der Speicher muss verfügbar sein. Erst danach meldet er sich.</li>
+<li>Es gibt Mischformen.</li>
+<li><strong>Terminaltreiber</strong> haben zwei Modi:</li>
+<li><strong>Raw:</strong> jedes Zeichen sofort und unverändert an den Prozess.</li>
+<li><strong>Cooked:</strong> <strong>zeilenweise</strong>, und der Treiber wertet Sondertasten aus: Backspace, Ctrl-U (Zeile löschen), Zeilenende CR/LF, Ctrl-S/Ctrl-Q (Ausgabe anhalten/fortsetzen), <strong>Ctrl-C wird zu SIGINT</strong>. Die Cooked-Logik ist geräteunabhängig.</li>
+<li>Eingestellt wird das per <code>ioctl</code> bzw. in der Shell mit <strong><code>stty</code></strong> (<code>stty -a</code> zeigt alles an): Baudrate, <strong>Echo</strong> (bei Passwörtern aus), Zeilenendekodierung, Flusskontrolle, raw/cooked, Signaltasten.</li>
+</ul>
+<h3>Booten und Herunterfahren (13.3)</h3>
+<p><strong>Booten</strong> (beispielhaft, stark versions- und hardwareabhängig):</p>
+<ol>
+<li>Beim Einschalten springt die CPU in den <strong>Bootstrap-Code im EPROM</strong> an fester Adresse.</li>
+<li>Dieser fragt den Plattencontroller an. Antwortet keine Platte, wird übers Netz gebootet.</li>
+<li><strong>Block 0</strong> (Bootblock) wird geladen. Er enthält ein kleines Programm, das <code>/boot</code> und dann den Kern (<code>/vmunix</code>) lädt.</li>
+<li>Der Kern initialisiert sich und baut <strong>Prozess 0 „von Hand“</strong>, also nicht per <code>fork</code>. Prozess 0 erzeugt per <code>fork</code> die Prozesse 1 und 2 und kümmert sich später ums <strong>Swapping</strong>. <strong>Prozess 2</strong> ist der <strong>Page-Daemon</strong> (Seitenverdrängung).</li>
+<li><strong>Prozess 1 = <code>init</code></strong> führt <code>/etc/init</code> aus. Ein Kind arbeitet das Shellskript <strong><code>/etc/rc</code></strong> ab: Geräte initialisieren, <strong><code>fsck</code></strong>, Dateisysteme <strong>mounten</strong>, <strong>Daemons</strong> starten (z. B. <code>lpd</code>, <code>inetd</code>).</li>
+<li>Daueraufgaben von init: <strong>Zombies verwaister Prozesse einsammeln</strong>, also ihre proc-Struktur freigeben, und bestimmte Prozesse bei Bedarf <strong>neu starten</strong> (<em>respawn</em>). Außerdem macht init einen <code>fork</code> pro Arbeitsplatz, der ein <strong>Login</strong> bereitstellt. Nach dem Login startet eine Shell, heute eher die grafische Oberfläche.</li>
+</ol>
+<p><strong>Herunterfahren</strong> mit <code>shutdown</code>: Ein Signal an init bewirkt, dass es <strong>kein Respawn mehr</strong> macht, <strong>alle Prozesse beendet</strong>, <strong><code>sync</code></strong> aufruft (Buffer Cache auf die Platte, siehe delayed write) und dann <strong><code>halt</code></strong> ausführt.</p>
+<h3>Prüferfragen</h3>
+<ul>
+<li><strong>„Wie kommt ein <code>read</code> auf einer Gerätedatei beim richtigen Treiber an?“</strong> Über Deskriptor, File-Tabelle und Inode-Tabelle. Der Inode enthält Major und Minor Number. Die Major Number indiziert die Device Switch Table, dort steht die <code>read</code>-Funktion des Treibers, und die Minor Number wählt das konkrete Gerät.</li>
+<li><strong>„Was macht ein Gerätetreiber?“</strong> Er nimmt Aufträge entgegen, gibt sie an den Controller und behandelt dessen Fertig-Interrupts. Er entkoppelt Prozess und Gerät über Warteschlangen (mit Flusskontrolle) und weckt wartende Prozesse.</li>
+<li><strong>„Was ist der Unterschied zwischen DMA und Programmed I/O?“</strong> Bei Programmed I/O transportiert die CPU die Daten. Bei DMA schreibt der Controller selbst in den Speicher, und die CPU wird erst danach per Interrupt informiert.</li>
+<li><strong>„Was macht init?“</strong> Es initialisiert das System über <code>/etc/rc</code>, startet die Logins, sammelt verwaiste Zombies ein und startet Dienste neu.</li>
+</ul>
+<hr /></html>

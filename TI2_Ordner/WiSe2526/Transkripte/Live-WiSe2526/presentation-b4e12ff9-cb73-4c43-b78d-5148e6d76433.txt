@@ -1,0 +1,1260 @@
+﻿[00:00:00.000 --> 00:00:05.000]  So, es soll gehen um die UNIX-Prozesse aus der Nutzersicht.
+[00:00:05.000 --> 00:00:11.000]  Wir hatten letzte Woche über die Prozessverwaltung an der Nutzerschnittstelle gesprochen.
+[00:00:11.000 --> 00:00:14.000]  Das will ich ein kleines bisschen heute vertiefen.
+[00:00:14.000 --> 00:00:24.000]  Und dann noch ein paar Tricks bzw. ein paar Handgriffe, die sehr viel mit dem heutigen Thema,
+[00:00:24.000 --> 00:00:30.000]  nämlich Signal und Prozesserzeugung, Suspendierung und Beendung zu tun haben,
+[00:00:30.000 --> 00:00:33.000]  dann am Beispiel der Shell zeigen.
+[00:00:33.000 --> 00:00:37.000]  Zur Erinnerung nochmal. Prozesse sind ja eine Betriebssystemabstraktion.
+[00:00:37.000 --> 00:00:40.000]  Die bedeuten, dass ein Programm gerade ausgeführt wird.
+[00:00:40.000 --> 00:00:44.000]  Das heißt nicht, dass es in jedem Moment, in dem es ausgeführt wird,
+[00:00:44.000 --> 00:00:47.000]  auch gerade CPU-Rechenzeit bekommt.
+[00:00:47.000 --> 00:00:53.000]  Aber immer wieder wird es dann eben tatsächlich von der CPU dann auch,
+[00:00:53.000 --> 00:00:59.000]  ja, ausgeführt, in dem Sinne, dass da eine Maschineninstruktion nach der anderen
+[00:00:59.000 --> 00:01:04.000]  im Fetch-Execute-Seikel dann eben in der CPU wirklich auch abläuft.
+[00:01:04.000 --> 00:01:10.000]  So, das Betriebssystem, jedenfalls die modernen Betriebssysteme, die wir im Moment betrachten,
+[00:01:10.000 --> 00:01:16.000]  die haben eben eine Multithasking-Funktionalität,
+[00:01:16.000 --> 00:01:22.000]  sodass mehrere Prozesse scheinbar gleichzeitig mit dem Computer arbeiten können
+[00:01:22.000 --> 00:01:26.000]  und die Ressourcen in den allermeisten Fällen so erscheinen,
+[00:01:26.000 --> 00:01:30.000]  als würden sie für sie exklusiv zur Verfügung stehen.
+[00:01:30.000 --> 00:01:33.000]  Sondern von der Shell, wenn wir ein Kommando aufrufen,
+[00:01:33.000 --> 00:01:37.000]  das nicht eine eingebaute Funktionalität der Shell selber ist,
+[00:01:37.000 --> 00:01:41.000]  also zum Beispiel das Wechseln des Working Directory,
+[00:01:41.000 --> 00:01:44.000]  das ist einfach ein Kommando,
+[00:01:44.000 --> 00:01:49.000]  da merkt sich die Shell an welcher Stelle im Dateisystem befinde ich mich gerade
+[00:01:49.000 --> 00:01:54.000]  und wenn relative Fade eingegeben werden, werden die eben relativ zu dieser Position berechnet
+[00:01:54.000 --> 00:01:58.000]  und damit hat das Betriebssystem eigentlich erstmal nichts zu tun
+[00:01:58.000 --> 00:02:03.000]  und deswegen ist das Kommando CD zum Wechseln eines Verzeichnisses ein Shell-Bild in,
+[00:02:03.000 --> 00:02:12.000]  also ein eingebautes Kommando, aber andere Programme wie etwa das Auflisten des Verzeichnissen als LS,
+[00:02:12.000 --> 00:02:18.000]  das würde zum Beispiel in einem eigenen neuen Prozess ausgeführt werden
+[00:02:18.000 --> 00:02:26.000]  und dieser Prozess wird dem Elternprozess, aus dem heraus er erzeugt wird,
+[00:02:26.000 --> 00:02:29.000]  als Kindprozess zugeordnet,
+[00:02:29.000 --> 00:02:32.000]  sodass praktisch dieser Elternprozess auch Kontrolle darüber hat,
+[00:02:32.000 --> 00:02:37.000]  was mit diesem Kindprozess passiert und insbesondere auch mitbekommt, wenn er endet
+[00:02:37.000 --> 00:02:40.000]  und das kann man relativ leicht in der Shell sehen,
+[00:02:40.000 --> 00:02:45.000]  das hatte ich letzte Woche ja schon mal kurz angedeutet,
+[00:02:45.000 --> 00:02:52.000]  wenn ich ein Kommando wie Date angebe, was einfach nur die aktuelle Datum- und Uhrzeit ausgibt,
+[00:02:52.000 --> 00:03:01.000]  dann seht ihr für einen ganz kleinen Moment, dass dieser Prompt hier aus der Kali-Virtuellen-Maschine kurz weg ist,
+[00:03:01.000 --> 00:03:06.000]  dann kommt die Ausgabe von diesem Kommando Date und dann wird ein neuer Prompt erzeugt
+[00:03:06.000 --> 00:03:17.000]  und die ausführende Shell weiß, dass sie das tun kann, indem sie mitkriegt,
+[00:03:17.000 --> 00:03:20.000]  dass der Kindprozess geendet ist.
+[00:03:20.000 --> 00:03:25.000]  Wir können das mal ein bisschen deutlicher machen, das Kommando sleep,
+[00:03:25.000 --> 00:03:33.000]  das würde einfach jetzt den laufenden Prozess, in diesem Fall die Shell für eine Weile blockieren,
+[00:03:33.000 --> 00:03:37.000]  einfach schlafen liegen, die tut in der Zeit nichts, das mache ich jetzt mal fünf Sekunden lang,
+[00:03:37.000 --> 00:03:41.000]  also das Argument ist die Zeit in Sekunden und dann sieht man auch,
+[00:03:41.000 --> 00:03:49.000]  dass eine ganze Weile dieser Prompt weg ist und wenn dieses Kommando endet, dann kommt er sofort wieder.
+[00:03:49.000 --> 00:03:55.000]  So, das bedeutet, dass immer wenn ein Kindprozess aufgerufen wird,
+[00:03:55.000 --> 00:04:00.000]  der Elternprozess, wenn man das hier so anschaut, nichts tun kann
+[00:04:00.000 --> 00:04:07.000]  und deswegen ist es möglich, diese Kindprozesse in den Hintergrund zu versetzen,
+[00:04:07.000 --> 00:04:10.000]  was das bedeutet, kommt gleich ein kleines bisschen genauer,
+[00:04:10.000 --> 00:04:14.000]  aber auf der Shell-Ebene kann ich das, indem ich ein Kaufmanns
+[00:04:14.000 --> 00:04:22.000]  und hinter das in den Hintergrund zuversetzende Programm samt seiner Parameter stelle
+[00:04:22.000 --> 00:04:27.000]  und dann seht ihr, wenn ich jetzt enter drücke, kommt der Prompt sofort wieder
+[00:04:27.000 --> 00:04:32.000]  und es kommt noch eine Ausgabe, die mir sagt, dass jetzt dieser Slipprozess,
+[00:04:32.000 --> 00:04:39.000]  der die Kennzeichnung 697 in diesem Fall hatte, die sogenannte ProzessID,
+[00:04:39.000 --> 00:04:50.000]  als der erste von meinen vielen Prozessen, die im Hintergrund dieses Elternprozesses sein mögen, gestartet worden ist
+[00:04:50.000 --> 00:04:56.000]  und dann seht ihr auch ganz unten, dadurch, dass der Elternprozess die Shell mitbekommen hat,
+[00:04:56.000 --> 00:05:00.000]  dass dort jetzt ein Kindprozess zu Ende ist, hat es mir das dann auch mitgeteilt.
+[00:05:00.000 --> 00:05:05.000]  Das muss nicht so sein, aber das ist jetzt eine komfortable Möglichkeit,
+[00:05:05.000 --> 00:05:11.000]  die die Shell hier nutzt, um möglichst viel Informationen zu liefern.
+[00:05:11.000 --> 00:05:14.000]  So, und wenn ich mehrere Prozesse im Hintergrund haben kann,
+[00:05:14.000 --> 00:05:20.000]  bedeutet das, dass ich auch eine komplexere Prozesshierarchie bekommen kann.
+[00:05:22.000 --> 00:05:26.000]  So, das ist ein Beispiel dafür, dass der Ziel in dieser Grafik gezeigt,
+[00:05:26.000 --> 00:05:29.000]  das sind dann eben auch wieder baumartige Strukturen,
+[00:05:29.000 --> 00:05:34.000]  wenn wir einen Elternprozess oder wenn wir dann mehrere Verzweigungen haben,
+[00:05:34.000 --> 00:05:37.000]  können natürlich wiederum aufgerufene Kindprozesse,
+[00:05:37.000 --> 00:05:40.000]  wiederum Elternprozess für deren Kindprozesse sein,
+[00:05:40.000 --> 00:05:44.000]  also dass die Hierarchie kann sich im Prinzip beliebig fortsetzen.
+[00:05:44.000 --> 00:05:50.000]  Und dadurch, dass ich hier den Zick-Ompiler auf der linken Seite im Hintergrund gestartet habe,
+[00:05:50.000 --> 00:05:55.000]  hatte ich in der Shell einen Prompt, um dieses Kommando Date aufzurufen.
+[00:05:55.000 --> 00:06:00.000]  Und damit gibt es sich dann eben ein sehr einfacher binärer Baum.
+[00:06:00.000 --> 00:06:02.000]  Und ich kann beliebig viel verschachteln.
+[00:06:02.000 --> 00:06:07.000]  Und in Wirklichkeit, wenn er mal guckt, was passiert,
+[00:06:07.000 --> 00:06:12.000]  wenn der Compiler läuft, wenn er also einen GCC oder einen Klängen aufruft,
+[00:06:12.000 --> 00:06:18.000]  und dann kann man eben schauen, welche Prozesse laufen auf dem System gerade ab,
+[00:06:18.000 --> 00:06:23.000]  dann würdet ihr feststellen, dass tatsächlich der Zick-Ompiler auch immer neue Kindprozesse,
+[00:06:23.000 --> 00:06:27.000]  je nach Ausführungsphase, die er gerade abarbeitet, auch erzeugt,
+[00:06:27.000 --> 00:06:32.000]  die dann eine Weile laufen, vielleicht sogar manche parallel zueinander.
+[00:06:32.000 --> 00:06:38.000]  Also Make zum Beispiel kann ja feststellen, ich muss für mein Programm verschiedene Objektdateien
+[00:06:38.000 --> 00:06:43.000]  aus dem Quellcode erzeugen und kann dann einfach auch mehrere Compiler parallel aufrufen
+[00:06:43.000 --> 00:06:45.000]  und im Hintergrund laufen lassen.
+[00:06:45.000 --> 00:06:55.000]  So, wenn wir das machen, dann stellen wir unterschiedliche Dinge für unterschiedliche Arten von Kommandos fest.
+[00:06:55.000 --> 00:07:01.000]  Zum Beispiel, wenn ich ein Kommando wie Date habe, das einfach nur eine Ausgabe erzeugt
+[00:07:01.000 --> 00:07:07.000]  und davon viele Dinge im Hintergrund starte, dann stelle ich fest, die schreiben durcheinander.
+[00:07:07.000 --> 00:07:09.000]  Das werde ich gleich auch vorführen.
+[00:07:09.000 --> 00:07:14.000]  Dann gibt es aber auf der anderen Seite Prozesse, die erwarten eine Eingabe.
+[00:07:14.000 --> 00:07:18.000]  In diesem Fall ist das so das Sort, wenn man es ohne Argumente aufruft.
+[00:07:18.000 --> 00:07:26.000]  Dann erwartet es, dass auf der Standard-Eingabe entweder per Eingabeumlenkung oder eben per Satureingabe
+[00:07:26.000 --> 00:07:28.000]  jetzt etwas eingegeben wird.
+[00:07:28.000 --> 00:07:36.000]  Und da ist es so, dass mir ja keine Datei-Umlenkung, keine Eingabeumlenkung stattfindet
+[00:07:36.000 --> 00:07:41.000]  und deswegen wirklich etwas auf der Tastatur getippt werden muss.
+[00:07:41.000 --> 00:07:46.000]  Aber im Hintergrundprozess hat die Tastatur nicht, weil er im Hintergrund läuft.
+[00:07:46.000 --> 00:07:51.000]  Im Vordergrund läuft ja der Shell-Prozess und da möchte man eben Dinge eintippen können
+[00:07:51.000 --> 00:07:55.000]  und deswegen hat der Hintergrundprozess keinen Zugriff auf die Tastatur
+[00:07:55.000 --> 00:08:03.000]  und deswegen würde dieser Sort-Prozess einfach nichts tun, sondern warten, dass er irgendwann mal die Eingabe bekommt.
+[00:08:05.000 --> 00:08:09.000]  Ich kann aber mal ausprobieren.
+[00:08:09.000 --> 00:08:17.000]  So, und da bekomme ich sofort die Rückmeldung "suspendet", das heißt also der Prozess ist in einem Zustand,
+[00:08:17.000 --> 00:08:21.000]  in dem er zwar existiert, aber nichts tut.
+[00:08:21.000 --> 00:08:25.000]  Also gewissermaßen schläft und darauf wartet, dass er wieder aufgeweckt wird
+[00:08:25.000 --> 00:08:29.000]  und der Grund dahinter ist hier sogar genannt TTY-Input.
+[00:08:29.000 --> 00:08:36.000]  Also eine Erinnerung, TTY ist die Abstraktion für meine Konsole, also Ausgabe und Eingabe
+[00:08:36.000 --> 00:08:43.000]  und in diesem Fall geht es darum, dass er eben den Eingabekanal, den Input für das TTY nicht hat.
+[00:08:43.000 --> 00:08:52.000]  So, wenn ich jetzt diesen Prozess in den Vordergrund holen möchte,
+[00:08:52.000 --> 00:08:56.000]  kann ich das tun mit einem Shell-Eingebauten Kommando FG,
+[00:08:56.000 --> 00:09:00.000]  dass dieser Prozess geweckt und in den Vordergrund geholt wird.
+[00:09:00.000 --> 00:09:04.000]  Und dann kann ich tatsächlich sortieren lassen.
+[00:09:04.000 --> 00:09:15.000]  Also wenn ich jetzt, das weiß ich, technische Informatik als eine Angabe und theoretische Informatik,
+[00:09:15.000 --> 00:09:18.000]  dann sind die sowieso schon sortiert, das ist natürlich jetzt ganz schlecht,
+[00:09:18.000 --> 00:09:22.000]  aber Algebra käme im Alphabet davor.
+[00:09:22.000 --> 00:09:29.000]  Drei Eingaben, die jetzt von sort sortiert ausgegeben werden, sobald die Eingabe zu Ende ist.
+[00:09:29.000 --> 00:09:38.000]  Für meinen Test kann ich den Eingabestrom jetzt beenden, nämlich Steuerung D, also Delta-Eingebe,
+[00:09:38.000 --> 00:09:45.000]  erinnert euch an das Properteutikum, da haben wir das gemacht, um einfache Testeingaben zu erzeugen,
+[00:09:45.000 --> 00:09:51.000]  Steuerung D, und dann würde es sortiert die Fassung mehr sofort auf der Konsole ausgeben.
+[00:09:51.000 --> 00:09:56.000]  Und hier habt ihr eben schon gesehen, man kann Prozesse in den Vordergrund holen,
+[00:09:56.000 --> 00:10:00.000]  ich kann auch einen laufenden Prozess in den Hintergrund befördern,
+[00:10:00.000 --> 00:10:06.000]  also wenn ich jetzt sort einmal im Vordergrund aufrufe,
+[00:10:06.000 --> 00:10:12.000]  und anfange, Dinge einzugeben, also ich mache es jetzt ein bisschen kürzer,
+[00:10:12.000 --> 00:10:19.000]  und möchte jetzt diesen Prozess eigentlich im Hintergrund weiterlaufen lassen,
+[00:10:19.000 --> 00:10:22.000]  dann kann ich ihn erst mal suspenden.
+[00:10:22.000 --> 00:10:30.000]  Das geht unter Linux mit Steuerung Z, ich meine, das ist unter Windows, Steuerung C ist.
+[00:10:30.000 --> 00:10:36.000]  Diese Shell sagt das auch, das ist nicht immer der Fall, ich kann mir das auch angucken,
+[00:10:36.000 --> 00:10:43.000]  es gibt einen Command und Jobs, wo ich sehen kann, dass ein Hintergrundprozess läuft,
+[00:10:43.000 --> 00:10:47.000]  und hier ist es auch wieder so, der ist suspendet, weil er auf den Tastaturimport wartet,
+[00:10:47.000 --> 00:10:51.000]  also sorry, ich habe ihn suspendet, deswegen wartet er auch gar nicht.
+[00:10:51.000 --> 00:10:55.000]  Ich kann ihn in den Hintergrund befördern mit BG,
+[00:10:55.000 --> 00:10:59.000]  und dann sagt er mir "continued", aber aus dem Grund, den wir vorher hatten,
+[00:10:59.000 --> 00:11:03.000]  der möchte von der Tastatur lesen, ist er sofort wieder suspendet worden.
+[00:11:03.000 --> 00:11:08.000]  Das heißt also, das macht in diesem Moment relativ wenig Sinn,
+[00:11:08.000 --> 00:11:11.000]  das Beispiel, ich könnte ihn jetzt wieder in den Vordergrund holen,
+[00:11:11.000 --> 00:11:16.000]  Input Kanal wieder mit Steuerung D beenden, und dann läuft er normal weiter,
+[00:11:16.000 --> 00:11:19.000]  das mache ich zur Vollständigkeit.
+[00:11:19.000 --> 00:11:24.000]  So, und weil ich bei der Algebra vergessen habe, in Inter zu drücken,
+[00:11:24.000 --> 00:11:27.000]  hat er das als Eingabe dummerweise nicht mehr mit anerkannt.
+[00:11:27.000 --> 00:11:36.000]  So, das also zu den Hintergrundprozessen, die die Standardeingabe haben wollen,
+[00:11:36.000 --> 00:11:43.000]  das ist natürlich vor allen Dingen dann der Fall, wenn ich im selben Fenster arbeite.
+[00:11:43.000 --> 00:11:46.000]  Winno Manager, wie der, den wir hier vor uns sehen,
+[00:11:46.000 --> 00:11:50.000]  der kann natürlich viele verschiedene Fenster haben,
+[00:11:50.000 --> 00:11:53.000]  in denen ich auch jeweils ein Shellprozess oder andere Dinge,
+[00:11:53.000 --> 00:11:57.000]  die Input von der Tastatur haben wollen, also zum Beispiel einen Editor laufen lassen,
+[00:11:57.000 --> 00:12:03.000]  oder mein Webbrowser, der ja mindestens in der Adresszeile auch Eingaben entgegennehmen kann,
+[00:12:03.000 --> 00:12:09.000]  dann entscheidet sich welcher dieser Prozesse im Moment die Tastatur hat,
+[00:12:09.000 --> 00:12:14.000]  und mit dem ich Dinge eingeben kann, natürlich dadurch welches Fenster den Fokus hat.
+[00:12:14.000 --> 00:12:23.000]  Anders als bei der Situation, die wir eben hatten, wo alles im selben Shellprozess abläuft,
+[00:12:23.000 --> 00:12:27.000]  haben wir hier die Situation, dass der Winno Manager dafür sorgt,
+[00:12:27.000 --> 00:12:30.000]  dass für die Fenster, die gerade nicht den Fokus haben,
+[00:12:30.000 --> 00:12:35.000]  dennoch der Anschein da ist, dass Tastaturengaben entgegengenommen werden könnten,
+[00:12:35.000 --> 00:12:39.000]  denn sobald wir mit der Maus das Fenster aktivieren oder auf andere Arte für Sorgen,
+[00:12:39.000 --> 00:12:42.000]  dass es den Fokus hat, können wir da tatsächlich weiter tippen.
+[00:12:42.000 --> 00:12:49.000]  Das heißt, die Prozesse wären in der Weise nicht als Suspendit schlafen gelegt worden,
+[00:12:49.000 --> 00:12:53.000]  sondern die sind in einem Suspenditzustand, wo sie einfach nur darauf warten,
+[00:12:53.000 --> 00:12:59.000]  dass erst das Fenster den Fokus bekommt, und dann kann man sofort Eingaben auch diesen Prozess übergeben.
+[00:12:59.000 --> 00:13:05.000]  Deswegen haben wir immer, wenn wir grafische Nutzungsschnittstellen benutzen,
+[00:13:05.000 --> 00:13:10.000]  eine schon von Haus aus eine relativ komplexe Prozessstruktur.
+[00:13:10.000 --> 00:13:15.000]  Das ist hier einmal angedeutet ein sehr einfacher Winno Manager,
+[00:13:15.000 --> 00:13:18.000]  der aber immerhin verschiedene Anwendungen hier schon laufen hat.
+[00:13:18.000 --> 00:13:21.000]  Also eine Uhr zu sehen, ein Rechner ist da zu sehen,
+[00:13:21.000 --> 00:13:28.000]  dann ein kleines Hilfsprogramm, das immer schaut, ob ich gerade neue E-Mails bekommen habe
+[00:13:28.000 --> 00:13:34.000]  und dann vielleicht so einen Briefumschlag mir anzeigt.
+[00:13:34.000 --> 00:13:39.000]  Dieses Programm heißt oder das ganz klassische Programm dieser Art, hier ist Biff.
+[00:13:39.000 --> 00:13:43.000]  Deswegen taucht hier im Prozessbaum auch der Namen Biff auf einmal auf.
+[00:13:43.000 --> 00:13:45.000]  Den Rest kann man gut raten.
+[00:13:45.000 --> 00:13:53.000]  Also X-Clock ist eben für den Winno Manager, der hier auf dem X-Server läuft,
+[00:13:53.000 --> 00:13:58.000]  dann die Uhr, dann Calculator, Biff, wie gesagt.
+[00:13:58.000 --> 00:14:05.000]  Dann haben wir ein Terminalfenster X-Term, wo typischerweise dann ein Shell-Prozess direkt ausgeführt wird.
+[00:14:05.000 --> 00:14:13.000]  Nämlich in diesem Fall ist das eine vergleichsweise moderne Shell-Implementierung namens BASH.
+[00:14:13.000 --> 00:14:16.000]  Da gibt es viele verschiedene, wenn ihr genau hinschaut bei Kali.
+[00:14:16.000 --> 00:14:22.000]  Die vorinstallierte ist die ZSH, die bietet ein bisschen mehr Komfort.
+[00:14:22.000 --> 00:14:29.000]  Deswegen haben wir die ausgewählt bzw. bei Kali per die Folch schon dabei.
+[00:14:29.000 --> 00:14:35.000]  Und immer wenn wir in diesem Shellfenster etwas aufrufen, dann bekommen wir da eben entsprechend die Kym-Prozesse.
+[00:14:35.000 --> 00:14:40.000]  Wir können mehrere dieser Terminalfenster, dieser X-Termfenster haben.
+[00:14:40.000 --> 00:14:48.000]  Dann hätten wir eben unterhalb unseres Winno Manager Prozesses, der hier X.tvm heißt.
+[00:14:48.000 --> 00:14:56.000]  Das wäre praktisch das Programm, dass man von der nach dem Login, wenn man keinen grafische Minuzungsoberfläche hat,
+[00:14:56.000 --> 00:15:01.000]  in dem Login-Prom starten würde, um den Winno Manager erst mal zu starten.
+[00:15:01.000 --> 00:15:06.000]  Das passiert normalerweise automatisch, deswegen kriegen wir das hier nicht mit.
+[00:15:06.000 --> 00:15:19.000]  Aber dort wird dann auch wiederum von einer initialen Shell-Implementierung gestartet, der sogenannten Login-Shell.
+[00:15:19.000 --> 00:15:30.000]  Das ist der Prozess, den man bekommt, wo man sich als Nutzender als allererstes in dem Rechner einloggt.
+[00:15:30.000 --> 00:15:41.000]  Die Wurzel unserer ganzen Prozessstruktur ist klassischerweise ein Prozess, der nach dem System-Start gestartet wird.
+[00:15:41.000 --> 00:15:48.000]  Da wird nicht das Betriebssystem verwendet, um wirklich zu sagen, macht man einen neuen Prozess,
+[00:15:48.000 --> 00:15:53.000]  und der ist dann Kindprozess von einem laufenden Prozess, und das haben wir ja noch nicht,
+[00:15:53.000 --> 00:15:57.000]  sondern ein sozusagen handgebastelter Prozess namens Innet.
+[00:15:57.000 --> 00:16:05.000]  Das sind in modernen Linux-Systemen und anderen Unixen manchmal Prozesse, die in anderen Namen tragen.
+[00:16:05.000 --> 00:16:09.000]  Aber vom Grundprinzip müssen wir erstmal eben einen Wurzelprozess haben,
+[00:16:09.000 --> 00:16:15.000]  von dem dann über einen Mechanismus, der später noch ein bisschen genauer betrachtet wird,
+[00:16:15.000 --> 00:16:20.000]  einfach neue Kindprozesse dadurch erzeugt werden, dass der laufende Prozess geklont wird.
+[00:16:20.000 --> 00:16:28.000]  Und wenn das Klonen geklappt hat, dann einfach sagt, welches Programm eigentlich in diesem Prozess ausgeführt werden soll.
+[00:16:28.000 --> 00:16:33.000]  Das ist also unsere vereinfachte Sicht, wie so eine Prozessstruktur entstehen kann,
+[00:16:33.000 --> 00:16:41.000]  und dies natürlich dynamisch, die wird sich über die Laufzeit verändern.
+[00:16:41.000 --> 00:16:46.000]  So, ein Tutorium gibt es dazu dann auch eine kleine Aufgabe, das sieht typischerweise so aus.
+[00:16:46.000 --> 00:16:52.000]  Wir haben irgendeinen Prozessbaum vorgegeben, und dann kann man Kommandos betrachten.
+[00:16:52.000 --> 00:16:57.000]  Manche davon im Hintergrund, hier mit diesem Kaufmannsund, und manche eben nicht,
+[00:16:57.000 --> 00:17:03.000]  und dann ist eben die Frage immer vor dem Hintergrund, dass die auch alle funktionieren und erfolgreich sind.
+[00:17:03.000 --> 00:17:07.000]  Wie sieht dann eigentlich der Prozessbaum am Ende aus?
+[00:17:07.000 --> 00:17:12.000]  Und dann ist immer noch die Frage, also hier ist das Lieb extra sehr lang gewählt,
+[00:17:12.000 --> 00:17:17.000]  damit eben klar ist, dass das noch laufen soll zu dem Zeitpunkt.
+[00:17:17.000 --> 00:17:21.000]  So, an der Nutzungsschnittstelle haben wir schon gerade gesehen,
+[00:17:21.000 --> 00:17:30.000]  haben wir Einfluss darauf, ob Prozesse entstehen und im Prinzip auch suspended werden und im Vorder- oder Hintergrund laufen.
+[00:17:30.000 --> 00:17:40.000]  Das haben wir gerade schon gesehen, und haben da eben insbesondere Steuerung Z und Steuerung C aufpassen in Linux-Systemen.
+[00:17:40.000 --> 00:17:45.000]  Auf der Shell-Eben ist das nicht etwa das Kopieren, das wir aus manchen anderen Anwendungen gewohnt sind,
+[00:17:45.000 --> 00:17:48.000]  sondern das Abbrechen des Prozesses.
+[00:17:48.000 --> 00:17:51.000]  Das ist ganz wichtig, das zu unterscheiden.
+[00:17:51.000 --> 00:17:55.000]  Normalerweise ist es so, dass der dann wirklich sich sauber beendet.
+[00:17:55.000 --> 00:18:02.000]  Aber, wenn man auch eben gesehen hat, wenn zum Beispiel Dinge im Input-Puffer stehen
+[00:18:02.000 --> 00:18:08.000]  und ich einfach den Prozess beende und die noch nicht bearbeitet worden sind, dann sind die weg.
+[00:18:08.000 --> 00:18:13.000]  Also, das ist immer so ein bisschen prozessabhängig, ob er noch was damit macht oder nicht.
+[00:18:13.000 --> 00:18:23.000]  So, und eine grafische Visualisierung wie dieses Suspenden wegen der fehlenden TTY-Eingabe,
+[00:18:23.000 --> 00:18:27.000]  dieses TTY-Input-Kanal aussehen könnte, ist hier mal gezeigt.
+[00:18:27.000 --> 00:18:31.000]  Wir haben also eine ähnliche Situation wie eben ein Shell-Prozess,
+[00:18:31.000 --> 00:18:38.000]  aus dem die Kommandos "Date, Sort und CC" gestartet worden sind
+[00:18:38.000 --> 00:18:44.000]  und dieser große, rote Schalter, das soll ein Schalter der vier Positionen hat, signalisieren,
+[00:18:44.000 --> 00:18:51.000]  der zeigt, wo die Konsole gerade, ja praktisch die Verbindung zur Konsole besteht.
+[00:18:51.000 --> 00:18:57.000]  Das bedeutet also, der Prozess, der gerade im Vordergrund läuft, ist dieser Prozess CC,
+[00:18:57.000 --> 00:19:04.000]  denn der hat die Standard-Eingabe und hat Standardausgabe auch,
+[00:19:04.000 --> 00:19:11.000]  wir sehen allerdings gleich im Beispiel, dass im Prinzip alle diese Prozesse auf die Standardausgabe schreiben dürfen
+[00:19:11.000 --> 00:19:13.000]  und das dann auch angezeigt wird.
+[00:19:13.000 --> 00:19:17.000]  Sort und Date laufen offensichtlich im Hintergrund
+[00:19:17.000 --> 00:19:23.000]  und der Shell-Prozess ist auch im Hintergrund gerade inaktiv,
+[00:19:23.000 --> 00:19:28.000]  weil der ja nur reagiert, wenn er auch den Input hat, der macht also weiter erst mal nichts,
+[00:19:28.000 --> 00:19:30.000]  zumindest nichts, was wir sehen würden.
+[00:19:30.000 --> 00:19:36.000]  Und wenn wir umschalten, dann können wir zum Beispiel den laufenden Prozess,
+[00:19:36.000 --> 00:19:42.000]  wie ich das eben im Beispiel mit Sort gemacht habe, mit Steuerung Z, suspenden.
+[00:19:42.000 --> 00:19:49.000]  Suspend bedeutet insbesondere, dass ihm der Input-Kanal weggenommen wird
+[00:19:49.000 --> 00:19:53.000]  und an den Shell-Prozess übergeben wird.
+[00:19:53.000 --> 00:20:00.000]  Das heißt also, der Schalter wird für den Shell-Prozess umgeschaltet
+[00:20:00.000 --> 00:20:03.000]  und er ist damit echt im Vordergrund.
+[00:20:03.000 --> 00:20:06.000]  Der war vorher auch im Vordergrund, hat allerdings darauf gewartet,
+[00:20:06.000 --> 00:20:12.000]  dass er die Standard-Eingabe wieder kriegt, da muss man bei der Terminologien ein kleines bisschen aufpassen.
+[00:20:12.000 --> 00:20:17.000]  So, im Prinzip kann ich in Shell-Kommandos auch darauf warten,
+[00:20:17.000 --> 00:20:21.000]  dass meine Hintergrund-Prozesse sich beenden.
+[00:20:21.000 --> 00:20:24.000]  Könnte man sagen, ist ein bisschen unnützt, das tut der Shell sowieso,
+[00:20:24.000 --> 00:20:26.000]  aber ich kann dem Shell programmieren.
+[00:20:26.000 --> 00:20:31.000]  Und dann kann es interessant sein, dass mein Programm, das ich gerade im Shell ausführe,
+[00:20:31.000 --> 00:20:34.000]  eben auf seine Hintergrund-Prozesse erst mal wartet.
+[00:20:34.000 --> 00:20:40.000]  Und dann die beiden schon gezeigten Kommandos, FG für foreground und BG für background,
+[00:20:40.000 --> 00:20:45.000]  um ein Prozess in den Vordergrund oder Hintergrund zu befördern.
+[00:20:45.000 --> 00:20:49.000]  Ich habe die gerade ohne weitere Argumente aufgerufen
+[00:20:49.000 --> 00:20:56.000]  und der default war dann, dass das der letzte Prozess, den ich gerade gestoppt
+[00:20:56.000 --> 00:20:59.000]  oder in den Vordergrund geholt habe,
+[00:20:59.000 --> 00:21:02.000]  sorry, in den letzten gerade gestoppten Prozess,
+[00:21:02.000 --> 00:21:06.000]  dann eben entweder in den Vordergrund hole oder in den Hintergrund befördere.
+[00:21:06.000 --> 00:21:10.000]  Und ansonsten kann ich explizit sagen,
+[00:21:10.000 --> 00:21:18.000]  mit einer Notation, die ich gleich zeige, wie ich das machen kann.
+[00:21:18.000 --> 00:21:24.000]  Und die Jobnummer anhand der, der ich meine Hintergrund-Prozesse identifizieren kann,
+[00:21:24.000 --> 00:21:26.000]  die haben wir gerade schon gesehen.
+[00:21:26.000 --> 00:21:32.000]  Also wenn ich jetzt einen Prozess der 1.000 Sekunden schlafen soll,
+[00:21:32.000 --> 00:21:36.000]  starte und in den Hintergrund befördere,
+[00:21:36.000 --> 00:21:42.000]  dann einen der vielleicht 4.000 Sekunden startet,
+[00:21:42.000 --> 00:21:46.000]  4.000 Sekunden schläft, als zweiten starte,
+[00:21:46.000 --> 00:21:51.000]  dann seht ihr, dass der eine die laufenden Nummer 1 bekommen hat,
+[00:21:51.000 --> 00:21:54.000]  der andere hat die laufenden Nummer 2 bekommen.
+[00:21:54.000 --> 00:21:57.000]  Und dahinter steht noch eine Nummer,
+[00:21:57.000 --> 00:22:03.000]  die die interne Identifizierung des Prozesses dem Betriebssystem gegenüberangebt.
+[00:22:03.000 --> 00:22:07.000]  Das ist die sogenannte Process-Idea, der Bezeichner für den Prozess,
+[00:22:07.000 --> 00:22:11.000]  immer irgendeine relativ hohe Nummer,
+[00:22:11.000 --> 00:22:17.000]  weil wir bei Innet mit 1 starten und dann wird hochgezählt typischerweise.
+[00:22:17.000 --> 00:22:22.000]  Ich kann mir anzeigen lassen, was ich gerade für Prozesse habe mit Jobs,
+[00:22:22.000 --> 00:22:27.000]  also zumindest die, die als Kind-Prozesse dieses Schäl-Prozesses laufen.
+[00:22:27.000 --> 00:22:32.000]  Und da bekomme ich nochmal die beiden Nummern.
+[00:22:32.000 --> 00:22:36.000]  Und die sind beide Running, in dem Sinne,
+[00:22:36.000 --> 00:22:40.000]  dass sie als Prozesse ausgeführt werden.
+[00:22:40.000 --> 00:22:42.000]  Hier muss man ein bisschen auffassen,
+[00:22:42.000 --> 00:22:45.000]  wenn wir später über die Scheduling-Verfahren sprechen,
+[00:22:45.000 --> 00:22:48.000]  wie die Prozesse an die CPU kommen.
+[00:22:48.000 --> 00:22:50.000]  Da bedeutet Running ein bisschen was anderes,
+[00:22:50.000 --> 00:22:52.000]  als es hier für den Schäl bedeutet.
+[00:22:52.000 --> 00:22:56.000]  Also hier meinen Sie nur, der Prozess wird ausgeführt.
+[00:22:56.000 --> 00:22:58.000]  Also es gibt diesen Prozess.
+[00:22:58.000 --> 00:23:02.000]  So, und als Service wird mir hier noch gesagt, welche das jeweils sind.
+[00:23:02.000 --> 00:23:04.000]  Und ich kann jetzt zum Beispiel sagen,
+[00:23:04.000 --> 00:23:09.000]  diesen Prozess mit der laufenden Nummer 2, das Lieb 4000,
+[00:23:09.000 --> 00:23:11.000]  möchte ich in den Vordergrund holen.
+[00:23:11.000 --> 00:23:15.000]  Dann kann ich das mit, indem ich ein Prozentzeichen
+[00:23:15.000 --> 00:23:17.000]  und dann die laufenden Nummer eingebe.
+[00:23:17.000 --> 00:23:19.000]  So, macht jetzt wenig Sinn,
+[00:23:19.000 --> 00:23:21.000]  da zu warten bis da zu Ende ist.
+[00:23:21.000 --> 00:23:24.000]  Drücke ich Steuerung C und habe ihn beendet.
+[00:23:24.000 --> 00:23:27.000]  Und ich kann auch einfach Prozesse beenden,
+[00:23:27.000 --> 00:23:32.000]  indem ich zum Beispiel sage, kill und dann die Prozessnummer,
+[00:23:32.000 --> 00:23:36.000]  mit kill prozent 1 würde ich jetzt den anderen beenden
+[00:23:36.000 --> 00:23:39.000]  und der Schäl sagt mir auch noch terminated.
+[00:23:39.000 --> 00:23:41.000]  Das ist der Zustand, in den ein Prozess geht,
+[00:23:41.000 --> 00:23:43.000]  wenn man ihn beendet hat.
+[00:23:43.000 --> 00:23:45.000]  So, und wenn ich jetzt nochmal Jobs eingebe,
+[00:23:45.000 --> 00:23:49.000]  da sieht man auch, dass ich keine weit drin habe.
+[00:23:49.000 --> 00:23:51.000]  Hier ist eine Frage.
+[00:23:51.000 --> 00:23:58.000]  Das Plus und das Minus, das sind nochmal Hilfsmittel,
+[00:23:58.000 --> 00:24:02.000]  um relativ schnell auf, ich glaube, den ersten und den letzten
+[00:24:02.000 --> 00:24:06.000]  Prozess, die ich gestartet habe, zugreifen zu können.
+[00:24:06.000 --> 00:24:13.000]  Also, ich kann mal eben mehrere starten.
+[00:24:13.000 --> 00:24:19.000]  Seht ihr auch gleich, wie man eine Schleife macht.
+[00:24:19.000 --> 00:24:24.000]  Ich gebe eine Art Vorschleife und dann muss ich eine Variable nennen,
+[00:24:24.000 --> 00:24:26.000]  die ich hier aber nicht benutze.
+[00:24:26.000 --> 00:24:32.000]  Und dann kann ich einfach, also die muss ich natürlich jetzt,
+[00:24:32.000 --> 00:24:35.000]  kann ich mal eben gucken, er hat mir den ersten Erzeug,
+[00:24:35.000 --> 00:24:38.000]  weil ich vergessen habe, dass sie natürlich in Hintergrund müssen.
+[00:24:38.000 --> 00:24:40.000]  Aber wenn ich jetzt Jobs angebe, dann sieht man,
+[00:24:40.000 --> 00:24:45.000]  der eine hat das Plus gekriegt und der andere das Minus.
+[00:24:45.000 --> 00:24:53.000]  Wenn ich jetzt sage, gut bei Kill, es ist jetzt ein kleines bisschen schwierig.
+[00:24:53.000 --> 00:24:59.000]  Ich mache mal eben FG Minus, vielleicht muss es Prozentminus sein.
+[00:24:59.000 --> 00:25:05.000]  Ja, damit kann ich also die relativ schnell referenzieren.
+[00:25:05.000 --> 00:25:11.000]  Brauche ich es so selten, ja, weiß nicht, ob das jetzt so viel Sinn macht.
+[00:25:11.000 --> 00:25:13.000]  So, ich kann die Prozesse da jetzt laufen lassen.
+[00:25:13.000 --> 00:25:16.000]  Irgendwann sind die dann auch zu Ende.
+[00:25:16.000 --> 00:25:23.000]  So, dieses Kommando Kill, das kann ich tatsächlich auch,
+[00:25:23.000 --> 00:25:29.000]  als es gibt, ja, die Möglichkeit da auch wirklich die Prozess ID anzugeben.
+[00:25:29.000 --> 00:25:33.000]  Damit könnte ich also wirklich auch Prozesse beenden,
+[00:25:33.000 --> 00:25:37.000]  die nicht diesem Shellprozess, die nicht Kinnprozess,
+[00:25:37.000 --> 00:25:43.000]  die dieses Shellprozesses sind.
+[00:25:43.000 --> 00:25:46.000]  Jobs haben wir jetzt hier gesehen.
+[00:25:46.000 --> 00:25:48.000]  Wenn ich mir anzeigen lassen will,
+[00:25:48.000 --> 00:25:52.000]  welche Prozesse auf diesem System generell laufen,
+[00:25:52.000 --> 00:25:55.000]  dann gibt es das Unix Kommando PS.
+[00:25:55.000 --> 00:25:58.000]  Das zeigt mir dann wirklich alles an,
+[00:25:58.000 --> 00:26:02.000]  in einer Ausgabe, die jetzt so ein bisschen systemabhängig ist.
+[00:26:02.000 --> 00:26:06.000]  Das sieht dann unter MacOS vielleicht ein bisschen anders aus
+[00:26:06.000 --> 00:26:10.000]  als im Windows Subsystem for Linux oder eben auch hier in der Kali-VM.
+[00:26:10.000 --> 00:26:16.000]  Grundsätzlich kann man mit diesem Kommando sich aber relativ viele Informationen
+[00:26:16.000 --> 00:26:20.000]  über diese Prozessstruktur anzeigen lassen.
+[00:26:20.000 --> 00:26:24.000]  Was man praktisch immer angezeigt bekommt, ist die Prozess ID.
+[00:26:24.000 --> 00:26:28.000]  Das heißt also, wenn ich irgendwo auf dem System einen Editor-Emerks habe
+[00:26:28.000 --> 00:26:32.000]  und stelle fest, zum Beispiel, der verbrennt mir viel zu viel CPU-Zeit
+[00:26:32.000 --> 00:26:34.000]  und ich finde ihn auch nicht wieder,
+[00:26:34.000 --> 00:26:37.000]  dann könnte ich den jetzt einfach über diese Prozess ID
+[00:26:37.000 --> 00:26:42.000]  mit dem Kommando KIL versuchen zu beenden.
+[00:26:42.000 --> 00:26:48.000]  Ansonsten gibt es zum Prinzip noch eine Information darüber,
+[00:26:48.000 --> 00:26:54.000]  welche und meine Soldokonsolen dieser Prozess jetzt angehört.
+[00:26:54.000 --> 00:26:58.000]  Das ist eine Information, die wir eigentlich nicht so häufig brauchen.
+[00:26:58.000 --> 00:27:01.000]  Manchmal kann man sehen, wenn ich auf einem System bin,
+[00:27:01.000 --> 00:27:03.000]  kann ich anhand dieser Informationen sehen,
+[00:27:03.000 --> 00:27:07.000]  sitzt der Mensch, der diesen Prozess benutzt, gerade vor der Konsole
+[00:27:07.000 --> 00:27:10.000]  oder ist der Remote über SSH eingelockt.
+[00:27:10.000 --> 00:27:14.000]  Das wäre so die wesentliche Information, die man daraus entnehmen kann.
+[00:27:14.000 --> 00:27:19.000]  Mit Argumenten kann ich mir interessante weitere Informationen
+[00:27:19.000 --> 00:27:21.000]  eben anzeigen lassen mit PS.
+[00:27:21.000 --> 00:27:27.000]  Also ganz typisch PS-A oder PS-AF ist eigentlich das,
+[00:27:27.000 --> 00:27:30.000]  was ziemlich interessante Informationen liefert.
+[00:27:30.000 --> 00:27:35.000]  Also auf diesem System würde ich dann auch noch mitkriegen,
+[00:27:35.000 --> 00:27:41.000]  welcher User ist das gerade, Prozess ID, PPIID,
+[00:27:41.000 --> 00:27:43.000]  das ist die Parent-Prozess ID.
+[00:27:43.000 --> 00:27:45.000]  Also ich sehe, dass sie alle offensichtlich
+[00:27:45.000 --> 00:27:48.000]  demselben Parent-Prozess angehören.
+[00:27:48.000 --> 00:27:50.000]  Ich wage mal zu behaupten,
+[00:27:50.000 --> 00:27:53.000]  das ist die Prozess ID, diese Shape-Prozesse,
+[00:27:53.000 --> 00:27:56.000]  die kann ich rauskriegen über die Umgebungsvariable,
+[00:27:56.000 --> 00:27:58.000]  die $/$ heißt.
+[00:27:58.000 --> 00:28:03.000]  Und tatsächlich, also der laufende Prozess ist die 2268,
+[00:28:03.000 --> 00:28:06.000]  also alles Prozesse, die zu dieser Shell gehören.
+[00:28:06.000 --> 00:28:09.000]  Das ist eigentlich das, was man haben will,
+[00:28:09.000 --> 00:28:12.000]  wenn man gerade irgendwie in einer Shell arbeitet
+[00:28:12.000 --> 00:28:15.000]  und dann aufräumen möchte.
+[00:28:15.000 --> 00:28:19.000]  Wenn ich aber sehen möchte, was auf dem Rechner alles existiert,
+[00:28:19.000 --> 00:28:23.000]  da wurde auf der Folie PS-E vorgeschlagen.
+[00:28:23.000 --> 00:28:26.000]  Und da sieht man dann eben auch, gibt es deutlich mehr,
+[00:28:26.000 --> 00:28:30.000]  ich kann die Informationen, jetzt muss ich mal eben spicken,
+[00:28:30.000 --> 00:28:35.000]  F, dann ist auch der Besitzer mit angegeben.
+[00:28:35.000 --> 00:28:40.000]  Dann sehe ich also auch, dass es neben dem User namen Kali
+[00:28:40.000 --> 00:28:42.000]  dann auch noch Root gibt.
+[00:28:42.000 --> 00:28:46.000]  Also das ist der Super-User mit den Administrationsrechten.
+[00:28:46.000 --> 00:28:49.000]  Dann gibt es hier offenbar einen Prozess, der heißt Color-D,
+[00:28:49.000 --> 00:28:52.000]  der irgendwas auf meinem System tut.
+[00:28:52.000 --> 00:28:55.000]  Das gehört sicherlich zum Mindermanager.
+[00:28:55.000 --> 00:28:59.000]  So, eine Frage im Chat ist,
+[00:28:59.000 --> 00:29:03.000]  wie sich das Halten eines Elternprozesses auf die Kindprozesse
+[00:29:03.000 --> 00:29:05.000]  auswirken würde.
+[00:29:05.000 --> 00:29:11.000]  Also wenn ich einfach X.tvm anhalten würde,
+[00:29:11.000 --> 00:29:14.000]  welcher dann X-Terminus BESCH aufruft.
+[00:29:14.000 --> 00:29:20.000]  Das hängt so ein bisschen davon ab, was dieser Prozess gerade tut.
+[00:29:20.000 --> 00:29:23.000]  Normalerweise ist das immer eine schlechte Idee,
+[00:29:23.000 --> 00:29:29.000]  seine Parentprozesse irgendwie zu behindern.
+[00:29:29.000 --> 00:29:35.000]  Wenn die im Hintergrund laufen, passiert es normalerweise so,
+[00:29:35.000 --> 00:29:38.000]  dass die nicht sofort aufhören zu existieren,
+[00:29:38.000 --> 00:29:41.000]  sondern die hängen dann so ein bisschen an in der Luft
+[00:29:41.000 --> 00:29:44.000]  und würden dem Innetprozess zugeordnet werden.
+[00:29:44.000 --> 00:29:49.000]  Das heißt, man hat diese Kindprozesse prinzipiell weiterhin,
+[00:29:49.000 --> 00:29:54.000]  aber sie gehören dann eben, da ändert sich dann die Prozessstruktur.
+[00:29:54.000 --> 00:29:58.000]  Und ehrlich gesagt, beim Anhalten weiß ich es nicht so genau,
+[00:29:58.000 --> 00:30:00.000]  möchte ich jetzt im Moment nicht austesten,
+[00:30:00.000 --> 00:30:02.000]  würde ich also vertagen für später,
+[00:30:02.000 --> 00:30:04.000]  und ich teste das dann in Ruhe in der virtuellen Maschine aus.
+[00:30:04.000 --> 00:30:08.000]  Was ich aber mal zeigen kann, ich kann ja,
+[00:30:08.000 --> 00:30:11.000]  wir hatten ja eben gesagt, Dollar Dollar ist der aktuell laufende Prozess,
+[00:30:11.000 --> 00:30:14.000]  und den kann ich jetzt ja einfach mal beenden.
+[00:30:14.000 --> 00:30:21.000]  Und dann kann ich zumindest, dieser Schell, hat er einfach abgefangen.
+[00:30:21.000 --> 00:30:25.000]  Also das lässt er nicht so einfach zu.
+[00:30:25.000 --> 00:30:30.000]  Es gibt die Möglichkeit zu sagen,
+[00:30:30.000 --> 00:30:35.000]  ja, unterschiedliche Arten von Signal an diesen Prozess mit Kill zu senden,
+[00:30:35.000 --> 00:30:37.000]  da kommen wir gleich noch drauf zurück,
+[00:30:37.000 --> 00:30:40.000]  und dann kann ich auch tatsächlich versuchen zu zwingen
+[00:30:40.000 --> 00:30:48.000]  mit einer ziemlich harten, ja, nicht abfangenbaren Signal,
+[00:30:48.000 --> 00:30:52.000]  diesen Prozess, in dem ich mich gerade befinde, auch zu beenden.
+[00:30:52.000 --> 00:30:56.000]  Schauen wir uns gleich an.
+[00:30:56.000 --> 00:31:00.000]  So, da kommt jetzt tatsächlich der Hinweis darauf.
+[00:31:00.000 --> 00:31:04.000]  Ich kann also unterschiedliche Argumente,
+[00:31:04.000 --> 00:31:07.000]  diesem Aufruf Kill übergeben.
+[00:31:07.000 --> 00:31:12.000]  Die Optionen werden typischerweise, wie er das aus vielen anderen Programmen auch kennt,
+[00:31:12.000 --> 00:31:17.000]  dann mit Minus angegeben, also insbesondere die Dinge, die optional sind,
+[00:31:17.000 --> 00:31:23.000]  und dann ergibt es die Liste der nicht optionalen Argumente typischerweise hinten dran.
+[00:31:23.000 --> 00:31:28.000]  Und die beiden Varianten mit Prozent Jobnummer oder wirklich der ProzessID,
+[00:31:28.000 --> 00:31:34.000]  die sind im Prinzip equivalent, also die Schell übersetzt diese Jobnummer einfach in die ProzessID
+[00:31:34.000 --> 00:31:41.000]  und macht uns das Leben etwas leichter und ruft dann wirklich ein Systemaufruf Kill auf,
+[00:31:41.000 --> 00:31:46.000]  dem das Signal übergeben wird,
+[00:31:46.000 --> 00:31:51.000]  mit dem wir jetzt Einfluss auf den Prozesszustand nehmen wollen.
+[00:31:51.000 --> 00:31:55.000]  Und da gibt es zum Beispiel Stop, das ist das, was wir immer gemacht haben,
+[00:31:55.000 --> 00:32:01.000]  jetzt, wo wir versucht haben, den Prozess sauber zu beenden,
+[00:32:01.000 --> 00:32:05.000]  und Kill wäre dann eben die etwas härtere Variante.
+[00:32:05.000 --> 00:32:10.000]  Welches dazu Auswahl gibt, können wir im Handbuch einfach nachschlagen.
+[00:32:10.000 --> 00:32:15.000]  Und zwar hatte ich ja schon darauf hingewiesen, wir haben die Manual Pages,
+[00:32:15.000 --> 00:32:21.000]  und ich kann für Kommandos, die ich eingeben will, dann eben sagen, welche ich sehen will.
+[00:32:21.000 --> 00:32:26.000]  Wenn ich also den Systemaufruf Read wissen will, dann drücke ich Enter
+[00:32:26.000 --> 00:32:31.000]  und bekomme eine Seite, die im Opedeutikum so ähnlich schon mal vorkam.
+[00:32:31.000 --> 00:32:36.000]  Hier ist es in der Abteilung 2,
+[00:32:36.000 --> 00:32:41.000]  wir haben mehrere Kapitel sozusagen, das Kommando Read,
+[00:32:41.000 --> 00:32:46.000]  und dann sind die Manual Pages, die Handbruchsseiten immer so aufgeführt,
+[00:32:46.000 --> 00:32:51.000]  das gesagt wird, warum geht es eigentlich, typischerweise in diesem Fall,
+[00:32:51.000 --> 00:32:57.000]  eine systemnahe Funktion, die uns die Standard C Library bereitstellt,
+[00:32:57.000 --> 00:33:01.000]  und dann wird auch gesagt, was muss ich eigentlich tun, um sie zu benutzen,
+[00:33:01.000 --> 00:33:05.000]  also ein C dann eben mit dem Hash Include sagen,
+[00:33:05.000 --> 00:33:08.000]  welche Header-Datei inkludiert werden muss und so weiter.
+[00:33:08.000 --> 00:33:12.000]  Und dann kommt eine Beschreibung, was es eigentlich tut.
+[00:33:12.000 --> 00:33:16.000]  Da brauchen wir jetzt, falls nicht um Read geht, nicht weiter darauf einzugehen,
+[00:33:16.000 --> 00:33:19.000]  aber die Struktur dieser Seiten ist immer ganz ähnlich.
+[00:33:19.000 --> 00:33:24.000]  Und wie ich eingangs letzte Woche schon sagte, wird typischerweise auch gesagt,
+[00:33:24.000 --> 00:33:29.000]  welcher dieser Standardisierungs oder der Norm,
+[00:33:29.000 --> 00:33:33.000]  die von verschiedenen Standardisierungsaktivitäten her rühren,
+[00:33:33.000 --> 00:33:36.000]  denn erfüllt wird von dieser Implementierung.
+[00:33:36.000 --> 00:33:40.000]  In diesem Fall ist das ProSix.1 aus 2008.
+[00:33:40.000 --> 00:33:45.000]  Und hier wird auch gesagt, das ist aber auch weitere frühere quasi Standards,
+[00:33:45.000 --> 00:33:52.000]  also System 5 Release 4 oder Version 4.3 aus dieser Berkeley Software Dispubution
+[00:33:52.000 --> 00:33:57.000]  eben auch erfüllt, also dass wir sozusagen ziemlich gut rückwärtskompatibel sind
+[00:33:57.000 --> 00:34:00.000]  mit dieser Variante.
+[00:34:00.000 --> 00:34:07.000]  So Fehler sind beschrieben und dann eben noch was sozusagen es an Verwandtem gibt.
+[00:34:07.000 --> 00:34:12.000]  So, für Signale bekomme ich, wenn ich ManSignal eingebe,
+[00:34:12.000 --> 00:34:16.000]  ebenfalls eine Seite aus diesem Kapitel 2,
+[00:34:16.000 --> 00:34:19.000]  auch wieder eine Funktion aus der Standard C Library,
+[00:34:19.000 --> 00:34:26.000]  wo mir gesagt wird, wie man einen Signalhändler in seinem eigenen C-Programm anlegt,
+[00:34:26.000 --> 00:34:30.000]  also wie ich praktisch in meinem Programm eine Funktion benutzen kann,
+[00:34:30.000 --> 00:34:36.000]  die immer dann aufgerufen wird, wenn ein bestimmtes Signal erzeugt wird.
+[00:34:36.000 --> 00:34:42.000]  Und dieser Funktion übergibt man einfach die Signalnummer, an der man interessiert ist
+[00:34:42.000 --> 00:34:47.000]  und dann eine Funktion, die aufgerufen wird mit bestimmten Argumenten.
+[00:34:47.000 --> 00:34:51.000]  Im Prinzip ist das nicht die Funktion, die wir normalerweise benutzen würden,
+[00:34:51.000 --> 00:34:55.000]  aber die gibt es aus historischen Gründen
+[00:34:55.000 --> 00:35:00.000]  und das bedeutet eben, dass ich über Signale hier gerade nicht so viel erfahre,
+[00:35:00.000 --> 00:35:09.000]  weil mir praktisch im Handbuch immer das erste Kapitel mit einem bestimmten Eintrag gezeigt wird,
+[00:35:09.000 --> 00:35:13.000]  dass ich das gefunden wird, also wo es einen Eintrag gibt.
+[00:35:13.000 --> 00:35:20.000]  Und in diesem C also am Ende steht, dass es übrigens im Kapitel 7 auch noch eine Version Signale gibt
+[00:35:20.000 --> 00:35:23.000]  und das ist die, die mich im Moment gerade interessiert.
+[00:35:23.000 --> 00:35:27.000]  Und hier wird übrigens auch auf "Sig Action" das, was man eigentlich benutzt,
+[00:35:27.000 --> 00:35:31.000]  um einen Signalhändler anzulegen, dann auch hingewiesen.
+[00:35:31.000 --> 00:35:38.000]  So, aber ich möchte jetzt eben Handbuch Kapitel 7 Eintragsignal sehen
+[00:35:38.000 --> 00:35:44.000]  und das kann ich unter "Linux" einfach tun, indem ich die Nummer der Handbuchseite direkt angebe.
+[00:35:44.000 --> 00:35:50.000]  Auf anderen Systemen muss man -S für "Section" oder so noch vor diese 7 davor schreiben.
+[00:35:50.000 --> 00:35:54.000]  So, und das ist eine sehr interessante Handbuchseite.
+[00:35:54.000 --> 00:36:02.000]  Sie gibt uns nämlich einen Überblick über die Signale, die auf diesem System verfügbar sind und was sie bedeuten.
+[00:36:02.000 --> 00:36:04.000]  Und das ist ja Betriebssystem abhängig.
+[00:36:04.000 --> 00:36:10.000]  Wir haben bestimmte Signale, die wir praktisch auf jedem Betriebssystem finden, also den ProSyx-Standard entsprechen,
+[00:36:10.000 --> 00:36:16.000]  aber bestimmte andere Dinge, die es geben kann, die wir eben nicht überall haben.
+[00:36:16.000 --> 00:36:21.000]  So, und da kommt jetzt gleich eine Tabelle und hier steht die Beschreibung, was diese Tabelle beinhaltet
+[00:36:21.000 --> 00:36:28.000]  und insbesondere sagt sie, sie hat eine spalte Action, da wird gesagt, was per Default passiert,
+[00:36:28.000 --> 00:36:32.000]  wenn ein Prozess ein solches Signal bekommt.
+[00:36:32.000 --> 00:36:41.000]  Und da gibt es zum Beispiel den Eintrag "Terminate, Ignore" und so was wie "Stop" oder "Continue".
+[00:36:41.000 --> 00:36:46.000]  So, und wenn wir jetzt weiter runter scrollen, also hier steht jetzt eben auch noch beschrieben,
+[00:36:46.000 --> 00:36:50.000]  wie man Signale zum Beispiel aus seinem C-Programm sendet und so weiter.
+[00:36:50.000 --> 00:36:56.000]  Und wie man sie bearbeitet, also das ist praktisch die Handbuchseite, die man auch lesen will,
+[00:36:56.000 --> 00:37:01.000]  wenn man mit Signalen in einem C oder C++-Programm arbeitet.
+[00:37:01.000 --> 00:37:06.000]  Und letztendlich alle anderen Programmiersprachen bilden darauf ab.
+[00:37:06.000 --> 00:37:10.000]  So, und die Tabelle von der Sprache, die kommt jetzt hier,
+[00:37:10.000 --> 00:37:16.000]  gucken wir mal nicht, ob ich es ein kleines bisschen anpassen kann, so kann es einigermaßen in einer Zeile.
+[00:37:16.000 --> 00:37:24.000]  So, wir haben also zum Beispiel SIG-Ambord aus irgendeinem alten POSIX-Standard und so weiter
+[00:37:24.000 --> 00:37:31.000]  und können jetzt nachlesen, was sind eigentlich die Dinge, die wir eben auf der Folie hatten.
+[00:37:31.000 --> 00:37:37.000]  SIG-Kill. Der Prozess wird terminiert, das ist das Kill-Signal.
+[00:37:37.000 --> 00:37:50.000]  Oder SIG-Stop hatten wir, finden wir ja auch. Da sehen wir interessanterweise auch, dass es zwei Varianten sozusagen gibt.
+[00:37:50.000 --> 00:37:58.000]  Unter Linux haben wir typischerweise SIG-Stop, was eben an einem Prozess gesendet werden kann,
+[00:37:58.000 --> 00:38:07.000]  um ihn zu beenden. SIG-P-Stop macht etwas Ähnliches, es ist auf anderen Unix-Varianten manchmal zu finden.
+[00:38:07.000 --> 00:38:13.000]  Es kann eben nützlich sein, wenn man Portabel programmiert, dass man einfach beide berücksichtigt.
+[00:38:13.000 --> 00:38:21.000]  Sektör, ziemlich harte Version, um wirklich ein Prozess zu beenden, zu terminieren.
+[00:38:21.000 --> 00:38:29.000]  Ein anderes Signal, was in unserer und vielleicht auch eurer Programmierlaufbahn gelegentlich vorkommt,
+[00:38:29.000 --> 00:38:35.000]  ist die Segmentation Violation. Das ist das Signal, dass das Betriebssystem an einen Prozess sendet,
+[00:38:35.000 --> 00:38:39.000]  wenn er versucht auf einen Speicherbereich zuzugreifen, der ihm gar nicht gehört,
+[00:38:39.000 --> 00:38:44.000]  weil man zum Beispiel bei seiner Pointer-Bearbeitung in C-Fela gemacht hat.
+[00:38:44.000 --> 00:38:49.000]  Dann wird ein Core-Dump geschrieben, also ein Speicherabbild des Prozesses,
+[00:38:49.000 --> 00:38:55.000]  dem man dann eben weiter untersuchen könnte, im Debagger herauszufinden, was da eigentlich passiert.
+[00:38:55.000 --> 00:39:03.000]  So, dann gibt es noch viele weitere. Und dann steht noch eine interessante Information.
+[00:39:03.000 --> 00:39:11.000]  SIG-Kill und SIG-Stop können durch einen selbstgeschriebenen Signalhändler von diesem Prozess nicht ignoriert werden,
+[00:39:11.000 --> 00:39:17.000]  sondern der Prozess wird, oder die Betriebssystem-Laufzeit-Umgebung wird dafür sorgen,
+[00:39:17.000 --> 00:39:24.000]  dass die Aktion, typischerweise eben das Suspenden und das Terminieren dieses Prozesses je nach Signal,
+[00:39:24.000 --> 00:39:27.000]  dann auf jeden Fall ausgeführt wird.
+[00:39:27.000 --> 00:39:37.000]  So, das machen wir also, um Prozessen-Signale zu senden.
+[00:39:37.000 --> 00:39:45.000]  Ich habe gerade schon gesehen, mit KILL gibt es auch als Bibliotheksfunktion oder eben einer anderen der Funktionen,
+[00:39:45.000 --> 00:39:48.000]  die eben in der Handbruchsseite genannt worden ist, kann man das aus einem Prozess heraus tun,
+[00:39:48.000 --> 00:39:54.000]  also aus unserem eigenen Anwendungsprogramm, was letztendlich unser Shell ja auch für uns macht.
+[00:39:54.000 --> 00:40:01.000]  Oder eben, wir machen das als Shell-Commando, zum Beispiel mit HillsKill,
+[00:40:01.000 --> 00:40:06.000]  oder für den Prozess, der im Vordergrund ist und deswegen die Tastatureingaben bekommen,
+[00:40:06.000 --> 00:40:14.000]  können wir mit der Steuerungstaste für, oder bestimmte Signale, von denen wir schon zwei, nie drei kennengelernt haben,
+[00:40:14.000 --> 00:40:16.000]  dann eben auslösen.
+[00:40:16.000 --> 00:40:22.000]  Das eine war ja Steuerung Z für das Suspenden, Steuerung C für das Abbrechen
+[00:40:22.000 --> 00:40:31.000]  und Steuerung D für das Signalisieren, dass der Eingabekanal zu Ende ist.
+[00:40:31.000 --> 00:40:40.000]  Das ist allerdings kein Signal, was da passiert, sondern das ist nur etwas, was der Shell-Prozess auf besondere Art interpretiert.
+[00:40:40.000 --> 00:40:43.000]  Das kann man auch nachschauen, wie die aktuelle Belegung ist.
+[00:40:43.000 --> 00:40:52.000]  Das war jetzt die Belegung, die wir typischerweise auf Unix- und Linux-Systemen finden mit STTY-A.
+[00:40:52.000 --> 00:41:03.000]  Bekommen wir die Parametrisierung unserer seriellen Schnittstelle, die dieses Terminal emuliert angezeigt.
+[00:41:03.000 --> 00:41:09.000]  Und hier steht, wie es an vielen Stellen im Unix-Umfeld üblich ist,
+[00:41:09.000 --> 00:41:16.000]  dass Dach, also Axon-Ossir-Konflix würde man im Französischen dazu sagen,
+[00:41:16.000 --> 00:41:24.000]  das steht für die Taste, die diese Steuerungseingaben macht, normalerweise eben die Steuerung- oder Kontrolltaste.
+[00:41:24.000 --> 00:41:33.000]  Die sagt also Interrupt, SIGINT ist Kontroll C, gibt hier noch ein Quid-Signal, Kontroll Backspace,
+[00:41:33.000 --> 00:41:42.000]  der noch nie verwendet. Unser End-of-Pfile, also das beenden des Eingabestroms, wird hier als Steuerung D aufgeführt.
+[00:41:42.000 --> 00:41:49.000]  Und dann hatten wir insbesondere noch Suspend, Steuerung Z. Das waren die, die wir genannt haben.
+[00:41:49.000 --> 00:41:54.000]  Ihr seht auch zum Beispiel, es gibt hier einen Steuerung S und einen Steuerung Q.
+[00:41:54.000 --> 00:42:02.000]  Die kann man verwenden, wenn man einen Prozess hat, der relativ viele Ausgaben erzeugt.
+[00:42:02.000 --> 00:42:09.000]  Und man aber bestimmte Dinge da mal lesen möchte, die scrollen aber so schnell durch, dass man da nicht hinterher kommt,
+[00:42:09.000 --> 00:42:16.000]  dann kann man Steuerung S drücken, dann wird die Ausgabe eingefroren, also der Prozess läuft weiter, er erzeugt auch weitere Ausgaben.
+[00:42:16.000 --> 00:42:23.000]  Aber man kann in dem Moment sehen, was da gerade eingegeben worden ist und mit Steuerung Q geht es dann nachher weiter.
+[00:42:23.000 --> 00:42:34.000]  Wenn ihr also eure Konsole mal nicht reagiert, dann schaut mal nach, ob ihr versehentlich Steuerung S gedrückt habt.
+[00:42:34.000 --> 00:42:42.000]  Gut, das ist also das, was wir normalerweise haben und um auf das Bild von eben zurückzukommen,
+[00:42:42.000 --> 00:42:51.000]  wenn unsere Tastatur an dem Vordergrundprozess CC, das ist hier der Prozess 3, hängt
+[00:42:51.000 --> 00:43:00.000]  und wir Steuerung Z auf der Tastatur drücken, dann wird der Schellprozess ein Signal SIGSTOP erzeugen,
+[00:43:00.000 --> 00:43:07.000]  auf manchen oder beziehungsweise bei Steuerung C würde eben SIGINT das Interrupt-Signal erzeugen,
+[00:43:07.000 --> 00:43:17.000]  also das dann eben den Prozess wirklich beenden soll, normalerweise würde also SIGSTOP an diesem Prozess senden,
+[00:43:17.000 --> 00:43:24.000]  um ihm mitzuteilen, dass er jetzt suspendet ist und der Schellprozess bekommt das mit,
+[00:43:24.000 --> 00:43:32.000]  in dem er gleichzeitig ein SIGCHILD bekommt und der Signalhändler könnte jetzt untersuchen,
+[00:43:32.000 --> 00:43:37.000]  welche Informationen zu diesem Signal mitgeliefert werden und anhand dessen feststellen,
+[00:43:37.000 --> 00:43:46.000]  dass die ProzessID jetzt wirklich die vom Betriebssystem vergebene ProzessID für diesen Prozess, der eben im Vordergrund war,
+[00:43:46.000 --> 00:43:53.000]  dass der Prozess mit diesem Bezeichner vom Betriebssystem in den Suspendzustand versetzt worden ist
+[00:43:53.000 --> 00:44:00.000]  und deswegen auch keine Eingaben mehr bekommt und der Schell dann eben die Konsole für die Eingabe wieder hat.
+[00:44:00.000 --> 00:44:11.000]  So, dann hatten wir angeschaut, wir versetzen einen Prozess hier, den CC Compiler, in den Hintergrund,
+[00:44:11.000 --> 00:44:18.000]  der kriegt das mitgeteilt, indem er ein SIG-Cont übergeben bekommt beziehungsweise,
+[00:44:18.000 --> 00:44:25.000]  merkt das anhand dessen, ansonsten das Programm, das läuft einfach automatisch weiter,
+[00:44:25.000 --> 00:44:30.000]  also wenn wir ein Programm schreiben müssen, wir uns jetzt erstmal um diese Signale nicht kümmern,
+[00:44:30.000 --> 00:44:37.000]  aber wenn uns das interessiert, dass das passiert ist, dann würden wir eben mit diesen Signalen entsprechend weiterarbeiten können.
+[00:44:39.000 --> 00:44:49.000]  Und hier wurde dann wirklich das mit KIL minus KIL, das Signal SIG-KIL an einem Prozess explizit geschickt
+[00:44:49.000 --> 00:44:56.000]  und der bekommt das dann eben auch ausgeliefert und erfährt davon, dass er jetzt abgebrochen worden ist.
+[00:44:56.000 --> 00:45:05.000]  So, das ist eine einfache Form, wie Prozesse untereinander kommunizieren können.
+[00:45:05.000 --> 00:45:11.000]  Die können sich jetzt nicht besonders viele Daten schicken, also die einzigen Daten, die da zusätzlich zu der Signalnummer anhand dessen,
+[00:45:11.000 --> 00:45:17.000]  man erkennen kann, was ist da passiert, noch geliefert werden, es eben ein kleines bisschen Kontext,
+[00:45:17.000 --> 00:45:24.000]  insbesondere eben die Prozess-ID des sendenden Prozesses, also man weiß dann,
+[00:45:24.000 --> 00:45:29.000]  die eigene Prozess-ID kann man typischerweise herausfinden und man weiß dann aber auch,
+[00:45:29.000 --> 00:45:33.000]  wer hat einem gerade ein Signal gesendet.
+[00:45:33.000 --> 00:45:42.000]  Das ist schon ein ziemlich guter Mechanismus, um Prozesse beeinflussen zu können von außen
+[00:45:42.000 --> 00:45:46.000]  und in diesen Prozessen über ein Signalhändler eine Funktionalität zu haben,
+[00:45:46.000 --> 00:45:50.000]  mit der man dann darauf reagieren kann.
+[00:45:50.000 --> 00:45:56.000]  So, es gibt aber noch eine andere Art, wie Prozesse miteinander kommunizieren können
+[00:45:56.000 --> 00:45:59.000]  und wirklich Daten austauschen, die haben wir nämlich auch schon kennengelernt,
+[00:45:59.000 --> 00:46:07.000]  es ist letztendlich die eine Ausgabeumleitung und die ist eigentlich vor allen Dingen so ein bisschen aus der Faulheit entstanden.
+[00:46:07.000 --> 00:46:12.000]  Man hat ein Kommando und will jetzt aus irgendeinem Grund mit der Ausgabe etwas machen.
+[00:46:12.000 --> 00:46:20.000]  In dem Beispiel, das ist hier jetzt ganz primitiv, die Ansage oder die die Ausgabe,
+[00:46:20.000 --> 00:46:25.000]  welcher Tag es heute und zu welcher Uhrzeit wurde jetzt dieses Kommando Date aufgerufen,
+[00:46:25.000 --> 00:46:27.000]  die wir vielleicht ausdrucken.
+[00:46:27.000 --> 00:46:31.000]  Wir hatten lange Zeit hier im Fachbereichsnetz ein kleines Hilfsprogramm,
+[00:46:31.000 --> 00:46:39.000]  LPRX, das einfach Text genommen hat und in ein Format gewandelt hat,
+[00:46:39.000 --> 00:46:44.000]  dass der Postscript-Drucker unten in der Ebene 0 dann eben gut ausdrucken kann.
+[00:46:44.000 --> 00:46:51.000]  Und bevor man eben wirklich vernünftige gute Editoren hatte,
+[00:46:51.000 --> 00:46:56.000]  mit denen man dann einfach Ctrl+P drückt und den Printdialog aufruft,
+[00:46:56.000 --> 00:46:58.000]  hat man das dann eben benutzt.
+[00:46:58.000 --> 00:47:01.000]  Und deswegen ist das hier als Minimal-Beispiel einfach mit drin.
+[00:47:01.000 --> 00:47:04.000]  Man würde aber das jetzt nicht abtippen wollen.
+[00:47:04.000 --> 00:47:09.000]  Im einfachsten Fall, wenn der Shell das erlaubt,
+[00:47:09.000 --> 00:47:12.000]  dann kann man immerhin Copy-Paste machen im grafischen System,
+[00:47:12.000 --> 00:47:15.000]  dann vielleicht eben auch wirklich mit der Maus markieren.
+[00:47:15.000 --> 00:47:17.000]  Das macht es alles ein bisschen einfacher.
+[00:47:17.000 --> 00:47:22.000]  Es ist immer noch besser als wieder eintippen, aber natürlich will man das nicht machen.
+[00:47:22.000 --> 00:47:25.000]  Die nächste Form, wie man das erreichen könnte,
+[00:47:25.000 --> 00:47:29.000]  wäre über eine temporäre Datei, die man anlegt.
+[00:47:29.000 --> 00:47:37.000]  Also das größer Zeichen war ja das Umlenken der Standard-Eingabe hier in eine Datei blubb.
+[00:47:37.000 --> 00:47:43.000]  Und wenn die schon existiert hat, hat man sie sich gerade überschrieben mit dem aktuellen Datum.
+[00:47:43.000 --> 00:47:46.000]  Das ist also ein kleines bisschen fehlerdrächtig.
+[00:47:46.000 --> 00:47:51.000]  Also ein Grund, warum man diesen Mechanismus nicht immer so machen will.
+[00:47:51.000 --> 00:47:57.000]  Und über die Umlenkung der Standard-Eingabe, also das kleiner Zeichen,
+[00:47:57.000 --> 00:47:59.000]  kann man dann aus dieser Datei lesen.
+[00:47:59.000 --> 00:48:04.000]  Das ist schon in vielen Fällen ein ziemlich guter Mechanismus.
+[00:48:04.000 --> 00:48:07.000]  Insbesondere, wenn man sich aus irgendwelchen Gründen vertan hat,
+[00:48:07.000 --> 00:48:10.000]  bei dem was man dann eben im zweiten Schritt macht,
+[00:48:10.000 --> 00:48:14.000]  dann hat man die Zwischendaten noch und kann immer wieder mit denen arbeiten.
+[00:48:14.000 --> 00:48:19.000]  Aber für die Interprozesskommunikation liefert uns unser Betriebssystem
+[00:48:19.000 --> 00:48:23.000]  einen sehr guten Asynchronen-Mechanismus.
+[00:48:23.000 --> 00:48:29.000]  Und das ist letztendlich eine spezielle Datei, die keinen Namen trägt
+[00:48:29.000 --> 00:48:32.000]  und gar nicht auf einem Datenträger repräsentiert wird,
+[00:48:32.000 --> 00:48:36.000]  sondern einfach Betriebssystem intern durch einen Puffer,
+[00:48:36.000 --> 00:48:39.000]  eine FIFO-Q bereitgestellt wird.
+[00:48:39.000 --> 00:48:45.000]  Also einfach ein Stück Speicher, wo ich auf der einen Seite Daten reinschreiben kann
+[00:48:45.000 --> 00:48:48.000]  und auf der anderen Seite kann ein anderer Prozess sie rauslesen.
+[00:48:48.000 --> 00:48:56.000]  Und das wird durch diesen vertikalen Strich, die sogenannte Pipe, getriggert bzw. realisiert.
+[00:48:56.000 --> 00:49:00.000]  Auf beiden Seiten muss jeweils ein Programmname stehen.
+[00:49:00.000 --> 00:49:06.000]  Also wir haben das Kommando Date, das erzeugt ja einen Prozess.
+[00:49:06.000 --> 00:49:10.000]  Und die Ausgabe, die dieser Prozess erzeugt auf der Standardausgabe,
+[00:49:10.000 --> 00:49:16.000]  die wird mittels dieses Pipe-Symbols dann eben in die Standard-Eingabe des Prozesses,
+[00:49:16.000 --> 00:49:20.000]  den unser Kommando LPRX erzeugt, geschrieben.
+[00:49:20.000 --> 00:49:25.000]  Das kann man sich eben so vorstellen, Date schreibt ein weit nach dem anderen in den Puffer
+[00:49:25.000 --> 00:49:28.000]  und LPRX liest aus dem Puffer.
+[00:49:28.000 --> 00:49:34.000]  Und weil das zwischengespeichert wird, müssen diese beiden Prozesse sich gar nicht selber synchronisieren,
+[00:49:34.000 --> 00:49:38.000]  sondern Date schreibt in seiner Geschwindigkeit da rein
+[00:49:38.000 --> 00:49:44.000]  und LPRX ruft den Systemaufruf "read" und als C-Funktion haben wir das vorhin gerade gesehen,
+[00:49:44.000 --> 00:49:49.000]  auf und kann dann eben so lange lesen, bis das System ihm sagt,
+[00:49:49.000 --> 00:49:55.000]  jetzt hat der Prozess, der hier ursprünglich reingeschrieben hat,
+[00:49:55.000 --> 00:50:01.000]  übrigens den Eingabekanal, meinen Eingabekanal geschlossen, seinen Ausgabekanal.
+[00:50:01.000 --> 00:50:05.000]  Deswegen kann nichts weiter kommen und dann weiß der lesende Prozess eben auch,
+[00:50:05.000 --> 00:50:07.000]  jetzt ist die Eingabe zu Ende.
+[00:50:07.000 --> 00:50:10.000]  So, das kann man natürlich auch kombinieren.
+[00:50:10.000 --> 00:50:16.000]  Man kann sagen, wir haben ein Kommando das Argumente bekommen und das schicken wir jetzt in Sort hinein
+[00:50:16.000 --> 00:50:22.000]  und hier ist es eben so, vorhin hatten wir das Beispiel, wo Sort sich sofort suspendelt hat,
+[00:50:22.000 --> 00:50:26.000]  weil es die Tastatur ja nicht hat und deswegen keine Eingabe lesen kann,
+[00:50:26.000 --> 00:50:32.000]  dadurch, dass es auf der rechten Seite dieses Pipesymbols steht, bekommt Sort input,
+[00:50:32.000 --> 00:50:36.000]  hat also wirklich eine Standard-Eingabe, die sortiert werden kann
+[00:50:36.000 --> 00:50:44.000]  und würde dann eben auf diesen, ja, Indiesedatei fn3 schreiben.
+[00:50:44.000 --> 00:50:50.000]  So, und der Betriebssystem Kern realisiert einfach diese Pipe,
+[00:50:50.000 --> 00:50:54.000]  darum müssen wir uns nicht kümmern, eine sehr einfache Art,
+[00:50:54.000 --> 00:50:58.000]  die Prozesse Asynchron miteinander kommunizieren können
+[00:50:58.000 --> 00:51:04.000]  und das Gute ist, dass man, wenn man das so macht, eine Anwendung wie Sort,
+[00:51:04.000 --> 00:51:07.000]  so schreiben kann, dass sie ständig liest.
+[00:51:07.000 --> 00:51:11.000]  Sie muss also nicht wissen, wie viele Daten kommen da überhaupt.
+[00:51:11.000 --> 00:51:14.000]  Also, sie muss es schon irgendwie sortieren,
+[00:51:14.000 --> 00:51:17.000]  nun mal Erfolg erfordert, dass man alles angeguckt hat.
+[00:51:17.000 --> 00:51:21.000]  Aber zum Beispiel ein Druckprozess, der wirklich Zeilenweise auf den Drucker schickt
+[00:51:21.000 --> 00:51:24.000]  oder eine Seite rendert und die dann schickt,
+[00:51:24.000 --> 00:51:27.000]  der braucht nur den Speicher für die eine Seite
+[00:51:27.000 --> 00:51:31.000]  und dem ist es dann egal, ob da 1000 oder 10.000 Seiten gedruckt wird,
+[00:51:31.000 --> 00:51:36.000]  weil alles eben sequenziell durch diese Pipe von dem Eingabestrom,
+[00:51:36.000 --> 00:51:41.000]  von dem Prozess, der die Eingabe erzeugt geschickt wird.
+[00:51:41.000 --> 00:51:44.000]  So, und weil man das kombinieren kann,
+[00:51:44.000 --> 00:51:47.000]  gibt es dann auch eine kleine Aufgabe zum drüber nachdenken,
+[00:51:47.000 --> 00:51:52.000]  wie jetzt eigentlich, ja sozusagen, wo hier Prozesse,
+[00:51:52.000 --> 00:51:58.000]  Namen von Programmen stehen, die offensichtlich zur Prozesserzeugung führen,
+[00:51:58.000 --> 00:52:04.000]  wo Standard-Eingabe irgendwo hingelegt wird, wo Standard-Ausgabe irgendwo hingelegt wird.
+[00:52:04.000 --> 00:52:08.000]  Könnt ihr im Tutorium dann einmal kurz betrachten
+[00:52:08.000 --> 00:52:12.000]  und entsprechend Fragen dazu.
+[00:52:12.000 --> 00:52:16.000]  So, ein bisschen im Shell haben wir gerade schon gemacht,
+[00:52:16.000 --> 00:52:20.000]  und man sehen will, was waren eigentlich die letzten Kommandos,
+[00:52:20.000 --> 00:52:23.000]  was hatte ich da noch eingetippt, gibt es ein Kommando History,
+[00:52:23.000 --> 00:52:26.000]  das zeigt dann eben, was da so passiert ist, also mit dem,
+[00:52:26.000 --> 00:52:32.000]  wenn ich hier History aufrufe, History,
+[00:52:32.000 --> 00:52:35.000]  dann habe ich offensichtlich schon ein bisschen mehr gemacht
+[00:52:35.000 --> 00:52:42.000]  und das letzte war eben die Parameter meiner Shell angucken,
+[00:52:42.000 --> 00:52:45.000]  davor haben wir Manpages gelesen, davor habe ich mal irgendwie
+[00:52:45.000 --> 00:52:48.000]  versucht, die Shell zu kehlen und so weiter.
+[00:52:48.000 --> 00:52:52.000]  So, und wenn ich jetzt so ein Kommando zum Beispiel,
+[00:52:52.000 --> 00:52:54.000]  dass hier oben nochmal wieder aufrufen wollen würde,
+[00:52:54.000 --> 00:52:57.000]  könnte ich das jetzt per Copy und Paste machen.
+[00:52:57.000 --> 00:53:00.000]  Es gibt verschiedene Arten, wie ich jetzt an dieses Kommando kommen kann.
+[00:53:00.000 --> 00:53:04.000]  Eines auch einfach, dass ich ein Ausrufezeichen nenne
+[00:53:04.000 --> 00:53:07.000]  und die Nummer, die davor steht, nenne,
+[00:53:07.000 --> 00:53:10.000]  dann würde ich diese Forschleife nochmal bekommen.
+[00:53:10.000 --> 00:53:14.000]  Also es gibt Shell-Varianten, da würde die jetzt sofort ausgeführt.
+[00:53:14.000 --> 00:53:16.000]  Hier in dieser Z Shell hat man nochmal die Chance,
+[00:53:16.000 --> 00:53:18.000]  drauf zu gucken oder was zu ändern, zu sagen,
+[00:53:18.000 --> 00:53:21.000]  ich möchte jetzt aber nur eine Sekunde schlafen
+[00:53:21.000 --> 00:53:25.000]  und dann kann ich Enter drücken und meinen Programm laufen lassen.
+[00:53:25.000 --> 00:53:31.000]  Und dann erscheint mein neuer Programmaufruf natürlich auch als letzte Zeile,
+[00:53:31.000 --> 00:53:34.000]  eben hinzugefügte Zeile 200 in der History.
+[00:53:34.000 --> 00:53:37.000]  Und weil man die letzte Zeile immer mal wieder braucht,
+[00:53:37.000 --> 00:53:40.000]  gibt es zwei Möglichkeiten, manchmal mit den File-Tasten,
+[00:53:40.000 --> 00:53:44.000]  bzw. dann kriege ich das letzte Kommando, das hier nicht extra aufgeführt ist.
+[00:53:44.000 --> 00:53:50.000]  Mit den File-Tasten kann ich dadurch navigieren,
+[00:53:50.000 --> 00:53:54.000]  wenn es ein komfortabler Shell ist, oder zwei Ausrufezeichen,
+[00:53:54.000 --> 00:53:57.000]  das ist dann immer das letzte Kommando, in diesem Fall war es History.
+[00:53:57.000 --> 00:54:01.000]  So und das weiß das Shell-Programm,
+[00:54:01.000 --> 00:54:04.000]  weil es in einer Datei gespeichert wird,
+[00:54:04.000 --> 00:54:07.000]  wenn ihr also irgendwo mal einen rechner Hect,
+[00:54:07.000 --> 00:54:10.000]  einen fremden Rechner einbrecht, denkt daran,
+[00:54:10.000 --> 00:54:13.000]  nachdem was ihr gemacht habt, anschließend die History Datei zu löschen,
+[00:54:13.000 --> 00:54:15.000]  damit niemand weiß, was ihr gemacht habt.
+[00:54:15.000 --> 00:54:20.000]  Das ist nämlich immer das, was man als erstes tun muss,
+[00:54:20.000 --> 00:54:22.000]  um einen Spuren zu verwischen.
+[00:54:22.000 --> 00:54:25.000]  So, was können wir noch machen?
+[00:54:25.000 --> 00:54:31.000]  Wir können mit negativen Offsets sagen,
+[00:54:31.000 --> 00:54:34.000]  wie weit wir in der History zurückgehen wollen,
+[00:54:34.000 --> 00:54:36.000]  mit Ausrufezeichen, Ausrufezeichen,
+[00:54:36.000 --> 00:54:40.000]  eben der Abgötzung für minus 1.
+[00:54:40.000 --> 00:54:44.000]  Dann gibt es so eine Art Suchmechanismus,
+[00:54:44.000 --> 00:54:46.000]  da gibt es auch anzwischen Regular Expressions,
+[00:54:46.000 --> 00:54:50.000]  die man angeben kann, man kann auch Substitutions dabei angeben.
+[00:54:50.000 --> 00:54:54.000]  Braucht man eigentlich relativ selten,
+[00:54:54.000 --> 00:54:57.000]  deswegen stehen die auch hier nicht drauf.
+[00:54:57.000 --> 00:55:01.000]  Was man häufiger mal braucht, ist, dass man ein Kommando abgesetzt hat.
+[00:55:01.000 --> 00:55:04.000]  Hier war das, zwei Dateien aneinander zu hängen
+[00:55:04.000 --> 00:55:07.000]  und das Ergebnis in eine Dritte zu schreiben.
+[00:55:07.000 --> 00:55:11.000]  Und im nächsten Moment will man vielleicht
+[00:55:11.000 --> 00:55:16.000]  mit einer der hier genannten Argumente etwas machen.
+[00:55:16.000 --> 00:55:19.000]  Und da gibt es dann eben die Abkürzung
+[00:55:19.000 --> 00:55:22.000]  "Doppelpunkt, Doppelpunkt für das letzte Kommando"
+[00:55:22.000 --> 00:55:24.000]  und wenn man dann noch, sorry,
+[00:55:24.000 --> 00:55:26.000]  zwei Ausrufezeichen für das letzte Kommando,
+[00:55:26.000 --> 00:55:28.000]  also das, was wir gerade ausgeführt haben,
+[00:55:28.000 --> 00:55:30.000]  wenn man noch ein Doppelpunkt kommt,
+[00:55:30.000 --> 00:55:33.000]  dann kann man danach eine Nummer schreiben,
+[00:55:33.000 --> 00:55:36.000]  die einfach die Argumente durchzählt
+[00:55:36.000 --> 00:55:40.000]  und wenn man dann das zweite bzw. die Token durchzählt,
+[00:55:40.000 --> 00:55:43.000]  also zum Beispiel das Symbol für die Eingabeumlenkung,
+[00:55:43.000 --> 00:55:45.000]  ist eben ein eigenes Token.
+[00:55:45.000 --> 00:55:47.000]  Deswegen taucht das in dieser Liste auch auf.
+[00:55:47.000 --> 00:55:52.000]  Ganz oft will man auf das letzte, was man verwendet, zugreifen.
+[00:55:52.000 --> 00:55:55.000]  Deswegen gibt es da eine Abkürzung "Dollar".
+[00:55:55.000 --> 00:55:58.000]  Das ist ja an ganz vielen Stellen, auch bei Regular Expressions,
+[00:55:58.000 --> 00:56:01.000]  dann meint es eben immer irgendwie das Ende,
+[00:56:01.000 --> 00:56:04.000]  das ist eine Konvention, die sich einfach mal
+[00:56:04.000 --> 00:56:06.000]  so ein bisschen herausgebildet hat.
+[00:56:06.000 --> 00:56:09.000]  Das braucht man allerdings so oft,
+[00:56:09.000 --> 00:56:11.000]  das ist dann eben auch Tastenkombinationen,
+[00:56:11.000 --> 00:56:14.000]  dafür gibt es das letzte wieder einzufügen.
+[00:56:14.000 --> 00:56:21.000]  So, dann haben wir noch ein Wildcard-Mechanismus,
+[00:56:21.000 --> 00:56:24.000]  wenn wir zum Beispiel Dateinamen,
+[00:56:24.000 --> 00:56:29.000]  die ganz ähnlich sind, zum Beispiel hier enden alle auf C,
+[00:56:29.000 --> 00:56:35.000]  oder auf Punkt C, in einem Kommando bearbeiten will,
+[00:56:35.000 --> 00:56:37.000]  dann kann man natürlich sie alle auf einmal aufführen,
+[00:56:37.000 --> 00:56:41.000]  also in diesem Beispiel wird ein neues Verzeichnis C erzeugt,
+[00:56:41.000 --> 00:56:45.000]  oder möchte man die drei Dateinamen, die es da gibt,
+[00:56:45.000 --> 00:56:47.000]  dahin verschieben.
+[00:56:47.000 --> 00:56:51.000]  Und das kann man dann natürlich einzeln machen, klar.
+[00:56:51.000 --> 00:56:57.000]  Man braucht beim Move den Dateinamen nicht zu nennen,
+[00:56:57.000 --> 00:57:00.000]  wenn er gleich bleibt, also die Zieldateinamen.
+[00:57:00.000 --> 00:57:04.000]  Wenn das letzte Argument von Move ein Verzeichnis ist,
+[00:57:04.000 --> 00:57:09.000]  dann werden eben die Dateien in dieses Verzeichnis kopiert,
+[00:57:09.000 --> 00:57:13.000]  wenn es Regular Files sind, die da als Liste davor stehen,
+[00:57:13.000 --> 00:57:15.000]  also man kann eine ganze Liste schreiben.
+[00:57:15.000 --> 00:57:20.000]  Wenn das letzte jetzt hier kein Verzeichnisname wäre,
+[00:57:20.000 --> 00:57:25.000]  dann würde Move sich bei drei oder mehr Argumenten beschweren
+[00:57:25.000 --> 00:57:27.000]  und sagen, das geht nicht, ich kann nicht alle Dateien
+[00:57:27.000 --> 00:57:29.000]  auf eine Einzelne abbilden.
+[00:57:29.000 --> 00:57:32.000]  Aber obacht, wenn Move nur zwei Argumente hat,
+[00:57:32.000 --> 00:57:39.000]  und das zweite Argument ist der Name einer regulären Datei
+[00:57:39.000 --> 00:57:41.000]  bzw. einer Datei, die es nicht gibt,
+[00:57:41.000 --> 00:57:44.000]  das ist nicht so schlimm, denn es ist ein Umbenennen.
+[00:57:44.000 --> 00:57:47.000]  Wenn es der Name einer regulären Datei ist, die aber existiert,
+[00:57:47.000 --> 00:57:51.000]  dann hat man die gerade ersetzt durch das erste Argument
+[00:57:51.000 --> 00:57:54.000]  durch die Datei und er den neuen Namen gegeben.
+[00:57:54.000 --> 00:57:57.000]  Also beim Move, man kann es ein bisschen vorsichtig sein.
+[00:57:57.000 --> 00:58:02.000]  In dem Beispiel hier würde man Move, Stern.C,
+[00:58:02.000 --> 00:58:04.000]  und als zweites Argument C sagen,
+[00:58:04.000 --> 00:58:08.000]  und dieser Stern bedeutet für den Shell,
+[00:58:08.000 --> 00:58:10.000]  das ist also eine eingebaute Shell-Funktionalität,
+[00:58:10.000 --> 00:58:15.000]  dass er einfach im aktuellen Verzeichnis guckt,
+[00:58:15.000 --> 00:58:19.000]  welche Dateinamen passen auf dieses Muster,
+[00:58:19.000 --> 00:58:24.000]  und das Muster heißt, es beginnt mit irgendwas
+[00:58:24.000 --> 00:58:26.000]  und endet auf Punkt C.
+[00:58:26.000 --> 00:58:30.000]  Und deswegen würde diese Datei Readme davon nicht erfasst,
+[00:58:30.000 --> 00:58:32.000]  aber unsere C-Programme schon.
+[00:58:32.000 --> 00:58:37.000]  So, und das haben wir in verschiedener Ausprägung,
+[00:58:37.000 --> 00:58:39.000]  also die beliebige Zeichenfolge,
+[00:58:39.000 --> 00:58:41.000]  also eine Datei, die nur Punkt C heißt,
+[00:58:41.000 --> 00:58:44.000]  wäre damit tatsächlich jetzt eben auch verschoben worden.
+[00:58:44.000 --> 00:58:48.000]  Dann ein beliebiges Zeichen, aber nur eins,
+[00:58:48.000 --> 00:58:51.000]  kann man mit einem Fragezeichen abkürzen.
+[00:58:51.000 --> 00:58:54.000]  Dann kann ich sagen, mit inäckigen Klammern
+[00:58:54.000 --> 00:58:56.000]  kann ich eine Menge von Zeichen angeben.
+[00:58:56.000 --> 00:58:59.000]  Wenn ich also zum Beispiel jetzt,
+[00:58:59.000 --> 00:59:02.000]  Moment, was hatten wir im Beispiel,
+[00:59:02.000 --> 00:59:04.000]  Blar, Blubb und Huhu,
+[00:59:04.000 --> 00:59:06.000]  dann könnte ich eben versuchen,
+[00:59:06.000 --> 00:59:08.000]  na gut, da würde ich BL Stern machen,
+[00:59:08.000 --> 00:59:10.000]  um Blar und Blubb zu haben,
+[00:59:10.000 --> 00:59:18.000]  aber wenn es eben auch Hedderfeils da drin gäbe,
+[00:59:18.000 --> 00:59:21.000]  die eben auf Punkt H enden,
+[00:59:21.000 --> 00:59:23.000]  dann könnte ich sowas hier unten,
+[00:59:23.000 --> 00:59:25.000]  so dass wir move Sternpunkt,
+[00:59:25.000 --> 00:59:27.000]  Erkigeklammer auf C, H,
+[00:59:27.000 --> 00:59:29.000]  Erkigeklammer zumachen,
+[00:59:29.000 --> 00:59:31.000]  um die auch gleich mitzubekommen,
+[00:59:31.000 --> 00:59:34.000]  also sowas wie hier genannt wird.
+[00:59:34.000 --> 00:59:36.000]  Und weil es Mengen von Zeichen sind,
+[00:59:36.000 --> 00:59:39.000]  kann man auch, wenn sie aufeinander folgend sind,
+[00:59:39.000 --> 00:59:44.000]  dann einfach Bereiche mit einem Bisszeichen,
+[00:59:44.000 --> 00:59:47.000]  was einfach das Minus ist, angeben.
+[00:59:47.000 --> 00:59:49.000]  Und die kann ich dann auch kombinieren.
+[00:59:49.000 --> 00:59:51.000]  Also alle Kleinbuchstaben, alle Großbuchstaben
+[00:59:51.000 --> 00:59:53.000]  und alle Ziffern würde ich eben mit dem Ausdruck,
+[00:59:53.000 --> 00:59:55.000]  der hier genannt ist, bekommen.
+[00:59:55.000 --> 00:59:57.000]  Also A bis Z,
+[00:59:57.000 --> 00:59:59.000]  Groß A bis Z und Neu bis Neun.
+[00:59:59.000 --> 01:00:01.000]  Und die beiden Abkürzungen
+[01:00:01.000 --> 01:00:03.000]  für das eigene Heimverzeichnis
+[01:00:03.000 --> 01:00:05.000]  und das Heimverzeichnis eines bestimmten,
+[01:00:05.000 --> 01:00:07.000]  einer bestimmten Nutzerin,
+[01:00:07.000 --> 01:00:34.640]  also die
+[01:01:05.000 --> 01:01:07.000]  die
+[01:01:07.000 --> 01:01:09.000]  uns erst mal nicht sagen.
+[01:01:09.000 --> 01:01:11.000]  Aber wir sehen zum Beispiel auch,
+[01:01:11.000 --> 01:01:13.000]  dass der aktuelle Username da steht.
+[01:01:13.000 --> 01:01:18.000]  Dann steht an irgendeiner Stelle der Suchfahrt.
+[01:01:18.000 --> 01:01:20.000]  Das ist eine sehr wichtige Variable,
+[01:01:20.000 --> 01:01:22.000]  die
+[01:01:22.000 --> 01:01:25.000]  hier auf eine Liste von Werten gesetzt sind,
+[01:01:25.000 --> 01:01:28.000]  die mit Doppelpunkt voneinander getrennt sind.
+[01:01:28.000 --> 01:01:31.000]  Und wenn ich ein Kommando eingebe,
+[01:01:31.000 --> 01:01:33.000]  dass kein Schellbild
+[01:01:33.000 --> 01:01:36.000]  in ist, sondern der Name eines ausführbaren Programms ist,
+[01:01:36.000 --> 01:01:38.000]  dann würde der Schellprozess
+[01:01:38.000 --> 01:01:40.000]  den Inhalt dieser Variablen durchgehen
+[01:01:40.000 --> 01:01:42.000]  und in jedem, also jeden Eintrag
+[01:01:42.000 --> 01:01:44.000]  als Verzeichnissnamen auffassen.
+[01:01:44.000 --> 01:01:46.000]  Also der Wichtigste davon ist "Juza Bin".
+[01:01:46.000 --> 01:01:48.000]  Und in diesem Verzeichnissgucken
+[01:01:48.000 --> 01:01:50.000]  gibt es dort eine Datei mit diesem Namen.
+[01:01:50.000 --> 01:01:52.000]  Und wenn ja, dann wird versucht sie auszuführen.
+[01:01:52.000 --> 01:01:54.000]  Wenn sie Ausführungsrechte hat
+[01:01:54.000 --> 01:01:57.000]  und die Berechtigung auch nicht in den Eintritts-Geräten,
+[01:01:57.000 --> 01:02:01.400]  dann ist das ein
+[01:02:01.400 --> 01:02:03.400]  "Hom" und wenn sie die Belechtigung auch hat
+[01:02:03.400 --> 01:02:05.400]  und die Berechtigung auch habe, darauf zuzugreifen,
+[01:02:05.400 --> 01:02:08.400]  dann wird das erfolgreich sein und sonst eben nicht.
+[01:02:08.400 --> 01:02:12.400]  So das sind also zwei ziemlich wichtige Variablen.
+[01:02:12.400 --> 01:02:14.400]  Eine Dritte ist "Home".
+[01:02:14.400 --> 01:02:17.400]  Also auf das eigenen Homeverzeichnis,
+[01:02:17.400 --> 01:02:19.400]  wenn man sich nicht darauf verlassen will,
+[01:02:19.400 --> 01:02:22.400]  dass das Programm in einer Schell ausgeführt wird,
+[01:02:22.400 --> 01:02:25.400]  die wirklich diese Tildeabkürzung kennt,
+[01:02:25.400 --> 01:02:28.400]  dann kann man sich eben eigentlich darauf verlassen,
+[01:02:28.400 --> 01:02:31.400]  dass man immer dieses "Dollar Home" hat.
+[01:02:31.400 --> 01:02:46.400]  So, bevor ich weiter über Variablen rede,
+[01:02:46.400 --> 01:02:49.400]  noch ein kleiner Punkt.
+[01:02:49.400 --> 01:02:53.400]  Wir haben ja schon ganz kurz darüber gesprochen,
+[01:02:53.400 --> 01:02:56.400]  dass manche Dateinamen besser sind als andere.
+[01:02:56.400 --> 01:02:59.400]  Also wir hatten schon, ich hatte das Leerzeichen,
+[01:02:59.400 --> 01:03:03.400]  das hier als SP für Space aufgeführt ist, angesprochen.
+[01:03:03.400 --> 01:03:06.400]  "Cat" würde sich ja unterschiedlich verhalten,
+[01:03:06.400 --> 01:03:11.400]  wenn ich eine Datei habe, die heißt, dies ist ein Dateiname
+[01:03:11.400 --> 01:03:13.400]  und "Cat" darauf aufrufe.
+[01:03:13.400 --> 01:03:15.400]  Dann können wir mal von da eben machen.
+[01:03:15.400 --> 01:03:17.400]  Wir haben ja ein System hier.
+[01:03:17.400 --> 01:03:21.400]  Also ich schreibe mal eben etwas in eine Datei.
+[01:03:25.400 --> 01:03:27.400]  In dem ich sie, ja, so Echo,
+[01:03:27.400 --> 01:03:29.400]  wird einfach das, was ich hier angebe, ausführen.
+[01:03:29.400 --> 01:03:32.400]  Das hätte ich jetzt nicht mal in Anführungszeichen schreiben müssen.
+[01:03:32.400 --> 01:03:42.400]  Er misst jetzt, ja, dies ist eine Datei
+[01:03:42.400 --> 01:03:45.400]  und ihr seht schon, dass ich hier Anführungszeichen
+[01:03:45.400 --> 01:03:49.400]  für den Dateinamen gesetzt habe, also wenn ich LS angebe,
+[01:03:49.400 --> 01:03:51.400]  dann ist dieser Schell auch so nett,
+[01:03:51.400 --> 01:03:55.400]  mir das schon in Anführungszeichen zu setzen, um zu zeigen,
+[01:03:55.400 --> 01:03:57.400]  das ist Einnahme.
+[01:03:57.400 --> 01:04:02.400]  Also "Cat", dies ist eine Datei.
+[01:04:02.400 --> 01:04:07.400]  Würde jetzt dazu führen, dass jedes Token,
+[01:04:07.400 --> 01:04:14.400]  jedes Ding, das hier durch ein Leerzeichen von einer Art abgegrenzt ist,
+[01:04:14.400 --> 01:04:18.400]  als einzelnes Argument betrachtet wird,
+[01:04:18.400 --> 01:04:23.400]  weil das einfach das Trendzeichen für das Trend von Argumenten ist.
+[01:04:23.400 --> 01:04:25.400]  Da gibt es auch eine Variable,
+[01:04:25.400 --> 01:04:27.400]  das ist "EFS Internal Field Separator".
+[01:04:27.400 --> 01:04:30.400]  Und weil die eben auf Leerzeichen gesetzt ist,
+[01:04:30.400 --> 01:04:33.400]  würde "Cat" hier nicht funktionieren.
+[01:04:33.400 --> 01:04:37.400]  Um das sozusagen nachzuweisen,
+[01:04:37.400 --> 01:04:42.400]  kann ich ja einfach mal eine Datei mit dem Namen dies anzeigen
+[01:04:42.400 --> 01:04:44.400]  und da funktioniert es dann tatsächlich,
+[01:04:44.400 --> 01:04:47.400]  aber eben nicht für die, die ich eigentlich haben will.
+[01:04:47.400 --> 01:04:54.400]  Und das kann ich realisieren, indem ich da Anführungszeichen setze.
+[01:04:54.400 --> 01:04:58.400]  Sondern dann bekomme ich tatsächlich den Inhalt meiner Datei.
+[01:04:58.400 --> 01:05:03.400]  Dies ist eine Datei und auch nur die.
+[01:05:03.400 --> 01:05:05.400]  Also das ist ganz wichtig,
+[01:05:05.400 --> 01:05:08.400]  dass wenn ich bestimmte Sonderzeichen habe,
+[01:05:08.400 --> 01:05:10.400]  und wir haben eben viele gesehen,
+[01:05:10.400 --> 01:05:13.400]  die im Schellbereich eine Besonderbedeutung haben,
+[01:05:13.400 --> 01:05:16.400]  wir eben auch Sternen und Fragezeichen und Dollarzeichen,
+[01:05:16.400 --> 01:05:21.400]  dann muss ich Anführungszeichen verwenden
+[01:05:21.400 --> 01:05:30.400]  oder die Zeichen, die Sonderzeichen einzeln eskäpen mit einem Wechselash.
+[01:05:30.400 --> 01:05:33.400]  So, und da gibt es noch eine Besonderheit,
+[01:05:33.400 --> 01:05:36.400]  wenn ich die doppelten Anführungszeichen verwende, so wie eben,
+[01:05:36.400 --> 01:05:39.400]  dann macht es normalerweise keinen Unterschied.
+[01:05:39.400 --> 01:05:42.400]  Es sei denn, es kommt ein Dollarzeichen da drin vor,
+[01:05:42.400 --> 01:05:47.400]  denn dann wird versucht, wirklich ein Variablennamen dort einzusetzen.
+[01:05:47.400 --> 01:06:02.400]  Also zum Beispiel hatten wir ja eben Home und, moment, so muss es sein, Home.
+[01:06:02.400 --> 01:06:05.400]  Sorry.
+[01:06:05.400 --> 01:06:09.400]  DollarHome war ja der Name meines Heimverzeichnisses
+[01:06:09.400 --> 01:06:13.400]  und ich bin gerade in T2, das sieht man hier oben,
+[01:06:13.400 --> 01:06:17.400]  und dann habe ich dieses, dieses eine Datei und kann den Namen ausgeben.
+[01:06:17.400 --> 01:06:25.400]  Wenn ich einfache Anführungszeichen verwendet hätte, so wie hier,
+[01:06:25.400 --> 01:06:30.400]  dann seht ihr, wie hier wird eben diese Variable nicht aufgelöst.
+[01:06:30.400 --> 01:06:33.400]  Das kann ich benutzen, wenn ich erwarte,
+[01:06:33.400 --> 01:06:36.400]  das in der Zeichenkette, die ich hier bearbeite,
+[01:06:36.400 --> 01:06:40.400]  das gilt jetzt nicht nur für Dateinamen, sondern auch für andere Zeichenketten,
+[01:06:40.400 --> 01:06:44.400]  sondern Zeichen sind, die eben im Shell-Bereich dann als variablen
+[01:06:44.400 --> 01:06:48.400]  Dereferenzierung aufgefasst werden könnten.
+[01:06:48.400 --> 01:06:52.400]  So, ich habe noch eine zweite Sache, die davon tatsächlich auch betroffen ist
+[01:06:52.400 --> 01:06:56.400]  und wir hatten eben die doppelten Anführungszeichen
+[01:06:56.400 --> 01:07:00.400]  und die einfachen Anführungszeichen, und jetzt gibt es noch die Backticks,
+[01:07:00.400 --> 01:07:05.400]  also praktisch der rückwärtsgerichtete Tick.
+[01:07:05.400 --> 01:07:08.400]  Der dient dazu, ein Kommando auszuführen.
+[01:07:08.400 --> 01:07:14.400]  Also hier wird in dem Beispiel PVD, also die Angabe des aktuellen Verzeichnisses
+[01:07:14.400 --> 01:07:17.400]  als Beispiel aufgerufen.
+[01:07:17.400 --> 01:07:23.400]  Das heißt, in meinem Beispiel, das ich eben angegeben hatte,
+[01:07:23.400 --> 01:07:26.400]  ich mache das nochmal eben sauber,
+[01:07:26.400 --> 01:07:30.400]  das war dieses hier, statt Home-TE2,
+[01:07:30.400 --> 01:07:40.400]  hätte ich eben auch einfach Backtick Print Working Directory angeben können.
+[01:07:40.400 --> 01:07:47.400]  Und weil Print Working Directory eben genau /Home-Username-TE2
+[01:07:47.400 --> 01:07:51.400]  mir zurückliefert, funktioniert das hier entsprechend auch.
+[01:07:51.400 --> 01:07:56.400]  Und auch hier noch einmal, wenn ich aus irgendwelchen Gründen
+[01:07:56.400 --> 01:08:03.400]  einen Backtick im Dateinamen habe, dann würde ich eben die Single Quartz verwenden.
+[01:08:03.400 --> 01:08:07.400]  So, ein Problem bei dieser Backtick-Geschreibweise ist,
+[01:08:07.400 --> 01:08:09.400]  dass sie nicht schachtelbar ist.
+[01:08:09.400 --> 01:08:13.400]  Und ich könnte jetzt in eine Situation kommen,
+[01:08:13.400 --> 01:08:18.400]  wo mich vielleicht nur der letzte Teil interessiert.
+[01:08:18.400 --> 01:08:21.400]  Im aktuellen Verzeihen, es gibt da ein paar Tricks,
+[01:08:21.400 --> 01:08:23.400]  mit denen man arbeiten kann.
+[01:08:23.400 --> 01:08:26.400]  Zum Beispiel auch PVD kombinieren.
+[01:08:26.400 --> 01:08:32.400]  Also, PVD war ja Home-Kali-TE2 mit einem Kommando,
+[01:08:32.400 --> 01:08:34.400]  das heißt Basename.
+[01:08:34.400 --> 01:08:42.400]  Und Basename würde für Home-Kali-TE2 den letzten Teil zurückgeben.
+[01:08:42.400 --> 01:08:48.400]  Und um jetzt das zu automatisieren,
+[01:08:48.400 --> 01:08:52.400]  würde ich Basename auf PVD aufrufen.
+[01:08:52.400 --> 01:08:56.400]  Aber das ist eben nicht schachtelbar.
+[01:08:56.400 --> 01:09:02.400]  Um es in einem Kommando aufzurufen, kann ich deswegen eine andere Syntags verwenden.
+[01:09:02.400 --> 01:09:07.400]  Nämlich statt Backticks kann ich auch Dollar und dann Klammern sagen.
+[01:09:07.400 --> 01:09:09.400]  Also so was könnte ich sagen.
+[01:09:09.400 --> 01:09:15.400]  Und das ist jetzt tatsächlich mit weiteren, also entweder per Backtick
+[01:09:15.400 --> 01:09:18.400]  oder ich mache das dann eben aus Konsistenzgründen,
+[01:09:18.400 --> 01:09:22.400]  das ist immer komplett schachtelbar.
+[01:09:22.400 --> 01:09:27.400]  Ganz nützlich in eigenen Programmen.
+[01:09:27.400 --> 01:09:31.400]  Und ja, also das ist jetzt ein etwas absurdes Beispiel,
+[01:09:31.400 --> 01:09:33.400]  das ich hier gegeben habe.
+[01:09:33.400 --> 01:09:39.400]  Aber manchmal braucht man das so ein bisschen.
+[01:09:39.400 --> 01:09:43.400]  So, das ist deswegen hier nochmal aufgeführt.
+[01:09:43.400 --> 01:09:47.400]  Und wenn ich jetzt nicht nur Einzeiler schreiben will,
+[01:09:47.400 --> 01:09:50.400]  dann kann ich meine Schälprogramme auch in eine Datei schreiben.
+[01:09:50.400 --> 01:09:54.400]  Ein Beispiel ist hier genannt, das ich eigentlich nicht nennen wollte.
+[01:09:54.400 --> 01:09:57.400]  Das ist das, sorry, das ist eine alte Folie reingerutscht.
+[01:09:57.400 --> 01:09:59.400]  Ein Beispiel PrintDir.
+[01:09:59.400 --> 01:10:02.400]  Also das LS von eben macht was ähnliches,
+[01:10:02.400 --> 01:10:04.400]  aber da hat man sich gefragt, warum tut es das?
+[01:10:04.400 --> 01:10:08.400]  Und jetzt machen wir das mal so, wie es hier gezeigt ist.
+[01:10:08.400 --> 01:10:14.400]  Ich rufe ein Programm MK-Temp auf in meinem Beispiel.
+[01:10:14.400 --> 01:10:17.400]  Und hier habe ich tatsächlich jetzt nochmal die Backticks verwendet.
+[01:10:17.400 --> 01:10:23.400]  Das, was dabei rauskommt, schreibe ich in meine Umgebungsvariable TMP.
+[01:10:23.400 --> 01:10:25.400]  Ja, was macht MK-Temp?
+[01:10:25.400 --> 01:10:29.400]  MK-Temp, das erzeugt mir, wie das Handbuch sagt,
+[01:10:29.400 --> 01:10:31.400]  einen temporären Dateinamen.
+[01:10:31.400 --> 01:10:35.400]  Ich habe vorhin gesagt, wenn wir diesen Trick mit dem,
+[01:10:35.400 --> 01:10:37.400]  wir leiten das in die Datei Blub um,
+[01:10:37.400 --> 01:10:41.400]  um eine Zwischendatei zu erzeugen,
+[01:10:41.400 --> 01:10:45.400]  dann können wir uns die Datei Blub, die da vielleicht vorher existierte, überschreiben.
+[01:10:45.400 --> 01:10:49.400]  Das ist, wenn ich das jetzt auf der Konsole praktisch live mache,
+[01:10:49.400 --> 01:10:51.400]  nicht so das Problem, da kann ich vorher nachgucken.
+[01:10:51.400 --> 01:10:54.400]  Wenn ich ein Programm schreibe, wenn ich also Kommandos ablege
+[01:10:54.400 --> 01:10:58.400]  und mein neues Kommando PrintDir später für was anderes verwenden will,
+[01:10:58.400 --> 01:11:00.400]  ist das vielleicht nicht so angenehm.
+[01:11:00.400 --> 01:11:03.400]  Und da können wir das Betriebssystem einfach dafür sorgen lassen,
+[01:11:03.400 --> 01:11:06.400]  mir einen temporären Dateinamen zu erzeugen,
+[01:11:06.400 --> 01:11:10.400]  der wenig Wahrscheinlichkeit hat,
+[01:11:10.400 --> 01:11:13.400]  dass er mit existierenden Dateinamen kollidiert.
+[01:11:13.400 --> 01:11:19.400]  Also der hat jetzt in einem, per Default, im Verzeichnis /Temp,
+[01:11:19.400 --> 01:11:21.400]  wo die temporären Dateien liegen sollen,
+[01:11:21.400 --> 01:11:23.400]  diesen Namen erzeugt.
+[01:11:23.400 --> 01:11:26.400]  Mit den Kommandos könnte ich sogar jetzt noch steuern,
+[01:11:26.400 --> 01:11:31.400]  was dabei rausgekommen, also könnte steuern,
+[01:11:31.400 --> 01:11:34.400]  wie dieses Muster aussehen soll.
+[01:11:34.400 --> 01:11:38.400]  Und ihr seht, diese Datei gibt es wirklich,
+[01:11:38.400 --> 01:11:42.400]  die ist eben um 9.28 Uhr angelegt worden
+[01:11:42.400 --> 01:11:45.400]  und enthält keinen Inhalt, weil ich noch nichts reingeschrieben habe.
+[01:11:45.400 --> 01:11:49.400]  Also es ist wirklich nur, das Kommando legt mir die Datei an
+[01:11:49.400 --> 01:11:55.400]  und ich müsste sie jetzt eben auch selbst entfernen.
+[01:12:01.400 --> 01:12:05.400]  Ihr seht auch, es ist automatisch mit brauchbaren Rechten angelegt worden.
+[01:12:05.400 --> 01:12:08.400]  Als Eigentümer der Datei darf ich schreiben und lesen
+[01:12:08.400 --> 01:12:11.400]  und sonst darf niemand etwas damit machen.
+[01:12:11.400 --> 01:12:15.400]  So, und das Nützliche, was mir außer diesem Anliegen dieser Datei macht,
+[01:12:15.400 --> 01:12:19.400]  ist, dass es mir das Zurück gibt, den Dateinamen.
+[01:12:19.400 --> 01:12:22.400]  Und das nutze ich eben aus, indem ich das hier,
+[01:12:22.400 --> 01:12:25.400]  der Temporaren der Variablen TMP zuweise
+[01:12:25.400 --> 01:12:30.400]  und dann schreibe ich das Listing mit LS, also der aktuellen Inhalt,
+[01:12:30.400 --> 01:12:35.400]  meiner Datei in diese Datei mit $tmp,
+[01:12:35.400 --> 01:12:39.400]  kriege ich ja den Namen einfach und da wird jetzt hin umgeleitet.
+[01:12:39.400 --> 01:12:42.400]  Und da hänge ich noch was dran, indem ich eben sage,
+[01:12:42.400 --> 01:12:44.400]  ich habe zu einem bestimmten Zeitpunkt,
+[01:12:44.400 --> 01:12:48.400]  mit einem bestimmten Datumsformat, also Tagpunkt, Monatpunkt,
+[01:12:48.400 --> 01:12:52.400]  ja, steht hier als Format, hänge ich das hinten dran
+[01:12:52.400 --> 01:12:54.400]  und dann gebe ich das auf meinen Drucker.
+[01:12:54.400 --> 01:12:59.400]  Und habe hier jetzt noch ein Shell-Operator,
+[01:12:59.400 --> 01:13:03.400]  das doppelte Und-Zeichen verwendet,
+[01:13:03.400 --> 01:13:06.400]  das ist wie in Programmiersprachen Java oder C++,
+[01:13:06.400 --> 01:13:08.400]  das logische Und, das jetzt sagt,
+[01:13:08.400 --> 01:13:11.400]  wenn das Kommando auf der linken Seite erfolgreich war,
+[01:13:11.400 --> 01:13:15.400]  dann wird das ausgeführt, was auf der rechten Seite passiert.
+[01:13:15.400 --> 01:13:19.400]  Und auch hier, wie ihr das aus modernen Programmiersprachen gewohnt seid,
+[01:13:19.400 --> 01:13:22.400]  wird die rechte Seite auch nur dann ausgewertet,
+[01:13:22.400 --> 01:13:25.400]  wenn die linke Seite, also wenn das,
+[01:13:25.400 --> 01:13:28.400]  die linke Seite nicht bereits das Ergebnis dieser logischen Operation
+[01:13:28.400 --> 01:13:29.400]  bestimmt hat.
+[01:13:29.400 --> 01:13:31.400]  Und bei einem logischen Und ist es ja so,
+[01:13:31.400 --> 01:13:35.400]  wenn das erste, der erste Operant bereits false ist,
+[01:13:35.400 --> 01:13:37.400]  weil dieses Kommando fehlschlug,
+[01:13:37.400 --> 01:13:40.400]  dann ist klar, das Gesamtergebnis wird false sein
+[01:13:40.400 --> 01:13:43.400]  und deswegen würde das Remove dort gar nicht mehr ausgeführt.
+[01:13:43.400 --> 01:13:45.400]  Das heißt also, in diesem Fall würde man das Programm
+[01:13:45.400 --> 01:13:47.400]  wahrscheinlich anders schreiben.
+[01:13:47.400 --> 01:13:50.400]  Ich habe das so gemacht, um praktisch,
+[01:13:50.400 --> 01:13:53.400]  wenn es nicht geklappt hat, das Ergebnis,
+[01:13:53.400 --> 01:13:57.400]  was fehlgeschlagen ist, mit, hier wurde irgendwie ein Listing
+[01:13:57.400 --> 01:14:00.400]  erzeugt und an einem bestimmten Zeitpunkt versucht zu drucken,
+[01:14:00.400 --> 01:14:03.400]  dann eben noch da ist und nicht automatisch gelöscht wird.
+[01:14:03.400 --> 01:14:06.400]  Wenn es alles geklappt hat, wird es automatisch gelöscht.
+[01:14:06.400 --> 01:14:08.400]  Dann brauche ich es nicht mehr.
+[01:14:08.400 --> 01:14:12.400]  So, das Programm können wir ja nochmal eben versuchen zu schreiben,
+[01:14:12.400 --> 01:14:15.400]  das oder was ähnliches.
+[01:14:15.400 --> 01:14:22.400]  Ich leg mal eben mein Print-Dier an und sage TMP gleich,
+[01:14:22.400 --> 01:14:25.400]  ich mache jetzt zur Abwechstung,
+[01:14:25.400 --> 01:14:28.400]  mal mit einem Dollarzeichen,
+[01:14:28.400 --> 01:14:32.400]  kann man ja auch mal machen
+[01:14:32.400 --> 01:14:40.400]  und sage TMP,
+[01:14:40.400 --> 01:14:43.400]  Echo gedruckt
+[01:14:43.400 --> 01:14:46.400]  und dann habe ich gesagt,
+[01:14:46.400 --> 01:14:49.400]  Date plus,
+[01:14:49.400 --> 01:14:52.400]  das ist mal einer der wenigen Fälle, wo nicht ein Minus,
+[01:14:52.400 --> 01:14:55.400]  aber ein Minus plus als Zeichen für hier kommt,
+[01:14:55.400 --> 01:14:58.400]  ein Argument angegeben wird.
+[01:14:58.400 --> 01:15:02.400]  Und in der Manual-Page zu Date,
+[01:15:02.400 --> 01:15:05.400]  kann man nachlesen,
+[01:15:05.400 --> 01:15:07.400]  welche Kürze man hier angeben kann
+[01:15:07.400 --> 01:15:09.400]  und kann dann eben sagen, ich möchte ja auch Uhrzeit,
+[01:15:09.400 --> 01:15:12.400]  Zeitzone und so weiter haben.
+[01:15:12.400 --> 01:15:15.400]  So, das hänge ich jetzt hinten dran.
+[01:15:15.400 --> 01:15:18.400]  Und
+[01:15:18.400 --> 01:15:21.400]  jetzt gebe ich das aus,
+[01:15:21.400 --> 01:15:24.400]  weil ich jetzt nicht Zeug auf den Drucker schicken will,
+[01:15:24.400 --> 01:15:27.400]  das aus der virtualen Maschine aber auch nicht funktionieren würde.
+[01:15:27.400 --> 01:15:29.400]  Und
+[01:15:29.400 --> 01:15:32.400]  dieses Programm kann ich jetzt
+[01:15:32.400 --> 01:15:35.400]  indem ich sage, ich habe hier ein paar Newlines,
+[01:15:35.400 --> 01:15:38.400]  ich habe hier ein paar Newlines,
+[01:15:38.400 --> 01:15:41.400]  ich habe hier ein paar Newlines,
+[01:15:41.400 --> 01:15:44.400]  ich habe hier ein paar Newlines,
+[01:15:44.400 --> 01:15:47.400]  ich habe hier ein paar Newlines,
+[01:15:47.400 --> 01:15:50.400]  ich habe hier ein paar Newlines,
+[01:15:50.400 --> 01:15:53.400]  ich habe hier ein paar Newlines,
+[01:15:53.400 --> 01:15:56.400]  ich habe hier ein paar Newlines,
+[01:15:56.400 --> 01:15:59.400]  ich habe hier ein paar Newlines,
+[01:15:59.400 --> 01:16:02.400]  ich habe hier ein paar Newlines,
+[01:16:02.400 --> 01:16:05.400]  ich habe hier ein paar Newlines,
+[01:16:05.400 --> 01:16:08.400]  ich habe hier ein paar Newlines,
+[01:16:08.400 --> 01:16:11.400]  ich habe hier ein paar Newlines,
+[01:16:11.400 --> 01:16:14.400]  das können wir natürlich herausfinden.
+[01:16:14.400 --> 01:16:17.400]  Wahrscheinlich muss ich minus E angeben.
+[01:16:17.400 --> 01:16:20.400]  Ja,
+[01:16:20.400 --> 01:16:23.400]  das machen wir doch mal eben hübsch.
+[01:16:23.400 --> 01:16:29.400]  Ich weiß gar nicht, ob er es da richtig gemacht hatte,
+[01:16:29.400 --> 01:16:32.400]  doch das hatte er richtig gemacht.
+[01:16:32.400 --> 01:16:35.400]  So, das sieht dann auch ein bisschen hübsch aus.
+[01:16:35.400 --> 01:16:38.400]  Also Echo selber erzeugt normalerweise ein Newline,
+[01:16:38.400 --> 01:16:41.400]  das sind da jetzt zwei nochmal zusätzlich.
+[01:16:41.400 --> 01:16:44.400]  So, das ist alles fein,
+[01:16:44.400 --> 01:16:47.400]  aber was ich ja haben möchte, ist,
+[01:16:47.400 --> 01:16:50.400]  dass ich PrintDir ausführen kann,
+[01:16:50.400 --> 01:16:53.400]  als neues Kommando.
+[01:16:53.400 --> 01:16:56.400]  Schritt eins, wenn ich PrintDir eintippe,
+[01:16:56.400 --> 01:16:59.400]  ich hatte eben gesagt, der Inhalt von Path
+[01:16:59.400 --> 01:17:02.400]  wird durchsucht, und wenn wir Path
+[01:17:02.400 --> 01:17:05.400]  ganz genau anschauen, dann sehen wir,
+[01:17:05.400 --> 01:17:10.400]  dass Home-Quality-2 hier nirgendwo drinsteht.
+[01:17:10.400 --> 01:17:14.400]  Ich könnte also meine Datei jetzt,
+[01:17:14.400 --> 01:17:17.400]  zum Beispiel nach Local Bin,
+[01:17:17.400 --> 01:17:20.400]  verschieben.
+[01:17:20.400 --> 01:17:23.400]  Wie man das machen kann, haben wir ja auch schon
+[01:17:23.400 --> 01:17:26.400]  letzte Woche gesehen, ich kann einfach
+[01:17:26.400 --> 01:17:29.400]  einen alias erzeugen, wo es mir die Tilde da.
+[01:17:29.400 --> 01:17:33.400]  Punkt, Lob,
+[01:17:33.400 --> 01:17:36.400]  KÖL,
+[01:17:36.400 --> 01:17:39.400]  Bin, aber ich muss natürlich mein PrintDir
+[01:17:39.400 --> 01:17:42.400]  als erstes Argument haben,
+[01:17:42.400 --> 01:17:45.400]  weil LN ist es ja so, dass, worauf ich den alias erzeugen möchte,
+[01:17:45.400 --> 01:17:48.400]  das erste Argument ist, und weil ich nämlich beliebig viele
+[01:17:48.400 --> 01:17:51.400]  davon erzeugen kann, ist das zweite dann,
+[01:17:51.400 --> 01:17:54.400]  das zweite, und weil ich den genauso nennen will,
+[01:17:54.400 --> 01:17:57.400]  brauche ich hier nur das Verzeichnis anzugeben,
+[01:17:57.400 --> 01:18:00.400]  indem es dann ein PrintDir geben wird,
+[01:18:00.400 --> 01:18:03.400]  dann kann ich das im Prinzip ausführen, kriege allerdings
+[01:18:03.400 --> 01:18:06.400]  jetzt eine neue Meldung, bimmischen die Neid.
+[01:18:06.400 --> 01:18:09.400]  Das liegt daran, dass mein, wenn ich mir das jetzt
+[01:18:09.400 --> 01:18:12.400]  mit LS-L angucke, dass mein PrintDir gar keine
+[01:18:12.400 --> 01:18:15.400]  Ausführungsrechte hat, die muss ich dem Programm noch geben,
+[01:18:15.400 --> 01:18:20.400]  CH-Mod plus X PrintDir,
+[01:18:20.400 --> 01:18:24.400]  und dann bin ich zumindest einen Schritt weiter,
+[01:18:24.400 --> 01:18:27.400]  kann ich das nochmal versuchen.
+[01:18:27.400 --> 01:18:30.400]  Und dann wird es tatsächlich in diesem Fall ausgeführt,
+[01:18:30.400 --> 01:18:33.400]  da hatte ich jetzt ein bisschen Glück,
+[01:18:33.400 --> 01:18:36.400]  er hat nämlich mein Programm geraten,
+[01:18:36.400 --> 01:18:39.400]  das ist das, wo er eben als Schelbprogramm ausführen soll.
+[01:18:39.400 --> 01:18:42.400]  Normalerweise
+[01:18:42.400 --> 01:18:55.400]  normalerweise
+[01:18:55.400 --> 01:18:58.400]  verwenden wir eine Konvention,
+[01:18:58.400 --> 01:19:02.400]  und zwar gibt es eine Abkürzung,
+[01:19:02.400 --> 01:19:05.400]  wenn wir dieses Doppelkreuz, gefolgt von einem Ausrufezeichen,
+[01:19:05.400 --> 01:19:09.400]  an den, in die erste Zeile, direkt an den Anfang
+[01:19:09.400 --> 01:19:12.400]  eines Programms schreiben,
+[01:19:12.400 --> 01:19:15.400]  dass wir von der Kommandozeile aufrufen,
+[01:19:15.400 --> 01:19:18.400]  dann erwartet der Schelb anschließend den Namen
+[01:19:18.400 --> 01:19:21.400]  eines einer ausführbaren Datei,
+[01:19:21.400 --> 01:19:25.400]  die als Interpreter aufgerufen werden soll,
+[01:19:25.400 --> 01:19:29.400]  dem dann der Rest dieser Datei als Argument übergeben wird.
+[01:19:29.400 --> 01:19:31.400]  Das heißt, ich kann hier jetzt sagen,
+[01:19:31.400 --> 01:19:35.400]  für mir mal bitte binn-bash, also das Programm,
+[01:19:35.400 --> 01:19:38.400]  was hier steht, mit binn-bash aus.
+[01:19:38.400 --> 01:19:41.400]  Oder ich befinde mich in der Z-Shale,
+[01:19:41.400 --> 01:19:45.400]  da kann ich natürlich auch sagen, es soll die Z-Shale sein.
+[01:19:45.400 --> 01:19:52.400]  So, eine Sache noch,
+[01:19:52.400 --> 01:19:55.400]  wenn es im lokalen Verzeichnis liegt,
+[01:19:55.400 --> 01:20:00.400]  und ich es nicht in einem Verzeichnis geschrieben habe,
+[01:20:00.400 --> 01:20:04.400]  das in meinem Suchfahrt ist,
+[01:20:04.400 --> 01:20:09.400]  dann kann ich immer über die Angabe des kompletten Dateinamens,
+[01:20:09.400 --> 01:20:13.400]  in diesem Fall, aktuelles Verzeichnis/Printier,
+[01:20:13.400 --> 01:20:16.400]  auch angeben, welches Programm ich da ausführen will.
+[01:20:16.400 --> 01:20:19.400]  Ich hätte jetzt eben auch einen absoluten Fahrt angeben können,
+[01:20:19.400 --> 01:20:24.400]  zum Beispiel Home, TI2, da befinde ich mich ja gerade.
+[01:20:24.400 --> 01:20:26.400]  Und dann funktioniert das auch.
+[01:20:26.400 --> 01:20:29.400]  Das heißt also, das ist eigentlich der Weg,
+[01:20:29.400 --> 01:20:33.400]  wie man normalerweise so ein Schale-Programm schreiben kann.
+[01:20:33.400 --> 01:20:36.400]  Wie gesagt, man muss es ausführbar machen,
+[01:20:36.400 --> 01:20:40.400]  und hat dann ein neues Kommando geschrieben.
+[01:20:40.400 --> 01:20:45.400]  Entweder gibt man den Fahrt mit an, das ist der Normalfall,
+[01:20:45.400 --> 01:20:47.400]  oder bei Dingen, die man wirklich häufig braucht,
+[01:20:47.400 --> 01:20:50.400]  da hat man dann eben irgendwas,
+[01:20:50.400 --> 01:20:52.400]  ein Verzeichnis, das typischerweise BIN heißt,
+[01:20:52.400 --> 01:20:53.400]  aus historischen Gründen,
+[01:20:53.400 --> 01:20:57.400]  wo man dann seine eigenen Programme unterbringen kann.
+[01:20:57.400 --> 01:21:01.400]  So, und ganz typischerweise gibt es ein Verzeichnis,
+[01:21:01.400 --> 01:21:05.400]  das eigentlich bei allen Installationen immer im Fahrt ist,
+[01:21:05.400 --> 01:21:07.400]  das ist User BIN.
+[01:21:07.400 --> 01:21:12.400]  Da finden wir wirklich die wesentlichen Programme,
+[01:21:12.400 --> 01:21:18.400]  die wir typischerweise betrachten wollen.
+[01:21:18.400 --> 01:21:23.400]  Also, da gibt es dann auch wahrscheinlich unser Programm.
+[01:21:23.400 --> 01:21:29.400]  E-Max, LS müssten wir da finden.
+[01:21:29.400 --> 01:21:34.400]  Kommt hier ein bisschen häufiger vor,
+[01:21:34.400 --> 01:21:37.400]  aber sicherlich auch mal als da zum Beispiel,
+[01:21:37.400 --> 01:21:39.400]  sieht man eben, das ist wirklich ein Programm,
+[01:21:39.400 --> 01:21:43.400]  das aufgerufen wird.
+[01:21:43.400 --> 01:21:45.400]  So, Argumente kann ich haben,
+[01:21:45.400 --> 01:21:48.400]  die werden, wie in manchen anderen Skripting-Sprachen auch,
+[01:21:48.400 --> 01:21:49.400]  ab Dollar 1 durchnummeriert,
+[01:21:49.400 --> 01:21:52.400]  Dollar 0 wäre der Name des ausgeführten Programms,
+[01:21:52.400 --> 01:21:54.400]  also wenn ich den haben will,
+[01:21:54.400 --> 01:21:56.400]  oder dem dieses Skript ausgeführt wird,
+[01:21:56.400 --> 01:21:58.400]  dann kann ich Dollar 0 verwenden.
+[01:21:58.400 --> 01:22:01.400]  Und wenn ein Argument nicht angegeben ist,
+[01:22:01.400 --> 01:22:04.400]  dann bleibt die entsprechende Zeichenkette einfach leer.
+[01:22:04.400 --> 01:22:06.400]  Das heißt also, wir hätten jetzt hier,
+[01:22:06.400 --> 01:22:08.400]  wenn ich Datei 1 und Datei 2 angebe,
+[01:22:08.400 --> 01:22:10.400]  dann gibt es dieses Dollar 3,
+[01:22:10.400 --> 01:22:13.400]  einfach die leere Zeichenkette und LS da oben in dem Beispiel,
+[01:22:13.400 --> 01:22:15.400]  interessiert das überhaupt nicht, das kann man machen.
+[01:22:15.400 --> 01:22:17.400]  Ratsamer ist es natürlich,
+[01:22:17.400 --> 01:22:20.400]  die Abkürzung für alle Argumente zu verwenden.
+[01:22:20.400 --> 01:22:22.400]  Da gibt es zwei Varianten.
+[01:22:22.400 --> 01:22:27.400]  Dollar gefolgt von einem Add-Zeichen,
+[01:22:27.400 --> 01:22:29.400]  beziehungsweise Dollar gefolgt von einem Sternzeichen,
+[01:22:29.400 --> 01:22:31.400]  die unterscheiden sich darin,
+[01:22:31.400 --> 01:22:36.400]  dass man normalerweise, anders als in diesem Beispiel gemacht,
+[01:22:36.400 --> 01:22:40.400]  Anführungszeichen, also in diesem Fall doppelte Anführungszeichen,
+[01:22:40.400 --> 01:22:45.400]  um diese variablen Deferenzierung setzt,
+[01:22:45.400 --> 01:22:46.400]  genau aus dem Grund,
+[01:22:46.400 --> 01:22:51.400]  dass wenn dieser Dateiname Sonderzeichen wie Leerzeichen enthält,
+[01:22:51.400 --> 01:22:54.400]  dass man eben die Doppelquorts da drum herum hat.
+[01:22:54.400 --> 01:22:58.400]  Und das würde man hier um jedes Einzelnen machen,
+[01:22:58.400 --> 01:23:01.400]  und das wäre das gleiche, was passiert,
+[01:23:01.400 --> 01:23:06.400]  wenn ich ein Dollar Add-Zeichen in doppelten Anführungszeichen setze,
+[01:23:06.400 --> 01:23:10.400]  dann bekomme ich eben das, was ich da oben würde haben wollen,
+[01:23:10.400 --> 01:23:15.400]  die Anzahl an Argumenten einfach in Doppelquorts gesetzt.
+[01:23:15.400 --> 01:23:18.400]  Wenn ich aber ausnahmsweise mal alles
+[01:23:18.400 --> 01:23:22.400]  als eine große Zeichenkette betrachten möchte,
+[01:23:22.400 --> 01:23:27.400]  dann würde ich dafür Dollar Stern in doppelten Anführungszeichen setz,
+[01:23:27.400 --> 01:23:29.400]  und dann kriege ich genau ein Argument,
+[01:23:29.400 --> 01:23:34.400]  und zwar dann immer mit einem einzelnen Leerzeichen getrennt.
+[01:23:34.400 --> 01:23:37.400]  So, historisches Beispiel, wo das mal verwendet worden ist,
+[01:23:37.400 --> 01:23:39.400]  CC ist inzwischen kein Shellscript mehr.
+[01:23:39.400 --> 01:23:42.400]  Früher hat das dann die einzelnen Werkzeuge,
+[01:23:42.400 --> 01:23:47.400]  also hier ASAssembler und LD für den Linker Loader,
+[01:23:47.400 --> 01:23:50.400]  explizit aufgerufen, das passiert heute nicht mehr,
+[01:23:50.400 --> 01:23:53.400]  sondern da ist CC ein binary executable,
+[01:23:53.400 --> 01:23:56.400]  das dann eben Kindprozesse selber erzeugt.
+[01:23:56.400 --> 01:24:02.400]  So, ein bisschen Programmiersprache habe ich schon gezeigt.
+[01:24:02.400 --> 01:24:06.400]  Wir haben zwei Mechanismen, um Schleifen zu bauen,
+[01:24:06.400 --> 01:24:09.400]  also ich hätte jetzt eben sagen können,
+[01:24:09.400 --> 01:24:13.400]  eine Endloschleife,
+[01:24:13.400 --> 01:24:17.400]  "Why true, do", und dann sage ich irgendwie,
+[01:24:17.400 --> 01:24:21.400]  "Sleep 1, lass mir das Datum ausgeben,
+[01:24:21.400 --> 01:24:23.400]  und lass das dann einfach immer laufen",
+[01:24:23.400 --> 01:24:26.400]  dann kriege ich eben jede Sekunde, jede Uhrzeit,
+[01:24:26.400 --> 01:24:29.400]  und bis ich das mit Steuerung C abbreche.
+[01:24:29.400 --> 01:24:32.400]  "Sündags ist ein bisschen sonderbar",
+[01:24:32.400 --> 01:24:36.400]  ihr seht, ich habe vor, dass du ein Semikolon geschrieben,
+[01:24:36.400 --> 01:24:39.400]  das liegt einfach daran, dass das du sonst
+[01:24:39.400 --> 01:24:41.400]  in eine neue Zeile hätte geschrieben werden müssen.
+[01:24:41.400 --> 01:24:46.400]  Also, Semikolon ist der auch im Shell eben,
+[01:24:46.400 --> 01:24:50.400]  kann man verwenden, um Zeilen-Trennzeichen,
+[01:24:50.400 --> 01:24:54.400]  es beginnt ein neues Statement damit.
+[01:24:54.400 --> 01:24:57.400]  In der Vorschleife, habt ihr das vorhin auch schon gesehen,
+[01:24:57.400 --> 01:24:59.400]  vor dem "Du" hatte ich das.
+[01:24:59.400 --> 01:25:01.400]  Das ist insbesondere interessant,
+[01:25:01.400 --> 01:25:03.400]  weil ich hinter dem "In", wo ich sage,
+[01:25:03.400 --> 01:25:07.400]  was eigentlich die Werte sind, über die iteriert werden soll,
+[01:25:07.400 --> 01:25:11.400]  kann ich auch die Wildcards verwenden.
+[01:25:11.400 --> 01:25:14.400]  Also, wenn ich zum Beispiel, wie in dem vorigen Beispiel,
+[01:25:14.400 --> 01:25:17.400]  mit allen Dateien was machen wollte, die auf Punkt C enden,
+[01:25:17.400 --> 01:25:22.400]  dann könnte ich sagen, vor "F" in Sternpunkt C,
+[01:25:22.400 --> 01:25:27.400]  und könnte in meinem Rumpf der Schleife hinter dem "Du",
+[01:25:27.400 --> 01:25:33.400]  dann für das "F" meine Laufvariable,
+[01:25:33.400 --> 01:25:37.400]  dann eben als Dateinamen verwenden,
+[01:25:37.400 --> 01:25:41.400]  mit "$F" würde ich dann die einzelnen Einträge bekommen.
+[01:25:41.400 --> 01:25:54.400]  So, eine ganz einfache Variante von "ls"
+[01:25:54.400 --> 01:25:58.400]  würde ich dann eben einfach so machen.
+[01:25:58.400 --> 01:26:02.400]  Fallunterscheidungen "if", "then", "else",
+[01:26:02.400 --> 01:26:07.400]  auch so vor dem "then" ein Semikolon oder neue Zeile.
+[01:26:07.400 --> 01:26:09.400]  Im Prinzip gibt es eine Version von "case",
+[01:26:09.400 --> 01:26:12.400]  die dadurch interessant ist, dass die verschiedenen Fälle,
+[01:26:12.400 --> 01:26:15.400]  die man bearbeitet mit "per regular expression"
+[01:26:15.400 --> 01:26:18.400]  bzw. "per wildcard" Muster angegeben werden,
+[01:26:18.400 --> 01:26:20.400]  da kann man also dann relativ viele Fälle auch zusammenfassen,
+[01:26:20.400 --> 01:26:22.400]  wenn man das möchte.
+[01:26:22.400 --> 01:26:25.400]  Und wenn man "if" hat, muss man auch Abfragen machen,
+[01:26:25.400 --> 01:26:27.400]  dann gibt es ein eigenes Programm "test".
+[01:26:27.400 --> 01:26:31.400]  Und dieses Programm hat aus irgendwelchen Gründen
+[01:26:31.400 --> 01:26:35.400]  eine Abkürzung, ein alias-eckige Klammer auf.
+[01:26:35.400 --> 01:26:38.400]  Das heißt, dass auch ganz viele Programme schreiben,
+[01:26:38.400 --> 01:26:40.400]  ihre Tests dann so hin.
+[01:26:40.400 --> 01:26:43.400]  Da ist ein bisschen zu beachten, es gibt den Sprache,
+[01:26:43.400 --> 01:26:46.400]  dass man viele Double Quotes braucht,
+[01:26:46.400 --> 01:26:49.400]  wenn man damit arbeiten will.
+[01:26:49.400 --> 01:26:52.400]  Und weil das Programm "test" heißt,
+[01:26:52.400 --> 01:26:54.400]  ist also erstmal eine schlechte Idee,
+[01:26:54.400 --> 01:26:56.400]  seine eigenen Shellscripte "test" zu nennen,
+[01:26:56.400 --> 01:26:59.400]  dann ruft man immer "test" auf und hat nicht daran gedacht,
+[01:26:59.400 --> 01:27:02.400]  dass man ".west" "test" aufrufen muss, damit es klappt.
+[01:27:02.400 --> 01:27:06.400]  Das andere ist "test" ist eben sehr nützlich.
+[01:27:06.400 --> 01:27:09.400]  Die Handbuchseite sagt uns,
+[01:27:09.400 --> 01:27:12.400]  welche Tests man so machen kann.
+[01:27:12.400 --> 01:27:15.400]  Und die sind eben sehr gut, also eben auch gucken,
+[01:27:15.400 --> 01:27:17.400]  habe ich gerade die leere Zeichenkette,
+[01:27:17.400 --> 01:27:20.400]  Gleichheit von Zeichenketten, Ungleichheit,
+[01:27:20.400 --> 01:27:23.400]  das Zeichen gibt es nicht, da ist ja die,
+[01:27:23.400 --> 01:27:27.400]  hat der Shell-Prozess mir hier offenbar
+[01:27:27.400 --> 01:27:29.400]  irgendwie was schön machen wollen,
+[01:27:29.400 --> 01:27:31.400]  das ist ja das, was ich hier habe,
+[01:27:31.400 --> 01:27:34.400]  das ist das, was ich hier habe, das ist das, was ich hier habe.
+[01:27:34.400 --> 01:27:37.400]  Das ist das, was ich hier habe, das ist das, was ich hier habe.
+[01:27:37.400 --> 01:27:40.400]  Das ist das, was ich hier habe, das ist das, was ich hier habe.
+[01:27:40.400 --> 01:27:43.400]  Das ist das, was ich hier habe, das ist das, was ich hier habe.
+[01:27:43.400 --> 01:27:46.400]  Das ist das, was ich hier habe, das ist das, was ich hier habe.
+[01:27:46.400 --> 01:27:48.400]  Das ist das, was ich hier habe.
+[01:27:48.400 --> 01:27:50.400]  Das ist das, was ich hier habe.
+[01:27:50.400 --> 01:27:52.400]  Das ist das, was ich hier habe.
+[01:27:52.400 --> 01:27:54.400]  Das ist das, was ich hier habe.
+[01:27:54.400 --> 01:27:56.400]  Das ist das, was ich hier habe.
+[01:27:56.400 --> 01:27:58.400]  Das ist das, was ich hier habe.
+[01:27:58.400 --> 01:28:00.400]  Das ist das, was ich hier habe.
+[01:28:00.400 --> 01:28:02.400]  Das ist das, was ich hier habe.
+[01:28:02.400 --> 01:28:04.400]  Das ist das, was ich hier habe.
+[01:28:04.400 --> 01:28:06.400]  Das ist das, was ich hier habe.
+[01:28:06.400 --> 01:28:08.400]  Das ist das, was ich hier habe.
+[01:28:08.400 --> 01:28:10.400]  Das ist das, was ich hier habe.
+[01:28:10.400 --> 01:28:12.400]  Das ist das, was ich hier habe.
+[01:28:12.400 --> 01:28:14.400]  Das ist das, was ich hier habe.
+[01:28:14.400 --> 01:28:16.400]  Das ist das, was ich hier habe.
+[01:28:16.400 --> 01:28:18.400]  Das ist das, was ich hier habe.
+[01:28:18.400 --> 01:28:20.400]  Das ist das, was ich hier habe.
+[01:28:20.400 --> 01:28:22.400]  Das ist das, was ich hier habe.
+[01:28:22.400 --> 01:28:24.400]  Das ist das, was ich hier habe.
+[01:28:24.400 --> 01:28:26.400]  Das ist das, was ich hier habe.
+[01:28:26.400 --> 01:28:28.400]  Das ist das, was ich hier habe.
+[01:28:28.400 --> 01:28:30.400]  Das ist das, was ich hier habe.
+[01:28:30.400 --> 01:28:32.400]  Das ist das, was ich hier habe.
+[01:28:32.400 --> 01:28:34.400]  Das ist das, was ich hier habe.
+[01:28:34.400 --> 01:28:36.400]  Das ist das, was ich hier habe.
+[01:28:36.400 --> 01:28:38.400]  Das ist das, was ich hier habe.
+[01:28:38.400 --> 01:28:40.400]  Das ist das, was ich hier habe.
+[01:28:40.400 --> 01:28:42.400]  Das ist das, was ich hier habe.
+[01:28:42.400 --> 01:28:44.400]  Das ist das, was ich hier habe.
+[01:28:44.400 --> 01:28:46.400]  Das ist das, was ich hier habe.
+[01:28:46.400 --> 01:28:48.400]  Das ist das, was ich hier habe.
+[01:28:48.400 --> 01:28:50.400]  Das ist das, was ich hier habe.
+[01:28:50.400 --> 01:28:52.400]  Das ist das, was ich hier habe.
+[01:28:52.400 --> 01:28:54.400]  Das ist das, was ich hier habe.
+[01:28:54.400 --> 01:28:56.400]  Das ist das, was ich hier habe.
+[01:28:56.400 --> 01:28:58.400]  Das ist das, was ich hier habe.
+[01:28:58.400 --> 01:29:00.400]  Das ist das, was ich hier habe.
+[01:29:00.400 --> 01:29:02.400]  Das ist das, was ich hier habe.

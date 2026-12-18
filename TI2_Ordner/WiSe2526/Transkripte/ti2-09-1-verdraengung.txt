@@ -1,0 +1,196 @@
+In diesem Folienstapel wollen wir uns das Konzept des Pagings in Unix noch etwas genauer anschauen.
+Auch diese Betrachtungen sind in mehrere Teile gegliedert.
+Im ersten Teil gibt es um mehrere mögliche Verfahren zur Seitenverdringung.
+Dazu zunächst eine kurze Wiederholung, was wir bisher über Speicherverwaltung schon betrachtet haben.
+Jeder Prozess hat einen virtuellen Adressraum, in dem eine eigene Speicherverwaltung mit Melloc und Free realisiert werden kann.
+Am möglichen Algorithmen dazu sind zum Beispiel FirstFit, NextFit, BestFit und der Buddy-Algorithmus.
+Die ersten drei haben das grundsätzliche Problem der externen Fragmentierung.
+Beim Buddy-Algorithmus kann es interne Fragmentierung geben.
+Sollen nun neue Datenobjekte im Prozessadressraum angelegt werden, für die nicht genug Freispeicher dort verfügbar ist derzeit.
+So kann das Betriebssystem mit dem Break-Systemaufruf gebeten werden, einen weiteren Adressbereich für diese Informationen vorzusehen.
+Um nun eine Abbildung der virtuellen Adressen auf die Hauptspeicheradressen vorzunehmen,
+gab es klassisch, historisch die beiden getrennten Konzepte der Overlays und des Relocations.
+In dem Segmentierungsmodell kommen beide in gewisser Weise zusammen und werden verfeinert, da hier die Abbildung segmentweise vorgenommen wird.
+Was allerdings eine relativ komplexe Verwaltung über sogenannte Segmenttabellen erforderlich macht.
+Ein deutlich einfacheres Modell ist das Paging.
+Hier haben die Einheiten, die im Hauptspeicher vergeben werden, alle dieselbe Größe, sogenannte PageFrames,
+in die jeweils genau eine Page des Prozessadressraums passt.
+Über eine prozesseigene Page-Tabelle kann nun die Abbildung von virtuellen Adressen auf Hauptspeicheradressen vorgenommen werden.
+Hier nochmal der Ablauf einer solchen Adressromsetzung von der virtuellen Adresse zur Hauptspeicheradresse
+und die jeweilige Rolle der MMU bzw. des Betriebssystems dabei.
+Dies hatten wir uns ja im vorigen Fuyenstapel schon angeschaut.
+Das einzige, was noch übrig geblieben ist, ist die Frage, welche Seite aus dem Hauptspeicher verdrängt werden soll,
+falls wir einen leeren PageFrame benötigen, um eine andere Seite nachladen zu können.
+Um diesen Aspekt wollen wir uns nun im folgenden kümmern.
+Wird nun eine neue Seite im Hauptspeicher benötigt und es ist gerade kein PageFrame frei,
+muss offensichtlich eine andere Seite verdrängt werden.
+Es ist relativ einfach, einen optimalen Algorithmus zu benennen.
+Perfekt wäre es, wenn man die Seite verdrängt, die am längsten in der Zukunft nicht mehr benötigt werden wird.
+Denn dann haben wir den maximalen Nutzen aus dieser Verdrängung gezogen.
+Und wenn diese Seite sogar überhaupt nie wieder gebraucht würde, hätten wir nicht mal schaden dadurch angerichtet.
+Es gibt nur einen kleinen Haken an diesem Algorithmus.
+Betriebssysteme sind einfach keiner hellseher und können also nicht wissen,
+welche Seite am längsten nicht mehr benutzt wird oder gar nicht mehr.
+Das einzige, was wir machen könnten, wäre eine Zukunftsprognose zu wagen,
+mit der man natürlich auch falsch legen kann.
+Wie könnte eine solche Prognose nun aussehen?
+Man könnte sich auf den Standpunkt stellen, man kann eigentlich gar keine Prognose abgeben
+und dann könnte man einfach zufällig irgendeine Seite auswählen.
+Das ist sicherlich ein sehr einfacher Algorithmus, aber er ist auch zu pessimistisch.
+Was man nämlich machen kann, ist, Rückschlüsse aus der jüngeren Vergangenheit zu ziehen
+und daraus eine Prognose für die Zukunft abzuleiten.
+In dem Sinne, was bisher galt, wird sich demnächst wahrscheinlich nicht wesentlich ändern.
+Diese Grundüberlegung hatten wir uns im vorigen Folienstabel bereits mal angeschaut
+und hatten es das Lokalitätsprinzip von Prozessen genannt.
+Unser neues Ziel ist es, also einen Verdrängungseigorithmus zu bauen,
+der die aktuellen Working-Sets der derzeit lauffähigen Prozesse ermittelt.
+Dass das eine gute Idee ist, kann man dadurch plausibilisieren,
+dass man sich mal überlegt, anders vorzugehen.
+Wenn nicht alle Seiten des aktuellen Working-Sets der gerade lauffähigen Prozesse im Hauptspeicher sind,
+gibt es offensichtlich Seiten, die zwar im Working-Sets sind, also eigentlich gerade geblültigt werden,
+aber sich nicht im Hauptspeicher befinden.
+Wir werden also eine hohe Page-Vortrate produzieren, um die Seiten dann halt bei Bedarf nachzuladen.
+Andererseits, wenn wir mehr Seiten in unserem Hauptspeicher haben,
+als in den Working-Sets der aktuell lauffähigen Prozesse sind,
+haben wir offensichtlich Seiten geladen, die im Moment gar nicht benötigt werden,
+d.h. die Page-Vortrate sinkt, auch dadurch nicht, wir haben nur Platz vergeudet.
+Dieser Zusammenhang ist in diesem Bildchen angedeutet.
+Auf der X-Achse haben wir die Anzahl der belegten Page-Frames,
+auf der Y-Achse haben wir die Anzahl der Page-Folts.
+Eine sinnvolle Speicherbelegung haben wir praktisch in dem Knick der Kurve.
+Dort gibt es einen Bereich, der eine akzeptabler Anzahl von Page-Folts identifiziert
+und wie viele Page-Frames dafür gerade belegt sein müssten,
+was den Working-Sets der gerade lauffähigen Prozesse entsprechen sollte.
+Bei mehr belegten Page-Frames geht die Page-Vortrate kaum runter,
+bei weniger belegten Page-Frames geht sie rapide nach oben.
+Um zu bestimmen, welche Seiten gerade zum aktuellen Working-Sets des Prozesses gehören,
+müssen wir wie gesagt Informationen über die jüngere Vergangenheit des Prozessablaufs sammeln.
+Dabei gibt es allerdings eine wesentliche Einschränkung.
+Der Verwaltungsaufwand für dieses Sammeln darf bei den einzelnen Speicherzugriffen
+nicht jeweils zu weiteren Speicherzugriffen führen,
+denn dann würde ein Prozessablauf ja um ein Vielfaches langsamer.
+Dies strengt unseren Algorithmus allerdings erheblich ein, wie wir noch sehen werden.
+Bevor wir uns um verschiedene Ansätze für so einen Verdrängungsalgorithmus anschauen,
+wollen wir zunächst einmal noch einen anderen Aspekt betrachten.
+In den bisherigen Ausführungen waren wir davon ausgegangen,
+dass eine Verdrängung immer dann stattfindet, wenn eine neue Seite geladen werden muss.
+Das ist offensichtlich der spätestmögliche Zeitpunkt.
+Wie in dem Ablaufbildchen ja schon deutlich wurde, geht natürlich das Nachladen deutlich schneller,
+wenn wir zu dem Zeitpunkt bereits mindestens einen leeren Page-Frame zur Verfügung haben.
+Statt die Verdrängung also immer nur bei Bedarf zu machen und durch den Page-Vort zu triggern,
+könnte man den Algorithmus auch so einsetzen, dass eine Freispeicherreserve sichergestellt wird.
+Also die Verdrängung immer dann anzuwerfen, wenn eine minimal Freispeicherreserve unterschritten ist.
+Dann wären in der Regel halt immer leere Page-Frames verfügbar, wenn ein Page-Vort ausgelöst wird
+und wie gesagt, die Page-Vort sind schneller behandelbar.
+Die konkreten Algorithmen sind relativ unabhängig von der Frage,
+wann denn nun eigentlich die Verdrängung typischerweise stattfindet,
+also ob man eher Variante A oder eher Variante B betreibt.
+Bei den drei grundsätzlich verschiedenen Algorithmen, die wir jetzt im Folgenden betrachten wollen,
+werden wir diesen Aspekt jetzt deshalb gar nicht weiter vertiefen.
+Wir kommen aber auf diese Frage im nächsten Teil nochmal wieder zurück.
+Im Folgenden wollen wir uns drei verschiedene Ansätze anschauen,
+wie man vielleicht die aktuellen Wirkingssets der Prozesse bestimmen könnte.
+Unser erster Versuch geht von einer grundsätzlichen Sequenzialität der Programmabarbeitung aus.
+Grundüberlegung ist, was kürzlich in den Hauptspeicher geladen wurde, wird wohl auch noch länger benötigt,
+sollte dort wohl auch erst mal verbleiben.
+Da wir aber nun verdrängen wollen, müssen wir einen Umkehrschloss wagen.
+Der hieße hier, je länger sich etwas im Speicher schon befindet,
+desto wahrscheinlicher ist es, dass es inzwischen überholt ist.
+Ein Algorithmus, der auf dieser Basis arbeitet, heißt FIFU
+und entfernt jene Seite aus dem Hauptspeicher, die sich dort bereits am längsten befindet.
+Dieser Algorithmus kann leicht umgesetzt werden.
+Man müsste einfach nur eine verketterte Liste der Pageframes mitführen nach ihrem Belegungsalter
+und damit verdrängen einfach den ersten in der Liste nehmen.
+Das klingt ja schon mal gut, aber die Frage ist natürlich,
+ist es auch ein guter Algorithmus, was die Qualität der Verdrängung angeht.
+Im Allgemeinen bestimmt FIFU das aktuelle Working-Site nicht besonders gut.
+Zum einen mag es immer wieder benötigte Daten und Stack-Pages geben.
+Das Zugriffsverhalten auf diese Art von Seiten ist normalerweise nicht durch Sequenzialität geprägt.
+Aber auch für die Pages des Textsegmentes unserer Programme gilt Sequenzialität nicht unbedingt als Maßstab.
+So mag es zum Beispiel immer wieder benötigte Dienstprogramme geben, deren Seiten sich zwar schon lange im Hauptspeicher befinden,
+die aber dennoch immer wieder benötigt werden.
+Das Belegungsalter allein ist also offensichtlich noch kein brauchbares Indiz für die aktuelle Wichtigkeit
+oder eben auch Unwichtigkeit einer Seite.
+Und haben wir gerade von immer wieder benötigten Seiten gesprochen,
+vielleicht ist ja die Häuflichkeit des Zugriffs interessant.
+Diese schauen wir uns nun einen zweiten Versuch an.
+Zugriffshäufigkeit spielt ja auch bei der Abarbeitung von Schleifen eine Rolle,
+aber wie gesagt auch bei Programmen, die einfach immer wieder benötigt werden.
+Grundprinzip hier wäre, was oft benutzt wird, muss auch direkt zugreifbar sein.
+Das einfach zu teuer wäre es jedes Mal von der Platte zu holen.
+Klingt auch erstmal plausibel, aber wir mal ja verdrängen, also müssen wir einen Umkehrschluss formulieren.
+Und der würde diesmal so aussehen, je selten da etwas benutzt wird,
+desto wahrscheinlicher ist es, dass es unwichtig ist.
+Ein entsprechender Verdrängungsalgorithmus heißt LFU, da steht für Least Frequently Used,
+also am wenigsten häufig benutzt.
+Diese Algorithmus würde die am seltensten benutzte Seite aus dem Hauptspeicher entfernen.
+Wie sieht nun da eine Bewertung aus?
+Wie aufwendig ist die Umsetzung, wie gut ist das Ergebnis?
+Bezogen auf die Umsetzung sieht es schon ganz schön düster aus,
+denn wir müssten ja für jeden Speicherzugriff einen Zugriffszähler mitführen.
+Und das bedeutet, bei jedem Speicherzugriff sind weitere Speicherzugriffe erforderlich, um diesenzähler eben hoch zu zählen.
+Bleibt noch die Frage, ob der wenigsten das Ergebnis gut wäre?
+Leider nicht, denn Seiten, die vor langer Zeit mal häufig benutzt wurden, bleiben erstmal im Hauptspeicher.
+Während eine frisch geladene Seite sofort wieder entfernt wird, die kann ja noch gar nicht so oft genutzt worden sein.
+Um eine LFU-Variante wirklich nutzbar zu machen, bräuchte man also erstens eine Hardware-Unterstützung,
+die diese Zugriffszähler mitführt bei der Adressumsetzung, also irgendwie in die MMO integriert, mit erledigt.
+Und dann bräuchte man auch noch ein Veralterungskonzept, was die jüngeren Zugriffe wichtiger erscheinen lässt,
+als die Zugriffe, die schon lange zurückliegen.
+Hier in dem Bildchen mal mit so einer Art Schieberregister angedeutet, was die verschiedenen betrachteten Zeitintervalle voneinander trennt.
+Die erforderliche Hardware-Unterstützung gibt es in der Regel nicht.
+Und selbst dann wäre die Umsetzung schon ganz schön komplex.
+Insofern ist der LFU-Ansatz eigentlich keine Option.
+Starten wir noch einen dritten Versuch.
+Diesmal geht es um den Zugriffszeitpunkt.
+Grundüberlegung ist, was kürzlich gebraucht wurde, ist derzeit im Working Set.
+Das klingt erstmal ganz gut, aber wir wollen ja einen Verdrängungsalgorithmus machen, also müssen wir die Sache umdrehen.
+Je länger etwas nicht mehr benutzt wurde, desto wahrscheinlicher ist es, dass es unwichtig ist.
+Ein entsprechender Algorithmus heißt LRU, das steht für Least Recently Used, also übersetzt, am wenigsten kürzlich genutzt.
+LRU entfernt also jene Seite aus dem Hauptspeicher, auf die am längsten nicht mehr zugegriffen wurde.
+Und wie sieht es diesmal mit einer Bewertung aus?
+Das Lokalitätsprinzip ist in der Regel tatsächlich gut erfasst, da die Seiten, die sich gerade im Working Set befinden, ja mit großer Wahrscheinlichkeit auch kürzlich benutzt wurden.
+Natürlich gibt es auch hier Gegenbeispiele, es könnte natürlich ein Programm geben, was eine extrem lange Schleife hat.
+Irgendwann in den Anfang dieser Schleife zurückspringt und zu diesem Zeitpunkt sind diese entsprechenden Informationen bereits verdrängt worden.
+Aber bei den meisten Programmen würde dieser Ansatz gut funktionieren, also eine gute Approximation an den optimalen Algorithmus bieten.
+Allerdings ist das Problem die Umsetzung, denn es erfordert natürlich die Erfassung aller Zugriffszeiten auf alle Seiten.
+Das heißt, bei jedem Speicherzugriff sind weitere Zugriffe erforderlich, um diese Zeiterfassung vorzunehmen.
+Auch hier bräuchte es eine Spezialhardware, die diese Aufgabe durchführen würde, aber in der Regel nicht vorhanden ist.
+Fassen wir also nochmal zusammen.
+FIFO einfach umzusetzen, aber schlechtes Ergebnis.
+LRU komplex umzusetzen und auch schlechtes Ergebnis.
+LRU in der Regel gutes Ergebnis, aber zu komplex umzusetzen.
+Daraus können wir nun ein neues Ziel definieren für unseren Verdrängungsalgorithmus.
+Er sollte einen ähnlichen Grundansatz verfolgen wie LRU, aber deutlich einfacher umzusetzen sein.
+Ziel ist also eine Approximation an LRU.
+Damit werden wir uns im nächsten Teil beschäftigen.
+Bevor wir das jedoch tun, schauen wir uns die Unterschiede der drei bisher betrachteten Algorithmen nochmal an einem einfachen Beispiel an.
+Wir haben einen Hauptspeicher, der nur aus drei Pageframes besteht, A, B und C.
+Und wir haben einen Prozess, der in einer bestimmten Reihenfolge auf die Seiten seines Prozessadressraums zugreift.
+Beginnend mit Seite 1, dann viermal die Seite 2, dann einmal wieder die 1, dann die 3 und so weiter, wie wir gleich in den nächsten Folien noch sehen werden.
+Solange es nur Zuggriffe auf die Seiten 1, 2 und 3 gibt, ist die Abbildung auf den Hauptspeicher ziemlich trivial.
+Wir würden wahrscheinlich die Seite 1 in Pageframe A laden, die 2 in B und die 3 in C.
+Und darin unterscheiden sich auch unsere drei Algorithmen, Vivo, LFU und LRU nicht.
+Interessant wird es erst soweit einer Verdrängung ansteht.
+Das ist in dem Moment der Fall, wo auf die Seite 4 zugegriffen werden soll, die sich ja nun gerade nicht im Hauptspeicher befindet.
+Der Vivo Algorithmus würde jene Seite entfernen, die sich bereits am längsten im Hauptspeicher befindet, also in diesem Fall Seite 1.
+Hier landet Seite 4, also in Frame A.
+Bei LFU würde jene Seite verdrängt werden, auf die am seltensten zugegriffen worden ist, seit dem Laden in den Hauptspeicher.
+Wenn wir die bisherigen Zuggriffe also zählen, kommen wir bei Seite 1 auf 2 Zuggriffe, bei 2 auf 4 und bei 3 auf 1.
+Also würde bei LFU Seite 3 verdrängt werden und Seite 4 landet im Frame C.
+Bei LRU hingegen wird jene Seite verdrängt, auf die am längsten nicht mehr zugegriffen worden ist.
+Schauen wir also von der aktuellen Position rückwärts, stellen wir einen Zugriff auf 3 und davor auf 1 und davor auf 2 fest.
+Auf 2 wurde also offensichtlich am längsten nicht mehr zugegriffen, das heißt hier wird 2 verdrängt und Seite 4 landet in Frame B.
+Dann läuft unser Programm weiter, es wird nochmal wieder auf 4 zugegriffen, dabei ändert sich nichts.
+Dann erfolgt ein weiterer Zugriff auf 1, dabei wird deutlich, dass Vivo sich in gewisser Weise für den falschen Frame entschieden hatte.
+Denn die 1 muss jetzt erneut wieder nachgeladen werden, obwohl sie ja gerade rausgeflogen ist.
+Bei LFU und LRU ändert sich in diesem Beispiel nichts.
+Dann kommt ein Zugriff auf Seite 5, diese muss offensichtlich nachgeladen werden, das heißt wir brauchen wieder eine neue Verdrängung.
+Vivo würde sich für Frame C entscheiden, weil der bisherige Inhalt Seite 3 bereits am längsten im Hauptspeicher ist.
+Auch LFU würde sich für Frame C entscheiden, weil es bisher erst 2 Zugriffer auf Seite 4 gab, während es bereits 3 Zugriffer auf Seite 1 und 4 Zugriffer auf Seite 2 gab.
+In diesem Beispiel würde sich auch LRU für Frame C entscheiden, weil der letzte Zugriff auf Seite 3 am längsten her ist.
+Das heißt in diesem Beispiel sind alle drei Verdrängungen letztlich beim selben Pageframe rausgekommen, aber aus völlig unterschiedlichen Gründen.
+An dieser Stelle bietet sich eine kleine Aufgabe an.
+Wir haben erneut 3 Pageframes, A, B und C, so wie ein Programmablauf mit einer bestimmten Abfolge von Seitenzugriffen auf die Seiten 1 bis 5.
+Und erneut geht es darum, die Unterschiede zwischen den Algorithmen Vivo, LFU und LRU zu verdeutlichen.
+Also die Frage zu klären, wann wird welche Seite gegen welche andere ausgetauscht.
+Und hier noch die Verständnisfragen zu Teil 1.

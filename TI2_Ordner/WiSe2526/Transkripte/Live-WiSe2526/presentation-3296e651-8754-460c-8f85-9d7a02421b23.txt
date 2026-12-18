@@ -1,0 +1,967 @@
+﻿[00:00:00.000 --> 00:00:06.000]  Ich möchte heute noch ein bisschen über Signale sprechen, um etwas besser darüber sprechen zu können.
+[00:00:06.000 --> 00:00:16.000]  Möchte ich vorher noch zwei weitere Aspekte ansprechen, die helfen von einem Prozess der Anwendungen ausführt,
+[00:00:16.000 --> 00:00:24.000]  zu wechseln in den Betriebssystemmodus, also zum Ausführen von Betriebssystemcode.
+[00:00:26.000 --> 00:00:33.000]  Wir haben ja bisher so ein bisschen aus der Nutzersicht angeschaut, wie wir bzw. die Programme, die wir schreiben,
+[00:00:33.000 --> 00:00:40.000]  mit dem Betriebssystem kommunizieren können und dabei auch zwei Abstraktionen des Betriebssystems kennengelernt,
+[00:00:40.000 --> 00:00:45.000]  das Dateisystem, den Dateibegriff und die Prozesse.
+[00:00:45.000 --> 00:00:55.000]  Und die meisten Dinge, die ich gezeigt habe, wurden eben über den Kommando-Interpreter letztendlich das Anwendungsprogramm,
+[00:00:55.000 --> 00:00:59.000]  das das vom Shell-Prozess ausgeführt wird, erledigt.
+[00:00:59.000 --> 00:01:07.000]  Und da gab es dann eben sogenannte Systemaufrufe bzw. Bibliotheksfunktionen, die diese Systemaufrufe kapseln,
+[00:01:07.000 --> 00:01:12.000]  zum Beispiel, um Dateien zu lesen oder zu schreiben.
+[00:01:12.000 --> 00:01:16.000]  Das Betriebssystem kann dann eben noch besondere Aufgaben übernehmen,
+[00:01:16.000 --> 00:01:24.000]  etwa eine anonyme Datei, die sogenannte PIP-Erzeugen, in die ein Prozess seine Standardsausgabe schreiben kann
+[00:01:24.000 --> 00:01:31.000]  und ein anderer Prozess aus seiner Standardeingabe die Daten aus dieser PIP bekommt.
+[00:01:31.000 --> 00:01:34.000]  Und dann gab es eben auch noch Möglichkeiten der Eingabeausgabe,
+[00:01:34.000 --> 00:01:39.000]  Umlenkung um das Betriebssystem praktisch anzuweisen, nicht mit einem Gerät,
+[00:01:39.000 --> 00:01:45.000]  sondern vielleicht mit einer Datei als ein oder Ausgabe Medium zu kommunizieren.
+[00:01:45.000 --> 00:01:56.000]  Hinzu kam beim letzten Mal noch die Sichtweise, dass Prozesse ihren eigenen virtuellen Adressraum vorgegaukelt bekommen,
+[00:01:56.000 --> 00:02:01.000]  dass wir also nicht sich darum kümmern müssen, an welcher Stelle eigentlich der Programmkod,
+[00:02:01.000 --> 00:02:09.000]  der ausgeführt wird, im Hauptspeicher liegt, so dass wir also nicht mit echten Hauptspeicheradressen handieren müssen,
+[00:02:09.000 --> 00:02:18.000]  sondern mit Adressen in ihrem virtuellen Adressraum und das Betriebssystem wird das schon korrekt auf den Hauptspeicher abbilden,
+[00:02:18.000 --> 00:02:26.000]  typischerweise über das Paging, dass wir bei einem späteren Termin auch noch genauer anschauen.
+[00:02:26.000 --> 00:02:35.000]  So, und dann gab es schon einen kurzen Ausblick darauf, dass wir ja begrenzte CPU-Ressourcen haben
+[00:02:35.000 --> 00:02:42.000]  und das Betriebssystem unter anderem auch dafür sorgen muss, dass jeder Prozess ein bisschen Rechenzeit bekommt,
+[00:02:42.000 --> 00:02:51.000]  also je nachdem, wie viele CPUs in unserem Rechner verbaut sind und wie viele Kerne eine jede CPU hat,
+[00:02:51.000 --> 00:02:56.000]  können wir ja nicht alle Prozesse echt parallel zueinander ausführen,
+[00:02:56.000 --> 00:03:04.000]  sondern wenn wir mehr Prozessoren haben als das Produkt aus Anzahl der CPUs und der darauf befindlichen CPU-Kerne,
+[00:03:04.000 --> 00:03:09.000]  dann müssen wir irgendwie eine Verteilung finden und das Betriebssystem erledigt das für uns,
+[00:03:09.000 --> 00:03:18.000]  dass jeder Prozess immer mal ein bisschen Rechenzeit erhält, das sogenannte Prozess-Scheduling.
+[00:03:18.000 --> 00:03:28.000]  Aus der Sicht eines Programms haben wir Maschineninstruktionen, die nacheinander ausgeführt werden,
+[00:03:28.000 --> 00:03:33.000]  vielleicht der lineare Ausführung mal durch einen Sprung unterbrochen,
+[00:03:33.000 --> 00:03:40.000]  aber das passiert alles im eigenen Adressraum zur Erinnerung Texts, bestehend aus Textsegmenten, Datensegmenten und dem Stack.
+[00:03:40.000 --> 00:03:51.000]  Und immer wenn das Anwendungsprogramm mit vom Betriebssystem verwalteten Ressourcen kommunizieren möchte
+[00:03:51.000 --> 00:03:56.000]  oder darauf zugreifen möchte, dann muss es einen Auftrag an das Betriebssystem absetzen,
+[00:03:56.000 --> 00:04:04.000]  einen sogenannten Systemaufruf, das heißt das Betriebssystem stellt Routinen unter Programme zur Verfügung
+[00:04:04.000 --> 00:04:14.000]  und ich kann aus meinem Anwendungsprogramm das Betriebssystem bitten, bestimmte, oder eine bestimmte Routine auszuführen.
+[00:04:14.000 --> 00:04:24.000]  Ich kann dazu dann eben irgendwelche Parameter liefern, die als Input benötigt werden und bekomme typischerweise ein Ergebnis zurück.
+[00:04:24.000 --> 00:04:29.000]  Diese Trennung ist ganz nützlich, die erlaubt es nämlich, den Betriebssystem auch etwas,
+[00:04:29.000 --> 00:04:34.000]  eine Sicht darauf zu behalten, was einem Programm erlaubt ist und was nicht.
+[00:04:34.000 --> 00:04:41.000]  Wir hatten ja schon davon gesprochen, dass Prozesse unterschiedliche Eigentümer mit unterschiedlichen Berechtigungen haben können
+[00:04:41.000 --> 00:04:49.000]  und manche Prozesse, zum Beispiel die Systemprozesse, ein Beispiel aus der letzten Woche, war der Drucker Diemen,
+[00:04:49.000 --> 00:04:55.000]  der eben auf den Drucker zugreifen darf und die verschiedenen Druckjobs z.B. sortiert.
+[00:04:55.000 --> 00:05:06.000]  Damit sie nicht alle durcheinander schreiben, ist da sehr nützlich, hat eben andere Berechtigungen als vielleicht andere normale Prozesse von uns Nutzern.
+[00:05:06.000 --> 00:05:11.000]  So, das ist also ein gewisser Sicherheitsmechanismus.
+[00:05:11.000 --> 00:05:17.000]  Um die verschiedenen Begriffe ein bisschen einzuordnen, gibt es hier eine kleine Übersicht.
+[00:05:17.000 --> 00:05:20.000]  Ich hatte bisher immer von Funktionen gesprochen.
+[00:05:20.000 --> 00:05:25.000]  Das ist eigentlich das, was wir heute in Programmiersprachen ganz typischerweise haben.
+[00:05:25.000 --> 00:05:32.000]  Also Routinen, die Argumente bekommen, irgendwelche Inputparameter und typischerweise ein Ergebnis liefern.
+[00:05:32.000 --> 00:05:39.000]  Wenn nicht, dann gibt es in der älteren Programmiersprachenditeratur auch den Begriff der Prozedur,
+[00:05:39.000 --> 00:05:44.000]  also sozusagen eine Funktion, bei der jetzt nicht so ganz genau spezifiziert ist,
+[00:05:44.000 --> 00:05:47.000]  liefert die überhaupt ein Ergebnis zurück oder nicht.
+[00:05:47.000 --> 00:05:52.000]  Und dann gibt es in der Literatur eben auch noch diese Unterprogramme oder Subroutinen,
+[00:05:52.000 --> 00:05:56.000]  die eben im Betriebssystem Kontext manchmal verwendet werden,
+[00:05:56.000 --> 00:06:04.000]  um abstrakt von Betriebssystemfunktionen zu sprechen, die wir über Systemaufrufe aufrufen.
+[00:06:04.000 --> 00:06:09.000]  Sollte ich aber, wenn ich sage typischerweise wirklich Systemaufruf, um klar zu machen,
+[00:06:09.000 --> 00:06:17.000]  da wird eine Assembler-Instruktion ausgelöst, die eben genau diesen Wechsel realisiert.
+[00:06:17.000 --> 00:06:24.000]  Also erkennt das zum Beispiel aus Risk5-Assembler, dass man dann ein Register mit einer Nummer belegt,
+[00:06:24.000 --> 00:06:28.000]  die dafür steht, dass eine bestimmte Funktion ausgeführt werden soll.
+[00:06:28.000 --> 00:06:34.000]  Meinerwegen das Einlesen von einem Zeichen, das über die Tastatur eingegeben worden ist
+[00:06:34.000 --> 00:06:38.000]  und dann würde man eben einen sogenannten Trap auslösen.
+[00:06:38.000 --> 00:06:45.000]  Das ist in vielen Assembly-Dialekten ein bisschen versteckt, da heißt es dann vielleicht Call oder Ähnliches,
+[00:06:45.000 --> 00:06:51.000]  ist aber letztendlich immer ein Signal, also ein Zeichen an das Betriebssystem,
+[00:06:51.000 --> 00:06:54.000]  das jetzt ein Systemaufruf gemeint ist.
+[00:06:54.000 --> 00:07:01.000]  So, und dann kommt in diesem Kontext seltener vor, wenn wir über objektorientierte Programmierungen sprechen
+[00:07:01.000 --> 00:07:12.000]  und eine Klasse Funktionen oder Prozeduren bereitstellt, dann heißen die ganz typischerweise Methode.
+[00:07:12.000 --> 00:07:22.000]  So, wir wollen einen Trap auslösen, um Betriebssystem-Kode, bzw. überhaupt erst mal Betriebssystem-Funktionalität anzusprechen
+[00:07:22.000 --> 00:07:27.000]  und ich hatte schon darauf hingewiesen, dass das Betriebssystem ja auch Software ist
+[00:07:27.000 --> 00:07:36.000]  und deswegen natürlich auch Platz im Hauptspeicher braucht und auch aus Programmkode in einem Textsegment besteht,
+[00:07:36.000 --> 00:07:43.000]  einen Datenbereich hat mit globalen Daten oder vielleicht dynamisch zur Laufzeit neu erzeugten Daten
+[00:07:43.000 --> 00:07:51.000]  und einem Stack, der insbesondere dann hilft, wenn das Betriebssystem seine Subroutinen aufruft
+[00:07:51.000 --> 00:07:59.000]  und da eben Parameterübergabe machen muss oder Ergebnisse zurückbekommt bzw. hatte ich darauf hingewiesen,
+[00:07:59.000 --> 00:08:06.000]  immer dann, wenn Rekursionen eine Rolle spielt, dann müssen wir eben auch eine Datenstruktur wie den Stack haben,
+[00:08:06.000 --> 00:08:12.000]  um immer wieder neue Stackframes untereinander stapeln zu können.
+[00:08:12.000 --> 00:08:18.000]  So, das bedeutet, unser Betriebssystem-Kern hat eben auch einen eigenen Datenbereich
+[00:08:18.000 --> 00:08:23.000]  und teilt sich den Hauptspeicher typischerweise mit den laufenden Anwendungsprozessen,
+[00:08:23.000 --> 00:08:30.000]  wobei viele der Betriebssystemfunktionen so wichtig sind und eben zeitnah verfügbar sein müssen,
+[00:08:30.000 --> 00:08:36.000]  dass die dann eben auch typischerweise die ganze Zeit im Hauptspeicher vorhanden sind.
+[00:08:36.000 --> 00:08:41.000]  Was wir im Betriebssystem-Kern typischerweise nicht haben, sind Prozesse,
+[00:08:41.000 --> 00:08:49.000]  in dem Sinne, wie wir sie für die Anwenderprozesse, die im sogenannten News-Ahmot-Laufen kennengelernt haben,
+[00:08:49.000 --> 00:08:57.000]  weil das Betriebssystem zum einen intern diese Abstraktion, diese Schachtelungen zum Abgrenzen
+[00:08:57.000 --> 00:09:01.000]  verschiedener Dinge zueinander nicht so dringend braucht, weil das wird der Betriebssystem-Krot
+[00:09:01.000 --> 00:09:08.000]  selber ja hoffentlich so gut programmiert ist, dass er sich nicht eben versehentlich irgendwelche Daten überschreibt
+[00:09:08.000 --> 00:09:16.000]  und sowieso die Betriebssystemfunktionalität meistens in einem privilegierten Modus ausgeführt wird.
+[00:09:16.000 --> 00:09:23.000]  Das heißt also letztendlich alle Zugriffberechtigungen auf, die zur Verfügung stehenden Ressourcen hat,
+[00:09:23.000 --> 00:09:30.000]  also im Prinzip immer Administrationsmodus läuft, weil das ist ja die Aufgabe des Betriebssystems
+[00:09:30.000 --> 00:09:34.000]  im Gegensatz zu den Anwendungsprozessen, die das nicht haben.
+[00:09:34.000 --> 00:09:41.000]  Das heißt also dort haben wir eine Art von Threads, die es typischerweise gibt,
+[00:09:41.000 --> 00:09:47.000]  also nebenläufig zueinander ausgeführte Funktionalitäten, die aber je nach Betriebssystemimplementierung
+[00:09:47.000 --> 00:09:52.000]  eben unterschiedlich realisiert sind und bei ganz einfachen Betriebssystemen haben wir nicht mal das.
+[00:09:52.000 --> 00:09:59.000]  Da gibt es genau einen Ausführungsstrang und die Nebenläufigkeit wird dadurch erzeugt,
+[00:09:59.000 --> 00:10:03.000]  dass wir eben die beiden Mechanismen haben, die heute eine Rolle spielen,
+[00:10:03.000 --> 00:10:08.000]  wie Funktionalitäten im Betriebssystem ausgelöst werden können
+[00:10:08.000 --> 00:10:12.000]  und damit eben vielleicht andere Aktivitäten, die gerade liefen, unterbrochen werden.
+[00:10:12.000 --> 00:10:16.000]  Das sind die sogenannten Traps und die Interrupts.
+[00:10:16.000 --> 00:10:26.000]  So, das bedeutet also nach außen hin, liefert das Betriebssystem Zugriffsschutz,
+[00:10:26.000 --> 00:10:32.000]  damit Anwendungsprozesse eben nicht unautorisiert auf Ressourcen zugreifen können
+[00:10:32.000 --> 00:10:40.000]  und der Betriebssystemkont aber eben schon mit mehr Privilegien ausgeführt werden kann.
+[00:10:40.000 --> 00:10:46.000]  Das heißt also diese Systemaufrufe müssen wir von den normalen Bibliotheksfunktionen abgrenzen
+[00:10:46.000 --> 00:10:51.000]  und haben eben eine bestimmte Schnittstelle, eine Instruktion,
+[00:10:51.000 --> 00:10:59.000]  eben genau diese Systemcall Instruktion oder zum Beispiel ein Kommando, das einen Trap auslöst,
+[00:10:59.000 --> 00:11:07.000]  um dem Betriebssystem zu sagen, jetzt möchten wir in diesen privilegierten Kernmodus,
+[00:11:07.000 --> 00:11:10.000]  also den Kernmodus im Betriebssystem eintreten.
+[00:11:10.000 --> 00:11:17.000]  So der wesentliche Unterschied, also im Betriebssystem Kern wird Betriebssystemkont
+[00:11:17.000 --> 00:11:23.000]  mit höheren Privilegien ausgeführt, typischerweise, als im Anwendungsmodus.
+[00:11:23.000 --> 00:11:31.000]  Für beide Mechanismen, die Traps und die Interrupts, gilt,
+[00:11:31.000 --> 00:11:37.000]  dass der normale Programmfluss eines laufenden Prozesses unterbrochen wird.
+[00:11:37.000 --> 00:11:44.000]  Und zwar haben wir bei den eben schon erwähnten Traps die Prozessinterngründe.
+[00:11:44.000 --> 00:11:49.000]  Das heißt also im Prinzip wird eine Trap ganz oft von dem Prozess selbst ausgelöst
+[00:11:49.000 --> 00:11:56.000]  oder von Ereignissen, die auftreten, die unmittelbar mit dieser Prozessausführung zu tun haben,
+[00:11:56.000 --> 00:12:03.000]  die also zum Beispiel verhindern, dass der Prozess sinnvoll weiter ausgeführt werden könnte.
+[00:12:03.000 --> 00:12:07.000]  Ich hatte vorhin schon das Paging erwähnt und ein Beispiel für eine solche Trap,
+[00:12:07.000 --> 00:12:15.000]  ist, dass eine Seite vom Betriebssystem erst in den Hauptspeicher geladen werden muss.
+[00:12:15.000 --> 00:12:20.000]  Da hatte ich ja gesagt, es gibt diese Blöcke, eben auch Pages oder am deutschen Seiten genannt.
+[00:12:20.000 --> 00:12:27.000]  Und wenn die gerade nicht verfügbar sind, dann würde so eine Trap, so genanter PageFault ausgelöst
+[00:12:27.000 --> 00:12:31.000]  und der Prozess muss eben warten, bis das Betriebssystem dafür gesorgt hat,
+[00:12:31.000 --> 00:12:33.000]  dass die auch verfügbar ist.
+[00:12:33.000 --> 00:12:38.000]  Aber ein anderes Beispiel aus Prozessinterngründen, ein Systemaufruf,
+[00:12:38.000 --> 00:12:45.000]  wenn ich in den Betriebssystem kern springen möchte, um zum Beispiel eine Datei von der Festplatte zu lesen,
+[00:12:45.000 --> 00:12:52.000]  dann würde die Bibliotix-Funktion "Read" in ihrer Implementierung eben einen Trap auslösen,
+[00:12:52.000 --> 00:13:00.000]  der den Betriebssystem sagt, ich kann erst weitermachen, wenn ich Daten von der Festplatte bekommen habe,
+[00:13:00.000 --> 00:13:04.000]  sondern gibt es eben noch diverse andere Situationen.
+[00:13:04.000 --> 00:13:12.000]  Also die Floating Point Unit in Hardware, die kann nicht durch Null definieren, dividieren logischerweise.
+[00:13:12.000 --> 00:13:19.000]  Und wenn ich das in meinem Programm versuche, dann würde eben auch sie ein Problem melden
+[00:13:19.000 --> 00:13:24.000]  und da das Ergebnis und definiert ist, könnte der Prozess nicht weiterarbeiten.
+[00:13:24.000 --> 00:13:28.000]  Also der sogenannte Trap-Handler, die Funktion, die jetzt darauf reagiert.
+[00:13:28.000 --> 00:13:32.000]  Dass für diesen Prozess dieses Ereignis eingetreten ist,
+[00:13:32.000 --> 00:13:35.000]  die würde typischerweise diesen Prozess dann einfach beenden.
+[00:13:35.000 --> 00:13:40.000]  Gleiches, wenn wir versuchen, auf eine illegale Adresse zuzugreifen,
+[00:13:40.000 --> 00:13:44.000]  die also gerade nicht zu diesem laufenden Programm gehört,
+[00:13:44.000 --> 00:13:49.000]  dann würde es eben auch normalerweise einen Programmabbruch geben,
+[00:13:49.000 --> 00:13:52.000]  weil ja unklar ist, wie es dann eigentlich weitergehen soll.
+[00:13:52.000 --> 00:14:03.000]  So, für das laufende Programm sieht eigentlich der Systemaufruf ähnlich aus
+[00:14:03.000 --> 00:14:10.000]  wie ein ganz normaler Prozeduraufruf, deswegen ja auch oft in Bibliotheksfunktionen einfach versteckt.
+[00:14:10.000 --> 00:14:16.000]  Man muss praktisch dazu wissen, dass jetzt hier eine Betriebssystemfunktionalität ausgelöst wird.
+[00:14:16.000 --> 00:14:23.000]  Das ist ganz typisch alles, was mit unseren Abstraktionen, die das Betriebssystem liefert, zu tun hat.
+[00:14:23.000 --> 00:14:29.000]  Also zum Beispiel arbeiten mit Dateien würde eben letztendlich auf einen Systemaufruf führen,
+[00:14:29.000 --> 00:14:31.000]  jedenfalls vieles davon.
+[00:14:31.000 --> 00:14:35.000]  Und aus eigener Programmiererfahrung wisst ihr auch,
+[00:14:35.000 --> 00:14:40.000]  wenn ihr aus einer Dateidaten lest, müsst ihr nicht viel mehr tun, als zu sagen,
+[00:14:40.000 --> 00:14:44.000]  ich brauche die Daten, die sollen in dem folgenden Buffer geschrieben werden
+[00:14:44.000 --> 00:14:47.000]  und da werden vielleicht als String zurückgegeben oder irgendwas.
+[00:14:47.000 --> 00:14:51.000]  Und dann geht das Programm, das laufende Programm normal weiter.
+[00:14:51.000 --> 00:14:56.000]  Und das Betriebssystem muss aber in der Zwischenzeit ernsthaft arbeiten.
+[00:14:56.000 --> 00:15:04.000]  Es muss ja praktisch den Zustand dieses laufenden Prozesses, bevor dieser Systemaufruf,
+[00:15:04.000 --> 00:15:12.000]  oder in dem Moment, wo dieser Systemaufruf gestartet wird, sichern, andere Dinge tun und wieder zurückspielen.
+[00:15:12.000 --> 00:15:16.000]  Das passiert ja typischerweise auf demselben Prozessorkehren.
+[00:15:16.000 --> 00:15:23.000]  Das heißt, die Registerinhalte, die wir gerade haben und zum Beispiel der Zustand des Program-Counters,
+[00:15:23.000 --> 00:15:30.000]  des Deck-Pointers und ähnliches, die erwartet das laufende Programm ja nach Rückkehr aus dieser Subroutine,
+[00:15:30.000 --> 00:15:32.000]  genauso wie sie vorher waren.
+[00:15:32.000 --> 00:15:37.000]  Ansonsten könnten wir nicht sinnvollerweise deterministisch programmieren, wenn das nicht so wäre.
+[00:15:37.000 --> 00:15:45.000]  Und deswegen rettet das Betriebssystem die Dinge auf dem Stack, die es benötigt,
+[00:15:45.000 --> 00:15:53.000]  um diese Subroutine abzuarbeiten und anschließend den Ursprungszustand wiederherzustellen.
+[00:15:53.000 --> 00:15:59.000]  Oft gilt das auch für die Parameter, die diesem Systemaufruf übergeben werden sollen.
+[00:15:59.000 --> 00:16:04.000]  Aus Effizienzgründen werden die heute oftmals in Register geschrieben.
+[00:16:04.000 --> 00:16:11.000]  Das heißt, der Compiler muss dafür sorgen, dass diese Register dann eben für die Parameter verwendet werden.
+[00:16:11.000 --> 00:16:16.000]  Da gibt es Systemaufrufkonventionen für die unterschiedlichen Betriebssysteme,
+[00:16:16.000 --> 00:16:21.000]  wo dann eben die Entwicklerinnen von Compiler Software wissen,
+[00:16:21.000 --> 00:16:25.000]  welche Argumente in welchen Register landen müssen.
+[00:16:25.000 --> 00:16:37.000]  Und dann wird auf jeden Fall der Inhalt des Program-Counters auf dem Stack gespeichert,
+[00:16:37.000 --> 00:16:43.000]  weil für die nächste Adresse, um die anspringen zu können, bei der Rückkehr wird der ja benötigt.
+[00:16:43.000 --> 00:16:49.000]  Und alles Weitere kann dann natürlich die Subroutine, die aufgerufen wird, selber steuern.
+[00:16:49.000 --> 00:16:52.000]  Also zum Beispiel weiß die ja, welche Register sie überschreiben wird
+[00:16:52.000 --> 00:16:58.000]  dann aus Effizienzgründen, vor allen Dingen diejenigen auf den Stack sichern,
+[00:16:58.000 --> 00:17:02.000]  die es im nächsten Moment dann mit neuen Werten belegt.
+[00:17:02.000 --> 00:17:07.000]  Und wenn sie lokale Variablen, mit lokalen Variablen arbeitet,
+[00:17:07.000 --> 00:17:11.000]  kann sie das auch wiederum auf dem Stack erledigen.
+[00:17:11.000 --> 00:17:15.000]  Dann wird diese Funktion ausgeführt.
+[00:17:15.000 --> 00:17:21.000]  Und es gibt auch wiederum eine Konvention, wie etwa ermittelte Rückgabewerte
+[00:17:21.000 --> 00:17:25.000]  an das aufrufende Anwendungsprogramm zurückgegeben werden.
+[00:17:25.000 --> 00:17:32.000]  Mein Beispiel war das Lesen von Daten aus einer Datei oder eben ein Zeichen von der Tastaturlesen.
+[00:17:32.000 --> 00:17:38.000]  Und da muss dann natürlich das Aufrufende der aufrufenden Prozess wissen,
+[00:17:38.000 --> 00:17:44.000]  dass zum einen die Operation funktioniert hat und zum anderen, wo es die Daten findet.
+[00:17:44.000 --> 00:17:48.000]  Und letztendlich wird dann noch der Stack-Pointer wieder zurückgesetzt.
+[00:17:48.000 --> 00:17:53.000]  Das heißt also, das Betriebssystem sorgt dafür, dass der Stack wieder aufgeräumt wird.
+[00:17:53.000 --> 00:17:59.000]  Und in modernen Betriebssystemen sorgt das Betriebssystem typischerweise auch noch dafür,
+[00:17:59.000 --> 00:18:06.000]  dass die Daten, die hier stehen, nicht anschließend einem praktisch in den nächsten Prozess,
+[00:18:06.000 --> 00:18:09.000]  der wieder einen Systemaufruf macht, irgendwie auslesbar werden.
+[00:18:09.000 --> 00:18:14.000]  Also da wird dann immer noch ein bisschen dafür gesorgt, dass da keine Informationen fließen
+[00:18:14.000 --> 00:18:20.000]  zwischen Anwendungsprozessen, die ja eigentlich untereinander komplett abgeschottet sein sollen.
+[00:18:20.000 --> 00:18:26.000]  So, und das Zurückherren an die aufrufende Funktion, also an den Anwendungsprozess,
+[00:18:26.000 --> 00:18:33.000]  geht dann eben einfach darüber, dass der Program Counter wieder mit dem gespeicherten Wert belegt wird.
+[00:18:33.000 --> 00:18:38.000]  Und dann eben Stack-Pointer auf den Ursprungswert setzen.
+[00:18:38.000 --> 00:18:41.000]  So, ein Beispiel hatte ich eben schon genannt.
+[00:18:41.000 --> 00:18:43.000]  Jetzt mal das Schreiben in eine Datei.
+[00:18:43.000 --> 00:18:50.000]  Da bräuchte das Betriebssystem für den Systemaufruf eben die Angabe welcher Datei-Descriptor,
+[00:18:50.000 --> 00:18:56.000]  gern mit FD abgekürzt, verfeildescriptor, also der Index in die Descriptor-Tabelle,
+[00:18:56.000 --> 00:18:58.000]  die wir haben, verwendet werden soll.
+[00:18:58.000 --> 00:19:09.000]  Und dann werden viele solcher Funktionen so realisiert, dass der aufrufende Prozess den Speicherplatz bereitstellen muss,
+[00:19:09.000 --> 00:19:12.000]  in denen das Betriebssystem die Daten dann reinschreibt.
+[00:19:12.000 --> 00:19:17.000]  Das ist zum einen ein bisschen effizienter als das Betriebssystem intern zu machen,
+[00:19:17.000 --> 00:19:22.000]  weil dann eben nicht vom Speicher, der den Betriebssystem zur Verfügung steht,
+[00:19:22.000 --> 00:19:25.000]  auch noch umkopiert werden muss in den Anwendungsprozess,
+[00:19:25.000 --> 00:19:29.000]  sondern das Betriebssystem kann da im Prinzip direkt reinschreiben.
+[00:19:29.000 --> 00:19:36.000]  Und zum anderen weiß der Anwendungsprozess eben eher, wie viel Daten er eigentlich braucht.
+[00:19:36.000 --> 00:19:45.000]  So, und weil wir dann zum Beispiel mehrere Schreib- oder mehrere Leseraufrufe haben müssen.
+[00:19:45.000 --> 00:19:50.000]  Zuerstmals beim Write ist es umgekehrt, das Systemaufruf ist das.
+[00:19:50.000 --> 00:19:53.000]  Das Anwendungsprogramm weiß natürlich, welche Daten zu schreiben sind.
+[00:19:53.000 --> 00:20:00.000]  Bei Read machen wir es eben so, dass der Anwendungsprozess die Daten, also den Datenspeicher bereitstellen muss.
+[00:20:00.000 --> 00:20:05.000]  So ein NC ist es typischerweise so, dass so ein Puffer realisiert wird,
+[00:20:05.000 --> 00:20:09.000]  darüber, dass wir die Anfangsadresse des Speicherbereichs nennen
+[00:20:09.000 --> 00:20:15.000]  und dann die Anzahl der Bytes, die eben aus diesem Puffer gelesen werden sollen,
+[00:20:15.000 --> 00:20:21.000]  für den Systemaufruf Write oder eben maximal vom Betriebssystem zu schreiben sind,
+[00:20:21.000 --> 00:20:24.000]  für den Systemaufruf für Suite.
+[00:20:24.000 --> 00:20:29.000]  So, die Implementierung in der Standard-C-Bibliothek oder eben auch,
+[00:20:29.000 --> 00:20:33.000]  wenn wir andere Programme hier sprachen haben in den jeweiligen Bibliotheken,
+[00:20:33.000 --> 00:20:39.000]  sorgt dafür, dass intern bei dem Aufruf, wenn alle Parameter bereitgestellt sind,
+[00:20:39.000 --> 00:20:46.000]  ein Trap ausgelöst wird, der dann eben die Ausführung in den Kernel-Mode übergibt
+[00:20:46.000 --> 00:20:58.000]  und dann dafür gesorgt wird, dass wir von dem User-Stack, also als erstes werden die Parameter
+[00:20:58.000 --> 00:21:05.000]  auf den sogenannten User-Stack, also das, was wir bisher als Deck des Anwendungsprozesses bezeichnet haben,
+[00:21:05.000 --> 00:21:10.000]  geschrieben werden und eben auch Systemaufrufnummer wie vorhin gesagt
+[00:21:10.000 --> 00:21:16.000]  und weitere Parameter, die wir eventuell brauchen, eben im User-Modus auf den Stack geschrieben werden.
+[00:21:16.000 --> 00:21:20.000]  Das kann die Bibliotheksfunktion problemlos tun.
+[00:21:20.000 --> 00:21:26.000]  Dann wird eben unsere Trap-Instruktion, also als spezialisierte Assembly-Instruktion ausgelöst,
+[00:21:26.000 --> 00:21:36.000]  die dann in den Kernel-Mode umwechselt und ab dann kümmert sich eben der Betriebssystemkern,
+[00:21:36.000 --> 00:21:42.000]  dann darum zum Beispiel, dass auf den Stack, den das Betriebssystem selber hat, den sogenannten Kernel-Stack,
+[00:21:42.000 --> 00:21:47.000]  dann eben diese Registerinhalte, von denen nicht eben Sprach gerettet werden
+[00:21:47.000 --> 00:21:52.000]  und anschließend wird die entsprechende Funktion, die Routine, die da genannt wird,
+[00:21:52.000 --> 00:21:58.000]  die einfach über ein Index in eine Sprung-Tabelle identifiziert wird, dann angesprungen.
+[00:21:58.000 --> 00:22:06.000]  So, das also grundsätzlich ist der Ablauf, den wir hier haben, nochmal in den einzelnen Schritten.
+[00:22:06.000 --> 00:22:16.000]  Und wenn wir fertig sind, dann muss letztendlich die, müssen von dem Kernel-Stack alle Argumente,
+[00:22:16.000 --> 00:22:22.000]  die wieder zurück an das Anwendungsprogramm gegeben werden sollen, natürlich in den User-Stack kopiert werden
+[00:22:22.000 --> 00:22:28.000]  und alles, was nicht mehr gebraucht wird, dann wie gewohnt abgeräumt.
+[00:22:28.000 --> 00:22:34.000]  Dazwischen hat das Betriebssystem Gelegenheit, noch ein paar andere Dinge zu tun und das ist ganz wichtig.
+[00:22:34.000 --> 00:22:39.000]  Also, wenn wir nutzen praktisch jeden Wechsel vom User-Mode in den Kernel-Mode,
+[00:22:39.000 --> 00:22:45.000]  um das Betriebssystem weitere Aufgaben, die gemacht werden, erledigen zu lassen,
+[00:22:45.000 --> 00:22:50.000]  denn ansonsten kommt das Betriebssystem ja gar nicht zum Zuge.
+[00:22:50.000 --> 00:22:57.000]  Also erinnert euch immer daran, Betriebssystem ist Software, jedenfalls zum ganz überwiegenden Teil
+[00:22:57.000 --> 00:23:05.000]  und ist deswegen auch angewiesen, von der CPU im FetchExecuteCycle ausgeführt zu werden.
+[00:23:05.000 --> 00:23:11.000]  Und in ganz einfachen Systemen haben wir eine CPU mit einem Kern und auch da muss das funktionieren
+[00:23:11.000 --> 00:23:18.000]  und während Betriebssystem Code läuft, läuft dann im Prinzip nichts anderes, jedenfalls in diesem vereinfachten Beispiel.
+[00:23:18.000 --> 00:23:24.000]  Und insofern nutzen wir die Zeit im Kernel-Mode zum Beispiel, um dafür zu sorgen,
+[00:23:24.000 --> 00:23:27.000]  dass auch ein anderer Prozess mal Rechenzeit bekommt.
+[00:23:27.000 --> 00:23:30.000]  Also immer wenn ich einen Systemaufruf absetze in meinem Anwendungsprogramm,
+[00:23:30.000 --> 00:23:35.000]  muss ich damit rechnen, dass dieser Prozess eine ganze Weile nichts tut,
+[00:23:35.000 --> 00:23:40.000]  auch wenn vielleicht der Aufruf schon lange abgearbeitet worden ist.
+[00:23:40.000 --> 00:23:44.000]  Und deswegen mache ich einen Print um das auf der Konsole auszugeben.
+[00:23:44.000 --> 00:23:50.000]  Das geht relativ schnell, aber trotzdem sind vielleicht noch ein paar andere Prozesse erstmal dran,
+[00:23:50.000 --> 00:23:54.000]  bevor das Betriebssystem in diesen unteren Bereich kommt
+[00:23:54.000 --> 00:24:00.000]  und die Ausführung wieder an diesen Prozess, der gerade das Print aufgerufen hat, zurückgibt.
+[00:24:00.000 --> 00:24:07.000]  Und die eben schon angesprochenen Signale, die würden auch bei so einer Gelegenheit,
+[00:24:07.000 --> 00:24:13.000]  wenn ein Systemaufruf gerade gemacht wird, an die laufenden Prozesse ausgeliefert werden.
+[00:24:13.000 --> 00:24:23.000]  So, ich hatte anfangs gesagt, neben den Traps haben wir auch noch den anderen Weg ins Betriebssystem,
+[00:24:23.000 --> 00:24:25.000]  nämlich über die Interrupts.
+[00:24:25.000 --> 00:24:31.000]  Wie Traps auch sind das Unterbrechungen eines laufenden Prozesses?
+[00:24:31.000 --> 00:24:37.000]  Und während die Traps eben Prozessinterne Gründe haben,
+[00:24:37.000 --> 00:24:40.000]  passiert in so einem System ja noch eine Menge mehr.
+[00:24:40.000 --> 00:24:47.000]  Also zum Beispiel haben wir einen laufenden Hintergrundprozess, der irgendwelche Dinge tut.
+[00:24:47.000 --> 00:24:55.000]  Und der Prozess, der im Vordergrund ist, der soll jetzt eine Tastatureingabe erhalten.
+[00:24:55.000 --> 00:25:01.000]  Und dann, weil die ja auch wichtig ist und zeitnah auf der Konsole erscheinen soll,
+[00:25:01.000 --> 00:25:05.000]  könnte es eben sein, dass gerade dieser Hintergrundprozess CPU-Zeit bekommt
+[00:25:05.000 --> 00:25:10.000]  und der würde dann durch das Drücken der Tastatur unterbrochen werden,
+[00:25:10.000 --> 00:25:13.000]  obwohl er mit dieser Tastatureingabe überhaupt nichts zu tun hat.
+[00:25:13.000 --> 00:25:20.000]  Prozess externer Grund hat gar nichts mit dem, oder unter Umständen mit dem gerade laufenden Prozess zu tun.
+[00:25:20.000 --> 00:25:26.000]  Und würde aber trotzdem vom Betriebssystem Kern zeitnah behandelt werden sollen.
+[00:25:26.000 --> 00:25:30.000]  Und das ist eben auch das Wesentliche, was wir bei Interrupts haben,
+[00:25:30.000 --> 00:25:39.000]  dass ganz viele Interrupt-Quellen bzw. die Behandlung der Ereignisse, die dort auftreten, zeitkritisch sind.
+[00:25:39.000 --> 00:25:45.000]  Neben den Tastatureingaben oder in gewisser Weise auch das Bewegen der Maus,
+[00:25:45.000 --> 00:25:49.000]  wo wir gerne möchten, als Nutzer die Formildschirm sitzen,
+[00:25:49.000 --> 00:25:57.000]  dass ziemlich sofort etwas passiert, weil nichts komischer ist in der User-Experience,
+[00:25:57.000 --> 00:26:02.000]  als wenn man Tasten drückt und dann passiert erst mal nichts oder mit langer Verzögerung.
+[00:26:02.000 --> 00:26:08.000]  Und um da eben zeitnah darauf reagieren zu können, weil das Betriebssystem dann ja aktiv werden muss,
+[00:26:08.000 --> 00:26:14.000]  würde ein Interrupt ausgelöst, wirklich hardwaremäßig, der dafür sorgt,
+[00:26:14.000 --> 00:26:23.000]  dass das gerade laufende Programm unterbrochen wird und in den Kernel-Mod gewechselt wird,
+[00:26:23.000 --> 00:26:29.000]  um eben eine Behandlungsroutine speziell für diesen Interrupt auszuführen.
+[00:26:29.000 --> 00:26:34.000]  Also da können wir dann eben Subroutinen unterscheiden, je nach Interrupt-Quelle.
+[00:26:34.000 --> 00:26:43.000]  So, und eine neben der Tasteneingabe oder eben Peripheriegeräte, die wir als menschliche Nutzer dann eben wahrnehmen,
+[00:26:43.000 --> 00:26:48.000]  haben wir noch einige andere Quellen solcher Interrupts.
+[00:26:48.000 --> 00:26:57.000]  Das eine ist zum Beispiel, dass bei modernen Festplatten wir jetzt nicht die CPU mit der Arbeit belasten wollen,
+[00:26:57.000 --> 00:27:02.000]  Daten auf ein Datenträger zu schreiben oder vom Datenträger zu lesen,
+[00:27:02.000 --> 00:27:09.000]  weil gerade ältere Datenträger ziemlich langsam sind und verglichen mit der CPU-Taktfrequenz,
+[00:27:09.000 --> 00:27:18.000]  haben wir eigentlich praktisch keine externen Datenträger, also Festplatten oder SSDs,
+[00:27:18.000 --> 00:27:23.000]  die da in der Geschwindigkeit der Ausführung einer CPU auch nur annähernd mitkämen.
+[00:27:23.000 --> 00:27:29.000]  Und insofern, wenn die CPU dieses Schreiben und Lesen einzelner Bytes auf den Datenträger
+[00:27:29.000 --> 00:27:34.000]  oder auch kleiner Blöcke auf den Datenträger selber erledigen müsste,
+[00:27:34.000 --> 00:27:38.000]  dann würden wir den ganzen Rechner ziemlich ausbremsen
+[00:27:38.000 --> 00:27:45.000]  und deswegen gibt es einen Spezialbaustein, den sogenannten DMA-Baustein,
+[00:27:45.000 --> 00:27:50.000]  Direct Memory Access, der einfach Daten kopieren kann.
+[00:27:50.000 --> 00:27:55.000]  Und da können die Bibliotheksfunktionen für das Einlesen von Daten von der Festplatte
+[00:27:55.000 --> 00:28:02.000]  oder eben das Schreiben von Daten auf die Festplatte, die ja vom Hauptspeicher letztendlich
+[00:28:02.000 --> 00:28:07.000]  oder zwischen Hauptspeicher und Festplatte kopiert werden müssen bei dieser Operation,
+[00:28:07.000 --> 00:28:13.000]  wird einfach der DMA-Controller so programmiert, dass er dieses Kopieren vornimmt
+[00:28:13.000 --> 00:28:15.000]  und dann meldet, wenn er fertig ist.
+[00:28:15.000 --> 00:28:18.000]  Und diese Fertigmeldung ist ein Interrupt,
+[00:28:18.000 --> 00:28:25.000]  sagen dann eben oft Fertigmeldung eines Geräts oder Festplatteninterrupt oder so.
+[00:28:25.000 --> 00:28:31.000]  Eigentlich ist die Quelle eben dieser DMA-Controller, der einen DMA-Interrupt auslöst.
+[00:28:31.000 --> 00:28:36.000]  Und als drittes Beispiel wird hier noch das Ticken der Systemuhr genannt,
+[00:28:36.000 --> 00:28:45.000]  alle zeitkritischen Aufgaben, die wir haben und insbesondere eben auch das Wechseln zwischen Prozessen
+[00:28:45.000 --> 00:28:52.000]  im Rahmen des Prozesses, Scalulings, würde eben an diesem Systemuhr tick hängen,
+[00:28:52.000 --> 00:28:55.000]  also dem sogenannten Clock-Tick Interrupt.
+[00:28:55.000 --> 00:29:04.000]  Wir haben ja einen Taktgenerator auf jedem Rechner, von dem letztendlich auch der CPU-Takt abgeleitet ist
+[00:29:04.000 --> 00:29:09.000]  und in regelmäßigen Abständen können wir den einfach einen Interrupt auslösen lassen.
+[00:29:09.000 --> 00:29:14.000]  Und weil als Folge dieses Interrupts der laufende Prozess unterbrochen wird
+[00:29:14.000 --> 00:29:20.000]  und der Betriebssystem Code angesprungen wird, um eben genau diesen Clock-Tick Interrupt zu behandeln,
+[00:29:20.000 --> 00:29:27.000]  hat das Betriebssystem Gelegenheit festzulegen, dass jetzt dieser Prozess lange genug ausgeführt worden ist
+[00:29:27.000 --> 00:29:31.000]  und stattdessen ein anderer Prozess nun mal an der Reihe ist.
+[00:29:31.000 --> 00:29:34.000]  Das geht also alles über den Clock-Tick Interrupt.
+[00:29:34.000 --> 00:29:51.000]  So, auch hier brauchen wir wieder im Prinzip die gleichen Arten von Behandlungsaufgaben, die wir bei den Traps gesehen haben.
+[00:29:51.000 --> 00:29:56.000]  Typischerweise, wenn wir mit Hardware agieren, dann fließen da vielleicht auch noch Daten.
+[00:29:56.000 --> 00:29:59.000]  Also ein Tastaturzeichen wird eingegeben.
+[00:29:59.000 --> 00:30:04.000]  Eine Tastatur hat normalerweise einen kleinen Pufferspeicher, wo die eingegebenen Zeichen
+[00:30:04.000 --> 00:30:07.000]  oder zumindest ein paar Zeichen gespeichert werden können.
+[00:30:07.000 --> 00:30:15.000]  Und das Betriebssystem hätte als erste Aufgabe, das nächste Zeichen, das anliegt, aus diesem Speicher auszulesen,
+[00:30:15.000 --> 00:30:21.000]  damit nicht, wenn jemand sehr schnell tippen kann, beziehungsweise das Abholen dieser Zeichen zu lange dauert,
+[00:30:21.000 --> 00:30:23.000]  die dann irgendwie verloren gehen würden.
+[00:30:23.000 --> 00:30:31.000]  Das würde also passieren und das Betriebssystem würde dann das eingegebene Zeichen dem Vordergrundprozess,
+[00:30:31.000 --> 00:30:39.000]  der gerade den Standard in den Kanal hat, dann eben auch praktisch, ja, oder das Zeichen für den Bereitstellen,
+[00:30:39.000 --> 00:30:44.000]  der muss dann, wenn er das haben will, eben wirklich eine Read-Funktion auslösen
+[00:30:44.000 --> 00:30:49.000]  und würde dann aufgeweckt werden, wenn dieses Zeichen angegeben worden ist.
+[00:30:49.000 --> 00:30:54.000]  So bei Festplattenoperationen können wir erstmal zur Kenntnis nehmen, dass da was fertig geworden ist,
+[00:30:54.000 --> 00:30:59.000]  aber da kann man dann eben weitere anstehende Aufträge absetzen.
+[00:30:59.000 --> 00:31:06.000]  Oder wenn es um das Lesen von Daten ging, könnte man die jetzt eben auch an den Prozester ein Read-Aufgerufen hat ausliefern.
+[00:31:06.000 --> 00:31:13.000]  Und dann haben wir eben das Ganze behandeln, zum einen intern vielleicht die Uhrzeit noch anpassen,
+[00:31:13.000 --> 00:31:20.000]  weil wir ja nicht jedes Mal eine Synchronisierung über das Netz machen, sondern einfach selber die eigene Uhr benutzen
+[00:31:20.000 --> 00:31:25.000]  und natürlich eben auch das Prozess-Scheduling, was an diesem Ploktic Interrupt hängt.
+[00:31:25.000 --> 00:31:33.000]  So, wichtig ist eben, dass wir unterschiedliche Arten von Aufträgen haben, die schnell behandelt werden müssen,
+[00:31:33.000 --> 00:31:38.000]  aber wenn man auf diese Liste guckt, dann ist schnell eben auch relativ.
+[00:31:38.000 --> 00:31:45.000]  Also unser Prozess-Scheduling und alles, was mit Zeit zu tun hat, muss sehr schnell gehen.
+[00:31:45.000 --> 00:31:54.000]  Das ist der Turpuffer. Na ja, gut, da haben wir eben den, den noch ein bisschen Spielraum,
+[00:31:54.000 --> 00:32:02.000]  je nachdem wie schnell man tippen kann, aber in dieser Zeit sollten die Zeichen dann eben auch abgeholt werden.
+[00:32:02.000 --> 00:32:10.000]  Und Festplatten sind vergleichsweise langsam, brauchen eben vielleicht auch nicht ganz so schnelle Behandlung.
+[00:32:10.000 --> 00:32:14.000]  Das hängt dann eben so ein bisschen davon ab, zum einen, ob man liest oder schreibt
+[00:32:14.000 --> 00:32:18.000]  und zum anderen, wie viele Aufträge da gerade anliegen.
+[00:32:18.000 --> 00:32:24.000]  So, das sind alles Dinge, die gemacht werden müssen letztendlich, sobald sie eintreten,
+[00:32:24.000 --> 00:32:30.000]  das heißt also der laufende Prozess, der unter Umständen überhaupt nichts mit diesen Ereignissen zu tun hat,
+[00:32:30.000 --> 00:32:37.000]  soll unterbrochen werden, damit die CPU Betriebssystem-Code zum Behandeln dieser Interrupts,
+[00:32:37.000 --> 00:32:41.000]  also dieser Ereignisse dann eben ausführen kann.
+[00:32:41.000 --> 00:32:46.000]  Das heißt, wir haben wieder die Situation, Prozess läuft, jetzt tritt ein Interrupt auf.
+[00:32:46.000 --> 00:32:51.000]  Das heißt also, der Prozess hat auch nicht selber irgendwas gemacht, was dazu führt,
+[00:32:51.000 --> 00:32:55.000]  dass dieses Ereignisseintritt wird also völlig keilt erwischt.
+[00:32:55.000 --> 00:32:58.000]  Betriebssystem-Code wird angesprungen.
+[00:32:58.000 --> 00:33:02.000]  Also wir haben auch wieder den Wechsel vom User-Mode in den Kernel-Mode.
+[00:33:02.000 --> 00:33:07.000]  Als allererstes muss natürlich auch hier wieder der Prozess-Kontext,
+[00:33:07.000 --> 00:33:12.000]  der Zustand, in dem der laufende Prozess sich befindet, gerettet werden.
+[00:33:12.000 --> 00:33:19.000]  Und anschließend würde dann, wenn die Interrupt-Behandlung geschehen ist,
+[00:33:19.000 --> 00:33:24.000]  dieser Kontext wiederhergestellt, mit der einen Ausnahme beim Prozess-Gadulin kann es sein,
+[00:33:24.000 --> 00:33:26.000]  dass wir erstmal andere Prozesse laufen lassen.
+[00:33:26.000 --> 00:33:29.000]  Und erst später diesen Kontext wiederherstellen.
+[00:33:29.000 --> 00:33:34.000]  Aber grundsätzlich bekommt dieser Prozess davon nichts mit.
+[00:33:34.000 --> 00:33:40.000]  Alle seine Registerinhalte sind genauso wie vorher vor der unterbrochenen Instruktion.
+[00:33:40.000 --> 00:33:47.000]  Und hier ist natürlich auch wieder zu beachten, die Maschineninstruktionen selber werden nicht unterbrochen,
+[00:33:47.000 --> 00:33:50.000]  aber zwischen zwei Maschineninstruktionen müssen wir jederzeit damit rechnen,
+[00:33:50.000 --> 00:33:52.000]  dass eine Unterbrechung stattfinden kann.
+[00:33:52.000 --> 00:33:56.000]  Und wenn wir später über Auswirkungen von Nebenläufigkeit sprechen,
+[00:33:56.000 --> 00:34:01.000]  dann werden wir darüber eben auch ein bisschen genauer nachdenken müssen.
+[00:34:01.000 --> 00:34:07.000]  Und tatsächlich zum Beispiel im eigenen Signalhändler muss man auch mal überlegen,
+[00:34:07.000 --> 00:34:09.000]  was das bedeuten könnte.
+[00:34:09.000 --> 00:34:16.000]  Was wir zum Beispiel haben können, ist, dass wir eine Operation haben,
+[00:34:16.000 --> 00:34:19.000]  die auf ein Ereignis wartet.
+[00:34:19.000 --> 00:34:24.000]  Und weil aber irgendein anderer Interrupt aufgetreten ist,
+[00:34:24.000 --> 00:34:30.000]  je nachdem, was für eine Art von Warten wir hier haben, könnte das mal passieren,
+[00:34:30.000 --> 00:34:38.000]  würde unsere Funktion, unsere Betriebssysteme und unser Systemaufruf zurückkehren,
+[00:34:38.000 --> 00:34:42.000]  obwohl er noch gar kein Ergebnis hat, mit einem Fehlercode, der sagt,
+[00:34:42.000 --> 00:34:46.000]  ich bin über uns unterbrochen worden und kann deswegen noch gar keine Ergebnisse liefern.
+[00:34:46.000 --> 00:34:53.000]  Und dann würde man eben dafür sorgen, dass er wieder neu gestartet wird.
+[00:34:53.000 --> 00:34:57.000]  So zu den Begrifflichkeiten, ich hatte schon von Interrupt-Händlern gesprochen.
+[00:34:57.000 --> 00:35:03.000]  Also das sind die Routinen, die dafür sorgen, dass ein Interrupt-Betriebssystem intern behandelt wird.
+[00:35:03.000 --> 00:35:08.000]  Und hatte auch schon angedeutet, wir haben unterschiedliche Arten von Interrupts.
+[00:35:08.000 --> 00:35:17.000]  Normalerweise gibt es eben eine sogenannten Interrupt-Vektor-Tabelle,
+[00:35:17.000 --> 00:35:23.000]  das heißt also eine Sprung-Tabelle, die einfach an Sprungadressen enthält
+[00:35:23.000 --> 00:35:30.000]  und über den Index der Interrupt-Interupt-Nummer wird dann letztendlich diese Behandlungsfunktion angesprungen.
+[00:35:30.000 --> 00:35:36.000]  Da kann auch ein Eintrag drinstehen, der sagt, der Interrupt wird ignoriert oder wird temporär ignoriert.
+[00:35:36.000 --> 00:35:41.000]  Also wir haben wirklich eine Art Steuermöglichkeit dafür zu sorgen,
+[00:35:41.000 --> 00:35:45.000]  ob ein Interrupt überhaupt gerade behandelt werden darf.
+[00:35:45.000 --> 00:35:48.000]  Da gibt es welche, für die kann man das nicht einschränken.
+[00:35:48.000 --> 00:35:54.000]  Also ticken der Systemuhr so wichtig und fundamental für Betriebssystemen,
+[00:35:54.000 --> 00:35:57.000]  das heißt, der wäre nicht blockierbar.
+[00:35:57.000 --> 00:36:01.000]  Man spricht dann von Non-Maske-Bill Interrupt-NMI,
+[00:36:01.000 --> 00:36:05.000]  weil wir eben nicht sagen können, wir legen hier eine Bitmaske drüber.
+[00:36:05.000 --> 00:36:10.000]  Die sagt, welche Interrupts wirklich anspringbar sind oder nicht.
+[00:36:10.000 --> 00:36:16.000]  Ansonsten sind hier eben mit diesen Pfeilen angedeutet die unterschiedlichen Interrupt-Quellen,
+[00:36:16.000 --> 00:36:21.000]  die dann eben je nach Art des Interrupts auch auf unterschiedliche Einträge zeigen.
+[00:36:21.000 --> 00:36:25.000]  Und letztendlich gibt es einfach einen Hardware-Baustein,
+[00:36:25.000 --> 00:36:29.000]  in dem dann beim Eintreten eines Interrupts ein Bit gesetzt wird.
+[00:36:29.000 --> 00:36:34.000]  Das sagt jetzt, muss dieser Interrupt behandelt werden.
+[00:36:34.000 --> 00:36:41.000]  So, das Beispiel von eben, wir haben den Interrupt, die Tastatureingabe
+[00:36:41.000 --> 00:36:46.000]  oder durch die Tastatureingabe und hatten einen Prozess,
+[00:36:46.000 --> 00:36:52.000]  der über einen Systemaufruf read, was letztendlich wiederum eine Trap auslöst,
+[00:36:52.000 --> 00:36:55.000]  dann an dieses eingelesene Zeichen kommt.
+[00:36:55.000 --> 00:36:58.000]  Das heißt, das liegt erst mal Betriebssystemintern bereit.
+[00:36:58.000 --> 00:37:03.000]  Das read oder die Trap, die ausgeführt worden ist,
+[00:37:03.000 --> 00:37:07.000]  können wir in zwei Varianten oder kann zwei Auswirkungen haben.
+[00:37:07.000 --> 00:37:13.000]  Der Prozess, sorry, weiß, dass er Daten haben möchte, ruft das read auf,
+[00:37:13.000 --> 00:37:15.000]  aber die Daten sind noch nicht da.
+[00:37:15.000 --> 00:37:19.000]  Dann wird dieser Prozess erstmal in einen Schlafzustand versetzt.
+[00:37:19.000 --> 00:37:25.000]  Prozesse haben ja verschiedene Zustände und einer davon ist dann eben blockt,
+[00:37:25.000 --> 00:37:29.000]  weil er auf diesem Ereignis blockiert und nicht weiterarbeiten kann,
+[00:37:29.000 --> 00:37:31.000]  bis das eingetreten ist.
+[00:37:31.000 --> 00:37:37.000]  Und dann würde dieser Systemaufruf eben erst dann zurückkehren,
+[00:37:37.000 --> 00:37:41.000]  wenn die Interruptbehandlung für den Tastaturinterrupt das Zeichen A
+[00:37:41.000 --> 00:37:44.000]  oder das eingegebene Zeichen geliefert hat.
+[00:37:44.000 --> 00:37:49.000]  Wenn der Systemaufruf für read schon ausgeführt worden ist,
+[00:37:49.000 --> 00:37:52.000]  während das Zeichen schon da ist,
+[00:37:52.000 --> 00:37:57.000]  weil eben sozusagen das Tipp schneller war als die Programmausführung,
+[00:37:57.000 --> 00:38:01.000]  dann kehrt letztendlich das Systemaufruf sofort zurück und liefert das Zeichen.
+[00:38:01.000 --> 00:38:04.000]  Die ganze Behandlungsfunktion funktioniert genauso,
+[00:38:04.000 --> 00:38:09.000]  nur den Übergang in den Zustand blockt, wo der laufende Prozess erstmal schläft,
+[00:38:09.000 --> 00:38:11.000]  bis das Ereignis eingetreten ist.
+[00:38:11.000 --> 00:38:15.000]  Den können wir uns sparen, weil es ja zuvor schon eingetreten ist.
+[00:38:15.000 --> 00:38:22.000]  Und letztendlich, wenn das Read zurückkehrt, dann hat der Prozess sein A,
+[00:38:22.000 --> 00:38:24.000]  mit dem er jetzt irgendwie Dinge tun kann.
+[00:38:24.000 --> 00:38:31.000]  So, ich hatte schon gesagt, Interrupts können ausmaskiert werden,
+[00:38:31.000 --> 00:38:34.000]  davon sprechen wir eben im Dinge Blockieren.
+[00:38:34.000 --> 00:38:39.000]  Ein Beispiel ist dafür, wenn die Interrupt-Behandlungsroutine selber so geschrieben ist,
+[00:38:39.000 --> 00:38:42.000]  dass sie nicht durch sich selbst unterbrochen werden darf,
+[00:38:42.000 --> 00:38:47.000]  weil sie zum Beispiel keinen Speicher hat, wo sie dann jetzt den Kontext speichern könnte.
+[00:38:47.000 --> 00:38:51.000]  Deswegen ist es ganz typisch so, dass Interrupts,
+[00:38:51.000 --> 00:38:56.000]  oder die Interrupt-Funktionalitäten so definiert sind,
+[00:38:56.000 --> 00:39:02.000]  dass der eigene Interrupt jetzt, also die Behandlungsroutine durch den eigenen Interrupt
+[00:39:02.000 --> 00:39:04.000]  nicht unterbrochen werden kann.
+[00:39:04.000 --> 00:39:09.000]  Aber eben auch zum Beispiel haben wir Prioritäten, zeitkritische Interrupts,
+[00:39:09.000 --> 00:39:12.000]  zum Beispiel eben der Clock-Tick, ist wichtiger
+[00:39:12.000 --> 00:39:17.000]  und darf deswegen nicht von Interrupts niedriger Priorität unterbrochen werden.
+[00:39:17.000 --> 00:39:20.000]  Und das wird dann eben gerne darüber gelöst,
+[00:39:20.000 --> 00:39:26.000]  dass man bestimmte Einträge wie hier blockt, also schwarz-färbt.
+[00:39:26.000 --> 00:39:29.000]  Das geht über eine Bitmaske, die eben einfach sagt,
+[00:39:29.000 --> 00:39:31.000]  für jeden Index gibt es ein Bit.
+[00:39:31.000 --> 00:39:38.000]  Und wenn das gesetzt ist, dann ist die Interrupt-Behandlung eben blockiert
+[00:39:38.000 --> 00:39:41.000]  oder wenn es gelöscht ist, dann ist die vielleicht möglich.
+[00:39:41.000 --> 00:39:47.000]  So, jetzt hatte ich gesagt, es wird irgendwie mitgesetzt,
+[00:39:47.000 --> 00:39:52.000]  wenn Interrupt anliegt, der eben sagt, hier muss was behandelt werden.
+[00:39:52.000 --> 00:39:57.000]  Genau genommen, da wir ja Hardware-Signale haben,
+[00:39:57.000 --> 00:39:59.000]  muss man jetzt eine Unterscheidung treffen,
+[00:39:59.000 --> 00:40:06.000]  wie auf der wirklich beim Stromfluss eigentlich ein Interrupt erkannt wird.
+[00:40:06.000 --> 00:40:11.000]  Das eine ist, wir haben eine Leitung, die hat irgendwie den Null-Pegel
+[00:40:11.000 --> 00:40:17.000]  und um zu signalisieren, dass ein Interrupt kommt, steigt die jetzt auf unsere logische 1.
+[00:40:17.000 --> 00:40:25.000]  Und wenn wir das steigende Flanke als Signal oder als Anzeichen dafür nehmen,
+[00:40:25.000 --> 00:40:28.000]  dass der Interrupt jetzt ausgelöst worden ist,
+[00:40:28.000 --> 00:40:30.000]  dann müssen wir die natürlich genau mitkriegen.
+[00:40:30.000 --> 00:40:35.000]  Das ist hier mit Edge Triggered, also Flanke ist dann im englischen Edge.
+[00:40:35.000 --> 00:40:39.000]  Flanken getriggert würde bedeuten, wenn wir die Flanke verpassen,
+[00:40:39.000 --> 00:40:43.000]  wird dieser Interrupt eben auch nicht mehr behandelt,
+[00:40:43.000 --> 00:40:45.000]  sondern das muss dann in dem Moment passieren.
+[00:40:45.000 --> 00:40:48.000]  Oder aber es wird nur dieses 1-Niveau betrachtet,
+[00:40:48.000 --> 00:40:51.000]  das heißt, die Interrupt-Leitung geht auf 1
+[00:40:51.000 --> 00:40:55.000]  und bleibt da so lange, bis wir sie zurücksetzen im Rahmen der Interrupt-Behandlung.
+[00:40:55.000 --> 00:41:00.000]  Das heißt, wir haben einen Zustand, der eben auch über längere Zeit gültig ist
+[00:41:00.000 --> 00:41:07.000]  und wir dann eben nicht so leicht diesen Interrupt-Della-Auftritt auch verpasst.
+[00:41:07.000 --> 00:41:10.000]  So, jetzt haben wir allerdings noch das Problem.
+[00:41:10.000 --> 00:41:16.000]  Im Prinzip in beiden Fällen, wenn mehrere gleichartige Interrupts
+[00:41:16.000 --> 00:41:20.000]  für eben eine Behandlungsroutine anstehen,
+[00:41:20.000 --> 00:41:25.000]  dann muss man noch überlegen, will man jetzt sagen,
+[00:41:25.000 --> 00:41:28.000]  wir nehmen erst mal zur Kenntnis, dass der Interrupt aufgetreten ist.
+[00:41:28.000 --> 00:41:32.000]  Wir haben also praktisch nur ein Bitt, das uns sagt, Interrupt ist aufgetreten oder nicht.
+[00:41:32.000 --> 00:41:37.000]  Oder würden wir jetzt auch noch uns merken, dass der mehrfach aufgetreten ist,
+[00:41:37.000 --> 00:41:41.000]  dann bräuchte man aber einen Zähler und müsste entscheiden, wie hoch der zählen soll.
+[00:41:41.000 --> 00:41:44.000]  Deswegen wird das typischerweise nicht gemacht.
+[00:41:44.000 --> 00:41:51.000]  So, und die Auswirkungen sind eben, das ist uns, je nachdem,
+[00:41:51.000 --> 00:41:56.000]  Urtecks eingelegene Gelesen, Zeichen oder so verloren gehen könnten.
+[00:41:56.000 --> 00:42:00.000]  Bei der Festplatte, gut, die läuft dann eben vor sich hin und hat gerade nichts zu tun.
+[00:42:00.000 --> 00:42:02.000]  Es ist eben nicht so schlimm.
+[00:42:02.000 --> 00:42:06.000]  Das heißt, also hier müssen wir wirklich über die Priorisierung realisieren,
+[00:42:06.000 --> 00:42:12.000]  dass Dinge unterschiedlich wichtig sein können und unterschiedlich schnell behandelt werden müssen,
+[00:42:12.000 --> 00:42:17.000]  eben um zu verhindern, dass bei wichtigen Interrupts mit hoher Priorität,
+[00:42:17.000 --> 00:42:21.000]  wir in die Situation kommen, dass der einfach verloren geht,
+[00:42:21.000 --> 00:42:28.000]  weil wir die Flanke verpasst haben oder eben bei Level Trigger dann mehrere gleichzeitig,
+[00:42:28.000 --> 00:42:32.000]  oder quasi gleichzeitig ankommen.
+[00:42:32.000 --> 00:42:39.000]  Diese Grafik, die ihr auch auf einem Übungsblatt dann finden werdet,
+[00:42:39.000 --> 00:42:46.000]  die habe ich, die soll jetzt diese Situation so ein bisschen über die Zeit mal skizzieren.
+[00:42:46.000 --> 00:42:51.000]  Wir haben also einen Prozess, der jetzt nichts mit Interrupt selber zu tun hat,
+[00:42:51.000 --> 00:42:54.000]  der läuft also mit seiner Priorität, die dann die niedrigste ist
+[00:42:54.000 --> 00:43:00.000]  und jeder Interrupt kann diesen Prozess unterbrechen und auf der Y-Achse
+[00:43:00.000 --> 00:43:04.000]  haben wir jetzt mal Prozesse mit aufsteigender Priorität.
+[00:43:04.000 --> 00:43:10.000]  Normalerweise ist es so, dass es eigentlich die niedrigeren Zahlen dann für die höhere Priorität stehen,
+[00:43:10.000 --> 00:43:17.000]  aber hier ist es so gemacht, dass das wirklich eine Gewichtung, also was höre Zahl,
+[00:43:17.000 --> 00:43:21.000]  bedeutet eben höhere Interrupt-Priorität.
+[00:43:21.000 --> 00:43:27.000]  Das heißt also zum Zeitpunkt, der hier genannt ist, also auf der Zeitachse sind jetzt keine Zahlen dran,
+[00:43:27.000 --> 00:43:31.000]  sondern die Zahlen hier unten stehen, sollen bedeuten,
+[00:43:31.000 --> 00:43:35.000]  das ist jetzt der Interrupt mit der Priorität 6.
+[00:43:35.000 --> 00:43:38.000]  Der würde dann eben die Prozessausführung unterbrechen,
+[00:43:38.000 --> 00:43:44.000]  deswegen ist da unten dann für einen bestimmten Zeitraum kein durchgehender Strich zu sehen.
+[00:43:44.000 --> 00:43:52.000]  Und für die Dauer, in der hier dieser Prozess, der Interrupt mit der Priorität 6 bearbeitet wird,
+[00:43:52.000 --> 00:43:56.000]  passiert auf dem System eben nur das und dann geht es zurück.
+[00:43:56.000 --> 00:44:03.000]  Der Anwendungsprozess macht jetzt Dinge und irgendwann kommt ein Interrupt mit der Priorität 2.
+[00:44:03.000 --> 00:44:08.000]  Der dauert vielleicht ein bisschen länger, deswegen hat er auch eine niedriger Priorität bekommen.
+[00:44:08.000 --> 00:44:12.000]  Alles was sehr zeitkritisch ist, muss natürlich auch sehr schnell gehen.
+[00:44:12.000 --> 00:44:17.000]  Das heißt in der Interrupt-Service-Routine, also der Behandlungsfunktion,
+[00:44:17.000 --> 00:44:22.000]  wird eigentlich immer nur das Notwendigste getan und der Rest dann praktisch ausgelagert
+[00:44:22.000 --> 00:44:26.000]  an andere Funktionen, die mit niedriger Priorität laufen können.
+[00:44:26.000 --> 00:44:34.000]  Und während dieser Interrupt mit der Priorität 2 noch bearbeitet wird,
+[00:44:34.000 --> 00:44:38.000]  der dauert ein bisschen länger, deswegen sehen wir hier hinten, dass der fortgesetzt wird,
+[00:44:38.000 --> 00:44:45.000]  kommt ein Interrupt mit der Priorität 5, der dann den laufenden Interrupt 2 unterbrechen würde.
+[00:44:45.000 --> 00:44:47.000]  Dann passieren Dinge.
+[00:44:47.000 --> 00:44:51.000]  Kurz danach kommt ein Interrupt mit einer niedrigeren Priorität,
+[00:44:51.000 --> 00:44:58.000]  als diese 5, die da gerade bearbeitet wird, aber höher als die 2, die ja schon auch darauf wartet.
+[00:44:58.000 --> 00:45:03.000]  Warten heißt in dem Sinne, ja, Kontext wurde auf dem Kernelsteg gesichert,
+[00:45:03.000 --> 00:45:08.000]  Interrupt-Behandlungen für den höher priorisierten Interrupt passiert
+[00:45:08.000 --> 00:45:13.000]  und dann wird letztendlich der Kontext wieder eingespielt.
+[00:45:13.000 --> 00:45:19.000]  Aber weil der Interrupt mit der Priorität 4 wichtiger ist als der mit der 2,
+[00:45:19.000 --> 00:45:22.000]  auch wenn er später kam, wird der dann erst mal behandelt,
+[00:45:22.000 --> 00:45:24.000]  sobald der 5er fertig ist.
+[00:45:24.000 --> 00:45:28.000]  So, der kann dann auch wieder unterbrochen werden, das ist jetzt nichts Neues.
+[00:45:28.000 --> 00:45:35.000]  Und erst, wenn wir dann durch sind, könnte der niedriger Priorisierte Interrupt die Behandlung beendet werden
+[00:45:35.000 --> 00:45:40.000]  und dann endlich darf unser Anwendungsprozess auch mal wieder an die Reihe kommen.
+[00:45:40.000 --> 00:45:47.000]  Das wäre ein Beispiel, wie Interrupt-Behandlungen mit unterschiedlichen Prioritäten erfolgen kann
+[00:45:47.000 --> 00:45:52.000]  und eine wichtige Frage war eben, was passiert eigentlich,
+[00:45:52.000 --> 00:45:59.000]  wenn in dieser Zwischenzeit, wo wir mit der Behandlung von unserem Interrupt mit der Priorität 2 noch gar nicht durch sind,
+[00:45:59.000 --> 00:46:04.000]  noch mal ein solcher Interrupt mit Priorit 2 auftritt.
+[00:46:04.000 --> 00:46:11.000]  Wenn wir das erlauben wollen, brauchen wir praktisch ein Stack für Interrupt-Behandlungen
+[00:46:11.000 --> 00:46:15.000]  oder zumindest ein bisschen Speicher, der sagt, also so viele können gleichzeitig anliegen
+[00:46:15.000 --> 00:46:21.000]  und müssen uns da vielleicht auch noch irgendwelche Kontexte dazu merken und die dann der Reihe nach abarbeiten,
+[00:46:21.000 --> 00:46:27.000]  ist relativ ineffizient, deswegen ist der typische Fall eigentlich der Fall B.
+[00:46:27.000 --> 00:46:32.000]  Wir lassen das nicht zu und nehmen in Kauf, dass Interrupts verloren gehen
+[00:46:32.000 --> 00:46:40.000]  und müssten das letztendlich dadurch realisieren, dass unsere Interrupt-Behandlungen von höher Priorisierten Interrupts
+[00:46:40.000 --> 00:46:48.000]  oder eben Interrupts 2 so schnell sind, so schnell erfolgen, dass sie auf jeden Fall fertig sind,
+[00:46:48.000 --> 00:46:52.000]  bevor das Ereignis typischerweise wieder eintritt.
+[00:46:52.000 --> 00:46:59.000]  Kann man bei einem Urteck relativ leicht ausrechnen, da wird man dann eben die Interruptsperiode so wählen,
+[00:46:59.000 --> 00:47:04.000]  dass sie frühestens dann wieder auftritt, wenn wir wissen, dass wir ihn behandelt haben,
+[00:47:04.000 --> 00:47:12.000]  plus noch vielleicht ein bisschen extra, um nicht das ganze System nur mit Urteckbehandlungen lahmzulegen,
+[00:47:12.000 --> 00:47:21.000]  aber für andere Aufgaben würde man dann vielleicht Daten wegspeichern, sich merken, hier gibt es neue Daten,
+[00:47:21.000 --> 00:47:27.000]  also zum Beispiel Tastatureingaben im Betriebssystem internen Puffer vielleicht noch ablegen
+[00:47:27.000 --> 00:47:32.000]  und dann nachher am Stück an einen Prozess ausliefern.
+[00:47:34.000 --> 00:47:42.000]  Also wir nehmen jetzt einfach immer an, es gibt von jeder Sorte Interrupt zurzeit immer nur einen.
+[00:47:42.000 --> 00:47:52.000]  So, dieses Auslagern wird gerne über ganz niedrig priorisierte Interrupts gemacht, die man Softwareinterrupts nennt,
+[00:47:52.000 --> 00:47:59.000]  also Betriebssystem intern, da kann das Betriebssystem sich sozusagen selber noch Interrupts generieren.
+[00:47:59.000 --> 00:48:06.000]  Heutzutage in modernen Systemen ist die Unterscheidung zwischen den hardwaregenerierten und Softwareinterrupts
+[00:48:06.000 --> 00:48:15.000]  eben relativ schwimmend, relativ schwammig, weil sie letztendlich von derselben Serie,
+[00:48:15.000 --> 00:48:23.000]  also von Behandlungsroutinen, denselben Interrupt-Vektor verwenden und über denselben Controller signalisiert werden.
+[00:48:23.000 --> 00:48:35.000]  Aber grundsätzlich würden wir eben praktisch für die Sachen, die in einem zeitkritischen Interrupt-Händler zu bearbeiten sind,
+[00:48:35.000 --> 00:48:39.000]  aber eben aus Zeitgründen dort nicht komplett realisiert werden sollen,
+[00:48:39.000 --> 00:48:44.000]  auslagern und dann einen niedrig priorisierten Interrupt quasi auslösen,
+[00:48:44.000 --> 00:48:50.000]  um dafür zu sorgen, dass die dann im Anschluss gemacht werden, wenn gerade mal Zeit ist,
+[00:48:50.000 --> 00:48:55.000]  dass es hier angedeutet Anwendungsprozess läuft, wird mit hoher Priorität unterbrochen,
+[00:48:55.000 --> 00:49:00.000]  der sorgt dafür, dass alles getan ist, was in dem Moment passieren muss
+[00:49:00.000 --> 00:49:06.000]  und der Rest wird dann in einem Softwareinterrupt der niedrigere Priorität hat dann ausgelagert.
+[00:49:06.000 --> 00:49:12.000]  Und das macht man heute typischerweise über sogenannte Kernel Threads,
+[00:49:12.000 --> 00:49:17.000]  also da haben wir leichtgewichtige Prozesse innerhalb des Betriebssystemen Kerns,
+[00:49:17.000 --> 00:49:21.000]  die dann eben wiederkehrende Arbeiten einfach erledigen können
+[00:49:21.000 --> 00:49:26.000]  und eine Art Threads-Scaluling im Betriebssystem Kern unterliegen.
+[00:49:26.000 --> 00:49:32.000]  Und dieses Threads-Scaluling kann man dann natürlich wiederum an den ClockTick-Interrupt knüpfen.
+[00:49:32.000 --> 00:49:41.000]  So, eine entsprechende Aufgabe mit anderen Parametern jetzt mal fürs Tutorium noch
+[00:49:41.000 --> 00:49:50.000]  und den Rest, beziehungsweise bevor ich auf die Signale noch mal zu sprechen komme,
+[00:49:50.000 --> 00:49:55.000]  möchte ich noch mal kurz zusammenfassen, welche Eingänge wir in den Kern eigentlich haben.
+[00:49:55.000 --> 00:50:03.000]  Also, anfangs wie gesagt die laufenden Prozesse, wenn die gerade was vom Betriebssystem Kern wollen,
+[00:50:03.000 --> 00:50:07.000]  dann können sie einen Systemaufruf absetzen, das ist das ganz typische,
+[00:50:07.000 --> 00:50:14.000]  was eben dann immer passiert, wenn wir Read oder Write machen, bestimmte andere Funktionen eben auch.
+[00:50:14.000 --> 00:50:22.000]  Print F würde schon einen Systemaufruf erzeugen, weil wir ja irgendwie die Ausgabe auf der Konsole erzwingen wollen.
+[00:50:22.000 --> 00:50:29.000]  Dann haben wir das ein Prozess ungewollt, ein Trap auslöst, wenn eben etwas passiert,
+[00:50:29.000 --> 00:50:34.000]  was so nicht vorgesehen ist und wo dann unklar ist, wie dieser Prozess eigentlich fortgeführt werden könnte,
+[00:50:34.000 --> 00:50:42.000]  beziehungsweise in diesem Sonderfall PageFault, der Prozess möchte einfach weiterlaufen,
+[00:50:42.000 --> 00:50:47.000]  aber die Page, die gerade gebraucht wird, ist im Moment nicht im Hauptspeicher vorhanden
+[00:50:47.000 --> 00:50:52.000]  und das Betriebssystem muss die dann erst mal einladen und so lange wird dann durch diesen PageFault-Trap
+[00:50:52.000 --> 00:50:58.000]  der laufende Prozess unterbrochen und anschließend, sobald diese Page da ist, dann fortgesetzt.
+[00:50:58.000 --> 00:51:05.000]  Und dann haben wir die verschiedenen Interrupt-Quellen, Tastature-Eingabe, unsere Ur-Tick-Regelmäßig,
+[00:51:05.000 --> 00:51:11.000]  Datenspeicher, die wir haben, die können eben Interrupts auslösen
+[00:51:11.000 --> 00:51:17.000]  und jeweils wird gewechselt vom User-Mode, also der laufende Prozess wird unterbrochen
+[00:51:17.000 --> 00:51:24.000]  und die Programmabarbeitung im Betriebssystem Kern, im Kernel-Mode fortgesetzt.
+[00:51:24.000 --> 00:51:32.000]  Und für alle diese Aufgaben haben wir eine gleiche Folge von Arbeitsschritten,
+[00:51:32.000 --> 00:51:38.000]  die das Betriebssystem machen muss, also den aktuellen Prozesszustand retten.
+[00:51:38.000 --> 00:51:44.000]  Das, was für die Betriebssystemarbeit notwendig ist, wird dabei auf den Kernel-Stack kopiert.
+[00:51:44.000 --> 00:51:49.000]  Das, was nur gerettet werden muss und dann nachher wieder gebraucht wird,
+[00:51:49.000 --> 00:51:55.000]  um den Prozess weiterlaufen zu lassen, also zum Beispiel dessen aktuelle Register-Inhalte,
+[00:51:55.000 --> 00:51:59.000]  wenn man jetzt vom Programm-Counter absieht, den man natürlich dann erstmal braucht,
+[00:51:59.000 --> 00:52:03.000]  um weitermachen zu können, kann im User-Stack liegen.
+[00:52:03.000 --> 00:52:06.000]  In den Kernel-Mode wird umgeschaltet.
+[00:52:06.000 --> 00:52:14.000]  Und dann wird das Betriebssystem mithilfe seiner administrativen Rechte,
+[00:52:14.000 --> 00:52:19.000]  den privilegierten Instruktionen, die im User-Mode nicht ausgeführt werden dürfen,
+[00:52:19.000 --> 00:52:24.000]  dann eben die Trap- oder Interrupt-Behandlung durchführen
+[00:52:24.000 --> 00:52:30.000]  und anschließend den vorher gesicherten Kontext wieder herstellen
+[00:52:30.000 --> 00:52:34.000]  und Kernel-Stack und User-Stack entsprechend aufräumen.
+[00:52:38.000 --> 00:52:47.000]  Das heißt also, wir haben einmal Kernel-Mode den Trap-Händler und den Interrupt-Händler,
+[00:52:47.000 --> 00:52:53.000]  also die Funktionen, sondern die Systemprozesse, die das Betriebssystem selber braucht,
+[00:52:53.000 --> 00:52:59.000]  um Dinge zu tun, die aus Sicherheitsgründen typischerweise ja auch im User-Mode laufen,
+[00:52:59.000 --> 00:53:06.000]  aber dann immer in den Kernel-Mode wechseln wollen, wenn sie was vom Betriebssystem Kern brauchen.
+[00:53:06.000 --> 00:53:10.000]  Das heißt, da haben wir eigentlich auch das gleiche Verfahren
+[00:53:10.000 --> 00:53:16.000]  mit Ausnahme der leichtgewichtigen Frets, die wir im Betriebssystem Kern haben,
+[00:53:16.000 --> 00:53:19.000]  die dann auch die ganze Zeit im Kernel-Mode laufen.
+[00:53:19.000 --> 00:53:23.000]  So, die Prozesszustände hatte ich schon angesprochen.
+[00:53:23.000 --> 00:53:30.000]  Wir haben also zu dem Zustand Running, den ich ganz zu Anfang mal besprochen hatte,
+[00:53:30.000 --> 00:53:39.000]  der letztendlich sagt, ein laufender Anwendungsprozess wird gerade im Fetch-Execute-Zeikel von der CPU ausgeführt.
+[00:53:39.000 --> 00:53:42.000]  Er bekommt echt Rechenzeit.
+[00:53:42.000 --> 00:53:49.000]  Den können wir aufteilen in eben die Situation, er läuft im User-Mode, dann nennen wir in User-Running
+[00:53:49.000 --> 00:53:56.000]  und entsprechend der Systemaufrufe oder anderen Traps, die da auftreten können,
+[00:53:56.000 --> 00:54:03.000]  kann eben dieser Prozess- oder Betriebssystem-Funktionalitäten, die für diesen Prozess ausgeführt werden,
+[00:54:03.000 --> 00:54:08.000]  dann im Betriebssystem als Kernel-Running ausgeführt werden.
+[00:54:08.000 --> 00:54:15.000]  Und je nachdem, wenn Interrupts auftreten, die vom Betriebssystem Kern sofort Behandlungen erfolgen,
+[00:54:15.000 --> 00:54:23.000]  dann kann es natürlich mal sein, dass dieser laufende Prozess dann eben auch unterbrochen wird
+[00:54:23.000 --> 00:54:27.000]  und erst mal eine Interrupt-Behandlung im Kern erfolgt.
+[00:54:27.000 --> 00:54:33.000]  So, wenn es zurückgeht, geht es natürlich auch wieder in den Zustand User-Running.
+[00:54:33.000 --> 00:54:39.000]  So, wir hatten also gesehen, dass das Betriebssystem für die Verwaltung unserer Ressourcen,
+[00:54:39.000 --> 00:54:42.000]  sogenannte im Betriebsmittel, zuständig ist.
+[00:54:42.000 --> 00:54:45.000]  Also wer darf wann auf welche Geräte zu greifen,
+[00:54:45.000 --> 00:54:50.000]  wir haben die Abstraktion der Dateien und die Strukturierung im Dateisystem.
+[00:54:50.000 --> 00:54:53.000]  Wir haben das für die Dateiverwaltung genannt.
+[00:54:53.000 --> 00:54:57.000]  Dann hatte ich schon erwähnt, das Betriebssystem ist dafür verantwortlich,
+[00:54:57.000 --> 00:55:02.000]  den Adressraum, den wir haben, den virtuellen Adressraum eines Anwendungsprozesses
+[00:55:02.000 --> 00:55:08.000]  auf den realen physischen Adressraum des Hauptspeichers abzubilden.
+[00:55:08.000 --> 00:55:18.000]  Und dabei eben auch zu berücksichtigen, dass wir normalerweise mehr als ein Prozess zur Zeit gestartet haben wollen.
+[00:55:18.000 --> 00:55:26.000]  Also typischerweise auf so einem Laptop, den ihr alle vor euch habt, laufen mal eben 150 bis 300 Prozesse gleichzeitig,
+[00:55:26.000 --> 00:55:28.000]  je nachdem, was der so tut.
+[00:55:28.000 --> 00:55:32.000]  Und die wollen natürlich dann auch immer ein bisschen Rechenzeit haben.
+[00:55:32.000 --> 00:55:39.000]  Also immer mal wieder im Zustand Running sein, könnte man hier mit Rückgräff auf die Prozesszustände sagen.
+[00:55:39.000 --> 00:55:43.000]  Und nicht nur darauf warten, dass sie endlich mal wieder was tun dürfen.
+[00:55:43.000 --> 00:55:49.000]  Das heißt also auch hier haben wir eine Betriebssystemaufgabe, nämlich diese Prozesse sinnvoll zu verwalten.
+[00:55:49.000 --> 00:55:56.000]  Und dann kann es natürlich auch sein, dass Prozesse sich gegenseitig irgendwas mitzuteilen haben.
+[00:55:56.000 --> 00:55:59.000]  Wir also interprozesskommunikation haben.
+[00:55:59.000 --> 00:56:03.000]  Das muss nicht notwendigerweise auf dem Rechner sein, den wir vor uns haben,
+[00:56:03.000 --> 00:56:08.000]  sondern es kann eben auch sein, dass diese Kommunikation übers Netz erfolgt.
+[00:56:08.000 --> 00:56:13.000]  Zum Beispiel ein Web Browser, das ja auch ein Anwendungsprozess ist,
+[00:56:13.000 --> 00:56:20.000]  der mit einem Web Server am anderen Ende der Welt reden will, was eben auch ein Anwendungsprozess ist.
+[00:56:20.000 --> 00:56:28.000]  Das heißt, wir haben dort die sogenannte Interprozesskommunikation, die wiederum mit Betriebssystemmitteln realisiert wird.
+[00:56:28.000 --> 00:56:32.000]  So, alle diese Gebiete haben viel miteinander zu tun.
+[00:56:32.000 --> 00:56:36.000]  Das seht ihr auch daran, dass ich mehrere der Gebiete schon gestreift habe,
+[00:56:36.000 --> 00:56:40.000]  auch wenn ich gerade über DRAPS und INTEROPS gesprochen habe.
+[00:56:40.000 --> 00:56:45.000]  Das heißt also, wir haben irgendwie immer mal Aspekte aus den verschiedenen Dingen.
+[00:56:45.000 --> 00:56:48.000]  Die sind miteinander ziemlich eng verzahnt.
+[00:56:48.000 --> 00:56:54.000]  Und ich versuche ja gerade eine Art Reihenfolge hier zu berücksichtigen.
+[00:56:54.000 --> 00:57:01.000]  Also wir haben über Aspekte der Prozessverwaltung gesprochen, werden das später nochmal wieder aufgreifen.
+[00:57:01.000 --> 00:57:06.000]  Wir haben das Paging schon ganz kurz angesprochen.
+[00:57:06.000 --> 00:57:08.000]  Das kommt nochmal wieder.
+[00:57:08.000 --> 00:57:17.000]  Und anschließend Dateisysteme, Geräteverwaltung, bis wir schließlich am Ende nochmal ein bisschen ausführlicher über diese Interprozesskommunikation sprechen wollen.
+[00:57:17.000 --> 00:57:27.000]  Und deswegen eben diese Aspekte nacheinander betrachten,
+[00:57:27.000 --> 00:57:34.000]  was ich gerade nochmal etwas genauer untersuchen will, weil es eben sehr eng mit dieser Art,
+[00:57:34.000 --> 00:57:39.000]  wie wir zwischen User Mode und Kernel Mode hin und her wechseln zu tun hat,
+[00:57:39.000 --> 00:57:42.000]  nämlich das Ausliefern von Signalen.
+[00:57:42.000 --> 00:57:46.000]  Deswegen will ich auf Signale gleich nochmal ein bisschen zurückkommen.
+[00:57:46.000 --> 00:57:54.000]  Wichtig ist aber, dass wir letztendlich alles, was auf Anwendungsebene im User Mode vor sich geht,
+[00:57:54.000 --> 00:58:02.000]  dieser Prozessabstraktion unterordnen und deswegen natürlich es im Kern entsprechende Datenstrukturen gibt,
+[00:58:02.000 --> 00:58:07.000]  die sich Informationen über laufende Prozesse merken müssen.
+[00:58:07.000 --> 00:58:13.000]  So, wir versprochen, Signale.
+[00:58:13.000 --> 00:58:20.000]  Wir hatten eben gesehen, ich gebe eine Taster auf der Tastatur ein,
+[00:58:20.000 --> 00:58:26.000]  dann gibt es einen Interrupt und wenn wir letzte Woche schon kurz besprochen hatten,
+[00:58:26.000 --> 00:58:33.000]  würde das eingegebene Zeichen, was dann von der Tastatur gelesen wird in dem Interrupt-Händler,
+[00:58:33.000 --> 00:58:39.000]  an den Prozess ausgeliefert, der gerade die Standardeingabe besitzt,
+[00:58:39.000 --> 00:58:45.000]  das ist über diesen großen Schalter hier angedeutet, also der kriegt dieses A ausgeliefert.
+[00:58:45.000 --> 00:58:54.000]  Der ist aber auch von weiteren Interrupts betroffen, wenn ich zum Beispiel Steuerung Z drücke,
+[00:58:54.000 --> 00:59:01.000]  dann wird ja auch ein Interrupt ausgelöst, also Steuerung ist typischerweise ein Modifier,
+[00:59:01.000 --> 00:59:05.000]  da gibt es dann letztendlich in der Tastatur Hardware eine Art Matrix,
+[00:59:05.000 --> 00:59:11.000]  die sagt, welche Modifizierer-Tasten gleichzeitig mit anderen Tasten gedrückt worden sind,
+[00:59:11.000 --> 00:59:17.000]  also je nach Tastatur können praktisch ganz viele gleichzeitig gedrückte Tasten ans Betriebssystem
+[00:59:17.000 --> 00:59:21.000]  als gleichzeitig gedrückt gemeldet werden.
+[00:59:21.000 --> 00:59:27.000]  Und deswegen können wir zum Beispiel Steuerung Z realisieren, als Interrupt,
+[00:59:27.000 --> 00:59:36.000]  der an das Betriebssystem geliefert wird, und den wandelt das Betriebssystem in ein Signal um,
+[00:59:36.000 --> 00:59:42.000]  das heißt, es kriegt jetzt nicht der Prozess, der bis eben noch die Standardeingabe hatte,
+[00:59:42.000 --> 00:59:50.000]  das Steuerung Z als Tastencode ausgeliefert, sondern das Betriebssystem macht daraus das Stoppsignal,
+[00:59:50.000 --> 00:59:57.000]  oder in diesem Fall wäre es unter Linux zumindest T-Stop, also das Stoppsignal wurde terminal,
+[00:59:57.000 --> 01:00:01.000]  der Tastatur erzeugt, dann ausgeliefert.
+[01:00:01.000 --> 01:00:10.000]  Und die Folge, weil dieses Signal mit der Semantik belegt ist, dass der Prozess in den Zustand suspended übergeht,
+[01:00:10.000 --> 01:00:16.000]  solange bis er dann auch ein Signal bekommt, das ihm sagt, dass das er fortgesetzt werden kann,
+[01:00:16.000 --> 01:00:23.000]  würde die Standardeingabe eben an den nächsten besten Prozess, das ist dann der Elternprozess,
+[01:00:23.000 --> 01:00:30.000]  der Schälprozess, der von der Standardeingabe ja bis dahin gelesen hat, wieder zurückgegeben werden.
+[01:00:30.000 --> 01:00:39.000]  So, das heißt, Signale, auch wenn sie jetzt selbst gar nicht dafür sorgen,
+[01:00:39.000 --> 01:00:46.000]  dass irgendwie zwischen User Mode und Kernel Mode gewechselt wird, die werden aber eben beim Wechsel
+[01:00:46.000 --> 01:00:52.000]  vom Kernel Mode in den User Mode, wird das Betriebssystem die Gelegenheit wahrnehmen,
+[01:00:52.000 --> 01:00:57.000]  dieses Signal dann eben auch an den jeweiligen Prozess auszuliefern,
+[01:00:57.000 --> 01:01:03.000]  und der kann entscheiden, ob er das jetzt ignoriert, ob darauf reagiert wird, es gibt Signale,
+[01:01:03.000 --> 01:01:10.000]  die lassen sich sozusagen nicht abfangen, sondern dann wird zum Beispiel SIGINT,
+[01:01:10.000 --> 01:01:14.000]  wäre im Beispiel der Prozess wirklich abgebrochen.
+[01:01:14.000 --> 01:01:23.000]  Und diese Signale wird eben beim Wiederaufnehmen des Prozesses, wenn der weiterläuft, dann ausgeliefert.
+[01:01:23.000 --> 01:01:28.000]  Man kann einen Signalhändler einrichten, der dann eben darauf reagiert.
+[01:01:28.000 --> 01:01:34.000]  Was auch geht, ist, dass ein anderer Prozess die Signale sendet, das ist natürlich auch sehr nützlich.
+[01:01:34.000 --> 01:01:39.000]  Es haben wir auch schon gesehen, im Schälprozess konnte ich ja steuern,
+[01:01:39.000 --> 01:01:45.000]  dass die im Hintergrund ausgeführten Prozesse, die ich mal gestartet hatte,
+[01:01:45.000 --> 01:01:50.000]  da ich mehrere Slipprozesse gestartet, dann konnte ich die eben unterbrechen,
+[01:01:50.000 --> 01:01:54.000]  in den Vordergrund holen, wieder unterbrechen, wieder in den Hintergrund tun,
+[01:01:54.000 --> 01:02:00.000]  ich konnte sie dann auch beenden, und habe dazu das Schellkommando KIL angewendet,
+[01:02:00.000 --> 01:02:05.000]  was letztendlich einfach auf den Systemaufruf KIL abgebildet wird.
+[01:02:05.000 --> 01:02:10.000]  Als C-Bibliotheksfunktion sieht er eben so aus, dass man die ProzessID angibt,
+[01:02:10.000 --> 01:02:16.000]  also den Betriebssystem intern bezeichnert, einfach als Zahl,
+[01:02:16.000 --> 01:02:20.000]  welchem Prozess ich dieses Signal schicken möchte,
+[01:02:20.000 --> 01:02:23.000]  und dann wird die Signalnummer angegeben.
+[01:02:23.000 --> 01:02:29.000]  Und ich kann in der Liste nachschauen, das hatten wir gesehen letzte Woche,
+[01:02:29.000 --> 01:02:37.000]  welche Signal, welche Nummer hat, in C, wenn man die header.signal.h einbindet,
+[01:02:37.000 --> 01:02:40.000]  dann kann man auch die Namen, wie sie hier oben stehen, verwenden.
+[01:02:40.000 --> 01:02:43.000]  Dann könnten wir also wirklich SICKSTOP oder SICKIN hin schreiben.
+[01:02:43.000 --> 01:02:50.000]  In manchen Fällen kann es sinnvoll sein, dass ein Prozess sich selber ein Signal schickt,
+[01:02:50.000 --> 01:02:55.000]  weil ich zum Beispiel vielleicht irgendwie in meinem Anwendungsfluss setzt,
+[01:02:55.000 --> 01:03:01.000]  auf eine Situation treffe, die eine Ausnahmenebehandlung erfordert,
+[01:03:01.000 --> 01:03:05.000]  oder was eine Besonderheit realisiert werden soll.
+[01:03:05.000 --> 01:03:11.000]  Da kann ich dann natürlich mit getPID die eigene ProzessID rausfinden
+[01:03:11.000 --> 01:03:14.000]  und KIL da an schicken, da ist nichts gegen einzuwenden.
+[01:03:14.000 --> 01:03:18.000]  Es gibt noch eine kleine Abkürzung, die heißt RAISE,
+[01:03:18.000 --> 01:03:21.000]  mit der genau das Gleiche realisiert wird.
+[01:03:21.000 --> 01:03:28.000]  Aber ich kann eben auch Signale an andere Prozesse schicken, indem ich deren ID's eingebe.
+[01:03:28.000 --> 01:03:32.000]  Nicht immer ist das erlaubt, also ich darf jetzt typischerweise nicht
+[01:03:32.000 --> 01:03:37.000]  das gesamte System abschießen, indem ich dem In-and-Prozess ein SICKIL schicke.
+[01:03:37.000 --> 01:03:41.000]  Das wird wahrscheinlich keinen weiteren Effekt haben.
+[01:03:41.000 --> 01:03:51.000]  So, dann kann es sein, dass wenn Trap und Traps auftreten,
+[01:03:51.000 --> 01:03:56.000]  dass dem laufenden Prozess das per Signal mitgeteilt wird,
+[01:03:56.000 --> 01:04:00.000]  also unsere Division durch Null ist ja ein Trap,
+[01:04:00.000 --> 01:04:06.000]  der zu einem Signal führen würde, die eine Floating Point Exception,
+[01:04:06.000 --> 01:04:10.000]  also SICK-FPE realisiert oder die Illegal Instruction,
+[01:04:10.000 --> 01:04:14.000]  würde dann ein entsprechendes Signal nach sich ziehen.
+[01:04:14.000 --> 01:04:18.000]  Oder wir hatten schon gesehen, wenn ich einen Pointer habe,
+[01:04:18.000 --> 01:04:22.000]  vielleicht ein Dingling-Pointer, und wir versuchen den zu dereferenzieren,
+[01:04:22.000 --> 01:04:24.000]  der zeigt gar nicht mehr auf ein valides Objekt.
+[01:04:24.000 --> 01:04:29.000]  Damit komme ich vielleicht das Signal für die Segmentation Violation, SICKV.
+[01:04:29.000 --> 01:04:35.000]  Oder wenn ich beim Programmieren Fusche Typecasts mache,
+[01:04:35.000 --> 01:04:39.000]  die dazu führen, dass das Alignment meiner Daten nicht mit dem,
+[01:04:39.000 --> 01:04:42.000]  was meine Prozessorarchitektur unterstützt, übereinstimmt,
+[01:04:42.000 --> 01:04:48.000]  also zum Beispiel nicht an Integer, nicht an Wortgrenzen ausgerichtet sind,
+[01:04:48.000 --> 01:04:51.000]  gespeichert sind, dann kann ich einen Buserror bekommen.
+[01:04:51.000 --> 01:04:56.000]  Es ist insbesondere schwierig, weil zum Beispiel das mit dem an Wortgrenzen ausrichten
+[01:04:56.000 --> 01:05:01.000]  von Integern auf SICK-Prozessoren oftmals geht.
+[01:05:01.000 --> 01:05:06.000]  Wenn es auch zu ineffizienterem Maschinencode führt, aber funktioniert grundsätzlich,
+[01:05:06.000 --> 01:05:10.000]  auf Armprozessoren typisch, dann ist es aber nicht.
+[01:05:10.000 --> 01:05:14.000]  Und dann bekomme ich zur Laufzeit dieses Signal und muss raten,
+[01:05:14.000 --> 01:05:17.000]  wo im Code ich unser Arbe programmiert habe.
+[01:05:17.000 --> 01:05:21.000]  Deswegen muss man da eben immer ein bisschen vorsichtig sein.
+[01:05:21.000 --> 01:05:28.000]  So, das ist gemacht, damit Prozesse im User-Mode darauf reagieren können,
+[01:05:28.000 --> 01:05:33.000]  dass ein Trap aufgetreten ist und die Trap-Handler selber sind ja im Kernel-Mode.
+[01:05:33.000 --> 01:05:37.000]  Das heißt, also da würden wir aus unserem Anwendungsprogramm normalerweise
+[01:05:37.000 --> 01:05:39.000]  keinen eigenen Code ausführen lassen können.
+[01:05:39.000 --> 01:05:42.000]  Aber dann kann man eben noch versuchen,
+[01:05:42.000 --> 01:05:47.000]  auf solche Signale zu reagieren und sind voller Dinge zu tun.
+[01:05:47.000 --> 01:05:53.000]  So, ich hatte schon gesagt, wenn ein Prozess ein Signal erhält,
+[01:05:53.000 --> 01:05:57.000]  dann kann es sein, dass er einfach terminiert oder das Betriebssystem dafür sorgt,
+[01:05:57.000 --> 01:05:59.000]  dass er terminiert wird.
+[01:05:59.000 --> 01:06:04.000]  Das gilt für bestimmte Signale, die eben auch einfach nicht abfangbar sein sollen,
+[01:06:04.000 --> 01:06:09.000]  genau damit man Prozesse die komischen Dinge tun, auch wieder loswerden kann.
+[01:06:09.000 --> 01:06:15.000]  Und wir können eigene Signalhändler einrichten, die eben Dinge tun.
+[01:06:15.000 --> 01:06:20.000]  Das kann im Kern selber passieren für die Prozesssteuerungssignale,
+[01:06:20.000 --> 01:06:25.000]  aber die können wir eben auch wirklich ansonsten mitbekommen und Dinge tun.
+[01:06:25.000 --> 01:06:30.000]  Also wenn ich ein SIG-Stop-Händler einrichten,
+[01:06:30.000 --> 01:06:35.000]  bei SIG-T-Stop wäre es, sorry, ein Händler dafür einrichten
+[01:06:35.000 --> 01:06:39.000]  und dann Steuerung Z drücke, dann kann ich gucken,
+[01:06:39.000 --> 01:06:44.000]  ob ich dann eben praktisch das nicht suspende, sondern was anderes mache.
+[01:06:44.000 --> 01:06:49.000]  Bei dem SIG-Stop geht es, glaube ich, nicht continuous, auch immer möglich.
+[01:06:49.000 --> 01:06:54.000]  Also ein so spendierten Prozess, der eben pausiert, wieder fortzusetzen.
+[01:06:54.000 --> 01:06:57.000]  So, und dann gibt es eben eine Menge Signale, haben wir auch gesehen,
+[01:06:57.000 --> 01:07:00.000]  die ich im User-Mod dann darüber hinaus noch betrachten kann.
+[01:07:00.000 --> 01:07:05.000]  SIG-Child ist zum Beispiel auch interessant, wenn ich Prozesse mit einer Instruktion,
+[01:07:05.000 --> 01:07:12.000]  die sich Fog nennt, neu erzeuge, dann werden die als Kindprozess des laufenden Prozesses erzeugt.
+[01:07:12.000 --> 01:07:16.000]  Und wenn die dann ihre Arbeit verrichtet haben und zu Ende sind,
+[01:07:16.000 --> 01:07:20.000]  dann würde ich das zum Beispiel über SIG-Child mitbekommen können
+[01:07:20.000 --> 01:07:23.000]  und weiß dann, diesen Prozess gibt es nicht mehr
+[01:07:23.000 --> 01:07:28.000]  oder ich krieg auch mit, dass er zum Beispiel unterbrochen, also dass es endet worden ist
+[01:07:28.000 --> 01:07:33.000]  und könnte irgendwie darauf reagieren, wenn ich das wollte.
+[01:07:33.000 --> 01:07:39.000]  So, und für die allermeisten Signale per Default ist die Vorgabe eben,
+[01:07:39.000 --> 01:07:43.000]  da passiert einfach nichts und wenn man möchte, dass da was passiert,
+[01:07:43.000 --> 01:07:50.000]  muss man eben einen Signalhändler entsprechen, einrichten dafür.
+[01:07:51.000 --> 01:07:55.000]  So, wie geht das?
+[01:07:55.000 --> 01:07:58.000]  Da gibt es im Prinzip zwei Möglichkeiten.
+[01:07:58.000 --> 01:08:05.000]  In älterer Literatur findet ihr oft die Bibliotheksfunktion Signal.
+[01:08:05.000 --> 01:08:11.000]  Die hat allerdings das Problem, das könnt ihr zumindest in der Linnungsmanpage nachlesen,
+[01:08:11.000 --> 01:08:18.000]  dass sie eigentlich für bestimmte Situationen nicht definiert ist, was da genau passiert.
+[01:08:18.000 --> 01:08:24.000]  Es hat sich historisch herauskristallisiert und viele Implementierung machen jetzt das Richtige,
+[01:08:24.000 --> 01:08:30.000]  aber man kann sich nicht darauf verlassen und deswegen ist schon in der Literatur dort in dem Handbuch
+[01:08:30.000 --> 01:08:38.000]  die Empfehlung SIG-Action zu nehmen, was auch gleichzeitig ein etwas flexibleres Interface bietet
+[01:08:38.000 --> 01:08:43.000]  und was deswegen unter anderem im aktuellen Übungsplatt auch verwendet werden soll.
+[01:08:43.000 --> 01:08:50.000]  Es funktioniert so, dass man die Nummer des Signals eingibt, also zum Beispiel SIG Child,
+[01:08:50.000 --> 01:08:53.000]  für die man jetzt ein Händler einrichten möchte.
+[01:08:53.000 --> 01:09:00.000]  Dann gibt es eine Datenstruktur, in der man beschreibt, welcher Signalhändler ausgeführt werden soll
+[01:09:00.000 --> 01:09:03.000]  und man kann eben auch dann noch ein bisschen steuern.
+[01:09:03.000 --> 01:09:08.000]  Zum Beispiel hat diese Datenstruktur, können wir uns auch eben anschauen.
+[01:09:10.000 --> 01:09:13.000]  Man SIG Action.
+[01:09:13.000 --> 01:09:21.000]  Dort steht eben auch, auch da brauchen wir Signal.h, die Händler-Datei
+[01:09:21.000 --> 01:09:31.000]  und diese Datenstruktur, Struct SIG Action, müssen wir anlegen und mit sinnvollen Daten befüllen.
+[01:09:31.000 --> 01:09:34.000]  Das heißt, als erstes würden wir einfach alle Felder auf Null setzen,
+[01:09:34.000 --> 01:09:40.000]  damit wir eine saubere Initialisierung haben und dann steht in dieser Beschreibung,
+[01:09:40.000 --> 01:09:44.000]  was wir eben tun können, um diese Daten zu füllen.
+[01:09:44.000 --> 01:09:47.000]  Hier steht, wie diese Datenstruktur aussieht.
+[01:09:47.000 --> 01:09:57.000]  Da interessieren uns eigentlich die Felder, dieses Felder SIG Action zur Erinnerung.
+[01:09:57.000 --> 01:10:02.000]  Die Notation hier sagt, dass das ein Zeiger auf eine Funktion ist
+[01:10:02.000 --> 01:10:09.000]  und diese Funktion bekommt oder liefert keinen Rückgabewert, also den Rückgabetyp "Void"
+[01:10:09.000 --> 01:10:15.000]  und bekommt ein Integer, nämlich die Signalnummer, wenn sie aufgerufen wird
+[01:10:15.000 --> 01:10:21.000]  und eine Datenstruktur SIG Info unter Stich T, bzw. einen Pointer da drauf
+[01:10:21.000 --> 01:10:27.000]  und dann noch letztendlich ein Kontext mitgeliefert, den ignorieren wir,
+[01:10:27.000 --> 01:10:35.000]  aber da können wir letztendlich dann gerade nichts Sinnvolles mit anfangen.
+[01:10:35.000 --> 01:10:46.000]  So, dann hatte ich gesagt, es gibt noch ein Feld, mit dem wir Dinge ausmaskieren können,
+[01:10:46.000 --> 01:10:53.000]  ähnlich wie bei den Interrupt-Händlern, wo ich sagte, da kann man Interrupts ausmaskieren.
+[01:10:53.000 --> 01:10:56.000]  Auf Betriebssystemebenen bei Signalhändlern können wir das Auto,
+[01:10:56.000 --> 01:11:05.000]  da kann man zum Beispiel darüber steuern, welche Signale diesen Signalhändler nicht unterbrechen dürfen.
+[01:11:05.000 --> 01:11:13.000]  Die könnten wir hinzufügen, wenn wir so sagen wollen, wenn ich gerade SIG Child behandle,
+[01:11:13.000 --> 01:11:16.000]  dann möchte ich nicht von SIG Kond unterbrochen werden oder so,
+[01:11:16.000 --> 01:11:20.000]  dann könnte ich das entsprechende Bit hier in S.A.mask setzen.
+[01:11:20.000 --> 01:11:25.000]  Dafür gibt es Funktionen, die eben auf dieser Bitmaske operieren.
+[01:11:25.000 --> 01:11:34.000]  Wichtig ist, wenn wir nicht entsprechende Flags unter S.A.flag setzen, die das verhindern,
+[01:11:34.000 --> 01:11:39.000]  dann ist der Signalhändler für das Signal, wo wir gerade den Händler einrichten,
+[01:11:39.000 --> 01:11:43.000]  automatisch in dieser Maskierung mit drin.
+[01:11:43.000 --> 01:11:45.000]  Das heißt, den müssen wir nicht extra reinschreiben
+[01:11:45.000 --> 01:11:50.000]  und das ist einer der Unterschiede, den wir zu diesen alten Fassungen von Signal hatten.
+[01:11:50.000 --> 01:11:54.000]  Da hätte man es dann eben bei manchen reinschreiben müssen, bei anderen nicht
+[01:11:54.000 --> 01:11:58.000]  und dann ist es etwas ärgerlich, wenn man es vergisst.
+[01:11:58.000 --> 01:12:04.000]  So ein S.A.flag sind hier eben auch noch im weiteren beschrieben.
+[01:12:04.000 --> 01:12:10.000]  Die sind insofern, die meisten sind nicht so wahnsinnig interessant,
+[01:12:10.000 --> 01:12:15.000]  aber eine davon ist ziemlich interessant ein Flag S.A. Restart.
+[01:12:15.000 --> 01:12:20.000]  Ich hatte vorhin gesagt, dass wenn unser Programm in einem Systemaufruf blockiert
+[01:12:20.000 --> 01:12:26.000]  und dieser Systemaufruf bzw. der Prozess durch einen Interrupt unterbrochen wird,
+[01:12:26.000 --> 01:12:32.000]  dann würde der Systemaufruf anschließend, wenn der Prozess wieder an der CPU ist,
+[01:12:32.000 --> 01:12:36.000]  zurückkehren mit einer Fehlermeldung "Ich bin unterbrochen worden"
+[01:12:36.000 --> 01:12:40.000]  und man kann ihn automatisch oder zumindest viele davon,
+[01:12:40.000 --> 01:12:45.000]  dieser Systemaufrufe kann man automatisch neu starten lassen
+[01:12:45.000 --> 01:12:47.000]  und muss sich nicht darum kümmern.
+[01:12:47.000 --> 01:12:51.000]  Deswegen empfehle ich immer S.A. Restart zu setzen.
+[01:12:51.000 --> 01:12:54.000]  Dann hat man nicht die ungewollten Unterbrechungen
+[01:12:54.000 --> 01:13:02.000]  und was wir haben wollen, um eben diesen S.A.Sig-Angler,
+[01:13:02.000 --> 01:13:07.000]  SIG-Action-Angler, den ich eben gezeigt habe, als Coreback-Funktion zu verwenden,
+[01:13:07.000 --> 01:13:11.000]  ist dieses Flag S.A.Sig-Info.
+[01:13:11.000 --> 01:13:15.000]  Das hilft uns, um diese Infoschruktur dann auch zu bekommen,
+[01:13:15.000 --> 01:13:20.000]  die dann mit sinnvollen Werten gefüllt ist, wenn der Signalhändler ausgeführt wird.
+[01:13:20.000 --> 01:13:25.000]  So, das ist die Art, wie man damit umgehen würde.
+[01:13:25.000 --> 01:13:29.000]  Wenn man einen Signalhändler einrichtet,
+[01:13:29.000 --> 01:13:32.000]  dann kann man sich auch noch den Alten geben lassen,
+[01:13:32.000 --> 01:13:36.000]  um zum Beispiel, wenn dann Dinge getan worden sind,
+[01:13:36.000 --> 01:13:39.000]  für die diese Signalbehandlung interessant war
+[01:13:39.000 --> 01:13:43.000]  und jetzt den Altenhändler wieder restaurieren möchte
+[01:13:43.000 --> 01:13:45.000]  oder vielleicht auch selber aufrufen möchte,
+[01:13:45.000 --> 01:13:51.000]  dass man seine Signalbehandlung nur zusätzlich macht zu dem Original,
+[01:13:51.000 --> 01:13:54.000]  dann kann man sich in eben einer solchen Datenstruktur
+[01:13:54.000 --> 01:13:58.000]  auch die Altendaten übergeben lassen.
+[01:13:58.000 --> 01:14:02.000]  Wenn man das nicht will, setzt man das einfach auf Null-Pointer
+[01:14:02.000 --> 01:14:06.000]  und braucht dann nur die ersten beiden Argumente wirklich hier
+[01:14:06.000 --> 01:14:09.000]  mit sinnvollen Werten zu belegen.
+[01:14:09.000 --> 01:14:13.000]  So, um die Folgs- oder vorgegebene Dinge,
+[01:14:13.000 --> 01:14:19.000]  nämlich SIG-Ignore oder den Default-Händler mit SIG-DFL einzurichten,
+[01:14:19.000 --> 01:14:23.000]  haben wir hier eine Abkürzung, das uns einfach Makros definiert,
+[01:14:23.000 --> 01:14:27.000]  die man an dieser Stelle einsetzen könnte.
+[01:14:27.000 --> 01:14:33.000]  Testen kann man das, wie schon gesagt, aus einem eigenen Programm mit KIL.
+[01:14:33.000 --> 01:14:37.000]  Da gibt man die Prozess-ID und das entsprechende Signal an.
+[01:14:37.000 --> 01:14:42.000]  Allerdings ist das aus Schalebene mit dem Kommando-KIL
+[01:14:42.000 --> 01:14:48.000]  sogar noch etwas bequemer, da muss man nicht ein eigenes Programm dafür schreiben.
+[01:14:48.000 --> 01:14:54.000]  Und ich hatte schon gesagt, das Betriebssystem hat eigene Datenstrukturen
+[01:14:54.000 --> 01:14:58.000]  für jeden laufenden Prozess, in der es sich merkt,
+[01:14:58.000 --> 01:15:03.000]  was, wenn dieser Prozess als Nächstes wieder ausgeführt wird,
+[01:15:03.000 --> 01:15:08.000]  beziehungsweise sich Dinge merkt, die für die Ausführung relevant sind.
+[01:15:08.000 --> 01:15:14.000]  Da gibt es einmal eine Datenstruktur, die praktisch direkt an dem Prozess
+[01:15:14.000 --> 01:15:18.000]  im User-Mod hängt und nur dann verfügbar ist,
+[01:15:18.000 --> 01:15:21.000]  wenn der Prozess auch gerade wieder ausgeführt werden soll.
+[01:15:21.000 --> 01:15:23.000]  Das ist die User-Struktur.
+[01:15:23.000 --> 01:15:27.000]  Und dann eben noch eine Prockstruktur im Betriebssystem Kern,
+[01:15:27.000 --> 01:15:32.000]  als den Teil, den das Betriebssystem immer haben muss, zum Beispiel,
+[01:15:32.000 --> 01:15:36.000]  um sich zu merken, dass bei nächster Gelegenheit ein bestimmtes Signal
+[01:15:36.000 --> 01:15:40.000]  an diesen Prozess ausgeliefert werden soll.
+[01:15:40.000 --> 01:15:46.000]  Das heißt also, wir haben zu einem laufenden Prozess
+[01:15:46.000 --> 01:15:51.000]  eine Struktur im Betriebssystem Kern, die sich dann eben unter anderem merkt,
+[01:15:51.000 --> 01:15:57.000]  dass das hier bestimmte Signale gerade zur Auslieferung anliegen an diesem Prozess
+[01:15:57.000 --> 01:16:00.000]  und die würden eben nacheinander mitgeteilt werden.
+[01:16:00.000 --> 01:16:03.000]  Z.B. die Signalhändler aufgerufen.
+[01:16:03.000 --> 01:16:08.000]  So, wann macht man das?
+[01:16:08.000 --> 01:16:10.000]  Hat mir schon kurz darüber gesprochen.
+[01:16:10.000 --> 01:16:14.000]  Also, wenn der Prozess gerade im Besitz der CPU war,
+[01:16:14.000 --> 01:16:18.000]  dass bei Traps ganz typischerweise der Fall ist,
+[01:16:18.000 --> 01:16:21.000]  weil sie ja Prozessinterne Gründe haben,
+[01:16:21.000 --> 01:16:24.000]  bei Interrupts wäre es dann eben ein Zufall.
+[01:16:24.000 --> 01:16:28.000]  Und wenn das gerade so ist, dann würde das Signal ausgeliefert,
+[01:16:28.000 --> 01:16:32.000]  sobald wir aus dem Kernel-Mod wieder in den User-Mod wechseln.
+[01:16:32.000 --> 01:16:38.000]  Das heißt also, noch bevor der Prozess Gelegenheit hat,
+[01:16:38.000 --> 01:16:43.000]  mit den Daten, die er jetzt aus diesem Betriebssystem Aufruf bekommen hat,
+[01:16:43.000 --> 01:16:45.000]  um dann Dinge zu tun.
+[01:16:45.000 --> 01:16:49.000]  Und bei Interrupts, aber auch wenn man per Kelsignale sendet,
+[01:16:49.000 --> 01:16:54.000]  kann es natürlich sein, dass dieser Prozess gerade im Zustand ready to run ist.
+[01:16:54.000 --> 01:16:57.000]  Das heißt, er ist nicht running, hat gerade nicht die CPU
+[01:16:57.000 --> 01:17:02.000]  und bedeutet also auch, ist eben gerade nicht unterbrechbar,
+[01:17:02.000 --> 01:17:06.000]  weil er ja sozusagen schon unterbrochen worden ist.
+[01:17:06.000 --> 01:17:10.000]  Und wir wollen ihm aber auch nicht Vorteile dadurch einräumen,
+[01:17:10.000 --> 01:17:13.000]  dass man ihm Signale schickt, um ihn dann jetzt sofort zu schedulen,
+[01:17:13.000 --> 01:17:17.000]  sondern wenn er dann regulär wieder an die Reihe kommt,
+[01:17:17.000 --> 01:17:22.000]  dann würde dann entsprechend dieses Signal ausgeliefert.
+[01:17:22.000 --> 01:17:28.000]  Und es könnte sein, dass das Betriebssystem aus bestimmten Gründen entscheidet,
+[01:17:28.000 --> 01:17:31.000]  dass es das ein bisschen beschleunigt und diesen Prozess vorzieht.
+[01:17:31.000 --> 01:17:36.000]  Das ist dann eben ein Sonderaspekt des Prozess-Schedulings,
+[01:17:36.000 --> 01:17:40.000]  den wir später nochmal betrachten werden.
+[01:17:40.000 --> 01:17:46.000]  So, ich hatte gesagt, wir haben den Fall, ein anderer Prozess ist running,
+[01:17:46.000 --> 01:17:53.000]  der Prozess, der das Signal erhält, ist irgendwie in einem blockierenden Systemaufruf,
+[01:17:53.000 --> 01:17:57.000]  blockierend in dem Sinne, wir machen den Systemaufruf
+[01:17:57.000 --> 01:17:59.000]  und der Prozess wird erst mal schlafen gelegt,
+[01:17:59.000 --> 01:18:04.000]  in den Zustand blockt, was wir beim Lesen und Schreiben von Daten ganz oft haben.
+[01:18:04.000 --> 01:18:12.000]  Dann würde dieser Systemaufruf tatsächlich vom Betriebssystem abgebrochen werden.
+[01:18:12.000 --> 01:18:14.000]  Der Fehlercode E-Intre ist gesetzt.
+[01:18:14.000 --> 01:18:19.000]  Also in der Standard-CB-Biothek werden fast alle dieser Systemaufrufe so definiert,
+[01:18:19.000 --> 01:18:24.000]  dass sie als Rückgabewert den Wert null liefern, wenn sie erfolgreich waren.
+[01:18:24.000 --> 01:18:29.000]  Oder bei manchen können dann auch einen Wert größer als null liefern,
+[01:18:29.000 --> 01:18:35.000]  wenn man, was weiß ich, die Länge von der Datei lesen wollte oder ähnliches.
+[01:18:35.000 --> 01:18:42.000]  Und Konvention Minus 1 zeigt an, dass der Systemaufruf nicht erfolgreich war
+[01:18:42.000 --> 01:18:48.000]  und dann gibt es eine globale Variable R-N-O, also E-W-R-N-O,
+[01:18:48.000 --> 01:18:53.000]  die dann den eigentlichen Fehlercode enthält, E-Intre.
+[01:18:53.000 --> 01:18:57.000]  Weil es eine globale Variable ist, würde die nach dem nächsten Systemaufruf
+[01:18:57.000 --> 01:19:01.000]  dann natürlich den Fehlercode dafür enthalten oder null für Erfolg.
+[01:19:01.000 --> 01:19:06.000]  Das heißt, also müsste dann die Fehlerbehandlung auch recht frühzeitig machen
+[01:19:06.000 --> 01:19:08.000]  nach so einem Systemaufruf.
+[01:19:08.000 --> 01:19:15.000]  So, das passiert typischerweise für manche Systemcalls.
+[01:19:15.000 --> 01:19:18.000]  Wie schon gesagt, kann man mit SA-Restart dafür sorgen,
+[01:19:18.000 --> 01:19:22.000]  dass sie dann anschließend sofort wieder in Betrieb genommen werden.
+[01:19:22.000 --> 01:19:24.000]  Für andere eben nicht.
+[01:19:24.000 --> 01:19:29.000]  Und wenn wir einen Signalhändler registrieren,
+[01:19:29.000 --> 01:19:32.000]  deswegen am besten immer gleich dieses Flag setzen.
+[01:19:32.000 --> 01:19:35.000]  In einem kleinen Beispiel habe ich das hier mal gezeigt.
+[01:19:35.000 --> 01:19:39.000]  Hier ist das SIG Action Objekt in C++,
+[01:19:39.000 --> 01:19:41.000]  er war damit mit null initialisiert worden,
+[01:19:41.000 --> 01:19:44.000]  dass ich den Standardkonstruktor aufrufe.
+[01:19:44.000 --> 01:19:49.000]  Das muss man explizit machen, ansonsten ist der Wert und definiert.
+[01:19:49.000 --> 01:19:53.000]  Dann setzen wir unsere Flags, Restart und was auch immer,
+[01:19:53.000 --> 01:19:55.000]  vielleicht SA-SIG Info noch.
+[01:19:55.000 --> 01:20:00.000]  SIG Action, da wird dann die Signalhändler mit der entsprechenden Signatur
+[01:20:00.000 --> 01:20:02.000]  wie eben gezeigt eingetragen.
+[01:20:02.000 --> 01:20:05.000]  Und dann schaue ich am besten in meinem Programm noch,
+[01:20:05.000 --> 01:20:09.000]  ob ich wirklich geschafft habe, diesen Signalhändler auch mit SIG Action
+[01:20:09.000 --> 01:20:11.000]  zu registrieren.
+[01:20:11.000 --> 01:20:15.000]  Denn wenn ich anschließend Dinge tue, zum Beispiel in der Übungsaufgabe,
+[01:20:15.000 --> 01:20:18.000]  vielleicht in der Endlofschleife, wartet, dass was passiert.
+[01:20:18.000 --> 01:20:21.000]  Und der Signalhändler wurde aber gar nicht richtig registriert,
+[01:20:21.000 --> 01:20:26.000]  weil ich irgendwo einen Fehler gemacht habe bei meinen Parameterangaben.
+[01:20:26.000 --> 01:20:29.000]  Dann kann ich lange warten und finde es nicht raus.
+[01:20:29.000 --> 01:20:33.000]  Deswegen ist guter Stil nach jeder Bibliotheksfunktion,
+[01:20:33.000 --> 01:20:35.000]  die er uns im Rückgabe wert,
+[01:20:35.000 --> 01:20:39.000]  eine Information darüber liefert, ob es funktioniert hat oder nicht,
+[01:20:39.000 --> 01:20:42.000]  dann die Abfrage auch wirklich durchzuführen.
+[01:20:46.000 --> 01:20:54.000]  So, für die Übungsaufgabe auch interessant ist dann ein Prozesszustand,
+[01:20:54.000 --> 01:20:57.000]  jenseits von dem, was wir bisher besprochen haben,
+[01:20:57.000 --> 01:20:59.000]  User Running und Kernel Running.
+[01:20:59.000 --> 01:21:05.000]  Und ich habe auch schon so was wie Ready to Run und Blocked in den Ringen geworfen.
+[01:21:05.000 --> 01:21:11.000]  Und wir haben jetzt eben noch einen Übergang mit SIG Stop oder SIG T Stop,
+[01:21:11.000 --> 01:21:17.000]  je nachdem, ob das Signal vom Terminal mit Steuerung Z
+[01:21:17.000 --> 01:21:21.000]  oder eben mit einem entsprechenden Kill Kommando
+[01:21:21.000 --> 01:21:24.000]  oder vom Betriebssystem selber abgesetzt worden ist,
+[01:21:24.000 --> 01:21:27.000]  kriegen wir eins der beiden Signale.
+[01:21:27.000 --> 01:21:33.000]  Dann geht ein Prozess in den Zustand Stop, der eben sagt, der ist jetzt suspended
+[01:21:33.000 --> 01:21:38.000]  und wird erst fortgeführt, wenn ein SIG kommt,
+[01:21:38.000 --> 01:21:45.000]  bzw. wenn wir fortführen und das können wir über SIG-Kont dann auch mitkriegen.
+[01:21:45.000 --> 01:21:50.000]  Wenn ihr dafür einen Signalhändler mal einrichtet,
+[01:21:50.000 --> 01:21:56.000]  dann würdet ihr sehen bei den entsprechenden Signalen, also in der Schelle zum Beispiel
+[01:21:56.000 --> 01:22:01.000]  mit Steuerung Z zu spenden und anschließend mit FG oder BG fortsetzen,
+[01:22:01.000 --> 01:22:04.000]  dann solltet ihr das Signal SIG-Kont sehen können.
+[01:22:04.000 --> 01:22:08.000]  Und testen mit Kill kann man dann zum Beispiel zu sehen,
+[01:22:08.000 --> 01:22:12.000]  ob die Prozess ID auch korrekt angeben wird.
+[01:22:12.000 --> 01:22:17.000]  Denn die Prozess ID, wenn ihr Steuerung Z drückt, ist immer null,
+[01:22:17.000 --> 01:22:22.000]  weil als Zeichen, dass das Betriebssystem dieses Signal aus dem Interrupt,
+[01:22:22.000 --> 01:22:26.000]  der bei Steuerung Z ausgelöst wird, generiert wird.
+[01:22:29.000 --> 01:22:35.000]  So, heute war also Thema Übergang vom User-Mod in den Kernel-Mod,
+[01:22:35.000 --> 01:22:41.000]  weil der Kernel-Mod mit oder Instruktionen ausführen darf, die mehr Privilegien haben,
+[01:22:41.000 --> 01:22:43.000]  da darf also mehr.
+[01:22:43.000 --> 01:22:46.000]  Und wir haben dadurch eben auch eine Abgrenzung,
+[01:22:46.000 --> 01:22:52.000]  dass Prozesse im User-Mod gewissermaßen weniger Unheil im System anrichten können.
+[01:22:52.000 --> 01:22:58.000]  Zwei Eingänge in den Betriebssystem kehren, nämlich mit Traps
+[01:22:58.000 --> 01:23:01.000]  und die Systemaufrufe gehören zu der Kategorie der Traps.
+[01:23:01.000 --> 01:23:07.000]  Oder den Interrupts, die eben aus Prozess externen Gründen realisiert werden.
+[01:23:07.000 --> 01:23:11.000]  Traps haben immer unmittelbar mit der Prozessausführung zu tun.
+[01:23:11.000 --> 01:23:16.000]  Dann nochmal einen Blick, welche Komponenten im Betriebssystem da eine Rolle spielen
+[01:23:16.000 --> 01:23:19.000]  und von den Interrupts und Traps dann überhaupt betroffen sind.
+[01:23:19.000 --> 01:23:25.000]  Und die Signale als eine einfache Möglichkeit der Interprocess-Kommunikation,
+[01:23:25.000 --> 01:23:30.000]  sodass eben Betriebssystem, andere Prozesse, wie eben auch Eltern- und Kindprozesse,
+[01:23:30.000 --> 01:23:33.000]  Anwendungsprozessen zumindest mitteilen können.
+[01:23:33.000 --> 01:23:35.000]  Hier ist was passiert.
+[01:23:35.000 --> 01:23:40.000]  Und der Menge der damit übertragbaren Daten ist relativ gering,
+[01:23:40.000 --> 01:23:45.000]  weil wir im Wesentlichen nur die Signalnummer zur Verfügung haben.
+[01:23:45.000 --> 01:23:50.000]  Eine kleine Warnung noch, wenn man Signalhändler schreibt,
+[01:23:50.000 --> 01:23:53.000]  da muss man ein bisschen über Nebenläufigkeit nachdenken.
+[01:23:53.000 --> 01:23:56.000]  Also insbesondere die Nebenläufigkeit.
+[01:23:56.000 --> 01:24:01.000]  Was macht mein Signalhändler kaputt, was in meinem eigentlich laufenden Programm gerade passiert?
+[01:24:01.000 --> 01:24:06.000]  Und das typische Beispiel ist, ich mache eine Deback-Meldung mit Print oder Print F
+[01:24:06.000 --> 01:24:11.000]  oder gebe mit Cout ins C+-Buswas auf der Konsole aus.
+[01:24:11.000 --> 01:24:17.000]  Wenn ich gerade in einem Print F war, was ja ein Systemaufruf ist
+[01:24:17.000 --> 01:24:21.000]  und der Prozess ist vom Betriebssystem unterbrochen worden,
+[01:24:21.000 --> 01:24:25.000]  man wegen durch Scheduling, kriegt dann das Signal auf das erwartet.
+[01:24:25.000 --> 01:24:30.000]  Print F wird unterbrochen und es wird ein Print F im Signalhändler gemacht.
+[01:24:30.000 --> 01:24:35.000]  Dann würde es den internen Puffer, denn die Bibliothek für das Zusammensetzen
+[01:24:35.000 --> 01:24:39.000]  von Daten in Print F hat, zerstören.
+[01:24:39.000 --> 01:24:41.000]  Das ist ein bisschen unangenehm.
+[01:24:41.000 --> 01:24:50.000]  Deswegen gibt es eine Liste von Signalen, die AsyncSafe sind.
+[01:24:50.000 --> 01:24:54.000]  Vielleicht heißt es auch Signal Async.
+[01:24:54.000 --> 01:25:00.000]  Wenn ich das dann nicht finde, dann lese ich es in der Mainpage nach.
+[01:25:00.000 --> 01:25:08.000]  Da steht ja immer, welche anderen Handbuchseiten da stand SignalSafety.
+[01:25:08.000 --> 01:25:21.000]  Das ist die Seite, die man letztendlich lesen muss, um einen ordentlichen Signalhändler zu schreiben.
+[01:25:21.000 --> 01:25:26.000]  Da gibt es eine Liste von Funktionen, die AsyncSafe sind
+[01:25:26.000 --> 01:25:30.000]  und Dinge, die da drin nicht auftauchen und Print F gehört noch mal dazu.
+[01:25:30.000 --> 01:25:35.000]  Die dürfte man korrekterweise in einem Signalhändler nicht aufrufen.
+[01:25:35.000 --> 01:25:43.000]  Was ich empfehle, ist, macht es in eurem Programm, um zu gucken, ob was Sinnvolles passiert.
+[01:25:43.000 --> 01:25:45.000]  Trotzdem schaut danach.
+[01:25:45.000 --> 01:25:50.000]  Im Zweifel ist es bei Übungsaufgaben immer eine gute Idee zu zeigen,
+[01:25:50.000 --> 01:25:54.000]  dass ihr darüber nachgedacht habt, indem ihr es dokumentiert und sagt,
+[01:25:54.000 --> 01:25:58.000]  das ist jetzt AsyncSafe, würde man hier nicht machen wollen.
+[01:25:58.000 --> 01:26:05.000]  Aber weil mein Hauptprogramm diese Funktion gerade nicht aufruft, die nicht AsyncSafe ist,
+[01:26:05.000 --> 01:26:08.000]  ist das jetzt nicht so ein Problem.
+[01:26:08.000 --> 01:26:13.000]  Wenn ihr euch noch mehr Gedanken machen wollt, dann überlegt mal,
+[01:26:13.000 --> 01:26:21.000]  wie ihr diese Übungsaufgabe hinkriegt, um unter Vermeidung dieser Probleme.
+[01:26:21.000 --> 01:26:26.000]  Es ist nicht ganz einfach, weil man dann an anderer Stelle wiederum über
+[01:26:26.000 --> 01:26:34.000]  Nebenläufigkeits-Schwierigkeiten nachdenken muss, aber es ist zumindest erstmal eine nette Gedankenüber.
+[01:26:34.000 --> 01:26:39.000]  Dazu abschließend noch den gesamten Fragenkatalog.

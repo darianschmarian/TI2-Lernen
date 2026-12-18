@@ -1,0 +1,81 @@
+In diesem Teil wollen wir die bisherigen Ausführungen nochmal zusammenfassen und uns
+besondere anschauen, aus welchen Komponenten ein Betriebssystem besteht und in welcher
+Reihenfolge wir sie im Folgenden anschauen wollen.
+In den vorigen Teilen dieses Folienstapels haben wir uns verschiedene Ereignisse angeschaut,
+die zum Betreten des Kerns führen.
+Das können einerseits Traps sein wie ein Systemaufruf oder eine Division durch Null beispielsweise
+oder auch Interrupts wie zum Beispiel von einer Systemuhr von der Tastatur oder der Platte
+beispielsweise.
+Die Auslöse können also sehr verschiedenartig sein, aber das Handling ist auf den ersten
+Blick erst mal sehr ähnlich.
+Wir retten zunächst den aktuellen Zustand, wenn wir gerade im User-Mod waren, also das
+gerade laufenden Prozess, schalten dann in den Kernel-Mod um, sofern wir nicht schon
+vorher im Kernel-Mod waren, arbeiten dann den entsprechenden Betriebssystem-Code zur Behandlung
+dieses Traps bzw. dieses Interrupts ab, auf der Basis gebenenfalls privilegierte Instruktionen
+und kehren dann in der Regel wieder in den alten Zustand zurück, schalten dabei gegebenenfalls
+wieder zurück in den User-Mod.
+Betriebssystem-Aktivitäten finden also entsprechend statt nach einem Trap im Kernel-Mod eines
+normalen Prozesses durch Ausführung eines Trap-Handlers oder im Kernel-Mod im Rahmen eines Interrupt-Handlers.
+Es gibt allerdings auch Betriebssystem-Aktivitäten, die davon relativ unabhängig sind.
+Diese könnten in Systemprozessen abgearbeitet werden, die dann in der Regel sogar im User-Mod
+laufen oder heutzutage auch häufig in Form von Kernelsretz.
+Die bisherigen Ausführungen haben schon mal zwei verschiedene Prozesszustände offenbart.
+Im Laufe der Zeit werden dann auch weitere hinzukommen.
+Ein Prozess kann also im User-Mod laufen oder im Kernel-Mod laufen, wenn da zum Beispiel
+einen System auf Ruf tätigt oder einen anderen Trap auslöst.
+Ein Interrupt-Handler leidt sich die CPU vom laufenden Prozess aus und wird ebenfalls
+im Kernel-Mod ausgeführt.
+Auch Kernel-Mod-Aktivitäten können durch ein Interrupt höherer Priorität unterbrochen
+werden, was die Selbstschleife in diesem Bildchen andeuten soll.
+In den folgenden Folienstapeln werden wir uns mit den Komponenten eines Betriebssystems
+nähergehend auseinandersetzen, z.B. von Unix natürlich auch hier wieder.
+Auf dieser Folie sind diese Komponenten schon mal grob zusammengefasst.
+Ein Betriebssystem verwaltet die Betriebsmittel dieses Systems, also zum Beispiel den Zugriff
+auf die Geräte.
+Wie geht das eigentlich, wie kann man Geräte ansteuern, wer darf eigentlich welche Geräte
+wann nutzen.
+Das wären entsprechende Fragen und dieses System fällt über den Bereich der Geräteverwaltung
+organisiert.
+Eine weitere Komponente ist die Dateiverwaltung, die den Zugriff auf die Dateien, also insbesondere
+die Plane Files und die Verzeichnestruktur, organisiert.
+Die Speicherverwaltung kümmert sich um die Abbildung der virtuellen Adressräume der
+Prozesse auf den Hauptspeicher.
+Und sobald mehr als ein Prozess im Grundsatz aktiv sein kann, müssen wir diese verschiedenen
+Prozesse auch sauber auseinanderhalten können und die entsprechende Betriebsmittel Zuteilung
+realisieren, zum Beispiel die CPU-Zuteilung, aber natürlich auch die Gerätezuteilung und
+dann ist man in dem Bereich der Prozessverwaltung.
+Ein weiteres Themenfeld wäre dann noch die Interprozesskommunikation zwischen Prozessen
+des selben Systems oder auch zu anderen Systemen hin über ein Rechnernetz hinweg, das ermöglicht
+es, Nachrichten zwischen Prozessen auszutauschen.
+Schon dieser sehr grobe Überblick hat vielleicht deutlich gemacht, dass diese Gebiete durchaus
+miteinander verzahnt sind, dass es also nicht wirklich eine natürliche Reihenfolge gibt.
+In dieser Veranstaltung haben wir uns vor vielen Jahren entschieden, die folgende Reihenfolge
+zu verwenden.
+Es beginnt mit einer ersten Betrachtung der Prozessverwaltung.
+Dann gehen wir über in die Speicherverwaltung, danach in die Dateiverwaltung, dann zur Geräteverwaltung.
+Und wenn wir damit dann praktisch einmal grob durch das System durch sind, kommen wir
+noch mal wieder zurück zur Prozessverwaltung, vor allen Dingen im Hinblick auf Nebenläufigkeitsprobleme.
+Und daran schließt sich dann letztlich noch die Interprozesskommunikation an.
+Und all dies machen wir, wie gesagt, am Beispiel von UNIX.
+Auch bei unserer ersten Betriebssystemkomponente der Prozessverwaltung können wieder verschiedene
+Teilaufgaben unterschieden werden.
+Wir müssen uns anschauen, wie Prozesse in UNIX erzeugt werden und wie sie wieder terminieren.
+Wir müssen immer dann, wenn es mehr im Prinzip aktive Prozesse gibt als Prozessoren, auf denen
+sie laufen können, irgendeine Entscheidungen fällen, wann eigentlich welcher Prozess, wie lange die
+CPU bekommt und wie man zwischen diesen Prozessen hin und her schalten kann.
+Wir müssen uns mit Nebenläufigkeitsfragen auseinandersetzen und natürlich letztlich auch mit
+Fragen der Interprozesskommunikation, wobei auch die Signale eine spezielle Form davon sind,
+da sie ja dazu dienen, eine Ausnahmesituation an einen anderen Prozess zu melden.
+Lasst dort liest, werden wir uns auch anschauen, welche Datenstrukturen im Betriebssystemkern
+zur Prozessverwaltung verwendet werden.
+Auch für diese verschiedenen Teilaufgaben gibt es keine wirklich natürliche Reihenfolge.
+Aufgrund des relativ engen Bezugs von Signalen zu Treps und Interrupts werden wir dieses Konzept
+im letzten Teil dieses Folienstapels noch nie anschauen, obwohl es keinesfalls das wichtigste
+Konzept aus der Welt der Prozessverwaltung ist, sondern eher ein Liebenschauplatz.
+Im nächsten Folienstapel werden wir uns mit Prozesswechsel und Scheduling beschäftigen
+und auch mit den Datenstrukturen zur Prozessverwaltung.
+Im Folienstapel 7 geht es dann um Prozesserzeugung und Termination und um einen ersten Blick
+auf die Welt der Nebenläufigkeit.
+Auf diese und die Interprozesskommunikation kommen in der zweiten Hälfte des Semesters
+dann nochmal wieder sehr viel ausführlicher zurück.
+Und hier noch die Fragen zu diesem Teil des Folienstapels.

@@ -1,0 +1,104 @@
+T I 2 Podcast, Folge 11: Dateisystem intern: Blockabbildung, Inodes, Systemaufrufe, Kerndatenstrukturen, Buffer Cache (Stapel 10, 11).
+
+
+Was ein Dateisystem leisten muss (10.1).
+
+Aus Nutzersicht ist eine Datei eine Bytefolge mit Pfadnamen, Hard- und Symlinks, Rechten und Gerätedateien (siehe Dateisystem aus Nutzersicht). Intern muss das Dateisystem das auf die Plattenblöcke gleicher Größe abbilden. Dazu verwaltet es:
+Dateiinhalt, also welche Blöcke zu welcher Datei gehören.
+Verwaltungsinformation pro Datei: Bezeichner, Besitzer, Rechte ...
+die Verzeichnisstruktur.
+Verwaltungsinformation fürs ganze Dateisystem, zum Beispiel die freien Blöcke.
+Das ist wieder Speicherverwaltung, nur für den Hintergrundspeicher.
+Wie bildet man die Bytefolge auf Blöcke ab?
+Verfahren: Zusammenhängend; Idee: Datei in aufeinanderfolgende freie Blöcke (zum Beispiel First Fit); Vorteil: Byte-Zugriff trivial (Startblock plus abzählen); Nachteil: interne und externe Fragmentierung; Wachsen erfordert Umkopieren der ganzen Datei; die Blockstruktur wird gar nicht ausgenutzt.
+Verfahren: Blockweise, verkettete Liste; Idee: jeder Block verweist auf den nächsten; Vorteil: Wachsen oder Schrumpfen einfach, keine externe Fragmentierung; Nachteil: wahlfreier Zugriff (zum Beispiel auf Byte 4711) erfordert Durchlaufen der Liste; nicht in Unix.
+Verfahren: Blockweise mit Blockindex; Idee: Tabelle: Dateiblocknummer , also Plattenblock (wie eine Page-Tabelle); Vorteil: wahlfreier Zugriff direkt; Nachteil: Tabelle ist variabel lang, weil Dateien sehr unterschiedlich groß sind. Die Lösung ist der Inode (s. u.).
+Klassisch hatten Plattenblöcke 512 Byte. Zwei davon wurden zu einem logischen Block von 1 KiB zusammengefasst. Die Freispeicherverwaltung braucht keinen wahlfreien Zugriff, also wäre eine Liste o. k. Beim Kopieren großer Dateien braucht man aber viele Blöcke auf einmal, deshalb gibt es Mischformen.
+
+Das Unix-V7-Dateisystem (10.2).
+
+Inode (Index-Node), einer pro Datei. Die Inode-Nummer ist der eindeutige Bezeichner der Datei. Der Inode enthält:
+Anzahl der Hardlinks.
+Dateityp (Plain File, Verzeichnis, Gerätedatei, Named Pipe, Symlink).
+UID, GID, Rechte (rwx, SUID, SGID, Sticky).
+Länge und Zeitstempel.
+die 13 Blockverweise.
+Wichtig: Der Dateiname steht nicht im Inode! Alles außer der Inode-Nummer und den Blockverweisen sieht man bei ls -l.
+Die 13 Blockverweise:
+10 direkte Verweise.
+1 einfach indirekter: Er zeigt auf einen Block voller Blocknummern.
+1 doppelt indirekter.
+1 dreifach indirekter.
+Rechnung bei 1-KiB-Blöcken und 4-Byte-Blocknummern: Ein Indirektblock fasst 256 Verweise. Damit ergibt sich eine maximale Dateigröße von 10 plus 256 plus 256 hoch 2 plus 256³ Blöcken ungefähr 16 GiB. Das ist erstaunlich für die 70er, als Platten etwa 20 MB groß waren.
+Warum ist das pfiffig?
+Der Inode hat eine feste Größe.
+Kleine Dateien (bis 10 Blöcke) erreicht man direkt.
+Riesige Dateien sind trotzdem möglich.
+Man braucht höchstens 4 Plattenzugriffe bis zum Datenblock.
+Mit größeren Blöcken wird es skalierbar.
+Aufbau des Dateisystems: Bootblock (Block 0 des Root-Dateisystems, wird beim Booten geladen) | Superblock (Größe, Liste freier Inodes, verkettete Liste von Blöcken voller freier Blocknummern, damit man schnell einen oder viele freie Blöcke bekommt) | Inode-Bereich (Tabelle) | Datenblöcke.
+Verzeichnisse sind Dateien mit Inode und Datenblöcken. Ihr Inhalt ist eine Folge von Einträgen (Namenskomponente, Inode-Nummer). Namen werden also über die Verzeichnisse verwaltet, nicht über die Inodes. Ein Hardlink ist einfach ein weiterer Eintrag mit derselben Inode-Nummer.
+Pfadauflösung am Beispiel open(" Slash usr Slash local Slash blub"):
+1. Der Inode von Slash ist beim Booten bekannt (Nr. 1).
+2. Datenblock von Slash lesen: usr hat Inode 6.
+3. Inode 6 lesen, dann seinen Datenblock: local hat Inode 9.
+4. Inode 9 lesen, dann seinen Datenblock: blub hat Inode 12.
+Ohne Optimierung kostet das zwei Plattenzugriffe pro Pfadkomponente (Inode und Datenblock). Deshalb gibt es den Buffer Cache und In-core-Inodes.
+Übungsaufgabe: Wie ändert sich eine ls -l-Ausgabe nach ln, ln -s, rm und so weiter, und wo speichert Unix diese Infos (im Inode beziehungsweise im Verzeichnis)?
+
+Systemaufrufe der Dateiverwaltung (10.3).
+
+Ein naiver Leseauftrag bräuchte vier Angaben: Datei, Position, Anzahl und Zieladresse. Zwei Optimierungen machen ihn effizienter. Erstens hält der Kern einen Zustand pro geöffneter Datei, damit nicht bei jedem Zugriff der Pfad neu aufgelöst wird. Zweitens verwaltet der Kern die aktuelle Position, weil meist sequenziell gelesen wird.
+open(pfad, flags, mode) löst den Pfad auf, findet den Inode und liefert den ersten freien Eintrag der Deskriptortabelle (zum Beispiel 3). Die flags bestimmen lesen, schreiben oder anhängen. mode enthält die Anfangsrechte einer neuen Datei.
+read(fd, buf, len) und write(fd, buf, len) arbeiten ab der aktuellen Position und schieben sie weiter. Der Rückgabewert ist die Anzahl tatsächlich gelesener oder geschriebener Bytes. Er kann kleiner als len sein, zum Beispiel am Dateiende.
+lseek(fd, offset, whence) mit whence gleich SEEK_SET (vom Anfang), SEEK_CUR (von der aktuellen Position) oder SEEK_END (vom Ende). Über das Ende hinaus entstehen Dateien mit Löchern, zum Beispiel für Hashtabellen. Der Rückgabewert ist die neue Position.
+close(fd) löscht den Zustand im Kern.
+stat(pfad, buf) liest die Inode-Info, ohne die Datei zu öffnen (der Pfad wird dafür aufgelöst). ls -l nutzt das.
+mkdir / rmdir, link / unlink: Beim letzten unlink ist die Datei weg.
+dup(fd) kopiert einen Deskriptor in den ersten freien Eintrag. Wozu? Für E oder A-Umlenkung wie blah 2> err:
+Naiv: close(2); open("err"). Schlägt open fehl, kann man den Fehler nicht mehr melden, weil stderr schon zu ist.
+Richtig: fd gleich open("err") (ein Fehler ginge noch auf stderr), dann close(2), dann dup(fd) (landet in 2), dann close(fd).
+mount(gerätedatei, mountpoint, optionen) hängt das Dateisystem einer anderen Platte oder Partition an einem Verzeichnis ein. Die Pfadauflösung wechselt dort in das andere Dateisystem, und was vorher unter dem Mountpoint lag, ist verdeckt. Hardlinks über Dateisystemgrenzen gehen nicht, weil Inode-Nummern nur lokal pro Dateisystem eindeutig sind.
+
+Kerninterne Datenstrukturen (11.1).
+
+Es gibt drei Ebenen:
+1. Deskriptortabelle (pro Prozess, in der user-Struktur): Eintrag fd zeigt auf ...
+2. File-Tabelle (systemglobal, ein Eintrag pro open) mit einem Referenzzähler (wie viele Deskriptoren zeigen darauf, größer 1 nach dup oder fork), der aktuellen Schreib-/Leseposition und einem Verweis auf ...
+3. Inode-Tabelle (systemglobal) mit In-core-Inodes: Kopien der Inodes aller geöffneten Dateien, dazu ein Zähler (wie viele File-Einträge zeigen darauf), Gerät und Inode-Nummer. Man kommt so direkt an die Blockverweise.
+open legt einen neuen Deskriptor und File-Eintrag an und erzeugt einen Inode-Eintrag oder zählt dessen Zähler hoch. close baut ab beziehungsweise zählt runter. read, write und lseek verschieben die Position im File-Eintrag.
+Klassische Aufgabe: open vor oder nach fork?
+open vor fork: Vater und Kind teilen sich einen File-Eintrag und damit die Position. Sie lesen abwechselnd verschiedene Teile der Datei.
+open nach fork: Es gibt zwei getrennte File-Einträge (aber einen Inode). Beide lesen dasselbe von vorn.
+Das ist eine schöne Prüfungsfrage!
+
+Buffer Cache (11.2).
+
+Der Buffer Cache sitzt zwischen Inode-Tabelle und Platte, im Kernadressraum, und erfüllt zwei Aufgaben:
+Buffer: Die Platte arbeitet nur blockweise, der Prozess will beliebige Bytebereiche. Der Cache entkoppelt beides.
+Cache: Mehrfache Zugriffe auf denselben Block brauchen keinen erneuten Plattenzugriff.
+Er gilt für alle Plattenblöcke: Datenblöcke, Inode-Blöcke und Indirektblöcke.
+Schnittstelle:
+bread(dev, blk): Puffer belegen und den alten Inhalt von der Platte lesen (falls nicht schon im Cache).
+getblk(dev, blk): nur einen leeren Puffer für den Block belegen. Das reicht, wenn man den Block komplett überschreibt.
+brelse(bp): freigeben, ohne zu schreiben (Inhalt unverändert, zum Beispiel nach read).
+bwrite(bp): sofort auf die Platte schreiben.
+bdwrite(bp) (delayed write): erst schreiben, wenn der Puffer neu belegt wird oder sync kommt. Das spart Plattenzugriffe bei mehreren Schreibvorgängen in denselben Block. Risiko: Bei einem Absturz sind die Daten weg, deshalb regelmäßig sync.
+Ablauf von write:
+1. Puffer belegen. Ein teilweise überschriebener Block braucht bread, weil der alte Inhalt gebraucht wird. Ein ganz überschriebener Block braucht nur getblk.
+2. Daten vom User-Adressraum in den Puffer kopieren.
+3. Puffer freigeben, typischerweise mit bdwrite.
+Freigegebene Puffer behalten ihren Inhalt in der Freiliste und können reclaimed werden. Das ist die Cache-Funktion. Klassisch wird bei Neubelegung nach LRU verdrängt. Heute wird der Buffer Cache über das normale Paging verwaltet.
+Dateizugriff versus Zugriff auf das Datensegment:
+Beim Datensegment übersetzt die MMU direkt. Nur bei einem Page Fault geht es in den Kern (eventuell nur Valid-Bit setzen oder Reclaim, sonst von der Platte).
+Ein Dateizugriff braucht immer einen Systemaufruf, also einen Kontextwechsel, dazu eventuell einen Plattenzugriff und immer eine Kopie vom Buffer Cache in den User-Adressraum.
+mmap(addr, len, prot, flags, fd, off) blendet einen Dateibereich seitenweise in den Adressraum ein. Offset und Adresse liegen an Seitengrenzen. Man wählt nur lesen oder auch schreiben, Kopie (privat) oder Original (geteilt). Danach greift man wie auf normalen Speicher über Paging zu, ohne Systemaufruf und ohne Kopie. Bibliotheks-read puffert außerdem blockweise im User-Adressraum vor.
+
+Prüferfragen.
+
+„Wie findet Unix die Datei /usr oder local oder blub?“ Ausgehend vom Root-Inode wird jede Komponente im Datenblock des Verzeichnisses gesucht. Das liefert eine Inode-Nummer, mit ihr liest man den Inode und davon den nächsten Datenblock, bis die Datei erreicht ist.
+„Wo steht der Dateiname?“ Im Verzeichnis, nicht im Inode. Deshalb kann eine Datei mehrere Namen haben (Hardlinks), und der Inode zählt sie.
+„Was passiert bei open, read, close in den Datenstrukturen?“ Siehe die drei Ebenen oben, dazu der Buffer Cache.
+„Warum delayed write, und was ist das Risiko?“ Weniger Plattenzugriffe gegen Datenverlust bei einem Absturz. Dagegen helfen sync beziehungsweise die Konsistenzprüfung (siehe Platte oder SSD).
+
+Ende der Folge.

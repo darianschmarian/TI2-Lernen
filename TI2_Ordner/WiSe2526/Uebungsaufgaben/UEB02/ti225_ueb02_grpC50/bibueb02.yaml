@@ -1,0 +1,41 @@
+---
+- type: Website
+  id: archlinux
+  author: archlinux
+  issued: 2025
+  title: Umleitungen
+  publisher: wiki.archlinux
+  URL: "https://wiki.archlinux.de/title/Umleitungen"
+
+- type: Website
+  id: posixsig
+  author: "The Open Group"
+  issued: 2024
+  title: "POSIX.1-2017 — Signal Concepts (sigaction)"
+  publisher: "The Open Group"
+  URL: "https://pubs.opengroup.org/onlinepubs/9699919799/functions/sigaction.html"
+
+- type: Website
+  id: gnulibc
+  author: "GNU Project"
+  issued: 2025
+  title: "GNU C Library Documentation — Signal Handling"
+  publisher: "GNU.org"
+  URL: "https://www.gnu.org/software/libc/manual/html_node/Signal-Handling.html"
+
+- type: Vorlesung
+  id: ti2-05
+  author: "Bergmann, Oliver"
+  issued: 2025
+  title: "Traps vs. Interrupts vs. Signale (Folie 66–77)"
+  publisher: "Universität Bremen"
+  URL: "https://elearning.uni-bremen.de/sendfile.php?force_download=1&type=0&file_id=393b84e37901b718e226a232ac995d0a&file_name=ti2-05.pdf"
+
+- type: Website
+  id: man7-linux-manpages
+  author: "Michael Kerrisk"
+  issued: 2025
+  title: "Linux manual pages — man7.org"
+  publisher: "man7.org"
+  URL: "https://www.man7.org/linux/man-pages/index.html"
+---

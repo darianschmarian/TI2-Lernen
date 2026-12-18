@@ -1,0 +1,183 @@
+In diesem Teil geht es nun um die Systemaufruf-Schnittstelle und um das Konzept von Gerätetreibern.
+Wenn wir uns zwar zunächst einmal der Systemaufruf-Schnittstelle zwischen Anwendungsprozess und Betriebssystem zu.
+In der UNIX Systemaufruf-Schnittstelle zur Geräteansteuerung sollen natürlich die Unterschiede der Geräte vor den Benutzern weitgehend verborgen bleiben.
+Um so eine Geräteunabhängigkeit zu erzeugen.
+Das Besondere von UNIX ist aber ja auch die vereinheitliche Schnittstelle mit dem Dateizugriff,
+um die Geräte über Datainamen ansprechen zu können und auch die Einausgabeumlenkung zu vereinfachen.
+Das heißt, die Geräte werden über spezielle Dateien, sogenannte Special Files, angesprochen.
+Mit dem Systemaufruf MacNote kann man in der solche Geräte Dateien erzeugen und ihr einen Namen geben.
+Mit Open kann man sich bei einem Gerät anmelden, das gegebenenfalls auch reservieren für den weiteren Zugriff.
+Mit Close kann man sich wieder abmelden.
+Und zum Lesen und Schreiben auf Geräten werden naheliegenderweise die Systemaufruf-Read und Write verwendet.
+Wobei es natürlich Geräte gibt, von denen man nicht lesen kann wie ein Drucker
+oder auf dem man nicht schreiben kann wie eine Tastatur.
+Open arbeitet Kernintern im Prinzip wie bei einer normalen Datei.
+Zunächst wird der Pfadname komponentenweise abgearbeitet, bis man den Einot der Geräte-Datei auf der Platte findet.
+Open erzeugt auch hier einen Eintrag in der Deskriptortabelle des Prozesses
+und liefert die entsprechende File-Deskriptor-Nummer zurück.
+Open erzeugt auch hier einen Eintrag in der Kerninternen-File-Tabelle
+und ließ den Einot der Geräte-Datei von der Platte in die Einot-Tabelle.
+Allerdings enthält dieser Einot keine Blocknummer, dass ja gar keine Daten auf der Platte als solche gibt.
+Stattdessen steht entweder ein Geräte-Typ, die sogenannte Major-Number
+und eine Nummer für das konkrete Exemplar des Geräts, die sogenannte Minor-Number.
+Die Major-Number ist ein Index in einer Kerninterne, die Weisswit steht,
+über die es dann Verweise auf die eigentlichen Zugriff-Operationen gibt.
+Diese sind in den sogenannten Geräte-Treibern gebündelt.
+In UNEX werden Block-Geräte-Treibern und Charakter-Geräte-Treibern im Grundsatz unterschieden,
+da sie etwas unterschiedlicher Zugriffsfunktionen anbieten.
+Bei Block-Geräte-Treibern gibt es Open und Close und eine Funktion Strategy,
+die intern das Read&Write kapselt und über einen Richtungsparameter mitgeteilt bekommt,
+ob nun eigentlich gelesen oder geschrieben werden soll.
+Bei Charakter-Geräte-Treibern gibt es neben Open und Close auch Read&Write getrennt.
+Was ja in diesem Fall durchaus sinnvoll ist, da nicht alle Geräte beide Richtungen kennen
+und außerdem noch eine weitere Zugriffsfunktion, die IO-Control heißt
+und eine Geräte-Typ spezifische Parametrisierung ermöglicht.
+In diesem Bild ist die Verkettung der kerninternen Datenstrukturen zur Geräteverwaltung noch mal veranschaulicht,
+von der Descriptor-Tabelle zur File-Tabelle zur Ein- und Tabelle, so wie bei einer normalen Datei,
+von dort über die Major-Number zur Device-Switch-Table und von dort die Verweise auf die eigentlichen Geräte-Treibern.
+Bei Geräte-Treibern handelt es sich also um den Code innerhalb des Betriebssystems zur Geräteverwaltung.
+Pro Geräte-Typ gibt es einen eigenen Treiber, der über die Major-Number identifiziert wird.
+Die Zugriffsfunktionen werden parametrisiert mit der meiner Number,
+um das konkrete Gerät dieses Typs auszuwählen, auf das nun zugegriffen werden sollen.
+Im Folgenden wollen wir uns etwas vereinfacht anschauen, wie ein Read-Auftrag bzw. Write-Auftrag
+in so einem Geräte-Treiber abgearbeitet werden würde.
+Dazu ist der Geräte-Treiber gewissermaßen in zwei Hälften unterteilt,
+auf der linken Seite das Absetzen des eigentlichen Auftrags,
+auf der rechten Seite die Abwicklung einer Fertigmeldung des Geräts.
+Beginnen wir also erstmal mit einem Read-Auftrag.
+Nach Absetzen des Read-System-Aufrufs wird also letztlich die Read-Funktion unseres Geräte-Treibers aktiviert.
+Sollte das Gerät gerade belegt sein, man den Auftrag nicht direkt absetzen können,
+würde er Geräte-Treiber intern in eine Auftragswarteschlange eingereit werden
+und vermutlich auch der Prozess schlafen gelegt werden, denn ein Read ist in der Regel blockierend.
+Das heißt, der Prozess will erst weiterarbeiten,
+wenn die zuliesenden Daten verfügbar sind.
+Ist das Gerät mit seinem aktuellen Auftrag fertig,
+für das eine Fertigmeldung liefern, in der Regel als interabt?
+Der zugehörige Interabthändler ist also die rechte Seite von unserem Geräte-Treiber.
+Im Rahmen der Behandlung werden möglicherweise vom Gerät bereitgestellte Daten
+aus dem Geräte-Puffer in einen Kernintern puffern können.
+Ein möglicherweise darauf wartender Prozess aufgeweckt
+und wahrscheinlich der nächste Auftrag aus der Auftragswarteschlange entnommen
+und an das Gerät gegeben.
+Ganz ähnlich sieht das Ganze auch bei einem Write-Auftrag aus.
+In diesem Falle würde die Auftragswarteschlange auf der linken Seite,
+nicht nur den Auftrag selbst, sondern auch die Zuschreibung,
+umfassen müssen.
+Es kann sein, dass das Write ebenfalls blockierend ist oder auch nicht.
+In diesem Fall könnte der Prozess auch einfach weiterarbeiten,
+ohne auf das Ende des Schreibvorgangs warten zu müssen.
+Wurde eine Write-Operation beendet,
+würde in der entsprechenden Interabtbehandlung auch da
+natürlich der nächste Auftrag wieder abgesetzt werden müssen
+und abhängig davon, ob der aufrufende Prozess
+und eine Rückmeldung haben wollte.
+Gegebenenfalls auch eine Rückmeldung gegeben.
+Bei vielen anstehenden Schreibaufträgen
+kann es sein, dass sich die Warteschlange immer weiter füllt.
+In diesem Fall kann es sinnvoll sein, den Prozess dann doch schlafen zu legen,
+selbst wenn vielleicht grundsätzlich gar nicht
+mit einem blockierenden Write gearbeitet wird.
+Dazu kann man in dem Gerätetreiber mit einer maximalen
+Auftragswarteschlangenlänge arbeiten,
+einer sogenannten High-Watermark hier als HWM bezeichnet.
+Sobald diese erreicht wird, werden keine weiteren Aufträge mehr angenommen,
+sondern die zuständigen Prozesse erst mal blockiert.
+Erreicht die Warteschlange dann hinterher eine Low-Watermark,
+sind also bereits wieder hinreichend vieler Aufträge abgearbeitet worden,
+würde der entsprechende Prozess im Rahmen der Interabtbehandlungen
+noch wieder aufgeweckt werden, um neue Aufträge absetzen zu können.
+Die wesentlichen Aufgaben eines Gerätetreibers,
+wie sie in den vorigen Beispielen angedeutet wurden,
+sind auf dieser Folie nochmal zusammengefasst.
+Den Gerätetreiber nimmt also Aufträge von Prozessen entgegen
+und setzt sie dann auf hardwareabhängige Weise in Gerätekontrolle ab,
+nimmt die Fertigmeldungen der Geräte entgegen in Form von Interabts,
+liest gegebenenfalls den Kontrollapuffer aus
+und meldet gegebenenfalls Ergebnisse an den zugehörigen Prozess.
+Der Treiber sammelt gegebenenfalls Aufträge und Ergebnismeldungen
+in Form von Warteschlangen, um die Arbeit der Prozesse
+und die Arbeit der Geräte weitgehend zu entkoppeln.
+Nach einer Fertigmeldung kann ein automatisch der nächste Auftrag abgesetzt werden.
+Was nach irgendeinem Galbrythmus geschehen,
+kann dir nicht zwingend für das Kampf, was surft, sein muss.
+Und in diesen Warteschlangen kann ein Gerätetreiber
+und in diesen Warteschlangen kann eine sogenannte Flusskontrolle stattfinden.
+Also eine Verwaltung eines maximalen Füllstands in Form einer Highwatermark
+und einer Lowwatermark, deren Erreichen dazu führt,
+dass der Prozess informiert wird und nachfüllen kann.
+Die bisherigen Ausführungen sahen eine klare Abgrenzung
+der Aufgaben von Gerätetreiber und Gerätekontroller vor.
+In der Realität ist das nicht immer so scharf voneinander abgegrenzt.
+Was wir bisher auch angeschaut haben, entspricht dem,
+was man auch als Programmed.io bezeichnet und was typisch ist für Tastaturtreiber.
+In diesem Fall bleibt die Kontrolle beim Treiber, also bei der CDU des Systems
+und der Ablauf ist tatsächlich so, wie eben beschrieben.
+Wenn man mal davon abseht, dass ein Tastaturtreiber natürlich primär
+aus der rechten Hälfte besteht, also der Interaktbehandlung,
+da die Tastatureingaben ja Asynchron erfolgen und nicht
+durch explizite Leseaufträge angestoßen werden.
+Das andere Extrem wäre DMR, Direct Memory Access,
+wie es typisch verplatten ist.
+In diesem Fall wird der Controller zwar durch den Treiber angestoßen,
+informiert, aber den Treiber jetzt nicht einfach mit einem Interrupt,
+dass die gewünschten Daten nun zur Abholung bereit liegen,
+sondern kopiert sie eigenständig in den Hauptspeicher.
+Dazu muss der Controller natürlich wissen, wohin er kopieren soll,
+dass uns also entsprechend beim Auftrag mitgegeben werden.
+Und die entsprechenden Speicherbereiche müssen dann natürlich auch verfügbar sein.
+Neben diesen beiden Extremen gibt es auch noch verschiedene Mischformen.
+Über die bisher genannten Aufgaben hinaus können Treiber allerdings
+auch noch zusätzliche Funktionalitäten haben.
+Das vielleicht bekannteste Beispiel hier sind Terminaltreiber,
+die zum einen in verschiedenen Modi arbeiten können,
+zum Beispiel mit verschiedenen über eine Parametrisierung
+einstellbaren Übertragungsraten.
+Darüber hinaus können sie erstmal grundsätzlich
+in einem sogenannten Raw-Modus arbeiten
+oder in einem sogenannten Cook-Modus.
+Wenn man das aus dem Englischen übersetzt,
+also entweder in einem Rohren-Modus oder in einem gekochten.
+Raw bedeutet hier, die Tasteneingabe wird unverändert an den Prozess durchgereicht,
+und zwar einfach zeichenweise, wo so wie es getippt worden ist.
+Cook bedeutet hier, die Tasteneingabe wird zeilenweise an den Prozess gereicht,
+wobei typischerweise einige Tastenkombinationen im Treiber abgefangen werden,
+eine Sonderbedeutung haben.
+Die sind zum einen Zeilen-Edit hier Funktionen.
+So kann man zum Beispiel mit einem Backspace,
+das zuvor eingegebene Zeichen erstmal wieder löschen
+oder mit Control-U auch die ganze bisher eingeteppte Zeile wieder löschen.
+Wenn die Eingaben zeilenweise an den Prozess gegeben werden,
+müssen natürlich Zeilen-Enden im Eingabestrom markiert werden können,
+zum Beispiel mit Carrier-Turn-Line-Feed.
+Control-S und Control-Q sind klassische Eingaben,
+um eine Ausgabe temporär zu stoppen bzw. wieder fortzuführen.
+Und im Übrigen kann man dem Treiber durch zum Beispiel die Eingabe eines Control-Cs auch mitteilen,
+dass man gerade ein Signal, und zwar das Interab-Signal in diesem Falle,
+an den Prozess schicken will.
+Im Cookt-Modus würde also der Treiber all diese Eingaben
+im Sinne ihrer Sonderbedeutung interpretieren
+und nicht direkt an den Prozess weiterleiten.
+Die Verwaltung des Cookt-Modus kann weitgehend geräteunabhängig vorgenommen werden,
+kann also von unterschiedlichen Terminaltreibern benutzt werden.
+All dies setzt aber voraus, dass man die verschiedenen Arbeitsmodi
+eines Terminaltreibers einstellen kann.
+Und dazu gibt es einen weiteren System auf Ruf, der heißt IO-Control.
+Diese Parametrisierung kann auch ein Nutzer in seinem Shell-Fenster vornehmen,
+unter Nutzung des Shell-Kommandos STTY.
+Ruft man STTY mit der Option minus A auf,
+bekommt man eine Anzeige der aktuellen Einstellungen
+der Parameter des betreffenden Terminaltreibers.
+Typische hier spezifizierbare Parameter sind die Signalrate,
+mit der an der Terminal-Schnittstelle gearbeitet werden soll,
+also wie viele Signale pro Sekunde, was in der Einheit Boot ausgedrückt wird.
+Das Echo-Verhalten, also sollen eingegebene Zeichen
+auch wieder auf dem Bildschirm erscheinen oder nicht.
+Bei Passwordern zum Beispiel macht man das typischerweise nicht.
+Wie sollen zum Beispiel Zeilenende kodiert werden an der Schnittstelle,
+soll mit sowas wie Flusskontroller gearbeitet werden,
+soll im Rauer- oder Akkuchtmodus gearbeitet werden
+und welche Tastenkombinationen sollen nun eigentlich für welche Signale genutzt werden.
+An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+Gegeben sei der folgende Auszug aus einer Ausgabe des Kommandos STTY minus A.
+Die Frage ist, was könnte sie bedeuten?
+Und hier noch die Verständnisfragen z.T. 2.

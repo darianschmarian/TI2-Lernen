@@ -1,0 +1,75 @@
+In diesem Folienstapel wollen wir uns die UNIX Prozesse aus Nutzersicht etwas genauer anschauen.
+Das gibt uns einen ersten Einblick in die UNIX Prozessverwaltung.
+Auch dieses Themenfeld ist in mehrere Teile aufgeteilt.
+Beginnen wir zunächst mit einigen grundlegenden Beobachtungen zu den UNIX Prozessen.
+Aus dem ersten Folienstapel wissen wir bereits, dass ein Prozess ein Programm in Ausführung ist, das vom Betriebssystem verwaltet wird.
+Das Betriebssystem realisiert dabei den Zugriff auf jegliche Betriebsmittel dieses Prozesses.
+Auch in diesem Teil wollen wir die Nutzerinteraktion über die Shell-Schnittstelle realisieren.
+Wichtige Beobachtung dabei ist, dass auch die Shell ein solches Programm in Ausführung ist, also ein Prozess,
+der sich zusammen mit anderen vielleicht gerade laufenden Prozessen die Betriebsmittel dieses UNIX Systems teilt
+und über die Systemaufruf-Schnittstelle mit dem Betriebssystem interagiert.
+Das Shell-Programm wartet zunächst auf eine Nutzer-Eingabe, also ein Kommando, das man an der Tastatur eingeteppt hat
+und ruft dann dieses Kommando auf.
+Dadurch befindet sich jetzt ein neues Programm in Ausführung, nämlich der Code, der zu diesem Kommando gehört.
+Der Shell-Prozess erzeugt dazu einen neuen Prozess.
+Es gibt nur wenige Kommandos, die direkt im Shell-Prozess selbst abgewickelt werden, zum Beispiel das CD.
+Das ändert nur den Status dieses Shell-Prozesses, wechselt also in ein anderes aktuelles Arbeitsverzeichnis.
+Wenn also in einem Shell-Fenster ein Kommando, wie zum Beispiel Date, aufgerufen wird, erzeugt der Shell-Prozess einen Kindprozess.
+Dadurch entsteht eine Prozesshierarchie.
+Die Ausführung des Date-Programms würde dann dazu führen, dass in der nächsten Zeile von diesem Shell-Fenster Datum und Uhrzeit ausgegeben werden.
+Danach ist dieses Programm wieder beendet.
+Der Prozess wird terminiert und der Shell-Prozess würde durch die Ausgabe eines Promts in diesem Falle dieses Dollar-Zeichens andeuten,
+dass er jetzt in der Lage ist, ein weiteres Kommando entgegenzunehmen.
+In diesem Beispiel hat der Shell-Prozess die Kontrolle über das Terminal, genau genommen über die Tastatur,
+an den Kindprozess Date übergeben und wartet auf die Terminierung von Date, kann also erst danach wieder neue Kommandos entgegennehmen.
+In einem solchen Szenario ist also offensichtlich keine nebenläufige Kommandoausführung möglich.
+Es könnte immer nur ein Kommando zu einem Zeitpunkt aktiv sein.
+Bei eher langwierigen Kommandos, im klassischen Fall zum Beispiel einem C-Compiler, ist das natürlich sehr unschön,
+weil der Nutzer währenddessen eben nichts anderes auf diesem Rechner machen könnte.
+In vielen Fällen ist diese Beschränkung sogar unnötig.
+So benötigt Date zum Beispiel die Tastatur gar nicht, weil leider keine Eingaben in dieses Programm erfolgen.
+Und auch unser C-Compiler arbeitet normalerweise nicht mit Eingaben von der Tastatur,
+dass man also das C-Programm einfach mal schnell eintippt,
+sondern nimmt als Parameter einen Dateinamen, wo das C-Programm schon vorher per Editor eingegeben worden ist.
+Auch die Ausgabe des C-Compilers erfolgt normalerweise nicht auf dem Bildschirm,
+sondern in einer Datei, die defaultmäßig a.outAssembler-Output genannt wird.
+Man kann die Ausgabe natürlich auch in eine andere Datei umlenken.
+Für Kommandos, die also die Kontrolle über die Tastatur und gegebenenfalls den Bildschirm gar nicht benötigen,
+ist es daher sinnvoll, in einem Shell-Fenster diesen Kommandoaufruf mit dem Zusatz zu versehen,
+dass die Ausführung im Hintergrund geschehen kann.
+Dies geschieht dadurch, dass man den Aufruf mit einem Amazon-Zeichen abschließt.
+Daraufhin gibt der Shell-Prozess sofort einen Prom-Zeichen aus und man kann das nächste Kommando eingeben,
+wie in diesem Beispiel angedeutet mit dem Aufruf des C-Compilers und einem Date-Kommando.
+In diesem Fall haben wir nun eine Prozessherarchie, wo der Shell-Prozess zwei Kindprozesse gleichzeitig hat.
+Dies bietet sich allerdings nicht an für Kommandos, die den Bildschirm für ihre Ausgaben verwenden,
+denn wenn es dann mehrere solche Kommandos zeitgleich aktiv gäbe,
+könnten die durcheinander auf dem Bildschirm schreiben.
+Beispiel Date, ein Date Ampercent würde eben weiterhin eine Ausgabe auf dem Bildschirm nach sich ziehen.
+Es bietet sich auch nicht an für Kommandos, die von der Tastatur lesen,
+wie zum Beispiel das Programm Sort, wenn man keine weiteren Parameter angibt.
+Ein Sort Ampercent würde dazu führen, dass dieser Prozess nicht weiterlaufen kann.
+Also erst mal pausiert wird, da ein Starten im Hintergrund den betreffenden Prozess nicht die Kontrolle über die Tastatur gibt.
+In einem Winduing-Umfeld, wo es auf dem Bildschirm mehrere unabhängige Fenster gibt,
+sind diese Effekte deutlich reduziert, da es starten etlicher Kommandos in diesem Umfeld ein neues Fenster jeweils erzeugt.
+Ausgaben landen dann automatisch in diesem Fenster,
+Tastaturengaben landen automatisch in dem Prozess, der zu dem im Moment aktiven Fenster gehört.
+Hier ein Beispiel für eine einfache klassische Prozessstruktur aus der Frühzeit der Winduing-Systeme,
+als die Bildschirme noch eine relativ schlechte Auflösung hatten und entsprechend relativ wenige Fenster gleichzeitig aktiv waren.
+Entsprechend sieht diese Prozessierer hier auch noch relativ übersichtlich aus.
+Das wird es heutzutage oft ganz anders sein.
+Auf dem Bildschirm links sehen wir eine Uhr, einen Taschenrechner und ein Mail-Icon,
+das anzeigt, wenn es neue Mail gibt, sowie zwei Fenster, ein Shell-Fenster und ein Editor-Fenster, ein Emacs.
+Die Prozessierer hier rechts beginnt mit dem sogenannten Init-Prozess,
+zu dem wir später in einem anderen Termin noch näher kommen werden.
+Dessen Kind-Prozess-Log-In sorgt dafür, dass wir uns auf diesem Terminal einloggen können.
+Dann geht der Log-In-Prozess über in einen Shell-Prozess, hier jetzt in der Variante BASH,
+darin wurde dann das Windowing-System gestartet.
+Der zugehörige Prozess hat offensichtlich gerade sechs Kind-Prozesse.
+Einer davon dient zur Verwaltung dieses Windowing-Systems.
+Die weiteren fünf kümmern sich um die fünf Objekte auf unserem Bildschirm.
+In dem X-Term-Fenster läuft ein weiterer Shell-Prozess und darin ein Date-Prozess,
+wie in der Prozessierer hier erkennbar ist.
+Hier erneut eine kleine Aufgabe.
+Gegeben ist der in dem Bildchen angegebene Prozessbaum und eine Folge von Shell-Kommandos.
+Die Frage ist, wie sieht der Prozessbaum aus, nachdem all diese Shell-Kommandos gestartet worden sind.
+Abschließend eine Verständnisfrage zu diesem Teil.

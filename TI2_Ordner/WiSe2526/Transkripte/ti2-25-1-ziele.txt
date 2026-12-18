@@ -1,0 +1,184 @@
+﻿[00:00:00.000 --> 00:00:07.720]  In diesem Folienstapel wollen wir einen ersten, eher oberflächlichen Blick auf das Themengebiet
+[00:00:07.720 --> 00:00:09.720]  der Informationssicherheit werfen.
+[00:00:09.720 --> 00:00:15.880]  Sehr viel ausführlicher wird dieses Thema in einer eigenen der Veranstaltung behandelt,
+[00:00:15.880 --> 00:00:20.560]  die im fünften Semester des Bachelorstudiums hier angeboten wird.
+[00:00:20.560 --> 00:00:29.000]  Auch diese Betrachtungen werden in mehreren Teilen durchgeführt.
+[00:00:29.000 --> 00:00:39.720]  Teil 1 beschäftigt sich mit dem Konzept von Sicherheitszielen und der lokalen Zugangspolitik.
+[00:00:39.720 --> 00:00:49.960]  Der Begriff der Informationssicherheit wird hier im Kontext der Security behandelt.
+[00:00:49.960 --> 00:00:56.000]  Im Gegensatz zu dem Begriff der Safety, also die englisch-sprechende Welt hat da zwei getrennte
+[00:00:56.000 --> 00:00:57.000]  Aspekte.
+[00:00:57.000 --> 00:01:03.000]  Bei Safety geht es mehr um den Schutz von Leib und Leben, bei Security geht es mehr um die
+[00:01:03.000 --> 00:01:09.800]  Frage, ob es Angriffe auf die Hardware oder Software eines Systems gibt und wie man sich
+[00:01:09.800 --> 00:01:11.320]  dagegen schätzen kann.
+[00:01:11.320 --> 00:01:18.600]  Das Ziel von Maßnahmen zur Informationssicherheit ist also, das reibungslose Erfüllen der beabsichtigten
+[00:01:18.600 --> 00:01:21.320]  Aufgaben eines Systems sicherzustellen.
+[00:01:21.320 --> 00:01:26.680]  Angreifer versuchen dies zu torpedieren, das heißt Angriffe ziel normalerweise auf die
+[00:01:26.680 --> 00:01:29.160]  Verwundbarkeitspunkte eines solchen Systems.
+[00:01:29.160 --> 00:01:34.600]  Ganz grundsätzlich kann man dabei unterscheiden, ob solche Angriffe versehentlich oder absichtlich
+[00:01:34.600 --> 00:01:40.240]  ausgeführt wurden und sie können sich sowohl auf Hardware als auch auf Software und direklichen
+[00:01:40.240 --> 00:01:42.240]  Daten beziehen.
+[00:01:42.240 --> 00:01:47.000]  Beispiele für diese vier verschiedenen Fälle sind in dieser Tabelle angedeutet.
+[00:01:47.000 --> 00:01:52.120]  Versehentliche Angriffe auf die Hardware können zum Beispiel darin bestehen, dass sich ein
+[00:01:52.120 --> 00:01:56.760]  Glas Cola über die Tastatur schütte oder es einen Wasserschaden gibt oder vielleicht
+[00:01:56.760 --> 00:02:00.000]  auch Mäuse und welche Kabel anknabbern.
+[00:02:00.000 --> 00:02:05.080]  Absichtliche Angriffe auf die Hardware können darin bestehen, dass Hardware wirklich zerstört
+[00:02:05.080 --> 00:02:10.000]  wird, indem jemand mit dem Hammer auf irgendwas haut oder ein Geld in Automaten in die Luft
+[00:02:10.000 --> 00:02:11.000]  sprengt.
+[00:02:11.000 --> 00:02:16.600]  Störungen herbeiführt, indem man zum Beispiel einen Kabel irgendwo rauszieht oder die Hardware
+[00:02:16.600 --> 00:02:19.360]  auch schlicht und ergreifend klaut.
+[00:02:19.360 --> 00:02:23.960]  Versehentliche Angriffe auf Software und Daten können in Programmierfehlern liegen oder
+[00:02:23.960 --> 00:02:26.120]  eben auch in Bedienfehlern.
+[00:02:26.120 --> 00:02:30.440]  Absichtliche Angriffe auf Software und/oder Daten können darin bestehen, dass man etwas
+[00:02:30.440 --> 00:02:35.720]  löscht, etwas fälscht oder vielleicht auch Kopien von etwas zieht, was eigentlich gar
+[00:02:35.720 --> 00:02:37.560]  nicht für einen bestimmt ist.
+[00:02:37.560 --> 00:02:40.960]  Und damit vielleicht Wissen erlangt, dass man eigentlich gar nicht haben darf.
+[00:02:40.960 --> 00:02:50.200]  Wir werden uns im Folgenden nur mit diesem rechten unteren Kasten beschäftigen.
+[00:02:50.200 --> 00:02:56.600]  Hier rot umrandet, also mit absichtlichen Angriffen auf Software und/oder Daten.
+[00:02:56.600 --> 00:03:00.320]  Angreifer könnten dazu gewisse Shardprogramme einsetzen.
+[00:03:00.320 --> 00:03:06.160]  In den Medien ist dabei sehr häufig von Trojanischen Pferden, manchmal auch fälschlicherweise von
+[00:03:06.160 --> 00:03:09.760]  Trojanern die Rede, manchmal auch von Viren oder Würmern.
+[00:03:09.760 --> 00:03:17.600]  Diese drei Begriffe sagen etwas darüber aus, wie diese Shardprogramme arbeitet.
+[00:03:17.600 --> 00:03:23.840]  Sie sagen erst mal nichts darüber aus, was es genau tut, also wie gefährlich es eigentlich
+[00:03:23.840 --> 00:03:27.480]  sein kann und welchen Schaden es dann damit anrichten kann.
+[00:03:27.480 --> 00:03:33.920]  Bei Trojanischen Pferden handelt es sich um Programme, die neben einer normalen bekannten
+[00:03:33.920 --> 00:03:40.840]  Funktionalität auch geheimere andere Funktionalität realisieren, also im Geheim noch etwas anders
+[00:03:40.840 --> 00:03:42.920]  tun als das, was sie eigentlich vorgeben.
+[00:03:42.920 --> 00:03:49.800]  Bei Viren handelt es sich um Shardcode, der typischerweise beim Austausch von Datenträgern
+[00:03:49.800 --> 00:03:51.640]  andere Rechner infizieren kann.
+[00:03:51.640 --> 00:03:57.640]  Früher geschah das gerne beim Austausch von Disketten, heute könnten es vielleicht eher
+[00:03:57.640 --> 00:03:58.640]  USB-Sticks sein.
+[00:03:58.640 --> 00:04:06.120]  Würmer hingegen nennt man Shardcode, der sich aktiv durch Rechnernetze hindurch weiterverbreitet
+[00:04:06.120 --> 00:04:07.240]  auf andere Rechner hin.
+[00:04:07.240 --> 00:04:17.600]  Angriffe können sehr unterschiedliche Effekte haben und das Ziel von Security-Maßnahmen besteht
+[00:04:17.600 --> 00:04:24.080]  darin dies möglichst zu verhindern, also Gegenmaßnahmen gegen diese Effekte zu bieten.
+[00:04:24.080 --> 00:04:29.920]  Entsprechend kann man Security-Maßnahmen danach klassifizieren, welche Sicherheitsziele sie
+[00:04:29.920 --> 00:04:31.760]  eigentlich erreichen sollen.
+[00:04:31.760 --> 00:04:36.680]  Drei bekannte Sicherheitsziele sind auf dieser Folie aufgeführt.
+[00:04:36.680 --> 00:04:42.520]  Da haben wir zum einen die Geheimhaltung "English Secrecy" oder "Confidentiality".
+[00:04:42.520 --> 00:04:49.960]  Das Ziel besteht darin, dass nur autorisiert Personen Kenntnis von den zu schützenden Informationen
+[00:04:49.960 --> 00:04:50.960]  bekommt.
+[00:04:50.960 --> 00:04:56.880]  Bei der Unversehrtheit "English Integrity" geht es darum, dass nur autorisierte Personen
+[00:04:56.880 --> 00:05:00.280]  irgendwelche Informationen ändern oder erzeugen können.
+[00:05:00.280 --> 00:05:06.960]  Demgegenüber ist Verfügbarkeit "English Availability" gewährleistet, wenn autorisierte Personen immer
+[00:05:06.960 --> 00:05:11.360]  auf die Informationen oder Programme oder wo man auch immer es geht zugreifen können.
+[00:05:11.360 --> 00:05:21.640]  Bei der Realisierung von allen drei dieser genannten Sicherheitsziele geht es offensichtlich
+[00:05:21.640 --> 00:05:26.300]  immer darum, dass autorisierte Personen von nicht autorisierten Personen unterschieden
+[00:05:26.300 --> 00:05:27.300]  werden können müssen.
+[00:05:27.300 --> 00:05:32.240]  Das wiederum setzt allerdings erst mal voraus, dass man Personen überhaupt authentisieren
+[00:05:32.240 --> 00:05:35.360]  kann, also herauskriegen kann, um wen es sich eigentlich handelt.
+[00:05:35.360 --> 00:05:39.840]  Eine sichere Authentisierung ist also ebenfalls ein solches Sicherheitsziel.
+[00:05:39.840 --> 00:05:49.800]  Angriffe kann man nun danach klassifizieren, welche Sicherheitsziele sie topedieren.
+[00:05:49.800 --> 00:05:54.960]  Eine gewünschte Geheimhaltung kann dadurch topediert werden, dass man versucht Informationen
+[00:05:54.960 --> 00:05:57.560]  abzufangen, "English Interception" genannt.
+[00:05:57.560 --> 00:06:02.680]  Indem zum Beispiel Leitungen angezapft werden oder vielleicht Drucker manipuliert werden,
+[00:06:02.680 --> 00:06:06.560]  sodass also das, was gedruckt wird, irgendwie auch noch kopiert wird und einen Angreifer
+[00:06:06.560 --> 00:06:07.560]  weitergeleitet wird.
+[00:06:07.560 --> 00:06:11.880]  Vielleicht kann man auch das Tattoo anmanipulieren, zum Beispiel eine Geheimzahl damit irgendwie
+[00:06:11.880 --> 00:06:12.880]  abgreifen.
+[00:06:12.880 --> 00:06:17.480]  Oder sehr beliebt ist auch das Nachfragen bei Geheimlisträgern, zum Beispiel das Nachfragen
+[00:06:17.480 --> 00:06:18.720]  nach einem Passwort.
+[00:06:18.720 --> 00:06:25.000]  Bei Angriffen auf die Unversehrtheit handelt es sich um eine Modifikation oder auf Fabrikation,
+[00:06:25.000 --> 00:06:28.760]  indem zum Beispiel Daten verfälscht werden, Programme verändert werden, sodass sie was
+[00:06:28.760 --> 00:06:34.440]  anderes tun oder vielleicht auch Transaktionen eingefügt werden, indem man zum Beispiel irgendwelche
+[00:06:34.440 --> 00:06:40.000]  Nachrichten wieder einspielt und möglicherweise so was wie eine Kontobewägung dann halt mehrfach
+[00:06:40.000 --> 00:06:41.000]  durchführt.
+[00:06:41.000 --> 00:06:47.240]  Angriffe auf die Verfügbarkeit versuchen, die normale Arbeit eines Systems zu unterbrechen
+[00:06:47.240 --> 00:06:53.000]  oder zu stören, indem zum Beispiel Geräte zerstört oder entfernt werden, Programme oder
+[00:06:53.000 --> 00:06:58.720]  Daten gelöscht werden oder auch einfach durch zum Beispiel eine Vielzahl von unsinnigen Anfragen
+[00:06:58.720 --> 00:07:01.800]  ein System in seinen normalen Arbeiten blockiert wird.
+[00:07:01.800 --> 00:07:06.840]  Bei Angriffen auf die korrekte Authentisierung einer Person geht es meistens um eine Maske
+[00:07:06.840 --> 00:07:10.920]  gerade, das heißt der Angreifer versucht sich für jemand anders auszugeben.
+[00:07:10.920 --> 00:07:21.960]  Das Ziel von Security-Maßnahmen ist, möglich die Systeme so zu gestalten, dass Angriffe
+[00:07:21.960 --> 00:07:24.120]  im Vorfeld bereits vermieden werden können.
+[00:07:24.120 --> 00:07:26.160]  Das wird allerdings nicht immer gelingen.
+[00:07:26.160 --> 00:07:32.600]  Ein etwas niedrigeres Ziel könnte daher sein Angriffe abzuwehren und insbesondere eben
+[00:07:32.600 --> 00:07:35.320]  erstmal zu entdecken und dann auch verfolgen zu können.
+[00:07:35.320 --> 00:07:39.800]  Und insbesondere sollte man Systeme natürlich auch so gestalten, dass wenn es einen Angriff
+[00:07:39.800 --> 00:07:44.400]  gab der Schaden möglichst gering ist, indem man zum Beispiel so etwas wie regelmäßige
+[00:07:44.400 --> 00:07:45.400]  Backups macht.
+[00:07:45.400 --> 00:07:50.760]  So dass gegebenenfalls zerstörte Daten auch schnell wieder rekonstruiert werden können.
+[00:07:50.760 --> 00:07:56.720]  In einer Organisation muss man also Entscheidungen darüber treffen, wie man mit potenziellen
+[00:07:56.720 --> 00:08:00.840]  Angriffen umgehen will, sich also eine sogenannte Sicherheitspolitik geben.
+[00:08:00.840 --> 00:08:06.560]  Dazu ist es gut zu wissen, was eigentlich das Normalverhalten ist, um ein ungewöhnliches
+[00:08:06.560 --> 00:08:10.360]  Systemverhalten schnell erkennen zu können und auf einen möglichen Angriff zurückführen
+[00:08:10.360 --> 00:08:11.360]  zu können.
+[00:08:11.360 --> 00:08:15.120]  Und man muss sich auch im Klaren darüber sein, welche Sicherheitsziele in welchem Maße
+[00:08:15.120 --> 00:08:17.040]  dann wirklich einzuhalten sind.
+[00:08:17.040 --> 00:08:21.920]  Dabei wird zum Beispiel eine Universität sicherlich anders zu bewerten sein als ein Atomkraftwerk.
+[00:08:21.920 --> 00:08:27.640]  Hat man diese Entscheidungen getroffen, kann man entsprechende Gegenmaßnahmen konzipieren,
+[00:08:27.640 --> 00:08:30.680]  also Strategien für potenzielle Angriffe ermitteln.
+[00:08:30.680 --> 00:08:40.000]  Schauen wir uns nun zunächst einmal an, wie eine Sicherheitspolitik aussehen kann für
+[00:08:40.000 --> 00:08:45.760]  ein einzelnes isoliertes System, was nicht mit anderen Systemen vernetzt ist.
+[00:08:45.760 --> 00:08:51.040]  Dieses kann man zum Beispiel in einen abgeschlossenen Raum stellen und damit den grundsätzlichen
+[00:08:51.040 --> 00:08:54.560]  Zugang zur Hardware schon mal deutlich einschränken.
+[00:08:54.560 --> 00:09:00.000]  Darüber hinaus müssen sich autorisierte Personen normalerweise anmelden bei dem System in Form
+[00:09:00.000 --> 00:09:05.400]  von einem Login und nur Personen können überhaupt grundsätzlich auf die Ressourcen des Systems
+[00:09:05.400 --> 00:09:08.760]  zugreifen, die einen solchen zulässigen Login besitzen.
+[00:09:08.760 --> 00:09:12.880]  Das alleine reicht allerdings noch nicht aus, weil nicht unbedingt alle grundsätzlich
+[00:09:12.880 --> 00:09:15.240]  zugangsberechtigten Personen auch alles dürfen.
+[00:09:15.240 --> 00:09:22.520]  Also wird man darüber hinaus auch noch festlegen müssen, welche Personen auf welche Ressourcen
+[00:09:22.520 --> 00:09:28.000]  innerhalb des Systems zugreifen dürfen, also eine gewisse Autorisierung des Zugriffs spezifizieren
+[00:09:28.000 --> 00:09:29.000]  müssen.
+[00:09:29.000 --> 00:09:33.040]  All das setzt zunächst einmal voraus, dass die Personen sich authentisieren können,
+[00:09:33.040 --> 00:09:36.720]  also überhaupt beweisen können, dass sie derjenige sind, für den sie sich ausgeben.
+[00:09:36.720 --> 00:09:45.280]  Mit einem Authentisierungsverfahren schafft man also die Möglichkeit, dass sich Personen
+[00:09:45.280 --> 00:09:49.280]  identifizieren können, dass also ein Who is Who ermittelt werden kann.
+[00:09:49.280 --> 00:09:54.200]  Ein Login Name allein reicht dabei natürlich nicht aus, weil der im Allgemeinen nicht geheim
+[00:09:54.200 --> 00:09:55.200]  ist.
+[00:09:55.200 --> 00:10:01.200]  Normalerweise wird er ergänzt mit etwas, was nur der autorisierte Nutzer weiß oder besitzt.
+[00:10:01.200 --> 00:10:07.040]  Die bekannteste Form ist sicherlich ein Ken-Wort, also ein Passwort, das allerdings gut gewählt
+[00:10:07.040 --> 00:10:09.360]  sein will, damit es nicht angreifbar wird.
+[00:10:09.360 --> 00:10:14.360]  Bei einem zu kurzen Passwort können möglicherweise alle Alternativen einfach durchprobiert werden,
+[00:10:14.360 --> 00:10:20.160]  um sich dagegen zu schützen, erlauben viele Systeme nur eine begrenzte Anzahl von Versuchen.
+[00:10:20.160 --> 00:10:22.360]  Danach wird der Zugang blockiert.
+[00:10:22.360 --> 00:10:26.680]  Normalerweise ist er dann erst mal für den autorisierten Nutzer blockiert und muss erst
+[00:10:26.680 --> 00:10:27.680]  wieder entsperrt werden.
+[00:10:27.680 --> 00:10:33.120]  Was die Verfügbarkeit des Systems für diesen autorisierten Nutzer natürlich einschränkt,
+[00:10:33.120 --> 00:10:35.640]  also auch wieder als Angriff verwendet werden kann.
+[00:10:35.640 --> 00:10:39.240]  Ein zu offensichtliches Ken-Wort kann erraten werden.
+[00:10:39.240 --> 00:10:44.080]  Möglicherweise kann man auch versuchen es von dem Besitzer des Ken-Worts zu erfragen
+[00:10:44.080 --> 00:10:45.600]  unter irgendeinem Vorwand.
+[00:10:45.600 --> 00:10:49.360]  Wurde es irgendwie aufgeschrieben, damit der Nutzer es sich merken kann, kann man das
+[00:10:49.360 --> 00:10:52.080]  natürlich irgendwie finden und dann entsprechend nutzen.
+[00:10:52.080 --> 00:10:57.440]  Auch eine nicht verschlüsselte Ablage innerhalb des Rechners kann auf diese Weise ausgenutzt
+[00:10:57.440 --> 00:10:58.440]  werden.
+[00:10:58.440 --> 00:11:03.040]  Vielleicht gelingt es dem Angreifer hier auch die Tastatur zu manipulieren und das Eintippen
+[00:11:03.040 --> 00:11:04.040]  abzufangen.
+[00:11:04.040 --> 00:11:09.960]  Passorte haben also so ihre Tücken und deshalb gibt es auch alternative Modelle, wie man
+[00:11:09.960 --> 00:11:12.080]  einen Nutzer identifizieren kann.
+[00:11:12.080 --> 00:11:20.640]  Eine zweite Möglichkeit ist der Besitz von etwas, eine Art Schlüssel.
+[00:11:20.640 --> 00:11:24.720]  Beim Zugang auf Rechner-Ressourcen häufig in Form von Chipkarten.
+[00:11:24.720 --> 00:11:29.720]  Da diese aber verloren gehen können oder auch mal gestohlen werden können, müssen
+[00:11:29.720 --> 00:11:35.560]  sie oft noch mit einem Pin, also wieder mit einem Passwort, einem Wissen erst einmal aktiviert
+[00:11:35.560 --> 00:11:38.040]  werden, bevor sie dann tatsächlich genutzt werden können.
+[00:11:38.040 --> 00:11:46.160]  Die dritte Möglichkeit ist das Ausnutzen persönlicher im Hergmaler.
+[00:11:46.160 --> 00:11:50.720]  Da fallen einem vielleicht als erstes die Fingerabdrücke ein, aber es gibt auch andere
+[00:11:50.720 --> 00:11:55.320]  Möglichkeiten wie zum Beispiel Augenintergrund, gegebenenfalls auch Sprache.
+[00:11:55.320 --> 00:11:58.680]  Allerdings haben auch diese Verfahren durchaus ihre Tücken.
+[00:11:58.680 --> 00:12:00.800]  Sprache könnte man zum Beispiel aufzeichnen.
+[00:12:00.800 --> 00:12:04.920]  Ein Fingerabdruck wird nicht funktionieren, wenn man sich gerade verletzt hat und der
+[00:12:04.920 --> 00:12:05.920]  Finger verbunden ist.
+[00:12:05.920 --> 00:12:11.680]  Mal ganz abgesehen davon, dass ein Angreifer vielleicht auch in Besitz dieses Fingerabdrucks
+[00:12:11.680 --> 00:12:12.680]  kommen könnte.
+[00:12:12.680 --> 00:12:15.920]  Wie schon in so manchem Agentenfilm geschehen.
+[00:12:15.920 --> 00:12:25.560]  Haben Nutzer erst mal grundsätzlichen Zugriff auf ein System, stellt sich noch die Frage,
+[00:12:25.560 --> 00:12:29.600]  welche Ressourcen darin sie denn tatsächlich nutzen dürfen.
+[00:12:29.600 --> 00:12:34.040]  Unix unterscheidet erst mal ganz grundsätzlich zwischen sogenannten Superusern, die alles
+[00:12:34.040 --> 00:12:38.360]  dürfen und normalen Nutzern, die nur einen beschränkten Zugriff haben.
+[00:12:38.360 --> 00:12:41.600]  Diese Zweiteilung alleine ist allerdings noch zu inflexibel.
+[00:12:41.600 --> 00:12:51.280]  Ein sehr mächtiges Autorisierungsmodell ist eine sogenannte Subjekt-Objektfunktion
+[00:12:51.280 --> 00:12:55.640]  Matrix, also eine dreidimensionale Zugriffskontrollmatrix.
+[00:12:55.640 --> 00:13:03.080]  Sie beschreibt, wer, worauf, was darf, also welcher Nutzer auf welchen Ressourcen welche
+[00:13:03.080 --> 00:13:04.840]  Operationen ausführen darf.
+[00:13:04.840 --> 00:13:11.440]  So konnte Hugo zum Beispiel Leserechte auf Übung 1 haben, während Anna möglicherweise
+[00:13:11.440 --> 00:13:14.000]  Lese- und Schreiberechte auf Übung 2 hat.
+[00:13:14.000 --> 00:13:23.280]  Das klassische Unix hat allerdings nur eine vereinfachte Form dieser Zugriffskontrollmatrix
+[00:13:23.280 --> 00:13:30.160]  umgesetzt, da die dort verwalteten Leseschreib- und Ausführungsrechte auf den einzelnen Dateien
+[00:13:30.160 --> 00:13:35.520]  nicht pro Nutzer vergeben werden können, sondern immer nur in drei Gruppen, dem Eigentümer
+[00:13:35.520 --> 00:13:41.320]  der Datei, einer seiner Gruppen und dem Rest der Welt, also dem Rest der anderen Nutzer
+[00:13:41.320 --> 00:13:42.320]  in diesem System.
+[00:13:42.320 --> 00:13:48.120]  Weitergehende Zugriffsrechte kann man in Form von Zugriffskontrollisten, sogenannten
+[00:13:48.120 --> 00:13:51.440]  Access-Controllists, bei den Objekten speichern.
+[00:13:51.440 --> 00:13:53.160]  Das ist also relativ üblich.
+[00:13:53.160 --> 00:13:59.640]  Ein alternatives Modell besteht darin, dass die Subjekte, also die Nutzer, Ausweise bekommen,
+[00:13:59.640 --> 00:14:29.120]  eine Art

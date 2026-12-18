@@ -1,0 +1,123 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem zweiten Teil wollen wir uns mit der UNIX Multithreading Umgebung beschäftigen.
+[00:00:07.000 --> 00:00:17.000]  Die UNIX Multithreading Bibliothek erlaubt es aus dem Hauptablauffaden eines Programms
+[00:00:17.000 --> 00:00:24.500]  heraus weitere Threads zu erzeugen, ihnen Arbeit zuzuweisen und sie nach Beendigung dieser
+[00:00:24.500 --> 00:00:29.000]  Arbeit auch wieder einzusammeln, wie es in dem Bild angedeutet ist.
+[00:00:29.000 --> 00:00:34.000]  Bei der zugewiesenen Arbeit handelt es sich um eine Prozedur, der gegebenenfalls auch Parameterwerte
+[00:00:34.000 --> 00:00:41.000]  übergeben werden kann. Sollten am Prozessende nicht alle abgespaltenen Threads wieder eingesammelt
+[00:00:41.000 --> 00:00:47.000]  worden sein, werden sie automatisch vernichtet, auch wenn sie ihre Arbeit noch nicht abgeschlossen haben.
+[00:00:47.000 --> 00:00:57.000]  Hier nun die vorgesehenen Bibliotheksfunktionen aus der P-Thread Bibliothek.
+[00:00:57.000 --> 00:01:03.000]  Mit P-Thread Create kann man einen neuen Thread erzeugen und muss ihm natürlich einen Bezeichner geben,
+[00:01:03.000 --> 00:01:09.000]  damit man die Threads unterscheiden kann. Mit P-Thread Join kann man sie wieder einsammeln.
+[00:01:09.000 --> 00:01:14.000]  Ist die Aufgabe der Threads schon vorher beendet, geht auch der Thread in eine Art Zombie-Zustand
+[00:01:14.000 --> 00:01:19.000]  über bis zum einsammeln. Ist die Aufgabe hingegen noch nicht beendet, wenn das entsprechende
+[00:01:19.000 --> 00:01:27.000]  P-Thread Join aufgerufen wird, wird die Ausführung des Hauptfadens so lange ausgesetzt, bis der Thread
+[00:01:27.000 --> 00:01:35.000]  eingesammelt werden kann. Mit der Bibliotheksfunktion P-Thread Exit kann ein Thread auch vorzeitig
+[00:01:35.000 --> 00:01:42.000]  beendet werden, obwohl er vielleicht die vorgesehene Prozedur gar nicht komplett abgearbeitet hat.
+[00:01:46.000 --> 00:01:52.000]  Auf den ersten Blick erinnert diese vorgehensweise sehr stark an die Erzeugung und Termination
+[00:01:52.000 --> 00:01:58.000]  von Kindprozessen in UNIX und der Verwendung der Systemaufrufe Forg Exit und Weight. Allerdings gibt es
+[00:01:58.000 --> 00:02:05.000]  auch ein paar Unterschiede. Forg erzeugt bekanntlich eine Kopie des Vaterprozesses, während die Threads,
+[00:02:05.000 --> 00:02:10.000]  die bei einem P-Thread Create erzeugt werden, im Adressraum des umliegenden Prozesses selbst
+[00:02:10.000 --> 00:02:18.000]  ausgeführt werden. Darüber hinaus können Kindprozesse nach Beendigung des Vaterprozesses in vielen Fällen
+[00:02:18.000 --> 00:02:23.000]  weiterlaufen, weil sie weiterhin eine Arbeitsumgebung haben, zum Beispiel ein eigenes Bildschirmfenster,
+[00:02:23.000 --> 00:02:29.000]  während Threads immer auf die Arbeitsumgebung des umliegenden Prozesses angewiesen sind. Sobald
+[00:02:29.000 --> 00:02:32.000]  dieser terminiert, können auch sie nicht mehr weiterarbeiten.
+[00:02:36.000 --> 00:02:42.000]  Im Folgenden wollen wir uns die Bibliotheksfunktionen aus der P-Thread Bibliotheke was genauer anschauen.
+[00:02:42.000 --> 00:02:49.000]  Zunächst muss ein Thread deklariert werden. Er ist vom Typ P-Thread Tee und bekommt dabei auch ein Namen.
+[00:02:49.000 --> 00:02:57.000]  Das P-Thread Create hat vier Parameter. Den Thread Namen, eine Attributangabe, die bei uns eigentlich immer 0 ist,
+[00:02:57.000 --> 00:03:03.000]  weil wir nicht verschiedene Varianten benötigen, den Namen der Prozedur, die von dem Thread ausgeführt
+[00:03:03.000 --> 00:03:08.000]  werden soll und die natürlich im Adressraum des Prozesses definiert sein muss und die zu übergebenen
+[00:03:08.000 --> 00:03:15.000]  Parameterwerte. So könnte man zum Beispiel mit P-Thread Create einen Thread Tee 1 erzeugen,
+[00:03:15.000 --> 00:03:21.000]  dem die Aufgabe geben, die Prozedur drucken auszuführen, mit dem Parameterwert Hello World.
+[00:03:21.000 --> 00:03:28.000]  Beim Aufruf von P-Thread Join können zwei Parameter mitgegeben werden, der Name der Threads,
+[00:03:28.000 --> 00:03:33.000]  der nun eingesammelt werden soll und eine Variable für den Rückgabewert. Gibt es keinen Rückgabewert,
+[00:03:33.000 --> 00:03:36.000]  wird als zweiter Parameter 0 übergeben.
+[00:03:36.000 --> 00:03:44.000]  Schauen wir nun einen sehr einfachen Beispiel an, wie man das einsetzen kann.
+[00:03:44.000 --> 00:03:49.000]  Eine wesentliche Eigenschaft dieses Beispiels ist, dass es auf eine Folienseite passt.
+[00:03:49.000 --> 00:03:51.000]  So ist nicht besonders nützlich.
+[00:03:51.000 --> 00:03:58.000]  Wir greifen in diesem Programm auf zwei Teile der C++ Bibliothek zu. Iostream für die ein Ausgaben
+[00:03:58.000 --> 00:04:01.000]  und P-Thread für unsere Maltythreading Umgebung.
+[00:04:01.000 --> 00:04:07.000]  Das Programm sieht eine Prozedur drucken vor, die zu druckende Zeichenfolge wird als Parameter übergeben.
+[00:04:07.000 --> 00:04:12.000]  Im Hauptprogramm werden zunächst zwei Threads erzeugt, genannt Englisch und Deutsch.
+[00:04:12.000 --> 00:04:18.000]  Beide bekommen die Aufgabe, die Prozedur drucken auszuführen, aber mit unterschiedlichen Zeichenfolgen.
+[00:04:18.000 --> 00:04:23.000]  Nicht besonders überraschend soll Englisch "Hello World" drucken und Deutsch "Hallo Welt".
+[00:04:23.000 --> 00:04:26.000]  Was danach in dem Programm vielleicht noch passiert, ist irrelevant,
+[00:04:26.000 --> 00:04:31.000]  aber letztlich werden die beiden Threads wieder eingesammelt durch ein P-Thread Join.
+[00:04:31.000 --> 00:04:35.000]  Die Prozedur drucken nun wiederum, nimmt die übergebenen Zeichenfolge
+[00:04:35.000 --> 00:04:42.000]  und gibt sie Unternutzung von Cout kleiner kleiner aus, gefolgt von einem New Line.
+[00:04:46.000 --> 00:04:50.000]  Um in diesem Szenario nun auch noch Nebenläufigkeitsprobleme zu verursachen,
+[00:04:50.000 --> 00:04:54.000]  werden wir die Prozedur drucken, gleich noch etwas erweitern.
+[00:04:54.000 --> 00:04:58.000]  Dazu habe ich sie mal nach rechts oben geschoben, weil da einfach mehr Platz war.
+[00:04:58.000 --> 00:05:05.000]  Diese Erweiterung sieht nun wie folgt aus.
+[00:05:05.000 --> 00:05:09.000]  Unser Programm soll letztendlich zehn Ausgabezeilen produzieren.
+[00:05:09.000 --> 00:05:12.000]  Dabei ist allerdings egal, wie viele davon nun in Deutsch sind
+[00:05:12.000 --> 00:05:15.000]  und wie viele in Englisch und in welcher Abfolge.
+[00:05:15.000 --> 00:05:19.000]  Das heißt, das Programm erzeugt eine nicht-derministische Ausgabe
+[00:05:19.000 --> 00:05:24.000]  mit der einzigen Einschränkung, dass es immer genau zehn Ausgabezeilen werden sollen.
+[00:05:24.000 --> 00:05:29.000]  Um dies sicherzustellen, benötigen wir eine Integer Variable genannt "set",
+[00:05:29.000 --> 00:05:36.000]  die initial auf 0 gesetzt ist und die mitzählt, wie viele Ausgaben nun eigentlich schon getätigt worden sind.
+[00:05:36.000 --> 00:05:43.000]  Diese Variable "set" ist eine globale Variable, die für beide Threads gemeinsam genutzt wird.
+[00:05:43.000 --> 00:05:50.000]  Da im Vorfeld unklar ist, wie viel Durchläufe der Ausgabe von "hello world" bzw. "hello world"
+[00:05:50.000 --> 00:05:53.000]  dann hinterher zustande kommen, ist der Programmcode von "drucken"
+[00:05:53.000 --> 00:05:58.000]  jetzt erst einmal als Endloschleife konzipiert in Form von einer Vorschleife.
+[00:05:58.000 --> 00:06:02.000]  Da drinnen befindet sich nun aber eine Fallunterscheidung, die zunächst einmal abfragt,
+[00:06:02.000 --> 00:06:10.000]  ob die Variable "set" immer noch kleiner als 10 ist, sie dann erhöht und eine weitere Ausgabezeile erzeugt.
+[00:06:10.000 --> 00:06:17.000]  Ist die Zahl 10 bereits erreicht, wird die Endloschleife abgebrochen und die Ausführung des Werts beendet.
+[00:06:17.000 --> 00:06:19.000]  Soweit die Theorie.
+[00:06:19.000 --> 00:06:27.000]  Dummerweise stecken in diesem Code nun einige Nebenläufigkeitsprobleme.
+[00:06:27.000 --> 00:06:35.000]  Wie wir bereits aus dem vorigen Folienstapel wissen, kann das Nebenläufige Hochzählen einer gemeinsamen Variable zu falschen Werten führen,
+[00:06:35.000 --> 00:06:42.000]  denn es könnte sein, dass beide Threads denselben Wert gelesen haben, ihn unabhängig voneinander hochzählen und dann wieder abspeichern,
+[00:06:42.000 --> 00:06:50.000]  sodass von zwei Inkrementvorgängen letztlich nur einer verbucht wird und damit der Wert unserer Variable zu gering wäre.
+[00:06:50.000 --> 00:06:55.000]  Was dazu führen würde, dass Mehrzeilen gedruckt werden, als eigentlich erlaubt sind.
+[00:06:55.000 --> 00:07:03.000]  Ein zweites Nebenläufigkeitsproblem kann entstehen, wenn der Wert von "set" gerade 9 ist, also noch eine weitere Zeile erlaubt wäre,
+[00:07:03.000 --> 00:07:10.000]  aber beide Threads dies unabhängig voneinander feststellen und dann beide noch einmal vielleicht auch völlig korrekt hochzählen,
+[00:07:10.000 --> 00:07:17.000]  sodass der Wert letztlich bei 11 landet und zwei weitere Zeilen gedruckt werden, obwohl eigentlich ja nur noch eine erlaubt gewesen wäre.
+[00:07:17.000 --> 00:07:23.000]  Wir haben es hier also offensichtlich mit einem kritischen Abschnitt zu tun, den wir geeignet schützen müssen.
+[00:07:23.000 --> 00:07:32.000]  Glücklicherweise bietet die p-Thread Bibliothek einen Logmechanismus an.
+[00:07:32.000 --> 00:07:38.000]  Mit p-Thread-Mutex-T kann man eine Mutex-Variable deklarieren.
+[00:07:38.000 --> 00:07:42.000]  Mutex steht hier für Mutile Exclusion, also wechselseitige Ausschluss.
+[00:07:42.000 --> 00:07:52.000]  Auch in der solchen Mutex-Variable können die Bibliotheksfunktionen p-Thread-Mutex-Log und p-Thread-Mutex-Anlog ausgeführt werden.
+[00:07:52.000 --> 00:07:57.000]  Ganz ähnlich wie wir das schon im vorigen Folienstabel mit Lockingverfahren gemacht haben.
+[00:08:01.000 --> 00:08:09.000]  Um die Nebenläufigkeitsprobleme in unserem Beispiel nun in den Griff zu bekommen, deklarieren wir uns einfach eine solche Mutex-Variable,
+[00:08:09.000 --> 00:08:17.000]  nennen wir sie SetMutex und rufen vor der Fallunterscheidung das entsprechende p-Thread-Mutex-Log auf.
+[00:08:17.000 --> 00:08:26.000]  Nachdem wir unsere Zählvariable abgefragt und hochgesetzt haben, können wir im Then-Teil dann das entsprechende p-Thread-Mutex-Anlog aufrufen.
+[00:08:26.000 --> 00:08:33.000]  In der Annahme, dass in dem C-Out kleiner kleiner keine weiteren Nebenläufigkeitsprobleme drinstecken.
+[00:08:33.000 --> 00:08:36.000]  Also sichergestellt ist, dass dieses unteilbar ausgeführt wird.
+[00:08:36.000 --> 00:08:45.000]  Dabei ist uns aber ein ziemlich typischer Fehler unterlaufen.
+[00:08:45.000 --> 00:08:51.000]  Es ist nicht unüblich, dass vor einer Fallunterscheidung erst einmal ein Lock geschlossen werden muss
+[00:08:51.000 --> 00:08:55.000]  und dieser dann im Laufe des Then-Teils wieder geöffnet wird.
+[00:08:55.000 --> 00:08:59.000]  Man muss allerdings aufpassen, dass er auch im Else-Teil wieder geöffnet wird.
+[00:08:59.000 --> 00:09:04.000]  Das ist in diesem Beispiel jetzt nicht all so schlimm, weil an dieser Stelle der Thread ohnehin terminiert wird,
+[00:09:04.000 --> 00:09:07.000]  aber im allgemeinen Fall ist es wichtig darauf achten zu geben.
+[00:09:07.000 --> 00:09:11.000]  Das heißt, im Kontext einer Fallunterscheidung kann es sehr wohl sein,
+[00:09:11.000 --> 00:09:16.000]  dass ein einzelner Lockaufruf zu mehreren zugehörigen Anlogaufrufen führt.
+[00:09:20.000 --> 00:09:27.000]  Auf den vorigen Folien haben wir nun die typische Yonex-Multithreading-Umgebung eingeführt, die B-Threads.
+[00:09:27.000 --> 00:09:30.000]  Wir haben gesehen, dass die Notation vielleicht nicht immer optimal ist
+[00:09:30.000 --> 00:09:34.000]  und das Konzept auch ein bisschen flexibler ist, als wir es eigentlich benötigen.
+[00:09:34.000 --> 00:09:45.000]  Die Originalsyntax der B-Thread-Umgebung für die Nutzung von Locks relativ umständlich ist,
+[00:09:45.000 --> 00:09:50.000]  wurde für die Beispiele in den weiteren Folien eine C++-Hülle dafür geschrieben.
+[00:09:50.000 --> 00:09:57.000]  Wir gehen also davon aus, dass wir eine klasse Mutex haben, die die Memmerfunktion "Lock" und "Anlog" bereitstellt.
+[00:09:57.000 --> 00:10:01.000]  Wir können uns ein Mutex-Objekt schaffen durch den entsprechenden Konstruktor
+[00:10:01.000 --> 00:10:04.000]  und auf diesem dann Lock bzw. Anlog aufrufen.
+[00:10:04.000 --> 00:10:12.000]  C++ hatte viele jahrelang kein eigenes Thread-Konzept.
+[00:10:12.000 --> 00:10:15.000]  Das hat sich seit C++-Elfen geändert.
+[00:10:15.000 --> 00:10:20.000]  Das nun bereitgestellte Thread-Konzept ist in etwa vergleichbar mit den Java-Threads.
+[00:10:20.000 --> 00:10:28.000]  Hier ein kleiner Überblick über die verwendete Syntax.
+[00:10:28.000 --> 00:10:31.000]  In dem Beispiel wird zunächst ein Thread-T erzeugt,
+[00:10:31.000 --> 00:10:36.000]  dem die Methode "Run" mit potenziellen Parametern übergeben wird.
+[00:10:36.000 --> 00:10:39.000]  Mit "t.join" wird dieser Thread wieder eingesammelt.
+[00:10:39.000 --> 00:10:46.000]  Wie man im Kasten rechts unten sieht, nutzen die C++-Threads intern die P-Thread Bibliothek.
+[00:10:46.000 --> 00:10:54.000]  An dieser Stelle mal wieder eine kleine Aufgabe.
+[00:10:54.000 --> 00:11:00.000]  "Gegeben" sei der angegebene Programmauszug, in dem zunächst die Datei/Blade öffnet wird.
+[00:11:00.000 --> 00:11:04.000]  Dann werden zwei Threads erzeugt, die die Funktion "funk" ausführen,
+[00:11:04.000 --> 00:11:08.000]  der in Ergebnissen am Schluss addiert werden und ausgegeben werden.
+[00:11:08.000 --> 00:11:12.000]  Nun wird dieses Programm auf einem Einprozessorsystem ausgeführt
+[00:11:12.000 --> 00:11:18.000]  und es ergibt sich die Frage, ob es Nebenläufigkeitsprobleme geben wird oder wohl nicht
+[00:11:18.000 --> 00:11:21.000]  und wenn ja, welche und wenn nein, warum nicht.
+[00:11:21.000 --> 00:11:28.000]  Und hier noch eine Verständnisfrage zu Teil 2.
+[00:11:28.000 --> 00:11:36.000]  In diesem Folienstapel ging es um nicht sequenzielle Anwendungsprogrammierung.
+[00:11:36.000 --> 00:11:39.000]  Wir haben uns das Konzept des Multithreadings angeschaut,
+[00:11:39.000 --> 00:11:43.000]  haben dabei User-Threads und Kernel-Threads kennengelernt
+[00:11:43.000 --> 00:11:49.000]  und haben uns das Multithreading-Konzept in Java, in Unix in Form von den P-Threads
+[00:11:49.000 --> 00:11:55.000]  und auch das seit einigen Jahren in C++ verfügbare Threading-Konzept kennengelernt.
+[00:11:55.000 --> 00:12:03.000]  Abschließend noch mal die Verständnisfragen zu dem Multithreading insgesamt.
+[00:12:03.000 --> 00:12:05.000]  [Geräusch]

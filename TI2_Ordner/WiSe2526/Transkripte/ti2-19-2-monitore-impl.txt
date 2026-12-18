@@ -1,0 +1,341 @@
+In diesem Teil wollen wir uns nun anschauen, wie man Monitore im Konzerts realisieren kann.
+Wie wir im vorigen Teil bereits gesehen haben, stellt das Konzept der Monitore in gewisser Weise
+eine Kombination von impliziten Locks und expliziten Ereignisvariablen dar.
+Entsprechend kann man auch bei der Umsetzung von Monitoren auf bereits verfügbare Lockingverfahren
+und Ereignisvariablen-Implementierungen zurückgreifen.
+Alternativ kann man dies auch mithilfe von Semaphoren realisieren, da dies ja wiederum
+die Semantik von Locks und Ereignisvariablen modellieren kann.
+Sieht eine Programmiersprache Monitore als Sprachkonzept vor, muss offensichtlich der Compiler dies irgendwie realisieren.
+Gibt es solche Sprachfeatures in der verwendeten Sprache nicht,
+kann man versuchen, durch eine gewisse Monitorsimulation einen ähnlichen Effekt zu erzielen,
+also praktisch die Monitore sich von Hand aus anderen Synkonisationsverfahren zusammenbauen.
+Wenn wir also annehmen, dass wir einen Semaphorverfahren zur Verfügung haben,
+können wir versuchen, dieses als Basis einer solchen Umsetzung zu nutzen.
+Dazu müssen alle Monitoreoperationen, also alle Funktionen, Methoden, die jetzt Monitoresemantik tragen sollen,
+durch ein gemeinsames Semaphor geschützt werden, was mit 1 initialisiert ist,
+indem der Kot dieser Operation jeweils mit einem P und V auf diesem Semaphor umschlossen wird.
+Pro Ereignisvariable, die in der jeweiligen Anwendung verwendet wird,
+muss sich ein weiteres Semaphor vorsehen, was mit 0 initialisiert ist.
+Wobei jedes Weight im Prinzip durch ein P ausgedruckt wird und jedes Signal im Prinzip durch ein V.
+Allerdings haben wir ja schon im vorigen Teil gesehen,
+dass die Semantik von Signal nicht genau dieselbe ist wie die von V.
+Das Signal verpufft V hingegen nicht.
+Sofern wir tatsächlich unsere original fairen Monitore umsetzen wollen,
+kommen auch noch weitere Unterschiede zum Tragen.
+Von der Semaphor-Semantik nicht abgedeckt sind die folgenden Aspekte.
+Das Signal ohne Weight muss ignoriert werden.
+Ein Signal führt zum Blockieren, falls ein anderer Prozess gerade auf dieses Ereignis wartet
+und die Signal-Warteschlange wird gegenüber dem Neueintritt in den Monitor bevorzugt.
+Dies müsste man also bei der Umsetzung in Semaphoren irgendwie zusätzlich modellieren.
+Allerdings haben wir in dem Beispiel mit dem Leserschreiber gesehen,
+dass die totale fairen ist, der original Monitore vielleicht gar nicht so praktikabel ist.
+Also lassen wir diesen Aspekt der Monitor-Semantik einfach mal beiseite.
+Dann können wir schon mal die beiden letzten Punkte unter Unterscheidung zwischen Semaphor-Semantik
+und Monitor-Semantik streichen.
+Und es bleibt nur noch die Tatsache über, dass das Signal verpuffend ist und das V nicht.
+Das heißt, bei einer Umsetzung in Semaphoren ist eine zusätzliche Abfrage nötig.
+Die dazu führt, dass das V nur aufgerufen wird, wenn gerade jemand wartet
+und das P andererseits nur aufgerufen wird, wenn gerade nichts zu verbrauchen ist.
+Auf dieser Basis kann man also eine etwas vereinfachte Form von Monitoren relativ leicht umsetzen.
+Auch hier gilt wieder, dass man in der Implementierung Slip-L verwenden muss,
+um den Lock im Wartezustand auch freizugeben.
+Hier nochmal die Folie mit dem Monitor-Eigenschaften, wenn es sich im Unfaire-Monitor handelt.
+Es gibt nun nur noch zwei Eingänge in den Monitor und auch nur zwei Ausgänge wieder raus.
+Wenn ein Prozess in einem Rate blockiert wurde, kann er den Monitor wieder betreten,
+wenn ein anderer Prozess das Ereignis signalisiert hat, aber der Monitor mittlerweile auch wieder verlassen wurde.
+Was aber nicht länger in dem Signal passiert.
+Und es gibt auch nicht länger faire Warteschlangen an den Eingängen,
+sondern man kann das Warten direkt auf Slip, genau genommen Slip-L, und Wake-Up abbilden.
+In der UNIX Multithreading-Umgebung, die wir in dieser Veranstaltung betrachten,
+sind zunächst einmal keine Monitore vorgesehen,
+aber wie wir die Ausführungen auf den vorigen Folien gezeigt haben,
+kann man sie eben einfach nachbauen.
+Entweder mit Simaforen, wie ja schon angedeutet wurde,
+oder eben direkt mit Blocks und Ereignisvariablen, wie auf dieser Folie angedeutet.
+Wobei hier erneut von einer Klassenhülle ausgegangen wird,
+also einer Klasse Condition und einer Klasse Mutex.
+Die Klasse Mutex haben wir in früheren Folienstabeln schon häufiger verwendet,
+und auch die Klasse Condition kennen wir im Grundsatz schon.
+Condition-Objekte enthalten intern eine Variable vom Typ KondT,
+bieten einen Konstruktor und eben die beiden Methoden Weight und Signal.
+Mit Weight kann man wie immer auf ein Ereignis warten,
+das hat also letztlich Slip aufgerufen.
+Allerdings muss man natürlich auch hier bedenken,
+dass zuvor der kritische Abschnitt erstmal wieder verlassen werden muss,
+der durch die Klasse Mutex modelliert wird.
+Das heißt, das Weight hat einen zusätzlichen Parameter,
+nämlich die Bezeichnung des Mutex-Objekts.
+Und wir verwenden eben auch kein normales Slip,
+sondern etwas, was dem Slip L entspricht.
+Die angedeutete Simulation von Monitoren
+mit einfachen Blocks und Ereignisvariablen aus der Multithreading-Umgebung
+bietet natürlich keine fairen Monitore der klassischen Art,
+sondern die vereinfachte, unfaire Variante.
+Also keine fairen Vivo-Warte-Schlangen
+und natürlich beim Signal auch keine Prozessorabgabe.
+Die Original-Pethyl-Umgebung ist ja nicht objektorientiert aufgebaut.
+Entsprechend sehen die Bausteine,
+die wir für die Realisierung eines Monitorkonzepts benötigen,
+syntaktisch ein bisschen anders aus.
+Die Original-Syntax für die Mutex-Locks
+hatten wir ja schon in einem früheren Termin.
+Das muss zunächst eine Variable vom Typ p-thread-mutex-t
+deklariert werden.
+Und dann kann man die Funktionen p-thread-mutex-lock
+und p-thread-mutex-anlock auf dieser Variable anwenden.
+Analog dazu auch die Syntax für die Ereignisvariablen.
+Man deklariert eine Variable vom Typ p-thread-cont-t
+und kann dann die Funktionen p-thread-cont-rate
+und p-thread-cont-signal darauf anwenden.
+Wichtig ist auch hier, dass p-thread-cont-t
+eben noch einen zweiten Parameter braucht,
+nämlich genau den Verweis auf den Mutex,
+der beim Warten wieder freigegeben werden muss.
+Um zu zeigen, wie man nun mit diesen Bausteinen
+tatsächlich eine Art Monitorkonzept simulieren kann,
+greifen wir nochmal das Beispiel mit der Integer-Mailbox auf,
+dass wir ganz am Anfang des Monitorfolienstapels angeschaut haben.
+Hier also nochmal die Folie, wie das aussehen würde,
+wenn es wirklich ein echtes Monitorkonzept gäbe.
+Und hier nun ein erster Versuch,
+wie man es mit der Nutzung von C++-Kassen simulieren könnte.
+Die monitorverwendete Ereignisvariable
+können wir direkt auf die Cluster-Condition abbilden.
+Der implizierte Lock aus dem Monitor
+muss jetzt also explizit gemacht werden.
+Wir brauchen also ein Mutex-Objekt-Schutz,
+und müssen die Implementierung von Reihen und Raus
+in ein entsprechendes Lock-an-Lock-Kapseln.
+Dabei gibt es mehrere Änderungen
+gegenüber einer reinen Monitorimplementierung.
+In dem gefüllt Punkt Weight
+muss der Mutex-Schutz ganz explizit als Parameter übergeben werden.
+Das würde bei einer echten Monitorimplementierung
+implizit geschehen.
+Dass Weight hier auf eine Sleep-Variante abgebildet wird
+und beim Wake-Up alle Prozesse wieder aufgewägt werden,
+die auf diesem Ereignis schlafen,
+könnte es theoretisch sein,
+dass die Integer Mailbox schon wieder leer ist,
+wenn dieser Prozess wieder dran kommt.
+Deshalb wird aus der Fallunterscheidung
+der Monitorimplementierung hier wieder eine Wildschleife.
+Und außerdem fällt auf,
+dass die Implementierung von Raus
+ja gar nicht komplett in Lock-An-Lock-Kapseln werden kann.
+Wenn der Wert in der Mailbox aber erst ausgelesen wird,
+nachdem man das An-Lock bereits ausgeführt hat,
+so wie es hier implementiert ist,
+könnte es sein,
+dass sich der Wert dann schon wieder geändert hat,
+weil ein anderer Prozess in der Zwischenzeit
+ein Reihen ausgeführt hat.
+Das ist bei einer echten Monitorimplementierung
+Das ist bei einer Mailbox ohne Überlaufschutz
+vielleicht noch nicht so problematisch.
+Ein größeres Problem würde entstehen,
+wenn es mehrere Verbraucherprozesse geben könnte
+und ein anderer Verbraucherprozess
+in der Zwischenzeit den erzeugten Wert
+bereits verarbeitet hätte,
+so dass die Mailbox eigentlich schon wieder leer ist.
+Hier dann also fälschlich ein alter Wert nochmal gelesen würde.
+In diesem Fall wird der aktuelle Wert noch innerhalb
+des kritischen Abschnitts ausgelesen
+und in eine lokale Variable gespeichert,
+deren Wert dann hinterher zurückgegeben wird.
+Wenn sich nun also nach dem An-Lock
+und vor der Rückgär der Wert noch end hat,
+wird hier trotzdem der Wert zurückgegeben,
+der zum Zeitpunkt des Aufrufs von raus galt.
+Beziehungsweise in dem Fall von mehreren Verbraucherprozessen,
+würde der zweite Verbraucherprozess
+in der Zwischenzeit den An-Lock verarbeitet werden.
+Bei den Verbraucherprozessen würde der zweite Verbraucherprozess
+feststellen, dass die Mailbox bereits wieder leer ist
+und würde sich erst mal schlafen legen müssen.
+Und außerdem fällt auf,
+dass die Implementierung von raus,
+die ja gar nicht komplett in Lok An-Lock gecapselt werden kann.
+Wenn der Wert in der Mailbox aber erst ausgelesen wird,
+nachdem man das An-Lock bereits ausgeführt hat,
+wie es hier implementiert ist,
+könnte es sein, dass sich der Wert dann schon wieder geändert hat,
+weil ein anderer Prozess in der Zwischenzeit
+ein Rhein ausgeführt hat.
+Da es hier keinen Überlaufschutz gibt,
+ist das vielleicht nicht allzu problematisch,
+aber ein bisschen eleganter ist dann die Lösung
+auf der nächsten Folie.
+An dieser Stelle noch ein kleiner Exkurs.
+In die Sprache Ja war,
+die verschiedene Synchronisationsmaßnahmen
+als inhärente Sprachfeatures vorsieht.
+Das Thread-Konzept von Ja war,
+hatten wir uns ja schon im Kontext des Multithreadings angeschaut.
+Hier also nochmal kurz in Wiederholung.
+Wenn wir eine Ja war Klasse haben,
+wie jetzt MyClass genannt,
+die das Interface Runnable bietet,
+also intern eine Methode ran vorsieht,
+können wir ein Objekt dieser Klasse
+mit geeigneter Parametrisierung erzeugen
+und dieses Objekt einem Thread-Objekt
+als Parameter übergeben.
+Wenn wir dann auf dem Thread-Objekt
+die Methode start aufrufen,
+wird ein neuer Thread gestartet,
+der als Arbeit, als Aufgabe
+die Ausführung der Methode run
+auf unserem MyClass-Objekt ausführt.
+Auf diese Weise können wir also in einem Ja war Programm
+viele mögliche verschiedene
+nebenläufige Threads erzeugen,
+die die jeweils übergebenden Aufgaben ausführen
+und dabei möglicherweise
+auf gemeinsame Datenstrukturen zugreifen
+und damit auch Nebenläufigkeitsprobleme
+verursachen können.
+So ist es nicht verwunderlich,
+dass Ja war eben auch eine Reihe
+von Synchronisationsmaßnahmen bereitstellt.
+Ein kritischer Abschnitt kann in Ja war
+mit dem Schlüsselwort synchronized
+gekapselt werden, wobei er als
+Locking-Variabler
+ein Objekt einer beliebigen Klasse dienen kann.
+Der Schutz bezieht sich auf alle
+nebenläufigen Ausführungen
+von Programmabschnitten, die mit dem
+selben Objekt als synchronized
+gekapselt sind.
+Gibt es auch Zuggriffe auf die
+selben Datenstrukturen, die nicht
+als synchronized gekapselt sind,
+so sind sie weiterhin möglich.
+Hier gilt also die Einschränkung,
+die ganz allgemein bei normalen Locks gilt.
+Wenn kritische Abschnitte nicht geschützt sind,
+dann kann es eben auch zu Nebenläufigkeitsproblemen kommen.
+Auch das Konzept der Ereignisvariablen
+gibt es in Ja war.
+Innerhalb eines durch synchronized
+gekapselten geschützten Bereichs
+kann man auf dem Objekt
+das gewissermaßen als Schlossvariable
+fungiert, auch die Methoden
+Wait und Notify
+aufrufen, um
+eine einseitige Synchronisation zu
+realisieren.
+Mit Wait wird die Eigentümerschaft
+auf dieses Objekt, also quasi
+der kritische Abschnitt für die Dauer
+des Wadens aufgegeben
+und nach dem Wiederaufwecken wiedererlangt.
+Also eine ganz ähnliche Semantik
+wie wir sie durch das Sleep L modelliert hatten.
+Das Notify
+weckt irgendeinen der Threads auf,
+während es dabei nicht gewährleistet,
+aber es wird nur einer aufgeweckt,
+während es aber auch ein Notify All gibt,
+was sich so verhält wie das Wake Up,
+also alle Threads aufweckt, die auf diesen Ereignis schlafen.
+Passierend auf diesen Grundprinzipien
+gibt es nun
+in Java tatsächlich auch Monitore.
+In diesem Fall wird nicht einfach
+ein Programmabschnitt durch einen
+Synchronized gekapselt, sondern
+das Schlüsselwort Synchronized wird einfach
+bei einer Methodendefinition angegeben.
+Dadurch wird diese Methode
+zu einer Monitor-Methode.
+Das heißt, ein gegenseitiger Ausschluss
+ist nun implizit mit allen anderen
+Methoden der Klasse, die ebenfalls
+synchronized sind, sichergestellt,
+aber auch mit allen
+als synchronized gekapselten Programmabschnitten,
+die sich über das selbe Objekt synchronisieren.
+Auch hier kann über
+dieses Objekt innerhalb dieser Methode
+eine einseitige
+Synchronisation realisiert werden,
+indem man als Ereignis-Variable
+eben genau dieses Objekt nutzt.
+Hier nun also
+zur Veranschaulichung
+mal unsere Integer-Mailbox-Implementierung
+in Java
+unter Nutzung des Monitor-Konzepts
+von Java.
+Und als Vergleich dazu
+die nahezu identische Implementierung
+mit unserem gedachten
+Monitor-Konzept
+in C++-Syntax,
+wie wir sie am Anfang von diesem Fuyenstapel
+betrachtet haben.
+Und auch nochmal als Vergleich
+die Umsetzung mit den normalen C++-Kassen,
+bei der die
+mehrseitige Synchronisation
+explizit gemacht werden muss
+über ein entsprechendes Biotax-Objekt.
+Und wir bei der Realisierung
+der Ereignis-Variablen
+eine direkte Abbildung auf SleepL
+und WakeUp annehmen.
+Allerdings sind mittlerweile
+in der C++-Bibliothek
+auch Ergänzungen für den
+Nebenläufigkeitsschutz vorgenommen worden.
+Diese beziehen sich auf Logs
+und Ereignis-Variablen,
+sodass damit eben tatsächlich auch
+Monitore simuliert werden kann.
+Intern in der Umsetzung der Bibliothek
+steckt dann aber weiterhin
+die pthread Funktionalität,
+die wir sowieso die ganze Zeit
+verwendet haben.
+Die Syntax der Logs
+und Ereignis-Variablen
+in der C++-Bibliothek
+sieht allerdings wieder ein bisschen anders aus
+als in unseren bisherigen Beispielen.
+Im Sinne einer Monitoreimplementierung
+wird hier syntaktisch immer
+am Anfang der jeweiligen Methoden
+also jetzt hier rein und raus
+angegeben, dass diese durch einen
+Log geschätzt sein sollen,
+und zwar den Log-Mutex.
+Das handelt sich hier also nicht um ein explizites Aufrufen
+der beiden Funktionen Log und Anlog,
+sondern im Prinzip analog
+wie bei Java,
+dass die gesamten Methoden
+ausführungen gegenseitig ausgeschlossen sein sollen.
+Und hier noch
+die Verständnisfrage zu Teil 2.
+Zusammenfassend
+in diesem Folienstapel haben wir uns
+das Monitorkonzept angeschaut,
+was aus einem impliziten gegenseitigen
+Ausschluss aller angebotenen
+Methoden besteht
+und außerdem
+ein ereignisvariablen Konzept umsetzt.
+Wir haben uns einige Beispiele angeschaut,
+wie man Monitore einsetzen kann
+und zumindest ein grobes Bild davon gemacht,
+wie man sie realisieren kann
+und haben angeschaut, wie der
+Nebenläufigkeitsschutz in Java und C++
+aussieht und welche Formen
+von Monitoren dort jeweils nutzbar sind.
+Und hier noch die Verständnisfragen
+zu dem Folienstapel insgesamt.

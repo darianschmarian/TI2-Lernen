@@ -1,0 +1,102 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Wesentliche Prinzipien des UNIX Datei-Systems sind bereits in einer sehr frühen Version festgelegt worden
+[00:00:07.000 --> 00:00:10.000]  und lassen sich an dieser auch immer noch gut erklären.
+[00:00:10.000 --> 00:00:15.000]  Und zwar schauen wir uns zunächst erstmal das UNIX V7 Datei-System an.
+[00:00:15.000 --> 00:00:20.000]  Auf Weiterentwicklung werden wir in einem späteren Folienstapel noch zu sprechen kommen.
+[00:00:25.000 --> 00:00:35.000]  Im UNIX V7 Datei-System erfolgt die Ablage des Datei-Inhalts blockorientiert mit einem speziellen Blockindex, den wir uns weiter unten noch anschauen werden.
+[00:00:35.000 --> 00:00:43.000]  Für die Ablage der Verwaltungsinformationen der einzelnen Dateien gibt es eine Datenstruktur, die INOT genannt wird.
+[00:00:43.000 --> 00:00:45.000]  Das steht für Indexnot.
+[00:00:45.000 --> 00:00:56.000]  In jedem Datei besitzt ein solches INOT und der eindeutige Bezeichnung dieser Datei ist nichts anderes als die INOT-Nummer, also der Index innerhalb dieser Tabelle von INOTs.
+[00:00:56.000 --> 00:01:07.000]  Innerhalb der INOT-Datenstruktur finden sich jetzt Einträge für die Anzahl der Hardlings.
+[00:01:07.000 --> 00:01:11.000]  Also wie viele Pfadnahmen existieren eigentlich für diese Datei.
+[00:01:11.000 --> 00:01:14.000]  Alle diese Pfade verweisen auf denselben INOT.
+[00:01:14.000 --> 00:01:23.000]  Im INOT sind auch gespeicherte Dateitüb, ist das also ein Play-Ven-File oder ein Verzeichnis oder eine Gerätedatei oder vielleicht auch eine Nähmepipe oder ein Symbolekling.
+[00:01:23.000 --> 00:01:27.000]  Dann natürlich der Besitzer der Datei, also die User-ID.
+[00:01:27.000 --> 00:01:34.000]  Zu welcher Gruppe gehört die Datei, also welche Gruppe von Nutzern hat Gruppenrechte an diese Datei?
+[00:01:34.000 --> 00:01:42.000]  Natürlich die Zugriffsrechte selber, insbesondere die RWX-Bits, aber wir wissen ja, dass es noch weitere gibt wie SetUserID, SetGrupperID und Sticky-Bit.
+[00:01:42.000 --> 00:01:54.000]  Die Länge der Datei, jedenfalls wenn es sich um einen normalen Plain-File-Datei handelt und ein Zeitstempel, der bei einem Plain-File normalerweise Datum- und Uhrzeit der letzten Änderung angibt.
+[00:01:54.000 --> 00:02:07.000]  Nun die erste Überraschung, der Dateiname selber oder auch die Dateinamen, falls es mehrere gibt, stehen nicht im INOT drin.
+[00:02:07.000 --> 00:02:10.000]  Wir werden noch sehen, wie diese verwaltet werden.
+[00:02:11.000 --> 00:02:24.000]  Die in dieser Liste in grün angegebenen Informationen werden ja bei einem LS-L-Shell-Kommando dem aufrufenden Nutzer angezeigt.
+[00:02:24.000 --> 00:02:34.000]  Nicht angezeigt wird die INOT-Nummer und auch die letzte Komponente des INOTs, nämlich die Verweise auf die Plattenblöcke, in denen der Datei Inhalt gespeichert ist.
+[00:02:39.000 --> 00:02:44.000]  Bei diesen Verweisen handelt es sich um eine Tabelle mit 13 Einträgen.
+[00:02:44.000 --> 00:02:53.000]  Die ersten 10 Einträge sind direkte Verweise auf Blöcke, die Dateinhalt enthalten, im Folgen als Datenblöcke bezeichnet.
+[00:02:53.000 --> 00:02:56.000]  Der elfte Eintrag ist ein indirekter Verweis.
+[00:02:56.000 --> 00:03:01.000]  Er verweist also auf einen Block, in dem Verweise auf Datenblöcke enthalten sind.
+[00:03:01.000 --> 00:03:11.000]  Bei dem 12. Eintrag handelt es sich um einen doppelt indirekten Block, also ein Verweis auf einen Block, in dem Verweise auf Indirektblöcke enthalten sind.
+[00:03:11.000 --> 00:03:17.000]  Und bei dem letzten Eintrag um einen dreifach indirekten Verweis, wie in den Bildchen hier angedeutet.
+[00:03:22.000 --> 00:03:34.000]  Diese Organisation ist ziemlich pfiffig. Nehmen wir mal an, dass unsere Blöcke eine Größe von einem Ghibibyte haben und dass die Blocknummern über 4-byte-Nummern identifiziert sind.
+[00:03:34.000 --> 00:03:38.000]  Dann könnten in einem Indirektblock 256 Einträge enthalten sein.
+[00:03:38.000 --> 00:03:49.000]  Und damit kann eine Datei eine Länge von 10 plus 256 plus 256² plus 256 hoch 3 Datenblöcken umfassen.
+[00:03:49.000 --> 00:03:56.000]  Was bei ein Ghibibyte großen Blöcken eine Datei Länge von mehr als 16 Gigabyte ermöglicht.
+[00:03:56.000 --> 00:04:05.000]  Das ist insofern spektakulär, dass dieses Dateisystem in den 70er Jahren erfunden wurde, wo Platten dann gerne mal nur 20 Megabyte so groß waren.
+[00:04:05.000 --> 00:04:09.000]  Man hat sich damals also ein ziemlich zukunftsicheres Konzept überlegt.
+[00:04:09.000 --> 00:04:16.000]  Um auf derselben Basis nur noch größere Dateien zu modellieren, müsste man einfach nur mit einer größeren Blockgröße arbeiten.
+[00:04:16.000 --> 00:04:21.000]  Der Blockindex in den Einhurtz hat also eine feste Größe von 13 Einträgen.
+[00:04:21.000 --> 00:04:25.000]  Deswegen auch die Einhurtz als Datenstruktur eine feste Größe haben können.
+[00:04:25.000 --> 00:04:34.000]  Auf kleine Dateien, die nicht mehr als 10 Datenblöcke umfassen, können wir direkt schnell Zugreifen machen, also diese Indirektstruktur überhaupt nicht.
+[00:04:34.000 --> 00:04:37.000]  Trotzdem sind eben auch sehr große Dateien realisierbar.
+[00:04:37.000 --> 00:04:43.000]  Und man braucht maximal vier Plattenzugriffe, um den Datenblock mit dem richtigen Inhalt zu erreichen.
+[00:04:43.000 --> 00:04:59.000]  Das Unix vor 7 Dateisystem besteht aber nicht nur aus Datenblöcken und diesen Einhurtstrukturen, sondern auch noch aus Verwaltungsinformationen für das Dateisystem insgesamt.
+[00:04:59.000 --> 00:05:04.000]  Da gibt es zum einen einen Bootblock, das ist der Block 0 des sogenannten Route Dateisystems.
+[00:05:04.000 --> 00:05:08.000]  Also da, wo der Wurzelknoten das Dateisystems abgelegt ist.
+[00:05:08.000 --> 00:05:14.000]  Und dieser Block wird beim Guten geladen und enthält wichtige Informationen, um einen System startdurchzuführen.
+[00:05:14.000 --> 00:05:17.000]  Des Weiteren gibt es den sogenannten Superblock.
+[00:05:17.000 --> 00:05:25.000]  Hier ist zum Beispiel die Größe des Dateisystems abgelegt und die Verwaltung der freien Einhurtz und der freien Blöcke organisiert.
+[00:05:25.000 --> 00:05:30.000]  Die freien Blöcke sind dabei als verketterte Liste von Blöcken mit freien Blocknummern organisiert.
+[00:05:30.000 --> 00:05:37.000]  Dies ermöglicht sowohl einen schnellen Zugriff auf einen einzelnen freien Block, wie auch auf eine ganze Gruppe von freien Blöcken.
+[00:05:38.000 --> 00:05:42.000]  [Musik]
+[00:05:42.000 --> 00:05:49.000]  Dieses Bild visualisiert den Aufbau des UNIX V7 Dateisystems nochmal insgesamt.
+[00:05:49.000 --> 00:05:52.000]  Man kann zunächst einmal eine grobe Struktur in vier Teile erkennen.
+[00:05:52.000 --> 00:05:59.000]  Zunächst der Bootblock, dann der Superblock, der einerseits auf eine verketterte Liste von freien Einhurtz verweist
+[00:05:59.000 --> 00:06:06.000]  und andererseits auf die verketterte Liste von Blöcken, die Verweise auf freie Blöcke enthalten.
+[00:06:06.000 --> 00:06:08.000]  Letzter hier in Braun angedeutet.
+[00:06:08.000 --> 00:06:16.000]  Dann kommt der Einhurtbereich, eine Tabelle von Einhurtz, die entweder gerade belegt sind, hier in Grau oder frei, hier in Weiß.
+[00:06:16.000 --> 00:06:24.000]  Rechts oben ist so ein belegter Einhurt noch mal in Groß angedeutet, mit Informationen wie der Teityp,
+[00:06:24.000 --> 00:06:31.000]  die Besitzer, Gruppe oder Anzahl der Hardlings, aber eben auch der Tabelle mit den 13 Einträgen auf Blattenblöcke.
+[00:06:31.000 --> 00:06:40.000]  In dem Bild beispielhaft ausgeführt ist der erste Eintrag mit einem direkten Verweis auf einen Datenblock hier in Rot angedeutet
+[00:06:40.000 --> 00:06:43.000]  und Eintrag Nummer 11 mit einem Verweis auf den Indirektblock.
+[00:06:43.000 --> 00:06:49.000]  Auch dieser ist nochmal in Groß angedeutet und zeigt eben jetzt auf verschiedene Datenblöcke.
+[00:06:49.000 --> 00:06:54.000]  [Musik]
+[00:06:54.000 --> 00:07:02.000]  Soweit die Verwaltung einzelner Dateien und des gesamten Dateisystems in unserem Beispiel UNIX V7 Dateisystem.
+[00:07:02.000 --> 00:07:06.000]  Bleibt noch die Frage, wie eigentlich Verzeichnisse organisiert werden.
+[00:07:06.000 --> 00:07:11.000]  [Musik]
+[00:07:11.000 --> 00:07:14.000]  Das kann man sich am einfachsten an einem Beispiel verdeutlichen.
+[00:07:14.000 --> 00:07:21.000]  Wir nehmen die oben angegebene Verzeichnendstruktur, also der Wurzelknoten hat die Kindknoten UserTemp und Bin.
+[00:07:21.000 --> 00:07:25.000]  User wiederum hat die Kindknoten Local und Lab.
+[00:07:25.000 --> 00:07:30.000]  Alle diese 6 Knoten sind offensichtlich Verzeichnisse, aber andererseits natürlich auch Dateien.
+[00:07:30.000 --> 00:07:34.000]  Das heißt, sie haben jeweils einen Einot und sie haben auch Datenblöcke.
+[00:07:34.000 --> 00:07:44.000]  In dem oder den Datenblöcken einer Verzeichnestatei sind Folgen von Einträgen enthalten, wobei jeder Eintrag aus zwei Komponenten besteht.
+[00:07:44.000 --> 00:07:52.000]  Nämlich dem Dateinnamen, genau genommen der nächsten Fahrtkomponente eines Kindknotens und der zögehörigen Einotnummer dieses Knotens.
+[00:07:52.000 --> 00:07:58.000]  Die eigentlichen Dateinnamen werden also gar nicht über die Einots verwaltet, sondern über die drüberliegende Verzeichnendstruktur.
+[00:07:58.000 --> 00:08:04.000]  [Musik]
+[00:08:04.000 --> 00:08:13.000]  Hier sind nun beispielhaft die Datenblöcke der Verzeichnisse /, also der Wurzelknoten User und Local angegeben.
+[00:08:13.000 --> 00:08:21.000]  Wobei jeder Eintrag, wie schon erwähnt, aus der nächsten Fahrtkomponente eines Kindknotens und der entsprechenden Einotnummer besteht.
+[00:08:21.000 --> 00:08:27.000]  Diese Information wird nun traversiert, wenn man auf eine Datei zugreifen will.
+[00:08:27.000 --> 00:08:32.000]  Ein solcher Zugriff wird normalerweise über den Systemaufruf "Open" vorbereitet.
+[00:08:32.000 --> 00:08:39.000]  Parameter des Open könnte ein absoluter Dateinname sein, wie zum Beispiel /usr/localblöck.
+[00:08:39.000 --> 00:08:44.000]  Der Einot von /, also dem Wurzelknoten, wird beim Buten ermittelt.
+[00:08:44.000 --> 00:08:46.000]  Wir nehmen mal an, es sei Einotnummer 1.
+[00:08:46.000 --> 00:08:53.000]  Wir würden unsere Suche also an dieser Stelle starten, würden dann den Datenblock von unserem Wurzelknoten auslesen.
+[00:08:53.000 --> 00:08:59.000]  In dem steht, dass das Unterverzeichnis User die Einotnummer 6 hat.
+[00:08:59.000 --> 00:09:06.000]  Also gehen wir wieder zu unserer Einotnstruktur, lesen Eintrag Nummer 6 aus, finden dort den Datenblock von User.
+[00:09:06.000 --> 00:09:11.000]  In dem steht, dass Unterknoten local die Einotnummer 9 hat.
+[00:09:11.000 --> 00:09:17.000]  Wir gehen wieder zur Einot-Tabelle, lesen Eintrag 9 aus, besorgen uns den Datenblock von local.
+[00:09:17.000 --> 00:09:22.000]  Da mag jetzt vielleicht drinstehen, dass die Datei blub den Einot 12 hat.
+[00:09:22.000 --> 00:09:25.000]  Nun endlich haben wir die entsprechenden Informationen von blub gefunden.
+[00:09:25.000 --> 00:09:32.000]  Könnten Sie auslesen und es wird uns besondere natürlich dann auch die Verweise auf die Datenblöcke verwenden,
+[00:09:32.000 --> 00:09:37.000]  um dann ein Read oder Write auf den Inhalten dieser Datei vornehmen zu können.
+[00:09:37.000 --> 00:09:42.000]  Die Einotinformation und natürlich auch die Datenblöcke stehen ja auf unserer Platte.
+[00:09:42.000 --> 00:09:49.000]  Das heißt, ohne weitere Optimierung würden wir jetzt beim Traversieren des Fahrtnamens /User local blub
+[00:09:49.000 --> 00:09:55.000]  für jede Fahrtkomponente mindestens zwei Plattenzugriffe durchführen müssen,
+[00:09:55.000 --> 00:09:59.000]  nämlich jeweils einen um die Einotinformationen auszulesen
+[00:09:59.000 --> 00:10:03.000]  und einen zweiten um dann dem Inhalt des Datenblocks zu ermitteln.
+[00:10:03.000 --> 00:10:10.000]  Wir werden im Folienstapel 11 dann noch sehen, dass unser Unix-Betriebssystem diese Zugriffe etwas optimieren kann.
+[00:10:10.000 --> 00:10:18.000]  An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+[00:10:18.000 --> 00:10:24.000]  Gegeben ist die angegebene Ausgabe eines LS-L Shell-Kommandos.
+[00:10:24.000 --> 00:10:27.000]  In dem Beispiel Verzeichnis gibt es offensichtlich fünf Einträge.
+[00:10:27.000 --> 00:10:32.000]  Anschließend werden vier weitere Shell-Kommandos ausgeführt, wie sie hier angegeben sind.
+[00:10:32.000 --> 00:10:38.000]  Teilaufgabe A ist herauszufinden, was sich an dieser LS-L Anzeige ändern würde,
+[00:10:38.000 --> 00:10:42.000]  wenn man die angegebenen weiteren Shell-Kommandos ausführen würde.
+[00:10:42.000 --> 00:10:46.000]  Als zweites nochmal die Frage, wo Unix diese Informationen eigentlich verwaltet.
+[00:10:46.000 --> 00:10:54.000]  Und hier noch die Verständnisfragen zu Teil 2.
+[00:10:54.000 --> 00:10:58.000]  [Geräusch]

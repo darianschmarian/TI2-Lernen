@@ -1,0 +1,149 @@
+In diesem Teil wollen wir uns mit dem kontrollierten Warten beschäftigen, also mit dem System auf
+Ofensleep und Waycrab.
+Dabei geht es nun um die oberste Ebene unserer drei Schichten Struktur des Prozesswechsels.
+Wann immer ein Prozess in der Abarbeitung seines Programms auf eine Situation stößt, wo er
+mal warten muss auf irgendein äußeres Ereignis, bevor er weitermachen kann, legt er sich schlafen.
+Auch hier sieht man noch mal sehr schön, dass den Unix versucht wurde, Betriebssystemkonzepte
+mit möglichst anschaulichen Begriffen zu versehen.
+Beim Aufruf von Sleep muss natürlich das Ereignis angegeben werden, auf das gewartet wird,
+damit in dem Moment, wo es dann eingetreten ist, dieser Prozess auch wieder aufgeweckt werden kann.
+Dieses Ereignis wird in Unix über einen sogenannten Waiting-Channel identifiziert,
+was letztlich nichts anderes als eine 32-Bit-Zahl ist, als Weetscharn abgekürzt wird.
+Und zum Beispiel, wenn es um ein Gerätezugriff geht, einfach die entsprechende Geräteadresse sein könnte.
+Unter Umständen wird beim Aufruf von Sleep noch ein weiterer Parameter angegeben, nämlich die Priorität,
+die dieser Prozess dann nach dem Aufwecken haben sollte.
+Um zum Beispiel Prozesse, die beim Warten ein Betriebsmittel blockieren, möglichst bevorzugt,
+wieder zum Weiterlaufen bringen zu können.
+Innerhalb der Funktion Sleep wird dieser Prozess in eine sogenannte Sleep Queue eingereit,
+in der sich alle Prozesse befinden, die im Moment keine schlafen.
+Danach kann der Prozessor mit Switch abgegeben werden.
+Das Wiederaufwecken erfolgt in der Kernintern-Funktion Wake Up,
+sobald das gewünschte Ereignis eingetreten ist.
+Wenn es sich dabei um ein Gerätezugriff handelt, wird es in der Regel in einem Interrupt-Handler festgestellt.
+Aber es gibt auch Wartereignisse, die nichts mit Interrupts zu tun haben.
+In der Funktion Wake Up werden nun der Prozess aufgeweckt,
+der auf diesem zugehörigen Waiting-Channel gerade schläft.
+Sollte es mehrere solche Prozesse geben, werden sie alle aufgeweckt.
+Der oder die entsprechenden Prozesse werden also aus der Sleep Queue wieder entfernt
+und stattdessen in die Run Queue aufgenommen, denn sie sind ja jetzt wieder lauffähig.
+Die CPU erhält ein Prozess dann zurück, wenn er die höchste Priorität hat.
+Sollte dies bereits jetzt der Fall sein, weil die beim Sleep angegebene Priorität besser ist,
+als die des Prozesses, von dem man sich jetzt gerade die CPU ausgeliehen hatte,
+wird auch hier wieder das Flag Run Run gesetzt werden, zudem wir nachher noch kommen werden.
+Schauen wir uns doch zunächst erst einmal an, wie eigentlich die Sleep Queue und Run Queue organisiert werden.
+Der Begriff Queue deutet vielleicht auf eine verketterte Liste hin, wie in diesem Bildchen angedeutet.
+In der Sleep Queue werden dann Einträge, die jeweils drei Angaben enthalten,
+natürlich eine Prozess-ID, in welchem Prozess geht sie eigentlich gerade,
+auf welchem Waiting-Channel wird gerade gewartet und gegebenenfalls ein Prioritätswert.
+In der Run Queue hätten die Einträge immer zwei Angaben, einerseits eine Priorität,
+die bei der letzten Berechnung irgendwie ermittelt wurde, und natürlich auch wieder die Prozess-ID.
+Würde man Sleep und Run Queue so organisieren,
+könnte man beim Sleep den neuen schlafenzulegenden Prozess einfach hinten anhängen
+und bei einem Wake-Up müsste man aber dann die ganze Liste sequenziell durchsuchen,
+um zu schauen, ob es gegebenenfalls wie viele Einträge dort gibt,
+die auf diesem aufzuweckenden Waiting-Channel gerade warten.
+Den oder die aufgeweckten Prozessor könnte man in der Run Queue,
+in dem Wake-Up dann einfach hinten dranhängen an die Run Queue,
+müsste dann aber bei Switch diese Queue sequenziell nach dem kleinsten Prioritätswert durchsuchen.
+In der Annahme, dass es in diesem Unix-System viele potenziell schlafende
+oder eben auch lauffähige Prozesse gibt, würde das in der Regel zu lange dauern.
+Das sequenzielle durchsuchen kann man sich natürlich sparen,
+wenn Sleep Queue und Run Queue als Array von Listen organisiert sind.
+In erster Näherung müsste es dann in der Sleep Queue für jeden Waiting-Channel einen Eintrag geben,
+der auf eine Liste von Prozessen verweist, die auf diesem Waiting-Channel gerade schlafen,
+wie in dem Bildchen angedeutet.
+Auf diese Weise kann bei einem Wake-Up die Sleep Queue über den Waiting-Channel indiziert werden,
+man dann also direkt bei der richtigen Liste von allen Prozessen,
+die gerade auf diesem Waiting-Channel schlafen.
+Auf der anderen Seite würde die Run Queue so organisiert sein,
+dass es für jeden Prioritätswert als einen entsprechenden Eintrag in diesem Array geben müsste.
+Dieser verweist dann auf eine Liste von Prozessen, die gerade diesen Prioritätswert haben.
+Bei einem Switch müsste man also dieses Array von oben, also vom kleinsten Wert her durchsuchen
+und der erste Prozess, den man findet, ist dann halt auch der mit der höchsten Priorität.
+Das klingt auf den ersten Blick sehr nett.
+Wird man etwas länger darüber nachdenken, stellt man fest,
+dass diese Arrays dann viel zu lang würden, wenn die Waiting-Channels tatsächlich 32-bit lang sein sollen
+und man über den Waiting-Channel indiziert, müsste das Array ja offensichtlich 2 hoch 32 Einträge haben,
+was ganz offensichtlich nicht funktioniert.
+Und auch bei der Run Queue kann es so viele verschiedene Prioritätswerte geben bei so einer Berechnung,
+dass man schwerlich ein Array für alle möglichen Werte vorsehen kann.
+Die Grundidee ist allerdings trotzdem gut, nur dass man sie typischerweise etwas anders umsetzt.
+Bei der Sleep Queue wird gerne ein Hash über den Waiting-Channel gebildet,
+der dann vielleicht nur wenige bits lang ist, aber dennoch die wartenden Prozesse in verschiedene Gruppen unterteilt,
+sodass man eben nur die Gruppe durchsuchen muss, die zu dem entsprechenden Hash des Waiting-Channels gehört,
+der jetzt gerade wieder aktiviert werden soll.
+Bei der Run Queue wird immer naheliegenderweise Gruppen von Prioritäten bilden, die zu denselben Array-Eintrag gehören,
+was allerdings dazu führt, dass man die erste Liste von Prozessen, die man beim Switch findet,
+komplett durchsuchen muss, dass sich in dieser Liste ja noch ein Prozess finden kann,
+der noch eine etwas bessere Priorität hat als der erste in dieser Liste.
+In den folgenden Folien wollen wir uns anschauen, wie sich eine Prozessumschaltung nun im Gesamtprozessablauf einordnet.
+Dazu gibt es verschiedene mögliche Ablaufstrengende, die wir uns der Reihe nach jetzt betrachten wollen.
+Es beginnt immer damit, dass ein Prozess A gerade im User-Mode läuft, aber dieser Ablauf temporär ausgesetzt werden muss.
+Dies könnte einerseits durch einen Interrupt geschehen, bezogen auf das Scheduling, ist da besonders der Clock Interrupt interessant.
+Der Interrupt sorgt dafür, dass in den Kern gesprungen wird, da sich der Interrupt-Händler ja die CPU von dem laufenden Prozess ausleihen muss.
+Jetzt findet also die Interrupt-Behandlung statt.
+Dabei würde man überprüfen, ob man wieder die Zeitscheibe abgelaufen ist
+und falls das der Fall ist, würde man eine Prioritätsneube-Rechnung anstoßen.
+Dies sicherlich nicht mehr in der eigentlichen Interrupt-Behandlung des Clock Ticks, weil es viel zu lange dauert,
+sondern in einem davon angestoßenen Software Interrupt oder Colonel Thread.
+Bei einem sonstigen Geräte-Interrupt würde möglicherweise im Rahmen der Interrupt-Behandlung festgestellt werden,
+dass irgendein Prozess auf diesem Ereignis gewartet hatte, also dass wir das entsprechende Wakeup aktiviert werden
+und der oder die Prozesse wieder in die Run Queue überführt werden.
+In beiden Fällen mag sich ergeben haben, dass das Flag Run Run gesetzt werden musste,
+weil es jetzt einen Prozess gibt, der eine bessere Priorität hat als der Prozess, von dem man sich die CPU gerade ausgeliehen hatte.
+Daher stellt sich dieser Prozess noch im Kernel-Mod.
+Am Schluss kurz vor dem Rücksprung in den User-Mod, die Frage bin ich eigentlich immer noch der höchst priorisierte Prozess.
+Also ist Run Run gesetzt oder nicht?
+Sofern unser Prozess A immer noch der höchst priorisierte ist, muss nun auch noch überprüft werden,
+ob die Aktivitäten unserer Interrupt-Behandlung vielleicht dazu geführt haben,
+dass jetzt ein Signal für diesen Prozess anliegt, das dann an dieser Stelle ausgeliefert werden müsste.
+Ist dies nicht der Fall?
+Dann wird jetzt an dieser Stelle ganz normal in den User-Mod drückgesprungen an die Stelle, wo man ursprünglich unterbrochen worden ist.
+Hat die Frage nach Run Run nun ergeben, dass unser Prozess A nicht mehr der höchst priorisierte ist,
+würde an dieser Stelle Preemption greifen,
+das heißt, der Prozess gibt freiwillig die CPU nun ab, ruft also die Funktion Q-Switch auf,
+die ihrerseits Resium aufruft, woraufhin unser Prozess jetzt die CPU verliert,
+aber weiterhin in der Run Q sich befindet, also weiterhin konkurriert um dieses Betriebsmittel.
+Dennoch läuft er jetzt ja nicht mehr weiter, hier angedeutet durch diesen dicken Balken.
+Sobald er dann wieder der Prozess mit der besten Priorität ist,
+würde er an genau dieser Stelle wieder reaktiviert werden
+und vor dem Rücksprung in den User-Mod natürlich auch noch wieder anfragen,
+ob nun eigentlich gerade Signale für ihn anliegen.
+Ist das nicht der Fall, wird auch hier wieder ganz normal an die Unterbrechungstelle in der User-Mode zurückgesprungen.
+Es gibt nun aber auch noch einen ganz anderen Ablauf durch dieses Bildchen, den wir eigentlich schon kennen.
+Wir haben uns ja in Fuyenstapel 5 schon mal die globale Systemaufruf-Routine angeschaut.
+In diesem Fall würde unser Prozess A also nicht durch einen Interrupt unterbrochen worden,
+sondern er würde selber einen Trap auslösen.
+Entweder, weil er wirklich einen Systemaufruf abgesetzt hat in seinem Programm
+oder weil er auf einen anderen Trap läuft, der dann in der Regel ja eine Fehler-Situation wäre.
+In beiden Fällen erfolgt er neut die Umschaltung in den Kernel-Mode
+und wir sind jetzt in einem Trap-Händler.
+Dieser könnte nun seinerseits von Interrupts unterbrochen werden,
+sodass erst mal wieder eine Interrupt-Behandlung ansteht, wie in der blauen Schleife angedeutet.
+Die ist natürlich auch in dem Slip 2 geben kann.
+Im Rahmen der Trap-Behandlung können nun zwei Dinge passieren.
+Es kann sich herausstellen, dass unser Prozess erst einmal schlafen muss,
+weil er auf ein Ereignis wartet, was noch nicht eingetreten ist.
+Auch dann gibt er den Prozess auch ja ab und wird dann später,
+wenn er wieder der höchstprivizierte Prozess ist, wieder an dieser Stelle reaktiviert.
+Auch hier einen entsprechenden Dickerbalken.
+In dem anderen Fall läuft die Trap-Behandlung erst mal durch
+und am Ende vor dem Rücksprung fragt sich A, auch hier bin ich eigentlich immer noch der höchstprivizierte Prozess.
+Wenn nein, läuft er natürlich auch diesmal auf Gruswitch.
+Wenn ja, muss er natürlich auch diesmal fragen, ob Signale für ihn anliegen.
+Im Falle eines Fehlertraps könnte er dieses Signal ja im Rahmen der Trap-Behandlung sogar selbst abgesetzt haben,
+um auf diese Weise eine prozessspezifische Behandlung dieses Traps zu ermöglichen.
+Fehlt noch der Zweig, der durchlaufen wird, wenn tatsächlich Signale anliegen.
+Sollte es einen entsprechenden Signalhändler geben, wird dieser nun angesprungen.
+Also man geht dann wieder zurück in den User-Motor,
+aber an eine andere Stelle, als die von der aus dieser ganze Vorgang mal begonnen wurde.
+Gibt es keinen Signalhändler, führen ja die meisten Signale dann zum Abbruch des Programms.
+Sleep und Wakeup fügen unserem Prozesszustandsmodell Unix zwei weitere Zustände hinzu.
+Der Systemaufruf Sleep führt zunächst in den Kernel-Motor und von dort aus in den Zustand Sleep.
+Durch das Wakeup wird der Prozess wieder lauffähig, landet also im Zustand Ready to Run.
+In diesem Zustand befinden sich auch alle anderen Prozesse, die bei einem Preemption die CPU abgeben mussten
+und sich halt weiterhin in der Run Queue befinden.
+Beim nächsten Prozesswechsel wird der Prozess mit derzeit höchsten Priorität ausgewählt.
+Es wird ein Reschedule gemacht und der befindet sich jetzt also wieder im Kernel-Running-Mot
+und springt dann wieder zurück in seinen alten Ausführungszustand im User-Mot.
+Abschließend noch die Verständnisfragen zu diesem Teil.

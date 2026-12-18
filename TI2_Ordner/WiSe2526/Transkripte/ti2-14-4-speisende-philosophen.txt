@@ -1,0 +1,201 @@
+Während die bisherigen Beispiele für Synchronisationsprobleme so oder so ähnlich in echten Programmen
+vorkommen können, handelt es sich bei dem vierten Beispiel eher um eine Metapher für
+ein Synchronisationsproblem, die dieses Problem sehr anschaulich beschreibt.
+Es geht um die sogenannten schweißenden Philosophen oder Englisch-Steining-Philosophers, ein beliebtes
+Problem aus der einschlägigen Literatur zum Thema Nebenläufigkeit, das mehrere Synchronisationsaspekte
+enthält. Es gibt hier fünf Philosophen, die den ganzen Tag nichts anderes machen als zu denken und
+zwischendurch Reis zu essen. Dazu setzen sie sich an einen Tisch, auf dem fünf Teller mit Reis
+stehen, wie immer die da hingekommen sind, aber da das ja arme Philosophen sind, besitzen sie nur
+fünf Stäbchen, benötigen aber natürlich jeweils zwei Stäbchen, um damit Reis essen zu können.
+Die Stäbchen liegen zwischen den Tellern, und jeder Philosoph muss zum Essen sowohl das Linke
+wie auch das rechte Stäbchen neben seinem Teller nehmen. Offensichtlich teilen sich zwei Philosophen
+immer das zwischen ihnen legende Stäbchen, und natürlich können auch nicht beide es
+gleichzeitig in der Hand haben, die Stäbchen sind also offensichtlich kritische Abschnitte.
+Die spannende Frage in diesem Szenario ist nun, wird jeder Philosoph satt?
+Wenn nun ein Philosoph an den Tisch kommt, sich hinsetzt, dann erst das Linke-Stäbchen greift und
+dann das rechte entsteht ein geschachtelter kritischer Abschnitt. Mit dem Greifen des
+linken Stäbchens ist er bereits in einem kritischen Abschnitt drin. Mit dem Greifen des
+rechten Stäbchens geht er also noch in einen zweiten dazu. Jetzt könnte nun folgende Situation
+entstehen. Alle fünf Philosophen haben gleichzeitig Hunger, gehen an den Tisch, greifen ihr linkes
+Stäbchen und wollen als nächstes das rechte Stäbchen greifen. Dieses befindet sich aber
+jetzt schon in der Hand des Nachbar-Philosophen, der ja ebenfalls auf sein rechte Stäbchen wartet.
+Alle Philosophen haben also ein Stäbchen und warten auf ein zweites, und solange man diese
+Situation nicht irgendwie wieder aufgelöst bekommt, entsteht eine Verklemmung, ein sog. der Deadlock.
+Geschachtelte kritische Abschnitte sind also Deadlock gefährdet. Geschachtelte kritische
+Abschnitte haben wir immer dann, wenn nach Betreten eines kritischen Abschnitts zum Schutz von einem
+Betriebsmittel X noch ein Betriebsmittel Y benötigt wird, was ebenfalls durch einen
+kritischen Abschnitt geschützt ist. Wenn nun mehrere Prozesse auf diese kritischen Abschnitte
+zugreifen, aber unterschiedlich schachteln, entsteht das Problem. Im unteren Bildchen hat
+Prozess A bereits Zugriff auf X und wartet auf die Freigabe von Y, während B bereits Zugriff
+auf Y hat und auf die Freigabe von X wartet. Beide warten also aufeinander und kommen nicht weiter.
+Deadlocks können ein ziemlich fatales Nebenläufigkeitsproblem sein. Deshalb lohnt es sich,
+sie etwas grundsätzlicher anzuschauen, was wir im folgenden tun wollen. Grundsituation ist also
+immer zwei oder mehr Prozesse warten auf Betriebsmittel, die nur der oder die anderen
+Wartenden freigeben können. Sie entstehen, wenn vier verschiedene Randbedingungen zusammenkommen.
+Erstens, es gibt Betriebsmittel, die ein Prozess exklusiv für sich belegt hat. Zweitens,
+jeder beteiligte Prozess hat bereits solche Belegungen und wartet auf weitere. Drittens,
+belegte Betriebsmittel bleiben belegt, es gibt keine freiwillige Abgabe und noch keinen Zwangsentzug.
+Dann haben wir es mit geschachtelten kritischen Abschnitten zu tun. Zu einem Deadlock wird es
+allerdings, wenn noch etwas Viertes dazu kommt, nämlich ein Zyklus von fordert an belegt durch
+Relationen oder mit anderen Worten eine unterschiedliche Schachtelung bei den
+verschiedenen beteiligten Prozessen. Im Bildchen nochmal für zwei Prozesse angedeutet.
+Hier ist der Zyklus auch direkt zu sehen.
+Nachdem wir nun wissen, wie Verklemmungen entstehen können, stellt sich die Frage,
+wie wir sie behandeln können. Behandlungsmethode Nummer eins ist Ignorieren. Das klingt jetzt
+nicht sehr befriedigend, kommt da draußen aber ziemlich häufig vor, weil entweder der betreffende
+Programmierer überhaupt nicht mitgekriegt hat, dass er da einen potenziellen Deadlock programmiert
+hat oder weil er die Wahrscheinlichkeit des Eintritts für so gering hält, dass er denkt,
+dass man mit diesem Problem leben kann, weil er eine echte Lösung möglicherweise sehr teuer
+oder umständlich wäre. Ignorieren ist natürlich keine Option, wenn es um ein Problem geht,
+was sicherheitskritisch ist, also zum Beispiel eine Bremsensteuerung oder so. Im Falle des
+Ignorierens würden die betroffenen Prozesse sich offensichtlich aufhängen, was die betroffenen
+Nutzer vermutlich irgendwann merken würden, woraufhin sie die Prozesse zwangsterminieren.
+Möglicherweise reicht es auch, einen dieser Prozesse zwangsterminieren, weil dann ja der
+Deadlock erst mal wieder aufgebrochen ist. Bezogen auf unsere Philosophen könnten wir also auf die
+Idee kommen, das sind intelligente Menschen, die sehen ja, dass sie gerade am Tisch sitzen und
+jeweils das linke Stäbchen in der Hand haben, also legen sie es wieder hin oder zumindest einer tut
+und dann löst sich das Ganze auf. Lösungsansatz zwei, Entdecken und Beheben. In diesem Fall
+würde es eine Art Dienstprogramm geben, was den Betriebsmittel graf, also welche Betriebsmittel
+jetzt von welchen Prozessen gerade belegt sind, periodisch auf Zyklen untersucht und gegebenenfalls
+auch hier einen Prozess einfach zwangsentfernt in der Hoffnung, dass sich das Ganze dann auflöst.
+Das klingt allerdings ziemlich aufwendig, weil so ein Programm müsste man erst mal haben
+und es müsste auch Kenntnis von allen derzeitigen Betriebsmitteln dazu haben. Bezogen auf unsere
+Philosophen wäre das praktisch eine Art Diener der Philosophen, der sieht, dass alle am Tisch
+sitzen und das linke Stäbchen in der Hand haben und dann entsprechend reagiert.
+Der dritte Ansatz ist das sogenannte Verhindern des Deadlocks. Da ein Deadlock nur entsteht,
+wenn vier Randbedingungen zusammenkommen, muss man einfach nur dafür sorgen, dass eine dieser
+Randbedingungen nicht entstehen kann und schon gibt es auch keinen Deadlock mehr. Schauen wir uns die
+vier Randbedingungen noch mal an und schauen, ob man sie möglicherweise verhindern kann. Nummer
+eins, der exklusive Zugriff auf Betriebsmittel, wenn Prozesse keinen exklusiven Zugriff haben
+können, sondern nebenläufig die Betriebsmittel nutzen, würde ein ganz schönes Chaos entstehen,
+sodass allein kann es auch nicht sein. Es gibt allerdings auch einen alternativen
+Lösungsansatz, nämlich das Spooling. Bekannt ist dieses Verfahren aus der Druckeransteuerung.
+Ein nebenläufiger Zugriff mehrerer Prozesse auf den Drucker ist dem allgemein ja nicht
+wünschenswert, aber ein exklusives Reservieren könnte eben eine Verklemmung verursachen.
+Deshalb wird bei der Druckersteuerung normalerweise darauf gesetzt, dass es einen speziellen Prozess
+gibt, den den alleinigen Zugriff auf das Gerät hat und nicht selten Druckerdämon genannt wird,
+während alle anderen Prozesse ihre Druckaufträge einfach in einem speziellen Verzeichnis ablegen,
+wo der Druckerdämon sie findet und sich um das ausdrücken kümmert. Im Falle der Drucker
+Nutzung ist das eine gangbare Lösung, da die Prozesse ja wirklich nur Druckaufträge
+absetzen wollen und nicht über einen längeren Zeitraum interaktiv mit dem Drucker zusammenarbeiten
+wollen oder so. Aber man sieht schon, dass man mit diesem Lösungsansatz das Problem nicht
+grundsätzlich lösen kann. Bezogen auf unsere Philosophen würde der Diener alleinigen Zugang
+zu den Stäbchen haben und müsste die Philosophen dann füttern.
+Die zweite Randbedingung war, dass man bereits exklusive Betriebsmittel bekommen hat und noch
+weitere haben will. Will man das vermeiden, muss man immer alle Betriebsmittel auf einmal anfordern,
+also eine Art von Unteilbarkeit der Betriebsmittel zuteilungssicherstellen. In unserem Szenario
+der Philosophen ist das eine interessante Idee, die Philosophen müssten einfach beide
+Stäbchen exakt gleichzeitig nehmen, so dass es nicht vorkommen kann, dass sie hinterher alle
+nur ein Stäbchen in der Hand haben. In einem allgemeinen Szenario würde so ein Ansatz wahrscheinlich
+nicht tragbar sein, da es ja sehr wohl sein kann, dass man das eine Betriebsmittel für einen sehr
+langen Zeitraum benötigt, das nächste vielleicht nur für einen sehr kurzen. Beide auf einmal zu
+nehmen wäre also eine Verschwendung. Zumal der Prozess beim Belegen des ersten Betriebsmittels
+vielleicht noch gar nicht weiß, dass er das zweite überhaupt benötigen wird.
+Die dritte Randbedingung für einen Deadlock ist ja das Beharren auf bereits belegten Betriebsmitteln.
+Um dies zu verhindern, muss entweder eine freiwillige Abgabe des bereits belegten Betriebsmittels
+vorgesehen werden oder einen Zwangsentzug möglich sein. Beiner freiwilligen Abgabe
+muss gegebenenfalls in alter Zustand wiederhergestellt werden, also bereits teilweise durchgeführte
+Änderungen wieder rückgängig gemacht werden. Den Prozess einfach nur die Betriebsmittel wieder
+zu entreißen und in weiterlaufen zu lassen, klingt eher nach Chaos. Auf die Idee einer freiwilligen
+Abgabe werden wir in einem späteren Termin nochmal wieder zurückkommen. Bezogen auf unsere
+Philosophen würde das Verhindern der dritten Randbedingung bedeuten, dass Philosophen das erste
+Stäbchen eben doch wieder hinlegen oder der schon mehrfach erwähnte Diener als ihm aus der Hand
+mag. In diesem Beispiel also leidlich funktionieren ist aber eben keine allgemeine Lösung.
+Die vierte Randbedingung war der entstandene Zyklus, also dass jeder der Beteiligten auf
+jeweils einen Nachbarn wartet und dabei ein zyklischer Wartezustand entsteht. Dies kann
+man dadurch verhindern, dass man die Betriebsmittel zum Beispiel nach irgendeinem Nummernschema vergibt.
+Dies klingt für eine allgemeine Anwendung allerdings wenig praktikabel und noch ziemlich
+einschränkend. Bezogen auf unsere Philosophen könnte es zum Beispiel sein, dass einem Philosoph
+Linkshänder ist und daher entgegen den anderen das rechte Stäbchen zuerst nimmt. Was bedeutet,
+dass sein linker Nachbar sein rechte Stäbchen bekommt beziehungsweise sein rechter Nachbar
+sein linkes Stäbchen nicht bekommt, aber auf jeden Fall der Zyklus durchbrochen ist.
+Es gibt auch noch einen weiteren Ansatz zur Vermeidung von Deadlocks. Ein Beispiel dafür
+ist der sogenannte Paketialgorithmus, der allerdings nur einsetzbar ist, wenn die
+maximal Anforderungen von Betriebsmitteln bereits im Voraus bekannt sind und wir damit
+eine Instanz einrichten können, die diese Vergabe organisiert. Eine Belegung wird jetzt nur gewährt,
+wenn das System dadurch nicht in einen unsicheren Zustand kommt, also einen Zustand,
+der zu einer Verklemmung führen kann. Grundlage ist das Modell eines Bankiers,
+der mit seinen Kunden einen Kreditrahmen aushandelt, der von den Kunden nach und nach
+eingelöst werden kann. Da der Bankier nicht beliebig viel Geld zum Verleihen zur Verfügung hat,
+wird er seine Kunden nicht immer zeitnah bedienen können. Wenn er gut wirtschaftet,
+kann er aber dafür sorgen, dass sie letztlich das von ihnen gewünschte Geld bekommen. Also Realzeit
+Anforderungen sind in diesem Modell jetzt nicht berücksichtigt.
+Das Prinzip kann man am einfachsten an einem Beispiel verdreitlichen. Nehmen wir an, es sind
+zehn gleichartige Betriebsmittel verfügbar, dabei könnte es sich zum Beispiel um gewisse
+Mengen von Speicherplatz handeln und wir wissen im Vorfeld, dass Prozess A maximal fünf davon
+benötigt, B maximal drei und C maximal neun und dass derzeit belegt sind von A zwei von B
+eins und von C fünf. Dann kann man daraus erkennen, dass die maximalen Anforderungen 17 sind, aber ja
+nur zehn vorhanden sind und derzeit bereits acht davon belegt sind. Der gegenwärtige Zustand ist
+sicher, denn es gibt eine zulässige Belegungsfolge, die alle Prozesse sicher zu ihrem Ende führt.
+Es sind noch zwei Betriebsmittel verfügbar und Prozess B benötigt auch maximal noch zwei weitere.
+Wenn B aber zu Ende ist, sind wieder drei Betriebsmittel verfügbar und A benötigt
+auch maximal noch drei. Nach dem Ende von A sind wieder fünf Betriebsmittel verfügbar,
+C benötigt aber nur noch vier davon maximal.
+Wenn nun also eine Anforderung von B kommt, wird sie genehmigt.
+Eine Anforderung von C hingegen wird abgelehnt, da dies einen Übergang in einen unsicheren Zustand
+bedeuten würde. Danach wären nämlich nur noch ein Betriebsmittel übrig, aber es könnte sein,
+dass sowohl A als auch B als auch C noch mehr als ein weiteres Betriebsmittel einfordern werden,
+sodass daraus eine Verklemmung entstehen könnte.
+Das Verfahren klingt erst mal ganz nett, ist allerdings oft nicht realisierbar,
+da die Bedürfnisse der Prozesse nicht im Vorfeld bekannt sind. Bezogen auf unsere Philosophen
+würde dieser Ansatz bedeuten, dass das fünfte Stäbchen einfach nicht an den fünften Philosophen
+gegeben werden darf. In diesem Beispiel wäre das nicht nur ein unsicherer Zustand, sondern
+schon gleich auch die Verklemmung. Eine durchaus übliche Lösung des Philosophenproblems besteht
+daher darin, dafür zu sorgen, dass immer nur vier Philosophen gleichzeitig an den Tisch gehen
+dürfen. Das könnte man zum Beispiel damit modellieren, dass man vier Stühle vorsieht und
+erzwingt, dass die Philosophen sich erst mal hinsetzen müssen, bevor sie die Stäbchen nehmen.
+Die Umsetzung einer solchen Lösung werden wir später noch kennenlernen.
+Unsere bisher betrachteten Probleme sind in einem Mehrprozessbetrieb eines klassischen
+Timesharing-Systems entstanden, also in einer Situation, wo sich mehrere Prozesse einer CPU
+teilen und dabei Konkurrenz- und Kooperationssituationen entstehen können. Eine Frage,
+die sich jetzt noch stellt, ist natürlich, gibt es eigentlich ähnliche Probleme bei einem
+Mehrprozessersystem, bei einem verteilten System, also einem Rechnernetz oder auch in der Welt des
+Multithreadings. Auf Letzteres kommen wir im nächsten Folienstapel wieder zurück. Schauen wir
+uns hier aber die ersten beiden Fälle schon mal kurz an. Auf diese werden wir später noch genauer
+wieder zurückkommen. In einem Mehrprozessersystem haben wir offensichtlich mehrere CPUs. Das heißt,
+mehrere Prozesse sind parallel ausführbar, was auch eine Form von Nebenläufigkeit ist. Auf CPU1
+zum Beispiel könnte das Scheduling veranlassen, dass sich Prozesse 1 und 2 abwechseln. Auf CPU2
+könnte es eine Abwechslung zwischen Prozess 3 und 4 geben. In so einem Szenario gibt es offensichtlich
+verstärkt danebenläufige Aktivitäten und damit auch unter Umständen ein höheres Konfliktpotenzial.
+Man kann weiterhin zwischen Konkurrenz und Kooperation unterscheiden. Das entscheidende
+hier ist aber, dass die erforderlichen Synchronisationsmaßnahmen unter Umständen
+deutlich komplexer werden, da nun auch die Parallelität von Ereignissen mit berücksichtigt
+werden muss. Auf dieses Themenfeld werden wir später noch zurückkommen.
+Schauen wir uns nun auch mal kurz die Welt der verteilten Systeme an. Hier haben wir es also
+vielleicht mit drei Rechnern ABC zu tun, die über Kommunikationsmedien miteinander verbunden
+sind. Auf den ersten Blick sind diese Systeme isolierter, haben also jeweils ihre eigenen
+Betriebsmitteln, ihren eigenen Speicher, ihren eigenen Drucker, ihren eigenen Dataissystem,
+was zumindest hinsichtlich konkurrierender Zugriffe eher weniger Konfliktspotenzial bedeutet.
+Wenn nun aber Prozesse verschiedene Rechner miteinander kooperieren wollen, benötigen
+sie auch hier einen Interprozesskommunikationsmechanismus. Dabei stehen allerdings nicht alle Formen
+von Interprozesskommunikation aus den lokalen Systemen zur Verfügung. Typischerweise wird
+in der Welt der verteilten Systeme eine Interprozesskommunikation in Form von Nachrichtenaustausch
+realisiert. Ein solcher Nachrichtenaustausch braucht immer eine gewisse Zeit, kann schiefgehen,
+wenn das zugundeligende Kommunikationsmedium unzuverlässig ist und setzt auch gewisse Absprachen
+zwischen den Kommunikationspartnern voraus, wie diese Nachrichten eigentlich aufgebaut sind,
+damit der Empfänger sie korrekt interpretieren kann. Diese drei Beispiele deuten vielleicht schon an,
+dass es in der Welt der verteilten Systeme und Rechnernetze sehr leicht passieren kann,
+dass unsere Kommunikationspartner sich in unterschiedlichen Zuständen befinden,
+was auch eine ganze Reihe von Synchronisationsproblemen nach sich ziehen kann.
+Erschwerend kommt hinzu, dass es eben auch in diesem Szenario sein kann, dass die
+beteiligten Prozesse auf gemeinsame Betriebsmittel zugreifen. Dazu das im Bildchen angedeutet
+das Szenario. Rechner C stellt einen Dateiserver bereit. Rechner A und B oder die Prozesse darin
+agieren als Kunden und konnten möglicherweise eine Kopie derselben Datei sich besorgt haben
+vom Server. Wenn sie diese nun auch ändern, haben wir es auch hier mit einem normalen gradischen
+Abschnitt zu tun. Einen genaueren Überblick über die Welt der Rechnernetze wird es in einem späteren
+Termin noch geben. Und hier noch die Verständnisfragen zu diesem Teil. Zusammenfassend haben wir uns in
+diesem Folienstapel mit nicht deterministischen Abläufen beschäftigt. Diese kann es zwischen
+Prozessen im User-Mode geben, z.B. bei einem gemeinsamen Datensegment bei Verwendung von shared
+memory oder der gemeinsamen Nutzung von Dateien. Nicht deterministische Abläufe sind aber auch
+im Betriebssystem Kern möglich, z.B. zwischen der Ausführung von Systemaufrufen und Interrupt-Händlern.
+Nebenläufigkeit kann man grob in Parallelität und quasi-Parallelität unterteilen. In der
+Einprozessorwelt hat man es nur mit quasi-Parallelität zu tun. Eine gegenseitige Beeinflussung ist
+möglich oder üblich durch die Konkurrenz von Prozessen beim Zugriff auf Betriebsmitteln
+oder auch die Kooperation von Prozessen, also eine beabsichtigte Interprozesskommunikation.
+Man unterscheidet zwischen mehrseitiger Synchronisation und einseitiger Synchronisation,
+abhängig davon, ob die Betreffenden gegenseitig voneinander abhängig sind oder es sich um
+eine einseitige Abhängigkeitsbeziehung handelt. Ein sehr unangenehmes Nebenläufigkeitsproblem
+ist das der Verklemmungen der Deadlocks. Angeschaut haben wir das auf der Basis
+verschiedener Beispielszenarien, der kritischen Abschnitte des Leserschreiberproblems,
+des Erzeugerverbraucherproblems und der speisenden Philosophen.
+Abschließend nochmal die Verständnisfragen des ganzen Folien stapelt es insgesamt.

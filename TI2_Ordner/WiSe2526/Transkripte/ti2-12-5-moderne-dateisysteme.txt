@@ -1,0 +1,91 @@
+Schauen wir uns nun noch ein paar modernere Dateisysteme an, die insbesondere auch versuchen,
+diese potenziellen Inkonsistenzen nach einem Systemzusammenbruch zu vermeiden.
+Eine interessante Idee zur Behebung von möglichen Inkonsistenzen eines Dateisystems
+nach einem Systemzusammenbruch ist ein sogenanntes Lock-Based-File-System, auch Journaling-File-System
+genannt. In diesem Fall wird zunächst ein Lock der geplanten Änderungen auf die Platte geschrieben
+und erst dann die Änderungen wirklich durchgeführt. Nach einem Systemzusammenbruch liegt der Lock ja
+weiterhin vor, da steht drin, was gemacht werden sollte und nun kann man halt nachschauen, was
+schon gemacht wurde und die fehlenden Schritte nach nachträglich nachziehen.
+Dies klingt erst mal ganz gut, aber trotzdem kann es weiterhin Probleme mit Inkonsistenzen geben.
+Zum Beispiel könnte der Systemzusammenbruch auch entstehen, während man gerade das Lock-File
+rausschreibt. Im Übrigen werden heute gerne sogenannte Rate-Plattensysteme verwendet,
+die noch eine andere Quelle für Inkonsistenzen bieten können.
+Um dies näher zu ergründen, machen wir mal einen kleinen Exkurs in die Welt von Rate-Systemen.
+Rate steht für redundant Array of Independent Disks und ist vor dem Hintergrund entstanden,
+dass Platten immer größer wurden, immer mehr Informationen zu speichern. Dadurch wurden
+sie aber auch komplexer und oft auch sehr teuer und es hat sich als oft ökonomisch
+sinnvoller erwiesen, stattdessen einfach mehrere kleine günstige Platten zu verwenden.
+Die sind allerdings oft auch nicht so hochwertig, fallen also auch gerne mal aus. Da sie aber so
+viel günstiger sind, lohnt es sich hier einfach mit Rinnondanz zu arbeiten, also mehr Platten vorzusehen,
+als man eigentlich benötigt. Das Prinzip von Rate kann man sehr schön an einem einfachen Beispiel
+eines sogenannten Rate-4-Systems demonstrieren. Rate 4 ist eine Rate-Variante, wo die Informationen
+auf N-Platten verteilt werden. In unserem kleinen Zahlenbeispiel sind das tatsächlich gerade auch
+4 Platten, aber auch eine andere Zahl wäre hier denkbar. Rechts sind die 4 Platten angedeutet,
+mit denen auf ihnen gespeicherten Informationen, die in diesem Falle nur jeweils aus 4 Bits bestehen.
+Nun gibt es noch eine N-Plus-Erste in unserem Zahlenbeispiel, also 5. Platte, die einen Prüfwert
+enthält, der dadurch entsteht, dass man einen bitweisen XOR-Wert über die anderen Platten bildet,
+was letztlich dazu führt, dass in jeder Spalte eine gerade Anzahl von 1 enthalten ist.
+Fällt aus dieser Gruppe nun eine Platte aus, zum Beispiel Platte Nummer 3, so ist deren Inhalt ja
+erst mal verloren, aber aufgrund der Redundanz in Platte 5 können wir über die verbliebenen
+4 Platten weiterhin einen XOR-Wert bilden und erhalten dann den Inhalt von Platte 3 wieder zurück.
+Das Rätprinzip erfordert es aber nun, dass bei jeder Änderung von Daten auf einer dieser Platten
+ja immer auch die Redundanzinformation aktualisiert werden muss. Jede Änderungsoperation hat also
+Auswirkungen auf 2 Platten. Ein großer Nachteil von einem Rät4-System ist es nun, dass sich die
+gesamte Redundanzinformation auf einer Platte befindet, diese also sehr viel heftiger genutzt wird als
+alle anderen. Wesser ist den gegen ein sogenanntes Rät5-System, in diesem Fall ist die Redundanz
+Information über alle Platten verstreut, wie in der Grafik unten angedeutet. Würde man hier
+ebenfalls mit 5 Platten arbeiten, so würde jede dieser Platten in 5 Abschnitte unterteilt werden,
+vier Abschnitte für die eigentlichen Daten und einer für die Redundanzinformationen. Diese
+würden dann wie in dem Bildchen angedeutete angeordnet werden. In der Anheime, dass alle
+Abschnitte gleichmäßig genutzt werden, würden sich auch die Plattenzugriffe gleichmäßig auf die
+5 Platten verteilen. Allerdings erzeugt ein Rät-System eben auch zusätzliche Inkonsistenzen, wenn es
+ein Systemzusammenbruch zwischen dem Schreiben eines Blocks auf Platte i und der Aktualisierung der
+Redundanz auf Platte j gibt. Dieses Problem kann man vermeiden, wenn man ein sogenanntes ZFS-Fallsystem
+verwendet, wie es für verschiedene Unix-Varianten mittlerweile verfügbar ist. Auch für Linux-Varianten
+gibt es etwas Ähnliches unter dem Namen Butter-FS, was wir hier allerdings nicht weiter betrachten wollen.
+Wesentliche Erweiterung des ZFS-Fallsystems sind die sogenannten Copy- und Write-Transaktionen. Es gibt
+allerdings auch ein verbesserten Prüftomechanismus und die Dateiblock-Nummern sind von 32 Bit auf
+128 Bit erweitert worden, was natürlich sehr viel größere Dateien ermöglicht. Doch was hat
+das nun mit diesen Copy- und Write-Transaktionen auf sich? In ZFS wird bei jeder Änderung im
+Dateisystem auf der Platte ein neuer Block mit diesen geänderten Informationen angelegt. Der alte
+Block bleibt aber erst mal erhalten. Jede Änderung zieht sich dadurch von der Änderungsstelle im
+Dateisystem bis zur Wurzel durch und wird erst aktuell, wenn auch der Wurzelknoten geändert
+wurde. Das kann man sich am besten an einem einfachen Beispiel verdeutlichen. Stellen wir uns die hier
+angegebene einfache Dateisystemstruktur vor, mit ihrem Zustand zum Zeitpunkt T.
+Genau genommen ist die Verweishierarchie ja dadurch geprägt, dass auf die einzelnen Datenblöcke
+einer Datei aus dem Einot verwiesen wird, auf die Einotennummer aus dem Datenblock, das darüber
+liegenden Verzeichnisses verwiesen wird, auf dessen Datenblock ja aus dem Einot des Verzeichnisses
+verwiesen wird und so weiter, wie in diesem Bildchen angedeutet ist.
+Und hat der Nutzer etwas in diese Datei getippt, das heißt, es ist ein neuer Block mit geändertem
+Inhalt entstanden, der zunächst aber noch keinerlei Verbindung zu dem bisherigen Dateisystem hat.
+In einem nächsten Schritt wird der Einot geändert, denn der muss ja jetzt auf die neue Blocknummer
+verweisen. Es wird also eine Einot-Kopie erzeugt. Diese hat natürlich eine andere Einot-Nummer,
+das heißt, im übergeordneten Verzeichnissen muss der Datenblock geändert werden, also wird
+ein neuer Verzeichnisses-Datenblock angelegt. Auf diesen muss im Einot des Verzeichnisses verwiesen
+werden, also wird ein neuer Einot-Eintrag angelegt, was wiederum Änderungen im Datenblock darüber
+verliegenden Verzeichnissen nach sich zieht, bis sich dann letztlich sogar das Rotverzeichnis
+geändert hat. Und wir wieder eine komplett konsistente Dateisystemstruktur haben, die
+nun partiell aus neuen Knoten und alten Knoten besteht.
+Bei einem Systemzusammenbruch ist nun die alte Version ja noch weiterhin verfügbar, da
+sie noch komplett ist, solange nicht der Wurzelknoten ausgetauscht wurde. Wir haben es also mit einer
+Transaktionsorientierung zu tun. Wir haben also entweder das alte Dateisystem oder wir
+haben das neue, aber wir haben eben nichts dazwischen. Bei Bedarf kann man die alte Version
+auch noch länger verfügbar halten, für den Fall, dass man später auf einen alten Zustand
+des Dateisystems wieder zurückkehren möchte. Das geht natürlich nicht beliebig oft, weil
+sonst irgendwann der Speicherplatz alle ist, also nach einigen Änderungsrunden wird man
+die alten Versionen auch wieder löschen.
+Wie schon erwähnt, sieht ZFS auch einen eigenen Prüfsommemechanismus vor. Bisher konnte
+die Korrektheit der Daten auf der Platte ja nur durch die Prüfsommel in den einzelnen
+Plattenblöcken überprüft werden. Das war aber eine Eigenschaft der Platte an sich,
+konnte also aus dem Dateisystem heraus nicht überprüft werden. Die Prüfsommel in einem
+ZFS-Dateisystem kann man sich nun etwa wie folgt vorstellen. In jedem Knoten des Dateisystems
+gibt es nun eine Prüfsommel über die darunter liegende Struktur. So kann bei Inkonsistenzen
+von gespiegelten Platten sogar dann das korrekte Exemplar bestimmt werden, wenn die Platte
+selbst gar keinen Fehler meldet. Auf dieser Basis kann man automatisch eine neue Kopie
+erstellen. Diese Prüfsommel können nun Gegenstand regelmäßiger automatischer Checks des Dateisystems
+sein. So weit nun die Ausführungen zum modernen Dateisystem. In diesem Folienschapel haben wir den
+Unterschied zwischen Blockgeräten und Charaktergeräten in Yonix betrachtet, haben gesehen wie eine
+Platte organisiert ist und welche Auswirkungen das auf das Dateisystem und auf Zugriffsstrategien
+hat, haben uns die Organisation einer SSD angeschaut und worum es wichtig ist, regelmäßig eine
+Konsistenzprüfung von Dateisystemen vorzunehmen und haben außerdem Lock-Based-Filesystems und
+das ZFS-Filesystem kennengelernt. Und hier nochmal die Verständnisfragen zu diesem Folienschapel insgesamt.

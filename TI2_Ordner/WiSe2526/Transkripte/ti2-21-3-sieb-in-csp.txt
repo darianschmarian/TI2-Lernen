@@ -1,0 +1,169 @@
+﻿[00:00:00.000 --> 00:00:06.200]  Schauen wir uns nun noch ein etwas komplexeres Beispiel in CSP an.
+[00:00:06.200 --> 00:00:10.400]  Ein nebenläufiger Algorithmus für das Sieb des Erratrostenes.
+[00:00:10.400 --> 00:00:20.600]  Das Sieb des Erratrostenes ist ein bekannte Algorithmus zum Bestimmen von Primzahlen
+[00:00:20.600 --> 00:00:22.000]  in aufsteigender Reihenfolge.
+[00:00:22.000 --> 00:00:29.240]  Und zwar werden ausgehend von einer bereits gefunden Primzahl P ihre Vielfacher ausgesiebt,
+[00:00:29.240 --> 00:00:32.560]  die hier dann ganz offensichtlich keine Primzahlen mehr sein können.
+[00:00:32.560 --> 00:00:39.080]  Dieses Aussieben muss man erst bei P² beginnen, da alle kleineren Vielfacher hier offensichtlich
+[00:00:39.080 --> 00:00:44.640]  bereits bei den Siebevorgängen der kleineren Primzahlen behandelt worden sind.
+[00:00:44.640 --> 00:00:47.080]  Und daher in dieser Zahlenmenge gar nicht mehr drin sind.
+[00:00:47.080 --> 00:00:57.000]  In einem ersten Schritt werden also die Vielfacher von 2 ausgesiebt.
+[00:00:57.000 --> 00:01:01.440]  Wie wir später noch sehen werden, werden wir das als Sonderfall betrachten und von
+[00:01:01.440 --> 00:01:04.160]  vornherein nur mit Ungradenzahlen arbeiten.
+[00:01:04.160 --> 00:01:06.640]  Die zwei selbst ist natürlich eine Primzahl.
+[00:01:06.640 --> 00:01:16.920]  Als nächstes wird die drei betrachtet, die natürlich ebenfalls eine Primzahl ist.
+[00:01:16.920 --> 00:01:19.160]  Die sechs ist vorher schon ausgesiebt worden.
+[00:01:19.160 --> 00:01:21.520]  Wir beginnen unsere Untersuchung also bei der neun.
+[00:01:21.520 --> 00:01:25.120]  Die zwölf ist ebenfalls nicht mehr enthalten, aber die 15.
+[00:01:25.120 --> 00:01:30.600]  Wir können uns also im folgenden auf die ungraden Vielfachen ab P² konzentrieren.
+[00:01:30.600 --> 00:01:41.080]  Im nächsten Schritt werden die Vielfacher der fünf aussortiert, dann die der sieben,
+[00:01:41.080 --> 00:01:43.400]  dann die der elf, dann die der 13 und so weiter.
+[00:01:43.400 --> 00:01:55.160]  Wenn man die Primzahlen bis Maxnum minus 1 ermitteln möchte, reicht es diesen Vorgang
+[00:01:55.160 --> 00:02:02.040]  für alle ungraden Primzahlen P größer gleich Wurzel Maxnum durchzuführen.
+[00:02:02.040 --> 00:02:07.480]  Danach sind keine Vielfachen mehr aussiebbar, denn die erste Nummer, die man anschauen würde,
+[00:02:07.480 --> 00:02:12.120]  wäre ja Maxnum, die jetzt also noch verbliebenen Zahlen müssen alle Primzahlen sein.
+[00:02:12.120 --> 00:02:16.960]  Im folgenden wollen wir uns zwei verschiedene Lösungen für diesen Algorithmus anschauen,
+[00:02:16.960 --> 00:02:21.520]  eine sequenzielle Lösung in C++ und dann die nebenläufige Lösung in CSP.
+[00:02:21.520 --> 00:02:30.480]  Zunächst also die sequenzielle Variante in C++.
+[00:02:30.480 --> 00:02:33.520]  Hier mal das gesamte Programm im Überblick.
+[00:02:33.520 --> 00:02:36.320]  Es werden zunächst einige Konstanten festgelegt.
+[00:02:36.320 --> 00:02:41.800]  In diesem Fall ist Maxnummer 10.000, also Maxwurzel 100.
+[00:02:41.800 --> 00:02:47.040]  Die Verwaltung unserer Primzahlen wird in einem bulschen Array in Sieb vorgenommen,
+[00:02:47.040 --> 00:02:49.720]  was in einem ersten Schritt initialisiert werden muss.
+[00:02:49.720 --> 00:02:54.960]  Dann kommt der eigentliche Aussiebvorgang und ganz am Schluss werden die verbliebenen Primzahlen
+[00:02:54.960 --> 00:02:56.800]  auf steigende Reihenfolge ausgegeben.
+[00:02:56.800 --> 00:03:05.320]  Schauen wir uns diese drei Schritte nun hintereinander an.
+[00:03:05.320 --> 00:03:07.880]  Zunächst die Initialisierung des Siebs.
+[00:03:07.880 --> 00:03:12.760]  In einer Forschleife werden alle Einträge des Arrays mit True bzw.
+[00:03:12.760 --> 00:03:15.120]  Faults vorinitialisiert.
+[00:03:15.120 --> 00:03:23.360]  Dabei erhalten jene mit geradem Index den Initialwert Faults mit Ausnahme der zwei und jene mit
+[00:03:23.360 --> 00:03:29.240]  ungradem Index ein True, weil sie ja potenzielle Primzahlen sein können, sofern sie nicht
+[00:03:29.240 --> 00:03:31.600]  in späteren Schritten ausgesiebt werden.
+[00:03:31.600 --> 00:03:36.880]  Dies lässt sich relativ elegant dadurch lösen, dass man den Indexwert mit einer Eins
+[00:03:36.880 --> 00:03:37.880]  verundet.
+[00:03:37.880 --> 00:03:45.640]  Gerade Werte mit Eins verundet ergeben null, also Faults, ungerade Werte mit Eins verundet
+[00:03:45.640 --> 00:03:48.880]  geben etwas, was ungleich null ist und damit True.
+[00:03:48.880 --> 00:03:51.880]  Nun muss nun noch der Sonderfall 2 auf True gesetzt werden.
+[00:03:51.880 --> 00:04:01.520]  Das eigentliche Aussieben besteht aus zwei geschachtelten Vorschleifen.
+[00:04:01.520 --> 00:04:08.880]  In der äußeren Vorschleife werden alle ungraden Zahlen zwischen 3 und p kleiner Max-Wurzel
+[00:04:08.880 --> 00:04:09.880]  untersucht.
+[00:04:09.880 --> 00:04:14.520]  Ist Ihre entsprechende Sieb-Eintrag zu dem Zeitpunkt noch True?
+[00:04:14.520 --> 00:04:19.840]  Handelt es sich um eine Primzahl, woraufhin in der inneren Vorschleife alle ungraden
+[00:04:19.840 --> 00:04:25.080]  Vielfachen ab p² ausgesiebt werden, d.h. der entsprechende Sieb-Eintrag wird dann auf
+[00:04:25.080 --> 00:04:26.080]  Faults gesetzt.
+[00:04:26.080 --> 00:04:37.920]  In der Funktion Sieb ausgeben, muss nun nur in einer Vorschleife das Array noch mal durchsucht
+[00:04:37.920 --> 00:04:44.160]  werden und sofern in einem Eintrag weiterhin ein True steht, wird der entsprechende Indexwert
+[00:04:44.160 --> 00:04:48.600]  ausgegeben und damit alle Primzahlen in aufsteigender Reinfolge.
+[00:04:48.600 --> 00:04:57.640]  Soweit zur sequenziellen Variante des Algorithmuses.
+[00:04:57.640 --> 00:05:03.560]  In CSP kann man nun auch einen nebenläufigen Algorithmus modellieren, indem jedes Sieb
+[00:05:03.560 --> 00:05:08.200]  als ein eigener Prozess modelliert wird und diese Siebe entsprechend hintereinander geschaltet
+[00:05:08.200 --> 00:05:09.200]  werden.
+[00:05:09.200 --> 00:05:13.280]  D.h. jeder Prozess kümmert sich um die Vielfachen einer Primzahl.
+[00:05:13.280 --> 00:05:18.560]  Die Kommunikation zwischen den Sieben erfolgt durch synchronen Nachrichten-Austausch, damit
+[00:05:18.560 --> 00:05:22.760]  gibt jeder Prozess die nächste zu untersugende Zahl an das nächste Sieb weiter.
+[00:05:22.760 --> 00:05:32.280]  Dies können wir uns am einfachsten dadurch verdeutlichen, indem man es mal durchspielt.
+[00:05:32.280 --> 00:05:37.840]  Sieb Null ist für die Vielfachen von zwei zuständig und produziert alle ungraden Zahlen,
+[00:05:37.840 --> 00:05:43.480]  sorgt allerdings auch dafür, dass die zwei selber als Bridenzahl dem Druckprozess gegeben
+[00:05:43.480 --> 00:05:44.480]  wird.
+[00:05:44.480 --> 00:05:50.320]  Als erstes wird Sieb Null dem Sieb 1 nun die Zahl 3 übergeben, damit ist Sieb 1 offensichtlich
+[00:05:50.320 --> 00:05:52.400]  für die Vielfachen von drei zuständig.
+[00:05:52.400 --> 00:05:56.840]  Der Prozess berechnet zunächst einmal, welche Zahl als erstes ausgesiebt werden soll, nämlich
+[00:05:56.840 --> 00:06:00.720]  3² = 9 und wartet ansonsten auf weitere Zahlen.
+[00:06:00.720 --> 00:06:12.080]  Als nächste ungrade Zahl wird Sieb Null die 5 produzieren, dem Sieb 1 weiterreichen,
+[00:06:12.080 --> 00:06:16.960]  da 5 kleiner als 9 ist, interessiert sich Sieb 1 nicht dafür und reicht es an Sieb 2 weiter.
+[00:06:16.960 --> 00:06:21.760]  Das ist die erste Zahl, die Sieb 2 bekommt, also kümmert sich Sieb 2 im folgenden um die
+[00:06:21.760 --> 00:06:23.280]  Vielfachen von 5.
+[00:06:23.280 --> 00:06:29.440]  Die erste Zahl, für die Sieb 2 interessiert, ist also 5² = 25.
+[00:06:29.440 --> 00:06:38.560]  Die Sieben wird auf diese Weise bis zu Sieb 3 weiter gereicht.
+[00:06:38.560 --> 00:06:43.520]  Sieb 3 wird sich also um die Vielfachen von 7 kümmern und als erste Zahl die 49 aussieben.
+[00:06:43.520 --> 00:06:54.120]  Bei der neuen handelt es sich um die Zahl, die Sieb 1 als erstes aussieben möchte, also
+[00:06:54.120 --> 00:06:55.720]  wird diese nicht weiter gereicht.
+[00:06:55.720 --> 00:07:06.400]  Sobald die 11 bei Sieb 1 ankommt, stellt der Prozess fest, dass er eine neue Referenzzahl
+[00:07:06.400 --> 00:07:12.200]  braucht, da 11 ja größer als 9 ist, also berechnet er das nächste und gerade Vielfache der 3,
+[00:07:12.200 --> 00:07:17.680]  das ist die 15, stellt fest, dass 11 ihn nicht interessiert, auf diese Weise landet die 11
+[00:07:17.680 --> 00:07:22.680]  hinterher bei Sieb 4.
+[00:07:22.680 --> 00:07:35.720]  Die 13 hingegen wird letztlich bei Sieb 5 landen, während die 15 von Sieb 1 ausgesiebt
+[00:07:35.720 --> 00:07:36.720]  wird.
+[00:07:36.720 --> 00:07:47.160]  Hier nun erstmal ein Gesamtüberblick über die nebenläufige Variante des Sieb des Erratostenes
+[00:07:47.160 --> 00:07:48.160]  in CSP.
+[00:07:48.160 --> 00:07:51.360]  Die einzelnen Schritte werden wir uns gleich noch etwas genauer anschauen.
+[00:07:51.360 --> 00:07:59.280]  Zunächst der Programmablauf von 7.0.
+[00:07:59.280 --> 00:08:04.360]  Die 2 wird an den Druckprozess geschickt und im Folgenden werden in einer Schleife alle
+[00:08:04.360 --> 00:08:09.840]  ungraden Zahlen ab der 3 bis zu 1999 an Sieb 1 geschickt.
+[00:08:09.840 --> 00:08:21.120]  Die folgenden Siebe verhalten sich im Grundsatz alle gleich, nur dass sie mit unterschiedlichen
+[00:08:21.120 --> 00:08:26.480]  Startzahlen beginnen und damit natürlich unterschiedliche Primzahlen behandeln.
+[00:08:26.480 --> 00:08:30.080]  Wie viele Siebe es davon geben muss, kann man im Vorfeld natürlich noch nicht wissen,
+[00:08:30.080 --> 00:08:34.720]  wie viele Primzahlen zwischen 3 und 100 liegen.
+[00:08:34.720 --> 00:08:39.240]  Aber mehr als 49 ungrade Zahlen kann es dazwischen offensichtlich nicht geben.
+[00:08:39.240 --> 00:08:45.160]  Jedes dieser Siebe bekommt als erstes eine erste Zahl vom Vorgänger Sieb und schickt
+[00:08:45.160 --> 00:08:49.480]  diese dann dem Druckprozess, denn das ist die Primzahl P, um die sich dieses Sieb kümmern
+[00:08:49.480 --> 00:08:50.480]  wird.
+[00:08:50.480 --> 00:08:55.080]  Als nächstes wird P² gebildet und der restliche Ablauf erfolgt in einer Schleife.
+[00:08:55.080 --> 00:09:00.040]  Bei jedem Schleifendurchlauf wird vom Vorgänger Sieb eine weitere Zahl mitgeteilt, die nun
+[00:09:00.040 --> 00:09:02.000]  näher untersucht werden muss.
+[00:09:02.000 --> 00:09:07.440]  Ist diese Zahl größer als die Referenzzahl MP, wird das nächste ungrade Vielfacher der
+[00:09:07.440 --> 00:09:08.960]  Zahl P gebildet.
+[00:09:08.960 --> 00:09:14.280]  Ist die gerade empfangende Zahl M gleich der Referenzzahl MP, wird sie ausgesiebt, da
+[00:09:14.280 --> 00:09:20.280]  sie offensichtlich ein Vielfaches, der von diesem Sieb untersuchten Primzahl ist.
+[00:09:20.280 --> 00:09:25.120]  Ist sie kleiner als MP, kann diese Zahl beruhigt ans nächste Sieb weiter geschickt werden, weil
+[00:09:25.120 --> 00:09:27.160]  sich Sieb I nicht darum kümmern muss.
+[00:09:27.160 --> 00:09:37.000]  Alle noch verbliebenen Zahlen können jetzt dem Druckprozess geschrieben werden, der
+[00:09:37.000 --> 00:09:40.520]  die Zahlen in aufsteigender Reihenfolge sind, in der Reihenfolge, in der er sie erhalten
+[00:09:40.520 --> 00:09:41.520]  hat, dann ausdruckt.
+[00:09:41.520 --> 00:09:51.080]  Bei dem betrachteten Algorithmus haltet es sich um ein sehr einfaches Beispiel eines
+[00:09:51.080 --> 00:09:55.160]  nebenläufigen Algorithmes, der deshalb aber ein Riesenmanko hat.
+[00:09:55.160 --> 00:10:00.240]  Die einzelnen Rechenschritte sind mehr oder weniger trivial und die Zeit bleibt im Wesentlichen
+[00:10:00.240 --> 00:10:02.520]  in den Kommunikationsvorgängen.
+[00:10:02.520 --> 00:10:08.040]  Insbesondere ist an dieser Stelle der synchronen Nachrichten-Austausch von CSB sehr hinderlich,
+[00:10:08.040 --> 00:10:11.920]  denn die einzelnen Prozesse müssen ja ständig aufeinander warten, um ein Round-Devue miteinander
+[00:10:11.920 --> 00:10:15.400]  einzugehen, wenn sie eine Zahl weitergeben wollen.
+[00:10:15.400 --> 00:10:19.480]  Ganz grundsätzlich wäre das überhaupt nur auf einem Mehrprozessorsystem umsetzbar.
+[00:10:19.480 --> 00:10:32.200]  Um dies nochmal zu verdeutlichen, hier nochmal die Visualisierung des Algorithmos, die Kommunikationsvorgänger,
+[00:10:32.200 --> 00:10:35.960]  also die ganzen Round-Devues sind farblich markiert und man sieht, dass hier eine Großzahl der
+[00:10:35.960 --> 00:10:40.080]  ganzen Aktionen ausmachen und nur dazwischen hin und wieder mal eine Abfrage oder eine
+[00:10:40.080 --> 00:10:41.320]  kleine Berechnung erfüllt.
+[00:10:41.320 --> 00:10:51.200]  Hätte man stattdessen aus dem Grundnachrichten-Austausch verwendet und einen mehr elementigen
+[00:10:51.200 --> 00:10:56.840]  Puffer, hätte man eine deutlich größere Unabhängigkeit zwischen den Prozessen erreicht, was diesen
+[00:10:56.840 --> 00:10:59.520]  Algorithmus schon ein bisschen sinnvoller gemacht hätte.
+[00:10:59.520 --> 00:11:03.800]  Allerdings verbleibt das Problem, dass das Beispiel einfach viel zu einfach ist für
+[00:11:03.800 --> 00:11:07.280]  einen großen Nutzen durch eine nebenlöfige Ausführung.
+[00:11:07.280 --> 00:11:11.520]  Man kann sich aber vorstellen, dass es Probleme gibt, wo sehr viel mehr gerechnet wird und
+[00:11:11.520 --> 00:11:16.480]  sehr viel weniger kommuniziert wird, sodass in einem solchen Szenario so ein Ansatz durchaus
+[00:11:16.480 --> 00:11:17.480]  sinnvoll sein kann.
+[00:11:17.480 --> 00:11:26.680]  CSP selbst spielt heutzutage keine große Rolle mehr.
+[00:11:26.680 --> 00:11:31.960]  Allerdings sind wesentliche Konzepte später von Erlang übernommen worden, das unter anderem
+[00:11:31.960 --> 00:11:33.480]  in WhatsApp benutzt wird.
+[00:11:33.480 --> 00:11:40.480]  Auch Erlang hat inhärente Kommunikationsanweisungen, allerdings auf der Basis von Asynchromen-Nachrichten-Austausch.
+[00:11:40.480 --> 00:11:45.360]  Was in den meisten Anwendungsfällen ja auch durchaus flexibler ist, aber zum Beispiel
+[00:11:45.360 --> 00:11:49.400]  so eine Lösung, wie bei den speisenden Philosophen dann nicht mehr so einfach möglich macht.
+[00:11:49.400 --> 00:11:55.320]  Das Senden sieht syntaktisch genauso aus wie in CSP und das Empfangen erinnert ein bisschen
+[00:11:55.320 --> 00:12:01.240]  an das Alternativkonstrukt von CSP, auch wenn es syntaktisch etwas anders wirkt.
+[00:12:01.240 --> 00:12:06.040]  Nach dem Schlüsselwort "Receive" werden die möglichen Alternativen angegeben, was
+[00:12:06.040 --> 00:12:11.240]  man denn jetzt wohl als nächstes empfangen könnte, in Form eines sogenannten Message-Patterns.
+[00:12:11.240 --> 00:12:15.480]  Dieser Message-Pattern kann zum Beispiel auch die Informationen enthalten von wem, die Nachricht
+[00:12:15.480 --> 00:12:20.240]  jetzt eigentlich erwartet wird, aber vielleicht auch irgendwelche Randbedingungen zu den Inhalten.
+[00:12:20.240 --> 00:12:25.040]  Auch hier können jetzt mehrere alternative Message-Patterns angegeben werden und jeweils
+[00:12:25.040 --> 00:12:29.640]  dabei spezifiziert werden, welche Aktionen denn jetzt ausgeführt werden soll.
+[00:12:29.640 --> 00:12:34.920]  In einer N+ ersten Alternative kann auch noch spezifiziert werden, was passieren soll,
+[00:12:34.920 --> 00:12:39.960]  wenn nach einer gewissen Wartezeit nichts von alledem eingetreten ist, sodass ein Empfängerprozess
+[00:12:39.960 --> 00:12:46.960]  nicht unbedingt für immer in so eine Wartesituation verharren muss, wenn keine Nachrichten für
+[00:12:46.960 --> 00:12:47.960]  ihn eingehen.
+[00:12:47.960 --> 00:12:53.920]  Ein ähnliches Konstrukt werden wir im nächsten Fuyenstapel noch im Kontext von UNIX kennenlernen,
+[00:12:53.920 --> 00:12:58.160]  dann aber natürlich nicht auf der Basis einer speziellen Programmiersprache, sondern als
+[00:12:58.160 --> 00:13:00.480]  ein spezieller Systemaufruf, nämlich Select.
+[00:13:00.480 --> 00:13:14.560]  Soweit zum Sieb des Eratostenes in CSP.
+[00:13:14.560 --> 00:13:19.560]  Zusammenfassend haben wir in diesem Fuyenstapel das Konzept des Nachrichtenaustauschs kennenlernen
+[00:13:19.560 --> 00:13:24.240]  und zwar sowohl in seiner Synchronenvariante in Form eines Roundivus als auch in seiner
+[00:13:24.240 --> 00:13:26.960]  Asynchronenvariante über einen Puffer.
+[00:13:26.960 --> 00:13:31.520]  Außerdem haben wir die Begriffe UNICAST, MULTICAST und BROADCAST kennen gelernt.
+[00:13:31.520 --> 00:13:37.800]  Des Weiteren haben wir mit CSP, Communicating, Sequential Processes, eine Notation betrachtet,
+[00:13:37.800 --> 00:13:42.960]  die Synchronenachrichten-Austausch als Sprachfeature enthält, und zwar in Form von sogenannten
+[00:13:42.960 --> 00:13:44.960]  Kommunikationsanweisungen.
+[00:13:44.960 --> 00:13:49.000]  Ein weiteres wichtiges Sprachfeature ist die Alternativanweisung, die sogenannten Guarded
+[00:13:49.000 --> 00:13:50.000]  Comments.
+[00:13:50.000 --> 00:13:54.240]  Um ein gewisses Gefühl für diese Notation zu bekommen, haben wir zunächst die speisenden
+[00:13:54.240 --> 00:13:58.760]  Philosophen in CSP notiert und später das Sieb des Eratostenes.
+[00:13:58.760 --> 00:14:03.800]  Am Schluss erfolgte noch ein kurzer Überblick über die Sprache Erlang, die wesentliche
+[00:14:03.800 --> 00:14:06.240]  Sprachfeatures von CSP übernommen hat.
+[00:14:06.240 --> 00:14:15.720]  Und hier nochmal die Verständnisfragen zu diesem Fuyenstapel insgesamt.
+[00:14:15.720 --> 00:14:19.400]  Danke fürs Zuschauen.

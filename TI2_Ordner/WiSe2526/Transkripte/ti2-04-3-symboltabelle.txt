@@ -1,0 +1,131 @@
+Kommen wir nun zum abschließenden Teil dieses Folienstabels.
+Damit der Linker seine Aufgaben erledigen kann, braucht er Informationen darüber, wo
+es denn überhaupt noch unaufgelöste Querbezüge gibt.
+Dadurcherweise liefert der Compiler ihm diese Informationen in Form einer sogenannten Symbol-Tabelle.
+Eine .o-Datei entteilt also nicht nur den eigentlichen übersetzten Programmcode und
+die bereits angelegten Datenobjekte, sondern eben auch jener Symbol-Tabelle.
+Die zwei wichtige Informationen enthält erstens zu allen in dieser Datei definierten
+Symbolen die zugewiesene virtuelle Adresse, zweitens auch eine Auflistung aller noch nicht
+definierten Symbole, deren virtuelle Adresse dann eben erst bei dem Zusammenbinden der
+verschiedenen Teile ermittelt werden kann.
+Bezogen auf die Datei count.o, unseres Beispielprogramms würde die Symbol-Tabelle drei Einträge enthalten,
+das in dieser Datei definierte Symbol count, da behandelt es sich zum einen um das in
+dieser Datei definierte Symbol count, es ist ein Text-Symbol, was jetzt in unserem Beispiel
+an der Datei lokalen virtuellen Adresse 0 abgelegt ist und die Ansprungadresse für
+die Funktion count benennt, dann das Symbol get, was aus dem Aufruf von 10.get resultiert
+und in dieser Datei und definiert ist, drittens noch das Datensymbol endigit, was ebenfalls
+in dieser Datei definiert ist und mit einer Datei lokalen virtuellen Adresse versehen
+ist.
+Diese Informationen würden als Symbol-Tabelle ausreichen, wenn es in C++ keine überladenden
+Funktionen gäbe, also Funktionen, die zwar den gleichen Namen haben, aber unterschiedliche
+Typen von Parametern, da es sich dabei eben um unterschiedliche Funktionen handelt, müssen
+sie natürlich auch in der Symbol-Tabelle unterschieden werden können, das nennt man
+Name-Mengling.
+Dazu werden die Symbol-Namen vom Compiler entsprechend ergänzt um ihren Kontext, was
+wir uns im folgenden in einigen Beispielen anschauen wollen.
+So wird zunächst einmal der eigentliche Funktionsname mit zwei Unterstrichen verlängert und
+daran schließt sich dann eine Information an, ob es sich um eine globale Funktion handelt,
+mit einem großen F notiert, oder die Funktion innerhalb einer Klasse, dann wird der Klassenname
+angegeben und damit man weiß, wann der zu Ende ist, zunächst einmal eine Längenangabe.
+Aus Count als globale Funktion wird entsprechend in der Symbol-Tabelle dann Count unterstrich
+unterstrich F und aus dem Get wird Get unterstrich unterstrich 7, weil der Klassenname IStream
+nun mal 7 Zeichen lag ist.
+IStream ist die Klasse aus der C++ Bibliothek, in der dieses Get enthalten ist.
+Dies reicht zur Unterscheidung der Symbole allerdings noch nicht aus, denn es könnte
+zum Beispiel mehrere globale Funktionen geben, die in diesem Beispiel jetzt hier Power heißen,
+die eine Variante arbeitet auf Integerwerten und die andere Variante vielleicht auf Double
+werden.
+Bezogen auf unser Beispiel wird das Count unterstrich unterstrich F also noch um einem V ergänzt,
+V for Void, weil diese Funktion keinen Parameter hat.
+Get7 IStream hat einen Referenzparameter, der ein Character ist, denn diese Funktion liefert
+ja ein Character zurück, entsprechend wird der Name also noch um einem RC ergänzt.
+Der Vollständigkeit teilweise sei noch erwähnt, dass auch Operatoren in den C++ überladen
+werden können.
+Entsprechend gibt es auch dafür eine Name-Mengling-Notation.
+Hier beginnen die Symbole mit zwei Unterstrichen, dann kommt eine Abkürzung für das jeweilige
+Operatorsymbol, zum Beispiel PL für Plus oder LS für Left Shift und dann hängt sich auch
+hier wieder der Kontext dran, also zum Beispiel ob diese jeweilige Funktion aus einer Klassendefinition
+kommt und welche Parametertypen verwendet werden.
+So könnte man beispielsweise einen Operator für das erdieren komplexer Zahlen schaffen
+oder auch zwei Varianten für eine Ausgabefunktion implementieren.
+Die erste davon arbeitet auf einem Integer-Wert, die zweite auf einem Character.
+Ein bisschen verwunderlich mag sein, dass all diese Beispiele Klassennamen verwendet haben,
+die nun gerade sieben Zeichen lang sind, das ist aber purer Zufall.
+Eine Mehrdeutigkeit der Namen für Datenobjekte gibt es hingegen nicht, entsprechend braucht
+man auch keinen Name-Mengling für sie.
+Wenden wir diese Regeln nun auf unsere Beispiel-Symbol-Tabelle an, so stellt sich raus, dass die
+Inwirklichkeit so aussieht.
+Die Namen der beiden Funktionen Count und Get werden also hier in der Symbol-Tabelle noch
+mit ihren Name-Menglingen zusetzen versehen.
+Die Symbol-Tabelle ist eine wichtige Information, die der Compiler für den Linker hinterlässt.
+In dem zugrunde liegenden A.out-Format sind aber auch noch weitere Informationen enthalten.
+Wir schauen uns daher jetzt im folgenden Mal ein Beispiel für so ein A.out-Format an.
+Unser Beispiel stammt aus Sano S4, ist also schon etliche Jahre alt.
+Dieses Format ist allerdings relativ übersichtlich und man kann sehr schön die verschiedenen
+Teile daran erkennen, die in so einer Struktur enthalten sein sollten.
+Deshalb nehmen wir auch weiterhin dieses Beispiel für die T2-Vorlesung.
+In den folgenden Folien werden wir es Schritt für Schritt aufbauen.
+Diesmal leben wir die Datei Main.o aus unserem Beispiel-Programm als Basis unserer Betrachtung.
+Die darin enthaltene Funktion Main enthält ja im Wesentlichen die Aufrufe von den Funktionen Count und Print.
+Das Text-Decument des beim Compilieren entstandenen virtuellen Adressraums besteht also im Wesentlichen
+aus dem Aufruf von zwei Funktionen, deren Adresse wir im Moment noch nicht kennen,
+solange wir Main.o nicht mit den anderen Teilen zusammengebunden haben.
+Diese beiden Aufrufe sollen beispielhaft an den beiden Datei lokalen virtuellen Adressen 12 und 16 gelandet sein.
+So eine Punkt-O-Datei könnte natürlich auch noch ein Datensegment enthalten, in unserem Beispiel ist das jetzt allerdings leer.
+Und der Compiler hat eben auch eine Symbol-Tabelle hinterlegt.
+Die besteht in diesem Beispiel aus drei Einträgen, einem Text-Symbol an der Adresse 0,
+das ist der Beginn der Main-Funktion selber und zwei undefinierte Symbole, nämlich unserer Aufrufe von Count und Print.
+Hier fällt schon mal auf, dass in der Symbol-Tabelle die Namen dieser Symbole gar nicht enthalten sind.
+Die Namen der Symbole sind in diesem App-Unt-Out-Format ausgelagert in eine eigene Tabelle namens String-Tabelle.
+Hintergrund ist, dass die Namen ja unterschiedlich lang sein können und ansonsten in der Symbol-Tabelle
+die Einträge also plötzlich unterschiedlich lang wären, was die Organisation dieser Tabelle verkomplizieren würde.
+Die String-Tabelle nun wiederum beginnt mit einer Längenangabe von 4 bytes, gefolgt von einer Liste der Symbol-Namen.
+Je wollt es durch ein 0-byte terminiert.
+Hier habe ich bei der Darstellung ein bisschen geschummelt, während also der erste Eintrag in der String-Tabelle 4 bytes lang ist,
+enthalten die folgenden Zeilen offensichtlich jeweils 10 bytes.
+Entsprechend beginnt der Name des Symbols Nr. 0 an der Position 4 der String-Tabelle.
+Der Name des Symbols an Position 1 der Symbol-Tabelle beginnt an Position 9 der String-Tabelle und das Symbol 2 an der Position 19.
+Bei den Namen von Count und Print ist Name-Mangling verwendet worden.
+Bei Main hingegen ist dies nicht erforderlich.
+Symbol-Tabelle und String-Tabelle reichen allerdings noch nicht aus, um dem Linker seiner Aufgaben mitzuteilen.
+Dies geschieht in der Text- bzw. Data-Relocation-Table.
+In den entsprechenden Einträgen steht zunächst einmal, an welcher Position des Textsegmentes bzw. Datensegmentes ein undifiniertes Symbol genutzt wird
+und in einer zweiten Angabe, um welches Symbol es sich eigentlich handelt.
+Also in bytes 12 wird Symbol Nr. 1 verwendet und in bytes 16 Symbol Nr. 2.
+Von denen wir ja wissen, dass es sich dabei um Count und Print handelt.
+Das alleine reicht allerdings noch nicht als Arbeitsauftrag an den Linker, sondern muss auch jeweils noch mit angeben,
+was der Linker denn jetzt nun beim Zusammenbinden der verschiedenen Teile damit machen soll.
+In diesem Beispiel ist eine bestimmte Variante von einem PC-relativen Sprung angedeutet.
+Durch dieses Codewort W-Disp 30, das jetzt nicht weiter relevant ist,
+und eine entsprechende Zahl, die sagt, wie weit man denn jetzt nun eigentlich springen soll.
+Dabei stellt man sich vor, dass beim Zusammenbinden der Adressraum des Textsegmentes dieses Gesamtprogramms so strukturiert sein wird,
+dass zunächst der Code von Main kommt, dann der von Count und dann der von Print.
+Die Länge des Sprungs ergibt sich nun dadurch, dass man die Anfangsadresse von Main von der Anfangsadresse von Count abzieht
+und von dem Ergebnis nochmal 12 abzieht, weil man ja zum Zeitpunkt des Sprungs schon 12 bytes weiter ist als der Anfang von Main
+und dann hat man die Anfangsadresse von Count erreicht.
+Also in dem Zahlenbeispiel, wo Main an Position 2000 landen würde und Count an Position 2100
+würde dieser PC-relative Sprung nun 88 bytes vorwärts gehen, nämlich 2100 minus 2000 minus 12.
+Dies kann nun beim Zusammenbinden in die Zeile mit dem Funktionsaufruf an Position 12 eingetragen werden.
+Zusätzlich zu alledem beginnt das A.out Format zunächst mal mit einem Header, der zum einen die A.out Variante benennt
+und außerdem eine ganze Reihe von Längenangaben enthält, denn alle diese verschiedenen hier farbig markierten Bereiche
+können ja unterschiedlich lang sein, die müssen natürlich irgendwie voneinander abgegrenzt werden können.
+Der Header enthält also eine Längenangabe zum Textsegment, zum Datensegment,
+zur Symbol-Tabelle, der Text- und Data-Relocation-Table.
+Nicht hingegen zur String-Tabelle, weil die tatsächlich ihre eigene Längenangabe enthält, vermutlich ist die irgendwie später mal dazugekommen.
+Auf den ersten Blick kriptisch mag dieser Angabe länge BSS sein.
+Hier behandelt es sich um einen zweiten Teil des Datensegments, der beim Programmstart allerdings nur Nullen enthält
+und deshalb in der A.out-Datei nicht wirklich ausgefüllt werden muss.
+Das A.out-Format des fertig zusammengebundenen Execute-Bills enthält noch eine weitere Angabe,
+nämlich die Einsprung-Adresse.
+Also an welcher Stelle jetzt in diesem Textsegment beginnt es denn eigentlich?
+Wo steht die erste Instruktion, die dann von der CPU beim Abarbeiten dieses Programms ausgeführt werden soll?
+Die Ausführungen zum Textsegment, der String-Tabelle und der Symbol-Tabelle sind auf dieser Folie nochmal textuell zusammengefasst
+und hier nochmal eine textuelle Zusammenfassung der Ausführungen zur Text- und Data-Relocation-Table.
+Und hier noch die Frage zu diesem Teil.
+In diesem Folienstabel haben wir uns mit der Übersetzung von Programm beschäftigt und dabei das Konzept des virtuellen Adressraums von Prozessen kennengelernt.
+Anwendungsprogramme verwenden häufig sogenannte Bibliotheksfunktionen, die zu dem Programm dazu gebunden werden müssen.
+Dieses Zusammenbinden verschiedener Teile wird durch den Linker realisiert, der dazu vom Compiler einer Symbol-Tabelle für jeden einzelnen Teil bekommen hat
+und auf dieser Basis die Querbezüge zwischen den Teilen auflösen kann.
+Dabei hilft ein passend strukturiertes Dateiformat, das sogenannte Out-Format.
+Ein klassisches Beispiel dafür haben wir uns angeschaut.
+Und nochmal alle Verständnisfragen zu diesem Folienstabel.

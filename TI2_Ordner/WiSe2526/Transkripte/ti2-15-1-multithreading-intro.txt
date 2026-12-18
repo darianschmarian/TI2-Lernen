@@ -1,0 +1,142 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Folienstapel geht es nun um das Konzept des Maldithreadings.
+[00:00:07.000 --> 00:00:15.500]  Die Betrachtungen sind in zwei Teile strukturiert, zunächst einige einführende Worte zu dem
+[00:00:15.500 --> 00:00:20.600]  Thema Maldithreading insgesamt und danach schauen wir uns die UNIX Maldithreading Umgebung
+[00:00:20.600 --> 00:00:21.600]  an.
+[00:00:21.600 --> 00:00:28.000]  Doch zunächst mal eine Einführung zum Maldithreading.
+[00:00:28.000 --> 00:00:38.120]  Im Folienstapel haben wir uns mit nicht deterministischen Abläufen einerseits zwischen Prozessen im
+[00:00:38.120 --> 00:00:43.120]  User-Mod, aber andererseits auch innerhalb des Betriebssystems Kerns beschäftigt, haben
+[00:00:43.120 --> 00:00:49.880]  dabei den Begriff der Nebenläufigkeit kennengelernt als Obermenger über Parallelität und quasi
+[00:00:49.880 --> 00:00:50.880]  Parallelität.
+[00:00:50.880 --> 00:00:56.040]  Wir haben Beispiele dafür gesehen, dass die gegenseitige Beeinflussung einerseits durch
+[00:00:56.040 --> 00:01:02.360]  konkurrierende Zugriffe auf gemeinsame Ressourcen andererseits aber auch in Kooperationssituationen
+[00:01:02.360 --> 00:01:03.360]  entstehen kann.
+[00:01:03.360 --> 00:01:08.560]  Bei den Schutzmaßnahmen haben wir unterschieden zwischen mehrseitiger Synchronisation, einseitiger
+[00:01:08.560 --> 00:01:13.680]  Synchronisation und Ressourcenverwaltung abhängig vom zugrunde liegenden Szenario.
+[00:01:13.680 --> 00:01:22.760]  Dabei sind wir bisher von sequenziell ablaufenden Prozessen ausgegangen, die halt irgendwie
+[00:01:22.760 --> 00:01:24.680]  konkurrierend oder kooperieren.
+[00:01:24.680 --> 00:01:30.040]  In diesem Folienstapel wollen wir uns mit nicht sequenziell abwendungsprogrammierung beschäftigen.
+[00:01:30.040 --> 00:01:40.800]  Also mit Anwendungen, die aus mehreren miteinander verzahnten Teilaufgaben bestehen, die teilweise
+[00:01:40.800 --> 00:01:45.000]  oder vielleicht auch weitgehend unabhängig voneinander gelöst werden können, sodass
+[00:01:45.000 --> 00:01:47.960]  keine fester Abarbeitungsreihenfolge erforderlich ist.
+[00:01:47.960 --> 00:01:55.080]  Beispiele für solche Anwendungen gibt es viele.
+[00:01:55.080 --> 00:02:00.120]  Ein Klassiker könnte zum Beispiel die Realisierung eines komplexen Editors sein.
+[00:02:00.120 --> 00:02:05.800]  Dieses Programm muss mehrere Teilaufgaben ausführen, zum Beispiel mit dem Nutzer über
+[00:02:05.800 --> 00:02:12.440]  eine geeignete Schnittstelle interagieren, also dessen Editorkommandos entgegennehmen,
+[00:02:12.440 --> 00:02:15.520]  die Eingaben zum Beispiel in den Editorpuffer schreiben.
+[00:02:15.520 --> 00:02:20.040]  Eine weitere Teilkomponente kümmert sich vielleicht um die Formatierung der eingegebenen
+[00:02:20.040 --> 00:02:24.440]  Informationen, sorgt also dafür, dass eine schöne Seitenstruktur daraus wird.
+[00:02:24.440 --> 00:02:30.640]  Und eine dritte Komponente sorgt für die Speicherbereinigung, also ein Garbage-Collect.
+[00:02:30.640 --> 00:02:35.760]  Alle drei Aktivitäten arbeiten zum Teil auf gemeinsamen Daten und haben unterschiedliche
+[00:02:35.760 --> 00:02:38.160]  Priorität in der Abarbeitung.
+[00:02:38.160 --> 00:02:43.200]  Höchste Priorität hat die Interaktion mit dem Nutzer, der seine eingegebenen Zeichen
+[00:02:43.200 --> 00:02:47.040]  möglichst sofort auch auf dem Bildschirm angezeigt haben möchte.
+[00:02:47.040 --> 00:02:51.040]  Die Anpassung der Seitenstruktur kann vielleicht auch mal ein bisschen dauern und solange der
+[00:02:51.040 --> 00:02:55.600]  Speicherplatz nicht ernsthaft knapp wird, hat die Speicherbereinigung dann eher die
+[00:02:55.600 --> 00:02:57.240]  geringste Priorität.
+[00:02:57.240 --> 00:03:00.880]  Sollte also vorgenommen werden, wenn gerade keine anderen Aufgaben anstehen.
+[00:03:00.880 --> 00:03:10.920]  Realisiert man dieses Szenario als ein einzelnen herkömmlichen Prozess, wird das zugundeliegende
+[00:03:10.920 --> 00:03:13.880]  Programm einfach sequenziell abgearbeitet.
+[00:03:13.880 --> 00:03:18.160]  Nebenläufigkeit ist hier dann nicht möglich und das bedeutet, dass der Programmierer
+[00:03:18.160 --> 00:03:23.040]  sich im Vorfeld überlegen muss, wann welche der drei Teilaufgaben jetzt wirklich mal
+[00:03:23.040 --> 00:03:24.840]  angegangen werden soll.
+[00:03:24.840 --> 00:03:29.400]  Da man das Interaktionsverhalten des Nutzers aber nicht im Vorfeld kennen kann, ist das
+[00:03:29.400 --> 00:03:31.280]  schwer voraus zu planen.
+[00:03:31.280 --> 00:03:36.960]  Alternativ kann man natürlich diese Teilaufgaben auch als einzelne isolierte Prozesse modellieren.
+[00:03:36.960 --> 00:03:43.560]  Dann sind sie stark voneinander abgeschottet, unterliegen dem Betriebssystem internen Scheduling
+[00:03:43.560 --> 00:03:46.200]  und können daher auch unterschiedlich priorisiert sein.
+[00:03:46.200 --> 00:03:51.080]  Aber unsere Prozesse arbeiten ja jetzt erst einmal mit verschiedenen Adressräumen und
+[00:03:51.080 --> 00:03:56.400]  würde also zusätzlich ein Shared Memory Konzept umsetzen müssen oder müsste einen Verfahren
+[00:03:56.400 --> 00:04:02.000]  zur Interprozesskommunikation einsetzen, damit diese Teilaufgaben auf gemeinsamen Daten
+[00:04:02.000 --> 00:04:02.680]  arbeiten können.
+[00:04:02.680 --> 00:04:10.960]  Beide bisher vorgestellten Varianten haben also so ihre Nachteile.
+[00:04:10.960 --> 00:04:14.680]  Es gibt aber zum Glück noch eine dritte Alternative, nämlich Multi-Threading.
+[00:04:14.680 --> 00:04:20.480]  In diesem Fall kann es innerhalb eines Prozesses mehrere nebenläufige Ablaufstrenger geben,
+[00:04:20.480 --> 00:04:26.360]  sogenannte Threads, das englische Wort für Faden, also gewissermaßen mehrere Kontrollfäden
+[00:04:26.360 --> 00:04:28.120]  in einer gemeinsamen Prozessfülle.
+[00:04:28.120 --> 00:04:38.400]  Hier der Thread führt ein eigenes Stück Programmcode aus und hat diesbezüglich einen eigenen
+[00:04:38.400 --> 00:04:43.840]  Ausführungszustand, also einen eigenen Program Counter und auch eigene lokale Variablen,
+[00:04:43.840 --> 00:04:45.880]  die man zum Beispiel im Stack halten könnte.
+[00:04:45.880 --> 00:04:52.440]  Alle Threads eines Prozesses nutzen aber die gemeinsame Prozessumgebung, also den Prozessadressraum
+[00:04:52.440 --> 00:04:56.480]  und auch die offenen Dateien und was halt sonst so viele Ressourcen für diesen Prozess zur
+[00:04:56.480 --> 00:04:57.480]  Verfügung stehen.
+[00:04:57.480 --> 00:05:03.160]  Ein Prozess beginnt zunächst mit einem einzigen Hauptkontrollfaden, bevor dann im weiteren
+[00:05:03.160 --> 00:05:08.080]  Verlauf vielleicht weitere Kontrollfäden, eben die sogenannten Threads, davon abgespaltet
+[00:05:08.080 --> 00:05:09.080]  werden.
+[00:05:09.080 --> 00:05:13.880]  Hat ein Threads seiner Aufgabe erfüllt, terminiert er und kann von dem Hauptkontrollfaden
+[00:05:13.880 --> 00:05:15.160]  wieder eingesammelt werden.
+[00:05:15.160 --> 00:05:21.240]  Das Kernprinzip ist, wenn er nicht deterministischer Abarbeitung dieser verschiedenen Kontrollfäden,
+[00:05:21.240 --> 00:05:25.480]  so dass sich bei verschiedenen Durchläufen derselben Programms nicht immer die gleichen
+[00:05:25.480 --> 00:05:30.680]  Abarbeitungsreihenfolgen ergeben überall da, wo eben nebenläufige Kontrollfäden verfügbar
+[00:05:30.680 --> 00:05:31.680]  sind.
+[00:05:31.680 --> 00:05:37.000]  Dennoch ist in vielen Fällen weiterhin I/O Detaminismus gefordert, das heißt gleiche
+[00:05:37.000 --> 00:05:41.200]  Eingaben sollen möglichst auch zu gleichen Ausgaben führen und dies bedeutet, dass
+[00:05:41.200 --> 00:05:46.000]  potenzielle Synchronisationsprobleme, die durch diese Nebenläufen gegen Ausführungen entstehen
+[00:05:46.000 --> 00:05:50.600]  können, durch geeignete Synchronisationsmaßnahmen verhindert werden müssen.
+[00:05:50.600 --> 00:05:55.800]  Wir haben es also hier mit einer Situation zu tun, wo die Nebenläufigkeit in den Prozessen
+[00:05:55.800 --> 00:06:00.880]  selber steckt, das heißt auch in den Prozessen selber Synchronisationsbedarfe entstehen.
+[00:06:00.880 --> 00:06:06.680]  Damit ist Maltithreading die perfekte Umgebung für unsere weiteren Betrachtung und auch
+[00:06:06.680 --> 00:06:09.040]  die kommenden Übungsaufgaben.
+[00:06:09.040 --> 00:06:15.720]  Aber auch außerhalb von TI2 hat Maltithreading in den letzten Jahren erheblich an praktischer
+[00:06:15.720 --> 00:06:16.720]  Bedeutung gewonnen.
+[00:06:16.720 --> 00:06:23.160]  Da es einerseits sehr viele Anwendungs-Szenarien gibt, wo man es gut einsetzen kann und andererseits
+[00:06:23.160 --> 00:06:28.040]  auch immer mehr Rechner gibt, über die über mehrere Prozessoren verfügen, sodass nebenläufige
+[00:06:28.040 --> 00:06:34.360]  Ausführungen auch oft in echter Parallelität resultieren können und damit in einer erhöhten
+[00:06:34.360 --> 00:06:35.600]  Ausführungsgeschwindigkeit.
+[00:06:35.600 --> 00:06:42.640]  Dies bringt uns zu einer weiteren Frage.
+[00:06:42.640 --> 00:06:49.200]  Was weiß eigentlich unser Betriebssystem über potenzielle, nebenläufige Ausführungsstränge
+[00:06:49.200 --> 00:06:50.920]  innerhalb der Anwendungsprogramme?
+[00:06:50.920 --> 00:06:56.000]  Einerseits kann man sich einmal die Threading-Konzept vorstellen, was nur im Anwendungsprozess
+[00:06:56.000 --> 00:07:01.080]  sichtbar ist, so genannte User Threads, dann würde der Betriebssystem Kern davon gar nichts
+[00:07:01.080 --> 00:07:02.080]  mitkriegen.
+[00:07:02.080 --> 00:07:08.200]  Das heißt, das Scheduling würde weiterhin auf Prozessebene arbeiten und um innerhalb
+[00:07:08.200 --> 00:07:14.000]  der Prozesse nur Nebenläufigkeit zu realisieren, müsste man Prozessinternen eigenes Scheduling
+[00:07:14.000 --> 00:07:19.360]  Verfahren modellieren und auch die eigentliche Umschaltung, dass der Spatching innerhalb
+[00:07:19.360 --> 00:07:21.120]  des User-Modes realisieren.
+[00:07:21.120 --> 00:07:26.840]  Dieses Szenario ist in den Bildchen angedeutet, ist aber selten sinnvoll, weil es zusätzlichen
+[00:07:26.840 --> 00:07:31.560]  Aufwand in die Anwendungsprozesse verlagert oder eben doch keine echte Nebenläufigkeit
+[00:07:31.560 --> 00:07:32.560]  bereitstellt.
+[00:07:32.560 --> 00:07:43.240]  Alternativ sind die nebenläufigen Ablaufstränge, die Grundlage des Betriebssystems internen
+[00:07:43.240 --> 00:07:44.240]  Schedulings.
+[00:07:44.240 --> 00:07:49.320]  Der Prozess selber wird damit zur passiven Hülle und stellt im Wesentlichen den gemeinsamen
+[00:07:49.320 --> 00:07:50.320]  Adressraum bereit.
+[00:07:50.320 --> 00:07:54.920]  Bei einem Mehrprozessorsystem hat das auch den Vorteil, dass man die verschiedenen Threads
+[00:07:54.920 --> 00:07:57.800]  eines Prozesses auf verschiedenen CPUs verteilen kann.
+[00:07:57.800 --> 00:08:02.880]  Aber nun brauchen die einzelnen Ablaufstränge natürlich auch ein Betriebssystem internes
+[00:08:02.880 --> 00:08:09.200]  Abbild, was manchmal als Lightweight Prozesse, LWP und teilweise auch als corner Threads bezeichnet
+[00:08:09.200 --> 00:08:10.200]  wird.
+[00:08:10.200 --> 00:08:15.720]  Dabei können eine oder auch mehrere User-Level-Threads einem solchen LWP zugeordnet werden.
+[00:08:15.720 --> 00:08:18.720]  Naheliegend wäre dann natürlich eine 1 zu 1 Zuordnung.
+[00:08:18.720 --> 00:08:23.040]  Und es sind jetzt nun die LWPs, die die Grundlage des Schedulings darstellen.
+[00:08:23.040 --> 00:08:28.160]  Dies ist auch in diesem Bild angedeutet und auch nur in dieser Kombination werden wir
+[00:08:28.160 --> 00:08:29.920]  es in unseren Übungen benötigen.
+[00:08:29.920 --> 00:08:36.040]  Sobald es auch auf Betriebssystemebene ein Threadkonzept gibt, also quasi corner Threads
+[00:08:36.040 --> 00:08:40.080]  dort bekannt sind, kann man natürlich auch für Betriebssysteme interne Aufgaben solche
+[00:08:40.080 --> 00:08:43.760]  nebenläufigen Ablaufstränge erzeugen und verwalten.
+[00:08:43.760 --> 00:08:52.720]  Doch sobald man in einem Programm nun den Kontrollfluss in mehrerer solche Fäden
+[00:08:52.720 --> 00:08:59.160]  aufteilen will, braucht man irgendeine Art von Notation, um dies dem System bekannt zu
+[00:08:59.160 --> 00:09:00.160]  geben.
+[00:09:00.160 --> 00:09:04.080]  Einerseits kann dann Multi Threading Konzept natürlich in herrenter Bestandteil einer
+[00:09:04.080 --> 00:09:08.120]  Programmiersprache sein und dann braucht man passende Programmiersprachennotationen dafür.
+[00:09:08.120 --> 00:09:14.240]  Eine sehr frühe Variante einer solchen Sprache hatte ein sogenanntes Conq for Concurrent
+[00:09:14.240 --> 00:09:20.000]  Konstrukt, mit dem man den nebenläufigen Anteil des Programms kapseln konnte.
+[00:09:20.000 --> 00:09:25.040]  Die einzelnen nebenläufigen Stränge wurden dabei durch zwei senkrechte Striche voneinander
+[00:09:25.040 --> 00:09:26.040]  getrennt.
+[00:09:26.040 --> 00:09:31.720]  In dem angegebenen Beispiel wird also zunächst einmal der Variable h der Wert von x zugewiesen
+[00:09:31.720 --> 00:09:37.880]  und dann wird nebenläufig dieser Wert von h einerseits der Variable v und andererseits
+[00:09:37.880 --> 00:09:42.800]  der Variable w zugewiesen, um mal ein sehr minimalistisches Beispiel in einer solchen
+[00:09:42.800 --> 00:09:44.640]  Nebenläufigkeit anzugeben.
+[00:09:44.640 --> 00:09:54.000]  Eine sehr viel modernere Programmiersprache mit einem Multi Threading Konzept ist Java,
+[00:09:54.000 --> 00:09:57.640]  das die meisten von euch ja schon aus praktischem Formatik 1 kennen sollten.
+[00:09:57.640 --> 00:10:07.240]  Hier mal ein kleines minimalistisches Beispiel für die syntaktische Verwendung von Threads
+[00:10:07.240 --> 00:10:08.760]  in einem Java-Programm.
+[00:10:08.760 --> 00:10:16.240]  Man benötigt dazu zunächst einmal eine Klasse, die ein Interface namens Runnable bereitstellt,
+[00:10:16.240 --> 00:10:20.920]  also eine Methode bereitstellt, die Run heißt und irgendwelche Aufgaben erfüllt.
+[00:10:20.920 --> 00:10:26.160]  Ein Objekt dieser Klasse kann man nun einem sogenannten Thread Objekt übergeben und wenn
+[00:10:26.160 --> 00:10:33.120]  man nun auf diesem Thread Objekt die Methode Start aufhuft, wird intern die Methode Run
+[00:10:33.120 --> 00:10:37.800]  auf dem Objekt ausgeführt, das als Parameter diesen Thread gegeben wurde.
+[00:10:37.800 --> 00:10:44.080]  Das heißt, die Aufgabe dieser Threads ist es, die Methode Run auf dem übergebenen Objekt
+[00:10:44.080 --> 00:10:47.080]  mit seinen jeweiligen Parametern auszuführen.
+[00:10:47.080 --> 00:10:56.080]  C++ hingegen hatte viele Jahre lang kein eigenes Threading Konzept.
+[00:10:56.080 --> 00:11:01.400]  Im Unix-Umfeld hingegen gibt es seit Mitte der 90er Jahre eine konkrete Multi Threading
+[00:11:01.400 --> 00:11:06.880]  Bibliothek, deren Schnittstelle später auch standardisiert wurde unter den Namen P-Threads.
+[00:11:06.880 --> 00:11:35.240]  Das ist der

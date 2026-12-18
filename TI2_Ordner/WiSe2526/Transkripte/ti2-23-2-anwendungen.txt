@@ -1,0 +1,230 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil wollen wir uns weitere Konzepte anschauen, die es ermöglichen, dass unsere
+[00:00:07.000 --> 00:00:09.600]  Anwendungsprozesse miteinander kommunizieren können.
+[00:00:09.600 --> 00:00:20.360]  Wie im vorigen Teil bereits ausgeführt, kommunizieren Prozesse über ein Rechnernärztin weg in der
+[00:00:20.360 --> 00:00:22.920]  Regel über Asunkronen Nachrichtenaustausch.
+[00:00:22.920 --> 00:00:26.160]  Verschiedene Problemenbereiche haben wir uns dabei schon angeschaut.
+[00:00:26.160 --> 00:00:31.960]  So benötigt man zunächst eine Möglichkeit, um Bitströme über ein Medium zu transportieren.
+[00:00:31.960 --> 00:00:37.800]  Potenzielle Übertragungsfehler sollen erkannt werden und gegebenenfalls auch behoben werden.
+[00:00:37.800 --> 00:00:42.440]  Es gibt Verfahren, die vor der Überlastung des Empfängersystemen schützen.
+[00:00:42.440 --> 00:00:46.440]  Und man braucht ein Adressierungsverfahren für das Empfängersystem.
+[00:00:46.440 --> 00:00:51.560]  Und bei mehr als einem möglichen Weg natürlich auch eine Entscheidung darüber, welcher Weg
+[00:00:51.560 --> 00:00:53.400]  jetzt tatsächlich gewählt werden soll.
+[00:00:53.400 --> 00:00:55.240]  Also ein Routing-Verfahren.
+[00:00:55.240 --> 00:01:04.320]  Die Nachrichten, die zwischen unseren Kommunikationspartnern ausgetauscht werden sollen, benötigen
+[00:01:04.320 --> 00:01:07.720]  darüber hinaus auch noch eine eindeutige Repräsentation.
+[00:01:07.720 --> 00:01:12.800]  Also ein Einvernehmen darüber, wie diese Nachrichten tatsächlich aufgebaut sind.
+[00:01:12.800 --> 00:01:17.480]  Ist dies nicht klar geregelt, können in der Kommunikation Missverständnisse auftauchen.
+[00:01:17.480 --> 00:01:22.680]  Allerdings wird das System intern durchaus mit unterschiedlichen Informationsrepräsentationen
+[00:01:22.680 --> 00:01:27.040]  gearbeitet, sodass eine solche gemeinsame Sicht gar nicht selbstverständlich ist.
+[00:01:27.040 --> 00:01:34.480]  Schauen wir uns dazu ein paar einfache Beispiele an.
+[00:01:34.480 --> 00:01:36.280]  Erstens die Bitorde.
+[00:01:36.280 --> 00:01:41.080]  System intern wird normalerweise auf der Basis von ganzen Maschinen wurden gearbeitet, die
+[00:01:41.080 --> 00:01:42.840]  aus mehreren Weizen bestehen.
+[00:01:42.840 --> 00:01:46.720]  Bei der Betragung müssen diese allerdings sequentialisiert werden.
+[00:01:46.720 --> 00:01:51.640]  Es stellt sich also die Frage, in welche Reihenfolge die Bits eines Weizen übertragen werden.
+[00:01:51.640 --> 00:01:57.320]  Variante eins ist ein LSB-First, liest Significant Bit First.
+[00:01:57.320 --> 00:02:00.880]  Variante zwei wäre ein Most Significant Bit First.
+[00:02:00.880 --> 00:02:05.640]  Die beiden Kommunikationspartner müssen also von derselben Bitorder ausgehen, sonst würden
+[00:02:05.640 --> 00:02:09.240]  alle Beids bei der Übertragung verdreht werden.
+[00:02:09.240 --> 00:02:13.160]  Und dadurch bei dem Fänger natürlich eine völlig andere Interpretation der erhaltenen
+[00:02:13.160 --> 00:02:16.200]  Informationen zugrunde gelegt werden.
+[00:02:16.200 --> 00:02:20.680]  Glücklicherweise hat sich in der Welt der reichenden Netze herauskristallisiert, dass eigentlich
+[00:02:20.680 --> 00:02:23.440]  immer mit LSB-First gearbeitet wird.
+[00:02:23.440 --> 00:02:26.600]  Dieses Problem kann also gewissermaßen als gelöst betrachtet werden.
+[00:02:26.600 --> 00:02:33.920]  Nicht ganz so eindeutig ist es mit der Byteorder.
+[00:02:33.920 --> 00:02:39.360]  Wenn zum Beispiel ein 32-Bitwort übertragen werden soll, geht es ja nicht nur darum,
+[00:02:39.360 --> 00:02:43.880]  in welche Reihenfolge die Bits jedes einzelnen Beids losgeschickt werden, sondern auch welches
+[00:02:43.880 --> 00:02:46.760]  Beid und eigentlich als erstes übertragen wird von diesen Vieren.
+[00:02:46.760 --> 00:02:52.520]  Und da gibt es durchaus in der Historie verschiedene Rechnerarchitekturen, von denen einige mit
+[00:02:52.520 --> 00:02:58.760]  Most Significant Bit First arbeiten und andere mit Least Significant Bit First.
+[00:02:58.760 --> 00:03:05.680]  Wird nur eine Nachricht von einem MSB-First System zu einem LSB-First System gesendet,
+[00:03:05.680 --> 00:03:09.520]  ohne diesen Unterschied zu bedenken, würde der folgende Effekt entstehen.
+[00:03:09.520 --> 00:03:13.080]  Wir nehmen beispielhaft das hier angezeigte 32-Bitwort.
+[00:03:13.080 --> 00:03:22.560]  Und schicken das erste Byte los, das aber in dem Empfängersystem als Least Significant
+[00:03:22.560 --> 00:03:24.600]  Bit interpretiert wird.
+[00:03:24.600 --> 00:03:34.760]  Analog werden auch die anderen drei Bytes im Empfängersystem völlig falsch einsortiert,
+[00:03:34.760 --> 00:03:39.760]  sodass der Empfänger eine ganz andere Nachricht wahrnimmt, als jene, die eigentlich geschickt
+[00:03:39.760 --> 00:03:40.760]  worden ist.
+[00:03:40.760 --> 00:03:45.400]  Es ist also wichtig, dass sich Sender und Empfänger im Vorfeld der Übertragung über
+[00:03:45.400 --> 00:03:51.960]  die Beidorder bei der Übertragung einig sind, sodass sie in der Lage sind, die gegebenen
+[00:03:51.960 --> 00:03:56.280]  Falsserforderliche Umsortierung im lokalen System vorzunehmen.
+[00:03:56.280 --> 00:04:05.800]  Ein drittes Beispiel für potenzielle Repräsentationsunterschiede könnten die Nutzung verschiedener
+[00:04:05.800 --> 00:04:11.760]  Zeichen gut sein, aber gegebenenfalls auch verschiedene Längen von Integerwerten oder
+[00:04:11.760 --> 00:04:14.080]  verschiedene Formate für Gleitkommanzahlen.
+[00:04:14.080 --> 00:04:22.680]  Viele Kommunikationsanwendungen sind stark asymmetrisch.
+[00:04:22.680 --> 00:04:27.880]  Nicht selten gibt es dabei einen Kommunikationspartner, der einen Art Kunden darstellt, einen
+[00:04:27.880 --> 00:04:34.040]  Kleint und einen anderen, der diesen Kunden einen Dienst anbietet und deshalb als Server
+[00:04:34.040 --> 00:04:35.040]  bezeichnet wird.
+[00:04:35.040 --> 00:04:40.320]  Entsprechend laufen die Kommunikationsvergänger oft so ab, wie sie in diesem Bild angedeutet
+[00:04:40.320 --> 00:04:41.320]  sind.
+[00:04:41.320 --> 00:04:46.000]  Der Kunde arbeitet erst mal in seinem lokalen Anwendungsprogramm, hat dann zu irgendeinem
+[00:04:46.000 --> 00:04:48.240]  Zeitpunkt einen Auftrag an den Server.
+[00:04:48.240 --> 00:04:54.200]  Das Programm des Servers wartet im Wesentlichen auf Aufträge und sobald ein solcher eingeht,
+[00:04:54.200 --> 00:04:57.880]  wird dieser Auftrag ausgeführt und ein Ergebnis zurückgesendet.
+[00:04:57.880 --> 00:05:00.440]  Danach wartet der Server weitere Aufträge.
+[00:05:00.440 --> 00:05:06.400]  Der Kunde wird nach Absätzen des Auftrags möglicherweise erst einmal auf einer Ergebnismeldung warten
+[00:05:06.400 --> 00:05:09.160]  und dann das Ergebnis auswerten und weiterarbeiten.
+[00:05:09.160 --> 00:05:13.440]  In diesem Beispiel hätten wir es also mit zwei Asynchronen Nachrichten zu tun, die sich
+[00:05:13.440 --> 00:05:16.520]  aber insgesamt wie eine Synchrone Kommunikation anfühlen.
+[00:05:16.520 --> 00:05:26.000]  Ein ähnliches Kommunikationsverhalten hatten wir schon mal in einem CSP Beispiel, wobei
+[00:05:26.000 --> 00:05:29.800]  da allerdings mit Synchronen Nachrichten-Austausch gearbeitet worden ist.
+[00:05:29.800 --> 00:05:39.600]  Und auch unser Beispiel einer Socket-Kommunikation ist auf ähnliche Weise strukturiert gewesen.
+[00:05:39.600 --> 00:05:48.280]  Natürlich gibt es auch Anwendungen, die völlig anders funktionieren, aber solche kleinen
+[00:05:48.280 --> 00:05:52.800]  Server-basierten Anwendungen sind so häufig, dass man sich in der Welt der Rechnernetzer
+[00:05:52.800 --> 00:05:57.040]  auch bestimmte Grundbausteine einer solchen Kommunikation überlegt hat.
+[00:05:57.040 --> 00:06:01.680]  Die klassische Form der Unterstützung einer kleinen Server-Kommunikation heißt Prozedur
+[00:06:01.680 --> 00:06:06.720]  Fernaufrufe oder Remote Procedure Calls, abgekürzt RPC.
+[00:06:06.720 --> 00:06:11.840]  Das liegt daran, dass die Kommunikation sich im Prinzip so ähnlich anführt wie ein lokaler
+[00:06:11.840 --> 00:06:12.840]  Prozeduraufruf.
+[00:06:12.840 --> 00:06:16.840]  Die Abarbeitung auf der kleinen Seite wird gewissermaßen unterbrochen.
+[00:06:16.840 --> 00:06:22.360]  Es wird ein Auftrag auf die Server-Seite geschoben, dort ausgeführt wie eine Prozedurhalte,
+[00:06:22.360 --> 00:06:24.480]  um wie aufgerufen wird und ausgeführt wird.
+[00:06:24.480 --> 00:06:29.120]  Und dann wird eine Art Rückgabewert zurück an den Klein gegeben und das Kleinprogramm
+[00:06:29.120 --> 00:06:32.080]  an der Stelle weiter ausgeführt, wo es unterbrochen wurde.
+[00:06:32.080 --> 00:06:42.480]  Die Verwendung eines RPC-Modells bei einer solchen Kommunikation erlaubt es, den Anwendungen
+[00:06:42.480 --> 00:06:49.840]  von den unter schliegenden Kommunikationseigenschaften zu abstrahieren, indem man auf Kleinstseite
+[00:06:49.840 --> 00:06:56.000]  seinen Auftrag an einen lokalen Klein-Stab übergibt, wie ein Prozeduraufruf und auch
+[00:06:56.000 --> 00:06:58.840]  von dem hinterher die Antwort zurückbekommt.
+[00:06:58.840 --> 00:07:05.520]  Ebenso wird der Server-Prozess von einem Server-Stab mit seinem Auftrag versehen und gibt diesem
+[00:07:05.520 --> 00:07:06.520]  die Antwort zurück.
+[00:07:06.520 --> 00:07:12.200]  Die eigentliche Kommunikation ist dann zwischen Klein-Stab und Server-Stab modelliert.
+[00:07:12.200 --> 00:07:18.800]  Der Klein-Stab verpackt den Auftrag in eine Nachricht, versendet ihn über ein Kommunikationsnetz
+[00:07:18.800 --> 00:07:23.160]  und der Server-Stab packt die Nachricht wieder aus und macht wie gesagt wieder einen lokalen
+[00:07:23.160 --> 00:07:24.520]  Prozeduraufruf daraus.
+[00:07:24.520 --> 00:07:28.360]  Und das gleiche in anderer reinen Folge eben auch mit der Antwort-Nachricht.
+[00:07:28.360 --> 00:07:37.960]  RPCs können synchron sein, wie in unseren bisherigen Beispielen, das heißt der Klein
+[00:07:37.960 --> 00:07:39.560]  wartet wirklich auf eine Antwort.
+[00:07:39.560 --> 00:07:42.040]  Es gibt aber auch asynchrone RPCs.
+[00:07:42.040 --> 00:07:46.120]  In diesem Falle würde der Klein-Prozess einfach weiterarbeiten und die Antwort vielleicht
+[00:07:46.120 --> 00:07:47.120]  irgendwann später kommen.
+[00:07:47.120 --> 00:07:51.280]  Unabhängig davon handelt es sich bei der eigentlichen Kommunikation aber immer um
+[00:07:51.280 --> 00:07:52.280]  Asynchronenausdausch.
+[00:07:52.280 --> 00:07:58.680]  In einer RPC-Anfrage, also dem eigentlichen Auftrag, muss identifiziert werden, um welches
+[00:07:58.680 --> 00:08:00.280]  Programm es sich eigentlich handelt.
+[00:08:00.280 --> 00:08:02.080]  Es gibt im Fall auch die Version.
+[00:08:02.080 --> 00:08:07.200]  Und welche konkrete Prozedur, also welche konkrete RPCs und aufgerufen werden sollen.
+[00:08:07.200 --> 00:08:12.200]  Man muss Parameter mitgeben können, muss gegebenenfalls Authentizierungsinformationen
+[00:08:12.200 --> 00:08:17.240]  mitgeben, um zu beweisen, dass man das Recht hat diesen RPC zu aktivieren.
+[00:08:17.240 --> 00:08:22.120]  Und gegebenenfalls auch eine Aufrufnummer, falls die Antwort Asynchron zurück kommt,
+[00:08:22.120 --> 00:08:26.960]  muss man möglicherweise die Antwort der Anfrage erstmal zuordnen können, weil vielleicht
+[00:08:26.960 --> 00:08:29.080]  mehrere Anfragen parallel anstehen.
+[00:08:29.080 --> 00:08:33.680]  In einer Antwort-Nachricht gibt es vielleicht einen Rückgabewert, vielleicht eine Fehlermeldung
+[00:08:33.680 --> 00:08:37.080]  und gegebenenfalls den Bezug auf die Aufrufnummer.
+[00:08:37.080 --> 00:08:43.200]  Allerdings gibt es verschiedene Varianten eines RPC-Mechanismus, die nicht alle mit genau
+[00:08:43.200 --> 00:08:44.840]  den gleichen Parametern arbeiten.
+[00:08:44.840 --> 00:08:54.720]  Schauen wir uns nun noch zwei Kommunikationsanwendungen etwas genauer an, die ebenfalls auf dem kleinen
+[00:08:54.720 --> 00:08:55.920]  Servermodell basieren.
+[00:08:55.920 --> 00:09:00.440]  Im ersten Beispiel geht es um den Zugriff auf ein entferntes Dateisystem.
+[00:09:00.440 --> 00:09:05.960]  Die bekannteste Anwendung in diesem Zusammenhang ist NFS, das Netzwerks-System.
+[00:09:05.960 --> 00:09:08.320]  Das arbeitet ebenfalls RPC-basiert.
+[00:09:08.320 --> 00:09:15.440]  Nebenwärmen in System B gibt es ein Dateisystem, das ganz oder auch partiell in das Dateisystem
+[00:09:15.440 --> 00:09:19.400]  eines anderen Rechners eingebunden werden kann oder eingeblendet werden kann, muss man
+[00:09:19.400 --> 00:09:20.400]  sagen.
+[00:09:20.400 --> 00:09:25.920]  Die Dateien verbleiben lokal in B, aber es gibt einen Fernzugriff von A auf diese Dateien
+[00:09:25.920 --> 00:09:26.920]  in B.
+[00:09:26.920 --> 00:09:33.040]  Abgewickelt wird dies über einen Serverprozess, der NFS-D, also NFS-Demon heißt.
+[00:09:33.040 --> 00:09:40.560]  Über die RPC-Schnittstelle kann nun ein Mounting von Teilen dieses Dateisystems in das Dateisystem
+[00:09:40.560 --> 00:09:41.960]  von A stattfinden.
+[00:09:41.960 --> 00:09:50.280]  Auf diese Weise könnte der Unterbaum von /exportblad an dem Mountpoint/Phase vom Dateisystem von A
+[00:09:50.280 --> 00:09:54.200]  eingeblendet werden, wie in dem Bildchen veranschaulich.
+[00:09:54.200 --> 00:09:59.760]  Wenn nun ein Kleinprozess, zum Beispiel ein E-Max-Editor oder was auch immer, auf einer
+[00:09:59.760 --> 00:10:06.200]  Datei innerhalb dieses Unterbaums zugreifen möchte, wird das Betriebssystem von A nun
+[00:10:06.200 --> 00:10:10.200]  eben nicht die Platte aktivieren, um diese entsprechenden Informationen zu holen, sondern
+[00:10:10.200 --> 00:10:18.440]  stattzessen einen RPC absetzen an B mit der Information, welche Datei jetzt gelesen oder
+[00:10:18.440 --> 00:10:20.040]  geschrieben werden soll.
+[00:10:20.040 --> 00:10:25.720]  Dazu kontaktiert er den Serverprozess in B, das ist die Portnummer 2049.
+[00:10:25.720 --> 00:10:34.960]  Bei dem zweiten Beispiel, dem ebenfalls ein kleinen Servermodell zugrunde liegt, geht
+[00:10:34.960 --> 00:10:40.440]  es um das Einloggen in ein entferntes System, zum Beispiel über SSH und das anschließende
+[00:10:40.440 --> 00:10:42.160]  Arbeiten auf diesem System.
+[00:10:42.160 --> 00:10:48.200]  Unser Nutzer an System A wird vielleicht an seiner Tastatur SSH und B eintippen.
+[00:10:48.200 --> 00:10:54.440]  Diese Anfrage geht erstmal an den lokalen Klein-SSH-Prozess, der veranlasst das lokale
+[00:10:54.440 --> 00:10:57.320]  Betriebssystem eine Verbindung zu Rechner B aufzubauen.
+[00:10:57.320 --> 00:11:02.960]  Die Empfängerportnummer des SSH-Demons im Server-System ist 22.
+[00:11:02.960 --> 00:11:09.280]  Auf Rechner B empfängt nun der SSH-Demon diese Nachricht mit entsprechender Authentisierung,
+[00:11:09.280 --> 00:11:11.280]  die jetzt hier nicht weiter ausgeführt werden soll.
+[00:11:11.280 --> 00:11:18.320]  Der SSH-Demon startet daraufhin einen Shell-Prozess im lokalen Rechner B und kommuniziert mit
+[00:11:18.320 --> 00:11:22.480]  ihm über ein sogenanntes Pseudotity-Wire, also ein virtuelles Terminal.
+[00:11:22.480 --> 00:11:27.760]  Das ermöglicht es, dass der Shell-Prozess gar nicht wissen muss, dass gerade ein Fernzugriff
+[00:11:27.760 --> 00:11:28.760]  erfolgt.
+[00:11:28.760 --> 00:11:34.920]  Er arbeitet also mit seiner normalen lokalen Terminal-Schnittstelle, nimmt also die Aufträge,
+[00:11:34.920 --> 00:11:39.240]  die Kommandos scheinbar von einer lokalen Tastatur hingegen und schreibt seine Antworten
+[00:11:39.240 --> 00:11:41.040]  scheinbar auf den lokalen Bildschirmen.
+[00:11:41.040 --> 00:11:46.280]  In Wirklichkeit wird aber die gesamte Kommunikation über den SSH-Demon geleitet, der mit dem
+[00:11:46.280 --> 00:11:51.200]  SSH-Klein-Prozess über die offene Socket-Verbindung kommuniziert.
+[00:11:51.200 --> 00:11:57.720]  Und so landen alle Eingaben unseres Nutzers letztlich bei dem Shell-Prozess im anderen
+[00:11:57.720 --> 00:12:02.920]  Rechner und alle Ausgaben von dort wieder zurück auf den Bildschirm unseres Nutzers.
+[00:12:02.920 --> 00:12:07.600]  Da unser Shell-Prozess natürlich auch wieder Kindprozesse erzeugen kann und den, den
+[00:12:07.600 --> 00:12:12.280]  die Kontrolle über Tastatur und Bildschirmen übergeben kann, kann unser Nutzer natürlich
+[00:12:12.280 --> 00:12:15.680]  auch mit anderen entfernten Prozessen auf diese Weise kommunizieren.
+[00:12:15.680 --> 00:12:26.400]  Die in diesem Folienstapel besprochenen Beispiele für potenzielle Kommunikationsprobleme und
+[00:12:26.400 --> 00:12:31.080]  wie man sie vielleicht lösen kann, sollten deutlich gemacht haben, dass es Absprachen
+[00:12:31.080 --> 00:12:35.960]  braucht zwischen den Kommunikationspartnern über den Kommunikationsablauf, aber auch
+[00:12:35.960 --> 00:12:37.480]  die Nachrichtenformate.
+[00:12:37.480 --> 00:12:42.120]  Diese Absprachen sollten möglichst nicht bilateral zwischen je zwei Partner verabredet
+[00:12:42.120 --> 00:12:46.000]  werden müssen, das wäre viel zu umständlich, sondern die sollten möglichst universell
+[00:12:46.000 --> 00:12:47.200]  einsetzbar sein.
+[00:12:47.200 --> 00:12:50.640]  Deshalb gibt es in diesem Bereich eine internationale Standardisierung.
+[00:12:50.640 --> 00:12:56.480]  Solche Kommunikationsabsprachen werden auch Protokolle genannt und Protokolle können
+[00:12:56.480 --> 00:13:01.840]  zum Beispiel Mechanismen bereitstellen zur Informationsrepräsentation, Fehlersicherung,
+[00:13:01.840 --> 00:13:07.520]  Flusskontrolle, Adressierung oder auch Netzkoppelung, um nur mal ein paar Beispiele zu nennen.
+[00:13:07.520 --> 00:13:12.120]  Da die Menge der erforderlichen Absprachen deutlich zu kompliziert ist für ein einziges
+[00:13:12.120 --> 00:13:16.200]  Protokoll, hat man sich vor vielen Jahren entschieden eine Hierarchie von Protokollen
+[00:13:16.200 --> 00:13:20.440]  zu nutzen, also verschiedene Ebenen von Absprachen, die aufeinander aufbauen.
+[00:13:20.440 --> 00:13:31.120]  Die klassische Form einer solchen Hierarchie ist das sogenannte OSI-Modell der ISO der
+[00:13:31.120 --> 00:13:33.480]  International Organization for Standardization.
+[00:13:33.480 --> 00:13:39.440]  OSI steht für Open Systems Interconnections und in dieser Kommunikationsarchitektur hat
+[00:13:39.440 --> 00:13:46.400]  man sieben aufeinander aufbauende Schichten für einen solchen Kommunikationsvorgang identifiziert.
+[00:13:46.400 --> 00:13:51.240]  Auf der untersten Schicht der Bittebertragung oder Englisch-Physikallär geht es um die
+[00:13:51.240 --> 00:13:54.240]  Vertragung von Bitstrummen und Tackentformationen.
+[00:13:54.240 --> 00:13:59.120]  Darauf aufbauend gibt es die Abschnittsicherung Englisch-Dataling-Lär.
+[00:13:59.120 --> 00:14:03.040]  Dort werden normalerweise größere Informationseinheiten gebildet.
+[00:14:03.040 --> 00:14:07.800]  Es gibt nicht selten eine Fehlererkennung, manchmal auch eine Fehlerbehebung und Flusskontrolle
+[00:14:07.800 --> 00:14:12.160]  und unter Umständen auch noch etwas, was Media Access Control genannt wird, also ein
+[00:14:12.160 --> 00:14:16.680]  Verfahren, was entscheidet, welche Stationen wann eigentlich senden darf.
+[00:14:16.680 --> 00:14:21.000]  Darauf aufbauend haben wir die Vermittlungsschicht Englisch-Network-Lär.
+[00:14:21.000 --> 00:14:25.680]  Hier geht es vor, nämlich darum, das andere Endsystem zu erreichen, über möglicherweise
+[00:14:25.680 --> 00:14:30.000]  mehrere Netzknoten hinweg, gegebenenfalls sogar mehrere Netze hinweg.
+[00:14:30.000 --> 00:14:34.240]  Da Netze sehr unterschiedliche Eigenschaften haben können, wie wir uns ja zum Beispiel
+[00:14:34.240 --> 00:14:38.520]  in den verschiedenen Netztropologien in dem vorigen Teil angeguckt haben, bieten
+[00:14:38.520 --> 00:14:44.560]  sie in Anwendungen auch ganz unterschiedliche Dienstgüten, also Übertragungseigenschaften.
+[00:14:44.560 --> 00:14:49.600]  Um dies nun an die Bedürfnisse der Anwendung anzupassen, gibt es die Transportschicht,
+[00:14:49.600 --> 00:14:54.040]  die gewissermaßen alles ergänzt, was die Anwendung braucht, aber das darunter liegende
+[00:14:54.040 --> 00:14:55.720]  Netz möglicherweise nicht liefert.
+[00:14:55.720 --> 00:15:02.840]  Die Kommunikationssteuerungsschicht Englisch-Session-Layer war mal eine Idee der USI-Entwickler,
+[00:15:02.840 --> 00:15:07.400]  komplexe Anwendungen nochmal irgendwie unterzustrukturieren, hat sich allerdings nicht wirklich durchgesetzt.
+[00:15:07.400 --> 00:15:13.920]  Die Darstellungsschicht Englisch-Presentation-Layer war eine Idee der USI-Entwickler, den Regeln
+[00:15:13.920 --> 00:15:17.760]  der Informationsrepräsentation in einer eigenen Schicht zu bündeln.
+[00:15:17.760 --> 00:15:22.280]  Auch das hat sich eigentlich als solches nicht durchgesetzt, sondern wird heutzutage typischerweise
+[00:15:22.280 --> 00:15:24.960]  in den Anwendungen mitrealisiert.
+[00:15:24.960 --> 00:15:30.680]  Und lasst noch least ganz oben die Anwendungsschicht, wo die einzelnen Kommunikationsanwendungen
+[00:15:30.680 --> 00:15:36.160]  bereitgestellt werden, sei es nur ein Webzugang oder ein E-Mail-Dienst oder vielleicht auch
+[00:15:36.160 --> 00:15:37.680]  eine Conferencing-Anwendung.
+[00:15:37.680 --> 00:15:47.560]  Das Internet ist ein Zusammenschluss heterogene einzelner Netze, die ganz unterschiedliche
+[00:15:47.560 --> 00:15:48.880]  Eigenschaften haben können.
+[00:15:48.880 --> 00:15:53.480]  Und im Kontext der Protokoll-Standardisierung im Rahmen der Internetentwicklung hat man
+[00:15:53.480 --> 00:15:59.480]  sich daher ein etwas vereinfachtes Architekturmodell überlegt, was genau diesen Netzkopplungsgedanken
+[00:15:59.480 --> 00:16:01.080]  in den Mittelpunkt stellt.
+[00:16:01.080 --> 00:16:06.760]  Darunter befinden sich halt die Protokoller konkreter einzelner Netze, die möglicherweise
+[00:16:06.760 --> 00:16:10.640]  auch noch mal in mehrere Schichten unterteilt sind, im Sinne des OSI-Modells, aber auch
+[00:16:10.640 --> 00:16:12.440]  nicht zwingend so sein müssen.
+[00:16:12.440 --> 00:16:17.480]  Darüber haben wir die eigentliche Netzkopplungsebene und insbesondere das sogenannte Protokoll-IP,
+[00:16:17.480 --> 00:16:19.080]  das Internetprotokoll.
+[00:16:19.080 --> 00:16:23.240]  Darüber gibt es ebenfalls die Transportschicht, das ist auch ganz ähnlich wie in OSI.
+[00:16:23.240 --> 00:16:26.600]  Die bekanntesten Protokolle hier sind TCP und UDP.
+[00:16:26.600 --> 00:16:30.680]  Die Kommunikationssteuerungsschicht wurde nicht von OSI übernommen, weil sie in der Regel
+[00:16:30.680 --> 00:16:32.240]  als solche nicht erforderlich ist.
+[00:16:32.240 --> 00:16:37.200]  Die Aufgaben der Darstellungsschicht wurden in die Anwendung integriert, die wie bei
+[00:16:37.200 --> 00:16:39.640]  OSI die oberste Schicht darstellen.
+[00:16:39.640 --> 00:16:46.600]  Hier noch die Verständnisfragen zu Teil 2.
+[00:16:46.600 --> 00:16:55.520]  In diesem Folienstapel haben wir einen ersten Einblick in die Welt der Rechnernetzer uns
+[00:16:55.520 --> 00:16:56.520]  angeschaut.
+[00:16:56.520 --> 00:17:01.560]  Die dort verwendeten Kommunikationsverfahren arbeiten in der Regel mit asynchronen Nachrichten-Austausch.
+[00:17:01.560 --> 00:17:06.320]  Wir haben uns eine ganze Reihe verschiedener Problembereiche angeschaut, die gelöst werden
+[00:17:06.320 --> 00:17:10.320]  müssen, damit so ein Kommunikationsvorgang funktioniert.
+[00:17:10.320 --> 00:17:16.280]  Absprachen zwischen Sender und Empfänger über die konkreten Regeln der Kommunikation,
+[00:17:16.280 --> 00:17:21.440]  also wie zum Beispiel diese Probleme jeweils gelöst werden sollen, nennt man Protokolle.
+[00:17:21.440 --> 00:17:26.920]  In realen Kommunikationsarchitekturen werden Hierarchien von Protokollen gebildet und dabei
+[00:17:26.920 --> 00:17:33.000]  haben wir die beiden bekanntesten kurz gestreift, das sogenannte OSI-Modell und das etwas vereinfachte
+[00:17:33.000 --> 00:17:34.000]  Internetmodell.
+[00:17:34.000 --> 00:17:43.440]  Und hier nochmal die Verständnisfragen zu diesem ganzen Folienstapel im Überblick.
+[00:17:43.440 --> 00:17:46.000]  Danke.

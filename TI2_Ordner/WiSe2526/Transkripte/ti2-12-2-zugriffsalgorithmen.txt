@@ -1,0 +1,66 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil geht es nun um verschiedene Zugriffsalgorithmen für Plattenblöcker.
+[00:00:07.000 --> 00:00:17.000]  Auch geschickt auf der Platte angeordnete Dateien erfordern natürlich Armbewegungen.
+[00:00:17.000 --> 00:00:25.000]  Es kann ja auch sein, dass ein Prozess mehrere Dateien gleichzeitig offen hat und immer wieder auf die eine und die andere zugreift
+[00:00:25.000 --> 00:00:37.000]  oder dass mehrere aktive Prozesse eben verschiedene Dateien offen haben und zum Beispiel in einem Mehrprozessersystem in kurzer Abfolge auf verschiedene Dateien aus verschiedenen Prozessen zugegriffen wird.
+[00:00:37.000 --> 00:00:41.000]  Es lohnt sich also durchaus über eine Zugriffsstrategie nachzudenken.
+[00:00:41.000 --> 00:00:46.000]  Nehmen wir an, es stehen gerade mehrere Aufträge an die Platte gleichzeitig an.
+[00:00:46.000 --> 00:00:52.000]  Wir haben also so eine Art Auftragswarteschlange, dann stellt sich die Frage, in welcher Reihenfolge wir diese Aufträge abarbeiten.
+[00:00:52.000 --> 00:00:56.000]  Dazu werden wir uns jetzt im Folgenden verschiedene Varianten anschauen.
+[00:00:56.000 --> 00:01:06.000]  Und da es einfacher zu erklären ist, stellen wir uns da jetzt mal einen Schrittmotor vor, den Arm mit konstanter Geschwindigkeit von Spur zu Spur verschiebt.
+[00:01:06.000 --> 00:01:10.000]  Wir haben also ein lineares Verhältnis von Strecke zur Zeit.
+[00:01:10.000 --> 00:01:21.000]  Um die verschiedenen betrachteten Algorithmen besser einordnen zu können, gucken wir uns das Ganze an einem konkreten Beispiel an.
+[00:01:21.000 --> 00:01:26.000]  Unsere fiktive Platte hat 12 Spuren hier auf der Y-Achse aufgetragen.
+[00:01:26.000 --> 00:01:36.000]  Zu einem bestimmten Zeitpunkt legen 5 Aufträge abc.de an für die Spuren 2, 12, 3, 10 und 1.
+[00:01:36.000 --> 00:01:41.000]  Initial ist unser Schreibleselkopf oberhalb der Spur 5.
+[00:01:46.000 --> 00:01:53.000]  Der erste betrachtete Algorithmus heißt "Erfirst come, first served" oder "FCFS"
+[00:01:53.000 --> 00:02:01.000]  verhält sich also ganz ähnlich wie der FIFO Algorithmus, den wir in anderen Stellen jetzt schon mal kennengelernt haben beim Scheduling oder auch als Verdrehenungsstrategie.
+[00:02:01.000 --> 00:02:06.000]  Die Abarbeitung unserer Aufträge erfolgt also hier in der Reihenfolge des Eingangs.
+[00:02:06.000 --> 00:02:13.000]  Da wir einen Schrittmotor annehmen, bewegt sich der Arm ab dem Zeitpunkt A, an dem der erste Auftrag eingeht,
+[00:02:13.000 --> 00:02:24.000]  mit konstanter Geschwindigkeit von Spur 5 zu Spur 2, danach mit derselben Geschwindigkeit zu Spur 12, dann zu 3, dann zu 10, dann zu 1.
+[00:02:24.000 --> 00:02:35.000]  Dieser Algorithmus produziert eine sehr schlechte Auslastung, wenn die Aufträge wild über die Platte verteilt eingehen, da dies jedes Mal lange Armbewegungen nach sich zieht.
+[00:02:40.000 --> 00:02:50.000]  Die Grafik sehen ungefähr so aus wie in diesem Bildchen, wenn wir es doch nicht mit einem Schrittmotor zu tun haben, sondern mit einer impulsbasierten Positionierung des Arms.
+[00:02:50.000 --> 00:03:00.000]  Das mag dann vielleicht ein bisschen schneller gehen, weil die Zielspur jeweils schneller erreicht wird, aber es ändert nichts daran, dass wir relativ viele Armbewegungen haben in diesem Beispiel.
+[00:03:05.000 --> 00:03:16.000]  Der zweite Algorithmus heißt Shortest Seek First oder SSF und verwendet ähnliche Prinzipien wie der Shortest Job Next Algorithmus beim Scheduling.
+[00:03:16.000 --> 00:03:25.000]  Wir nehmen also jenen Auftrag als nächstes, der die kürzeste Armbewegung produziert und sortieren unsere Auftragswarteschlange entsprechend um.
+[00:03:25.000 --> 00:03:27.000]  Es geht natürlich nochmal wieder gleich los.
+[00:03:27.000 --> 00:03:33.000]  Der Algorithmus von Spur 5 wird erst einmal Spur 2 angefahren, das war ja nun der erste Auftrag.
+[00:03:33.000 --> 00:03:40.000]  Nachdem dieser erledigt ist, liegt bereits der Auftrag für Spur 12 und für Spur 3 an.
+[00:03:40.000 --> 00:03:45.000]  Obwohl der Auftrag für 12 älter ist, wird zunächst einmal Spur 3 angefahren.
+[00:03:45.000 --> 00:03:50.000]  Danach liegt auch der Auftrag für 1 schon vor, also wird jetzt erst einmal 1 angefahren.
+[00:03:50.000 --> 00:03:55.000]  Und erst dann bewegt sich der Arm hin zu Spur 10 und Spur 12.
+[00:03:55.000 --> 00:03:59.000]  Wir haben auf diese Weise viele Aufträge in kurzer Zeit erledigen.
+[00:03:59.000 --> 00:04:05.000]  Es hat also eine relativ gute Auslastung und die zum konkreten Beispiel sieht das Gesamtergebnis eigentlich ziemlich gut aus.
+[00:04:05.000 --> 00:04:10.000]  Aber das liegt nur daran, dass nach E keine weiteren Aufträge mehr gekommen sind.
+[00:04:10.000 --> 00:04:21.000]  Hätte der Auftragseingang so ausgesehen wie in dieser Grafik, gäbe es eine nicht leere Wahrscheinlichkeit,
+[00:04:21.000 --> 00:04:26.000]  dass der Arm sich immer wieder in den unteren Spuren hin und her bewegt
+[00:04:26.000 --> 00:04:30.000]  und die Aufträge für die höheren Spuren überhaupt nicht abgabeltet werden können.
+[00:04:30.000 --> 00:04:33.000]  Das heißt alte Aufträge können hier verhungern.
+[00:04:33.000 --> 00:04:42.000]  Stellt sich also die Frage, wie eigentlich ein guter Algorithmus aussieht.
+[00:04:42.000 --> 00:04:45.000]  Sehr beliebt ist hier der sogenannte Fahrstuhlalgorithmus.
+[00:04:45.000 --> 00:04:51.000]  Tatsächlich verhält sich unser Arm in diesem Falle im Grundsatz ähnlich wie ein Fahrstuhl,
+[00:04:51.000 --> 00:04:56.000]  der solange nach oben fährt, solange es Aufträge gibt, die nach oben führen,
+[00:04:56.000 --> 00:05:02.000]  dann seine Richtung umkehrt und solange nach unten fährt, solange es Aufträge gibt, die nach unten führen.
+[00:05:02.000 --> 00:05:06.000]  Auch diesmal wird natürlich der Arm sich zunächst auf Spur 2 bewegen.
+[00:05:06.000 --> 00:05:14.000]  Sobald dieser Auftrag erledigt ist, stellt er fest, dass es keine weiteren Aufträge gibt, die in dieser Richtung anstehen.
+[00:05:14.000 --> 00:05:18.000]  Also dreht er die Richtung um, fährt dann Spur 3 an.
+[00:05:18.000 --> 00:05:24.000]  Nachdem das erledigt ist, gibt es aber noch Aufträge an Spur 10 und 12.
+[00:05:24.000 --> 00:05:26.000]  Also bleibt die Richtung erstmal erhalten.
+[00:05:26.000 --> 00:05:33.000]  Nach Erlebigung von Auftrag B in Spur 12 fährt er dann wieder runter zur Spur 1.
+[00:05:33.000 --> 00:05:37.000]  In diesem konkreten Beispiel sieht das auch relativ langwierig aus.
+[00:05:42.000 --> 00:05:48.000]  Aber auch bei vielen Aufträgen kann man so noch akzeptable Abarbeitungszeiten ermöglichen.
+[00:05:48.000 --> 00:05:53.000]  Es kann kein Verhungern von Aufträgen geben, wie in diesem Bildchen nochmal angedeutet.
+[00:05:53.000 --> 00:06:03.000]  Eine Variante des Algorithmuses bestätzt darin, dass man in einem Bewegungsablauf
+[00:06:03.000 --> 00:06:07.000]  von einer Spur zur nächsten Spur, für die ein Auftrag anliegt,
+[00:06:07.000 --> 00:06:14.000]  zwischenstops einlegt, wenn mittlerweile ein neuer Auftrag für eine dieser Zwischenspuren bekannt geworden ist.
+[00:06:14.000 --> 00:06:20.000]  So könnte es in unserem Beispiel sein, dass während der Bewegung von Spur 5 zu Spur 2
+[00:06:20.000 --> 00:06:27.000]  der Auftrag für 3 rechtzeitig eingeht, dass man ihn bereits bei dieser Abwärtsbewegung mit erledigen kann.
+[00:06:27.000 --> 00:06:32.000]  Allerdings kann diese Variante offensichtlich nur eingesetzt werden, wenn es sich um einen Schrittmotor handelt.
+[00:06:32.000 --> 00:06:39.000]  Der anderenfalls ja beim Start der Bewegung bereits ein Impulsrichtungsspur hat gesetzt wird.
+[00:06:39.000 --> 00:06:46.000]  Der Fahrstuhlalgorithmus ist also ein relativ brauchbarer Algorithmus für die Organisation von Aufträgen an eine Platte.
+[00:06:46.000 --> 00:06:52.000]  Er wird daher auch häufig eingesetzt, gegebenenfalls in Varianten und Optimierungen.
+[00:06:57.000 --> 00:07:01.000]  An dieser Stelle bietet sich nun wieder eine kleine Aufgabe an.
+[00:07:01.000 --> 00:07:05.000]  Gegeben sei eine gewisse Reihenfolge von Aufträgen an eine Platte.
+[00:07:05.000 --> 00:07:13.000]  Zeitpunkt und Spur sind in diese Grafik eingemalt und die Geschwindigkeit der Armbewegung sei auch hier konstant
+[00:07:13.000 --> 00:07:17.000]  und ist ebenfalls für diesen ersten Bewegungsschritt eingezeichnet.
+[00:07:17.000 --> 00:07:26.000]  Daraus ergibt sich jetzt die Frage, wie die angegebenen Plattenzugreffer auf der Basis eines solchen Fahrstuhlalgorithmus abgearbeitet werden.
+[00:07:26.000 --> 00:07:55.200]  An der Stelle, die

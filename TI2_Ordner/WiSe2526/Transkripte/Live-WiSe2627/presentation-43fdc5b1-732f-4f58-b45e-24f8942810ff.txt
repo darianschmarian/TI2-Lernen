@@ -1,0 +1,758 @@
+﻿[00:00:00.000 --> 00:00:08.600]  Wie angekündigt soll es heute um den großen Block, oder startet heute der große Block über
+[00:00:08.600 --> 00:00:13.520]  Nebenläufigkeit, das wird uns noch ein bisschen länger beschäftigen. Immerhin hat es dieser
+[00:00:13.520 --> 00:00:19.360]  Begriff ja in den Titel der Veranstaltung geschafft und ist insofern auch ein sehr großer
+[00:00:19.360 --> 00:00:24.720]  Schwerpunkt in dieser Veranstaltung. So nun aber tatsächlich zum Buten des Unix-Systems,
+[00:00:24.720 --> 00:00:32.400]  das war ja beim letzten Termin noch offen geblieben und letztendlich geht es nur darum,
+[00:00:32.400 --> 00:00:40.360]  dass die Maschine, die erst mal aus einem Prozessor besteht, der Instruktionen ausführen kann,
+[00:00:40.360 --> 00:00:44.920]  noch nicht so richtig weiß, was für sie eigentlich tun soll, was für ein Betriebssystem ist da jetzt
+[00:00:44.920 --> 00:00:54.560]  drauf und deswegen gibt es einen Baustein, das ist normalerweise eben ein einmal programmierbares
+[00:00:54.560 --> 00:01:01.120]  read-only-memory, also da wird Code reingeschrieben und danach ist er nicht ohne weiteres veränderbar,
+[00:01:01.120 --> 00:01:09.840]  also dieses erasable programmable ROM heißt, dass normalerweise mit UV-Licht oder anderen
+[00:01:09.840 --> 00:01:15.760]  Möglichkeiten erst einmal dieses Gerät wieder bestrahlt werden muss, damit die Bits zurückgesetzt
+[00:01:15.760 --> 00:01:20.160]  werden und man es neu beschreiben kann, manchmal geht es auch elektrisch ähnlich wie beim SSD-Speicher,
+[00:01:20.160 --> 00:01:26.880]  ist aber eben schon so gedacht, dass es nicht ohne weiteres verändert werden kann,
+[00:01:26.880 --> 00:01:36.240]  sondern vorzugsweise nur vom Hersteller und dort drin befindet sich Code, der eben angesprungen
+[00:01:36.240 --> 00:01:43.840]  wird, wenn der Rechner mit Strom versorgt wird, also dann geht genau dieser Programmcode los und der
+[00:01:43.840 --> 00:01:50.160]  Rechner dient eigentlich nur dazu herauszufinden, welche Bootmedien gibt es eigentlich auf dem
+[00:01:50.160 --> 00:01:56.480]  System und dann letztendlich die Kontrolle an dieses Gerät weiterzugeben. Heutzutage ist hier noch ein
+[00:01:56.480 --> 00:02:02.520]  bisschen mehr Logik drin, da gibt es auch so genannte Mikrokode teilweise, der dann auch wirklich
+[00:02:02.520 --> 00:02:10.160]  gelegentlich mal aktualisiert werden kann über ein sogenanntes Firmware Update und das dann eben
+[00:02:10.160 --> 00:02:14.320]  auch noch ein bisschen genauer steuern kann, wird jetzt zum Beispiel nach einer Festplatte oder
+[00:02:14.320 --> 00:02:20.560]  sonstigen Massenspeicher gesucht, der gebutet werden soll oder von dem gebutet werden soll oder
+[00:02:20.560 --> 00:02:24.760]  über das Netz, da gibt es dann auch unterschiedliche Möglichkeiten, wie das geht und je nachdem,
+[00:02:24.760 --> 00:02:31.280]  ob dieser Bootstrapcode diese Möglichkeiten implementiert oder nicht, kann dann eben zum
+[00:02:31.280 --> 00:02:38.400]  Beispiel auch das Image, das dann gebutet werden soll über das Netz runtergeladen werden oder
+[00:02:38.400 --> 00:02:46.240]  eben der klassische Weg direkt von der Festplatte und wenn es eine lokale Platte gibt, dann wird
+[00:02:46.240 --> 00:02:52.280]  einfach erstmal der erste Block, der sich auf diesem Massenspeicher befindet, gelesen, um
+[00:02:52.280 --> 00:02:59.840]  herauszufinden, welche Dateisysteme befinden sich, an welcher Stelle auf diesem Datenträger und je nach
+[00:02:59.840 --> 00:03:06.560]  gewählter Partition, die dann eben einen Betriebssystem normalerweise enthält, würde dann
+[00:03:06.560 --> 00:03:13.280]  dann eben Betriebssystem spezifische Teile gelesen. Wenn es keinen Massenspeicher gibt,
+[00:03:13.280 --> 00:03:20.600]  sondern zum Beispiel eben über das Netz gebutet werden soll, dann empfällt natürlich das Lesen
+[00:03:20.600 --> 00:03:28.960]  dieses ersten Blocks im Dateisystem beziehungsweise der der sogenannten Bootpartition und dann wird
+[00:03:28.960 --> 00:03:37.920]  direkt mit dem Lesen des Images für den Betriebssystem Kern weitergemacht. Oder Unix ist der eben auf der
+[00:03:37.920 --> 00:03:45.640]  Bootpartition in der Wurzelverzeichnis und heißt "VM Unix", N-Linux heißt der VM Linux, wirklich
+[00:03:45.640 --> 00:03:52.720]  mit Z am Ende liegt normalerweise heute in einer Bootpartition, nicht hier in der
+[00:03:52.720 --> 00:03:58.720]  Bootpartition, sondern dort wird dann an der Stelle, wo der Bootstrap Code das erwartet,
+[00:03:58.720 --> 00:04:06.360]  einfach ein Symbolik Link auf den eigentlichen Bootcode oder Betriebssystem Code normalerweise
+[00:04:06.360 --> 00:04:12.760]  dann eben mit einer Versionsnummer noch dahinter in den Dateinamen codiert, dann aufgerufen.
+[00:04:12.760 --> 00:04:21.040]  So und dieser Betriebssystem Kern, der würde jetzt eben diesen handgearbeiteten Prozess
+[00:04:21.040 --> 00:04:26.280]  Null bei der Initialisierung erzeugen, der dann letztendlich der Innetprozess oder
+[00:04:26.280 --> 00:04:32.200]  den Innetprozess erzeugt. Also ab da kann man fork aufrufen, dann gibt es ein Prozess,
+[00:04:32.200 --> 00:04:39.280]  der für solche Dinge wie Swapping zuständig ist, dann eben diesen Prozess 1, der eigentlich die
+[00:04:39.280 --> 00:04:44.520]  ganze Arbeit im laufenden System macht, den wir immer Innetprozess genannt haben, der heute
+[00:04:44.520 --> 00:04:50.240]  ganz typischerweise bei modernen Linux Distributionen von SystemD übernommen wird und auf anderen
+[00:04:50.240 --> 00:04:55.880]  Betriebssystemen unter Umständen einen anderen Namen trägt, aber genau diese Aufgaben übernimmt
+[00:04:55.880 --> 00:05:03.920]  und dann gibt es noch weitere Hilfsprozesse, zum Beispiel den PageDemon, der eben für das
+[00:05:03.920 --> 00:05:09.000]  Paging zuständig ist, darüber hatten wir vor einer Weile auch gesprochen. So das ist eigentlich
+[00:05:09.000 --> 00:05:15.520]  der wesentliche Ablauf, der grundsätzlich abläuft und an den der ein oder anderen Stelle
+[00:05:15.520 --> 00:05:24.240]  kann es mal Abweichungen im Detail geben, zum Beispiel bei der Namensnennung oder ob eben
+[00:05:24.240 --> 00:05:29.920]  überhaupt übers Netz gebutet werden kann und wie es dann hier unten weiter geht, aber dieses
+[00:05:29.920 --> 00:05:36.560]  grundsätzliche vom Nichts zu einem laufigen Betriebssystem kommen dessen Betriebssystem Image
+[00:05:36.560 --> 00:05:43.240]  auf der Festplatte steht oder auf irgendeinem Weg in diesem zweiten Schritt überhaupt erst
+[00:05:43.240 --> 00:05:51.280]  mal gefunden werden muss, der ist eigentlich bei jedem System mit einem austauschbaren Betriebssystem
+[00:05:51.280 --> 00:06:01.080]  gleich. So und hier kommt jetzt letztendlich eine kleine Wiederholung dieser Innetprozess, der führt
+[00:06:01.080 --> 00:06:09.760]  normalerweise dann konfigurierbare Hilfsprogramme aus, die dann eben genauer steuern, was auf dem
+[00:06:09.760 --> 00:06:14.560]  System passiert und wenn er damit fertig ist, dann ist er eigentlich nur noch dafür zuständig
+[00:06:14.560 --> 00:06:20.880]  Zombies einzusammeln und zu gucken, ob Prozesse die zum Betriebssystem gehören aus irgendeinem
+[00:06:20.880 --> 00:06:27.640]  Grund sich beendet haben und neu gestartet werden müssen, also das Respawn sozusagen und die,
+[00:06:27.640 --> 00:06:35.360]  das konfigurierbare Hochfahren des Systems, was dann also Initialisierung von angeschlossenen
+[00:06:35.360 --> 00:06:42.920]  Geräten übernimmt, was vielleicht diese Dateisystem Konsistenzprüfung macht, wenn festgestellt
+[00:06:42.920 --> 00:06:48.680]  wird, dass bei einem vorherigen Ausschalten des Rechners das System nicht sauber runtergefahren
+[00:06:48.680 --> 00:06:55.160]  worden ist, sondern es irgendwie ein System Crash gab, dann eben Dateisysteme ran mounten,
+[00:06:55.160 --> 00:07:01.240]  das ist normalerweise in irgendeiner Form von Konfigurationsdatei vermerkt, welche Systeme,
+[00:07:01.240 --> 00:07:06.400]  also welche Dateisysteme, an welcher Stelle in dem Baum ran gemountet werden sollen oder unter
+[00:07:06.400 --> 00:07:11.440]  Windows eben welchen Laufwerksbuchstaben sie dann tragen und dann werden weitere Hilfsprogramme,
+[00:07:11.440 --> 00:07:19.080]  zum Beispiel der Druckersbuler-Demon und ähnliches gestartet und schließlich dann die Prozesse,
+[00:07:19.080 --> 00:07:25.680]  die das einloggen über das Terminal erlauben, zwischendrin vielleicht auch nochmal die grafische
+[00:07:25.680 --> 00:07:32.960]  Nutzeroberfläche unter Windows ist das quasi integriert oder Unix Systemen, könnte man
+[00:07:32.960 --> 00:07:38.400]  jetzt noch auswählen, welche Nutzeroberfläche, also welcher Window Manager dort gestartet
+[00:07:38.400 --> 00:07:45.600]  werden muss, der letztendlich mit einem generischen Treiber für diese grafischen Anwendungen dann
+[00:07:45.600 --> 00:07:52.880]  sprechen kann. So und irgendwann ist die Arbeit zu Ende und ich hatte schon mehrfach angedeutet,
+[00:07:52.880 --> 00:07:58.720]  dass das System normalerweise auch kontrolliert wieder heruntergefahren wird, zum Beispiel indem
+[00:07:58.720 --> 00:08:07.720]  man eben auf den herunterfahren Knopf drückt oder eben auf dem Shell-Commando Shutdown angebt
+[00:08:07.720 --> 00:08:16.440]  und normalerweise wird dann eben an diesem Prozess 1 ein Signal gesendet, um das herunterfahren
+[00:08:16.440 --> 00:08:23.080]  dann wirklich einzuleiten. Im Prinzip könnt ihr das auch selbst machen, indem ihr an diesem
+[00:08:23.080 --> 00:08:33.120]  Prozess das Signal schickt und praktisch damit das Shutdown abkürzt. Damit dieses saubere herunterfahren
+[00:08:33.120 --> 00:08:40.200]  geht, werden keine neuen Prozesse mehr automatisch gestartet, denn ansonsten würde ja dieser Prozess,
+[00:08:40.200 --> 00:08:44.720]  der anfängt alles runterzufahren mit seiner Respawn-Funktion, dann dann immer wieder
+[00:08:44.720 --> 00:08:50.400]  dafür sorgen, dass die Prozesse wieder beginnen. Das wird also gestoppt. Dann werden allen
+[00:08:50.400 --> 00:08:56.920]  sonstigen Prozessen, die noch laufen, da eben über ein Signal mitgeteilt, dass sie sich jetzt beenden
+[00:08:56.920 --> 00:09:03.560]  sollen und dann wird eben nochmal wirklich datensynchronisiert, damit alles rausgeschrieben
+[00:09:03.560 --> 00:09:10.040]  ist, was auf dem Massenspeicher landen soll und der Systemaufruf halt. Der sorgt dann dafür,
+[00:09:10.040 --> 00:09:16.320]  dass wirklich die CPU eben auch angehalten wird, nicht mehr im Fetch Execute-Seikel ausführt
+[00:09:16.320 --> 00:09:22.440]  und im Idealfall normalerweise dann eben auch die Funktionalität, um wirklich elektrisch den
+[00:09:22.440 --> 00:09:28.480]  Strom auszuschalten, dann eben aktiviert wird und dann ist das System wirklich ausgeschaltet und
+[00:09:28.480 --> 00:09:35.120]  tut wirklich nichts mehr und muss dann wirklich über andere Mechanismen wieder eingeschaltet werden.
+[00:09:35.120 --> 00:09:47.360]  So, das nur noch mal kurz als eben Rekapitulation, was denn eigentlich jetzt beim Hochfahren und
+[00:09:47.360 --> 00:09:55.560]  beim Unterfahren eines Systems passiert. So, damit komme ich wie angekündigt zu dem Teil über
+[00:09:55.560 --> 00:10:02.400]  Nebenläufigkeit, mit dem wir uns jetzt bis zum Ende des Jahres und sogar noch ein bisschen Anfang
+[00:10:02.400 --> 00:10:10.000]  des nächsten Jahres beschäftigen werden. Und zwar ging es ja darum, dass im Betriebssystem
+[00:10:10.000 --> 00:10:17.520]  Betriebsmittel verwaltet werden, da haben wir vor allen Dingen CPU-Zeit und Speicher, aber eben auch
+[00:10:17.520 --> 00:10:22.440]  Massenspeicher kennengelernt und immer mal wieder den Zugriff auf irgendwelche Geräte,
+[00:10:22.440 --> 00:10:29.840]  das soll ich in Drucker darstellen und dann eben Terminal, also Tastatur und Ausgabegerät und
+[00:10:29.840 --> 00:10:36.240]  im einfachsten Fall und so ist letztendlich die Computertechnik auch entstanden, hat ein einzelner
+[00:10:36.240 --> 00:10:42.160]  Prozess alle Betriebsmittel für sich. Das ist die klassische Programmierung und wird deswegen
+[00:10:42.160 --> 00:10:50.400]  auch als Programmiermodell heute ganz oft eben noch angewendet. Virtueller Adressraum spielt
+[00:10:50.400 --> 00:10:56.400]  dem Prozess vor, er habe das gesamte System für sich und erst wenn man ganz genau hinguckt,
+[00:10:56.400 --> 00:11:04.920]  wird man sehen, dass das eben nicht so ist. Und solange keine Fehler vorliegen, ist die Ausführung
+[00:11:04.920 --> 00:11:12.240]  sehr deterministisch vorhersehbar. Also wenn man den gleichen Eingabewerte liefert, dann läuft
+[00:11:12.240 --> 00:11:16.040]  das Programm immer gleich ab und es kommt auch das gleiche Ergebnis raus. Das nennen wir
+[00:11:16.040 --> 00:11:22.520]  deterministisch. So aber weil wir natürlich die Ressourcen, die so ein Computer hat, deutlich
+[00:11:22.520 --> 00:11:29.840]  besser nutzen wollen, sind relativ schnell dann eben Multi-Prozess-System oder Multi-Tasking-Systeme
+[00:11:29.840 --> 00:11:35.960]  entstanden. Das heißt also mehrere Prozesse teilen sich zum einen die CPU, aber zum anderen eben
+[00:11:35.960 --> 00:11:43.760]  auch die anderen Ressourcen, also den Speicher, Massenspeicher und so weiter. Und je nachdem,
+[00:11:43.760 --> 00:11:50.560]  wie das Prozess Scheduling abläuft, können wir sehr unterschiedliche Abläufe haben,
+[00:11:50.560 --> 00:11:55.880]  abhängig einmal davon, was die Prozesse so tun. Gerade wenn sie interaktiv sind,
+[00:11:55.880 --> 00:12:01.680]  dann hängt ihr Verhalten natürlich sehr stark von Nutzeingaben ab. Aber unter anderem beim
+[00:12:01.680 --> 00:12:05.680]  Time-Sharing-Scheduling eben auch einfach von der Frage, wie viele Prozesse eigentlich wirklich
+[00:12:05.680 --> 00:12:11.920]  gerade ready to run sind und damit eben auch immer mal wieder CPU-Zeit benötigen. Das heißt also
+[00:12:11.920 --> 00:12:18.480]  im einfachsten Fall haben wir hier irgendwelche unterschiedlichen Abläufe und diese Situation
+[00:12:18.480 --> 00:12:26.400]  nennt man Nebenläufigkeit oder im englischen Concurrency, ganz einfach, weil diese Prozesse
+[00:12:26.400 --> 00:12:34.720]  jetzt um die Betriebsmittel in Konkurrenz stehen. Sie konkurrieren miteinander. Wenn das auf einem
+[00:12:34.720 --> 00:12:40.280]  CPU-Kern passiert und das wird beim Time-Sharing-Scheduling immer mal wieder sein, weil auf so einem
+[00:12:40.280 --> 00:12:48.040]  System eben deutlich mehr Prozesse gleichzeitig ready to run sind als Prozessorkerne verfügbar
+[00:12:48.040 --> 00:12:56.000]  sind, hat man eben dort so etwas wie quasi Parallelität und da wo Prozesse wirklich echt
+[00:12:56.000 --> 00:13:01.200]  gleichzeitig auf unterschiedlichen Prozessoren oder unterschiedlichen Kernen eines Prozessors
+[00:13:01.200 --> 00:13:07.080]  im Moment ausgeführt werden. Also wenn sie wirklich gleichzeitig running sind, dann haben wir sogar
+[00:13:07.080 --> 00:13:13.760]  echte Parallelität und diese beiden Dinge werden eben unter dem Begriff Nebenläufigkeit zusammengefasst.
+[00:13:13.760 --> 00:13:21.920]  So wie wir auch in den bisherigen Terminen gesehen haben, ist das im Prinzip überhaupt
+[00:13:21.920 --> 00:13:28.800]  total unkritisch, solange das Verhalten dieser Prozesse nicht gegenseitig Einfluss nimmt,
+[00:13:28.800 --> 00:13:36.560]  also zum Beispiel eben überschert Memory, sie gleichzeitig Änderungen an der gemeinsamen
+[00:13:36.560 --> 00:13:41.000]  Ressource vornehmen. Das ist der Teil, der uns jetzt im Folgenden auch ein bisschen genauer noch
+[00:13:41.000 --> 00:13:46.800]  beschäftigen wird. Solange sie das aber nicht tun, haben wir einen deterministischen Einzelablauf,
+[00:13:46.800 --> 00:13:52.600]  der vielleicht ein bisschen länger dauert, als wenn dieser Prozess exklusiv das gesamte System
+[00:13:52.600 --> 00:13:57.960]  für sich hätte, aber darüber hinaus keine weiteren Auswirkungen bemerkbar sind, also die
+[00:13:57.960 --> 00:14:04.160]  gleichen Eingaben führen zum gleichen internen Programmablauf und damit auch zum gleichen
+[00:14:04.160 --> 00:14:12.320]  Ergebnis. So, also im ersten Fall sagen wir, und das sind jetzt die Wechselwirkungen zwischen Prozessen,
+[00:14:12.320 --> 00:14:18.680]  die grundsätzlich erstmal nichts voneinander wissen und deswegen unbeabsichtigt in Konkurrenz
+[00:14:18.680 --> 00:14:24.880]  zueinander stehen. Und das kann man jetzt auch für unterschiedliche Betriebsmittel sich im Detail
+[00:14:24.880 --> 00:14:30.720]  anschauen, also solange sie einen Plattenblock beide lesen, der nicht weiter verändert wird,
+[00:14:30.720 --> 00:14:37.480]  ist das kein Problem. Das gilt auch für Hauptspeicher, wie gesagt Shared Memory, wenn beide die Daten
+[00:14:37.480 --> 00:14:44.440]  nur lesen. Da lesen sie eben dasselbe, das ist kein Problem. Bei Dateien ist es im Prinzip auch so,
+[00:14:44.440 --> 00:14:49.000]  da haben wir hier schon eine kleine Einschränkung, da gibt es den Positionszeiger, da muss man dann
+[00:14:49.000 --> 00:14:56.920]  eben schon wieder schauen, wenn der zweite Prozess durch ein Fog des Elternprozesses entstanden ist,
+[00:14:56.920 --> 00:15:03.480]  dann benutzt er auf einmal denselben Positionszeiger. Und das führt natürlich dazu, dass wenn ein
+[00:15:03.480 --> 00:15:09.000]  Prozess etwas tut, das Auswirkungen jeweils auf den anderen hat, denkt an die kleine Aufgabe,
+[00:15:09.000 --> 00:15:15.000]  die ich da letztes Mal vorgestellt habe. Bei der Tastatur steht hier das große Fragezeichen,
+[00:15:15.000 --> 00:15:21.400]  jedes gedrückte, jede gedrückte Taste bzw. jedes dadurch generierte Signal wird nur einmal
+[00:15:21.400 --> 00:15:25.800]  ausgeliefert. Das heißt also, das würde nur einer von beiden Prozessen bekommen. Das heißt, also
+[00:15:25.800 --> 00:15:31.680]  da haben wir schon die erste Stelle, wo selbst der lesende Zugriff Probleme bereiten kann und Drucker
+[00:15:31.680 --> 00:15:38.480]  im Sinne von Ausgabe gerät würde natürlich jetzt einfach nicht anwendbar sein, weil das Lesen
+[00:15:38.480 --> 00:15:45.480]  aus dem Drucker keinen Sinn ergibt. Beim Schreiben stehen hier deutlich mehr Fragezeichen, weil
+[00:15:45.480 --> 00:15:54.440]  natürlich jetzt sich die Daten, die dann zum Beispiel auf der Platte stehen oder im Speicher stehen,
+[00:15:54.440 --> 00:16:00.480]  natürlich verändern. Und das hat wiederum Auswirkungen auf die weitere Nutzung und vor allen
+[00:16:00.480 --> 00:16:08.840]  Dingen, wenn zwei Prozesse an derselben Stelle etwas ändern, dann kommt es darauf an, wann sozusagen
+[00:16:08.840 --> 00:16:13.760]  diese Änderung beobachtet wird, ob man jetzt das sieht, was der erste Prozess geschrieben hat oder
+[00:16:13.760 --> 00:16:18.640]  das, was der zweite Prozess geschrieben hat oder sogar ein Durcheinander entsteht. Ja bitte.
+[00:16:18.640 --> 00:16:26.400]  Du sagtest gerade das lesende Zugriff von der Tastatur praktisch, das Zeichen konsumiert,
+[00:16:26.400 --> 00:16:33.080]  völlig richtig gilt für alle Character Devices, also alle Geräte, die die zeichenorientierten
+[00:16:33.080 --> 00:16:41.760]  sequenzellen Beidstrom liefern. Da sind diese Beids dann zugeordnet an das Gerät bzw. den
+[00:16:41.760 --> 00:16:46.640]  Prozesse, der aus diesem Gerät liest. Da hast du völlig recht. Dankeschön, gut dahin weist.
+[00:16:46.640 --> 00:16:55.080]  So beim Schreiben in den Speicher hatten wir schon so ein bisschen darüber gesprochen,
+[00:16:55.080 --> 00:17:02.440]  als es darum ging, eine Pipe zu implementieren und wie das im Kern so passieren könnte. Das
+[00:17:02.440 --> 00:17:08.400]  schauen wir uns gleich nochmal an. Der Teil ist natürlich ähnlich wie Plattenblock schreiben
+[00:17:08.400 --> 00:17:15.640]  und auch da kann man natürlich eine Menge Änderungen gleichzeitig machen und Drucker,
+[00:17:15.640 --> 00:17:21.280]  das Beispiel kam schon mehrfach vor, wenn man die Druckjobs nicht voneinander trennen würde,
+[00:17:21.280 --> 00:17:26.920]  entkoppelt und dann wirklich jeden Job komplett bearbeiten, bevor der nächste dran kommt,
+[00:17:26.920 --> 00:17:32.800]  dann hätte man auf einmal Ausgaben verschiedener Prozesse auf demselben Blattpapieren und das
+[00:17:32.800 --> 00:17:41.320]  möchte man natürlich nicht haben. So, wir hatten so ein bisschen Beispielcode für die Realisierung
+[00:17:41.320 --> 00:17:46.040]  einer Pipe. Das könnte jetzt eben so sein, dass man einen Speicher hat und dann schreibt
+[00:17:46.040 --> 00:17:51.600]  ein Prozess dort rein und ein anderer Prozess liest raus. Und zur Implementierung muss man
+[00:17:51.600 --> 00:17:56.600]  sich einmal merken, wie viel hier von eigentlich gefüllt ist. Das würde man wahrscheinlich
+[00:17:56.600 --> 00:18:02.360]  als Ringpuffer machen, damit man dann eben auch noch praktisch dann vielfohrmäßig wieder was
+[00:18:02.360 --> 00:18:07.960]  einfügen kann. Davon ist hier jetzt mal wegabstrahiert. Man müsste sich dann vielleicht noch ein Index
+[00:18:07.960 --> 00:18:16.080]  merken. Wichtig sind hier die beiden Angaben. Wie viele Bytes oder wie viele Plätze sind insgesamt
+[00:18:16.080 --> 00:18:21.800]  überhaupt verfügbar, wie viele sind da frei und wie viel davon sind jetzt wirklich von diesen
+[00:18:21.800 --> 00:18:29.640]  Produzenten vom Prozess A bereits gefüllt worden. Und dann gab es so eine einfache
+[00:18:29.640 --> 00:18:34.800]  Implementierung, wo ich gesagt habe, so lange, also der Füllstandszeler sagt,
+[00:18:34.800 --> 00:18:42.280]  dass die Pipe ganz voll ist, soll dieser Prozess warten. Und erst wenn Count mindestens um 1
+[00:18:42.280 --> 00:18:47.280]  gesunken ist, dann darf ein weiteres Element angehängt werden. Und dann wird mit dieser
+[00:18:47.280 --> 00:18:54.400]  Instruktion count plus plus kändlich gemacht, dass jetzt wieder ein Element mehr verfügbar ist.
+[00:18:54.400 --> 00:19:00.640]  Count plus plus ist ja so ein taktische, einfach nur ein bisschen abkürzende Schreibweise für
+[00:19:00.640 --> 00:19:07.720]  count gleich count plus eins. Also das Lesen der Speicherstelle, die mit count bezeichnet wird,
+[00:19:07.720 --> 00:19:16.480]  eins drauf addieren und zurückschreiben. So in dieser Verbraucherprozess, der einfach nur lehrt,
+[00:19:16.480 --> 00:19:21.560]  der macht praktisch das Gegenstück, der schaut nach, solange noch keine Elemente in dieser
+[00:19:21.560 --> 00:19:29.720]  Pipe vorhanden sind, wartet er und sobald count ein Wert größer als null bekommt, würde ein Element
+[00:19:29.720 --> 00:19:38.120]  rausgenommen werden und dann kann man die Anzahl der verfügbaren Elemente verringern. Count minus,
+[00:19:38.120 --> 00:19:47.080]  minus das Gegenstück, count gleich, count minus eins. So und das Problem liegt eigentlich darin oder
+[00:19:47.080 --> 00:19:53.680]  eins der Probleme dieser Algorithmus hat ist, dass diese drei Schritte Lesen der Speicherstelle
+[00:19:53.680 --> 00:20:01.000]  verändern und zurückschreiben eben einzelne Operationen sind und dann kann es passieren,
+[00:20:01.000 --> 00:20:06.320]  das hatten wir in dem Beispiel schon einmal diskutiert, dass zum Beispiel nach dem Laden des
+[00:20:06.320 --> 00:20:12.520]  aktuellen Werts von count in diesem Beispiel ist das vielleicht mal 7. Dadurch, dass wir
+[00:20:12.520 --> 00:20:18.720]  time sharing scheduling haben oder vielleicht hier gerade eine Parallelität betrachten, aber im
+[00:20:18.720 --> 00:20:25.360]  Prinzip reicht es aus, wenn wir mal nur einen CPU-Kern anschauen und time sharing scheduling
+[00:20:25.360 --> 00:20:31.720]  annehmen, dann könnte es sein, dass die Zeitscheibe von diesem Prozess A nach dem Laden dieser Maschinen
+[00:20:31.720 --> 00:20:36.840]  oder nach dem Ausführen dieser Maschineninstruktion, also ein Wert count in ein Prozessorregister
+[00:20:36.840 --> 00:20:43.520]  lädt, unterbrochen wird und ein Kontextwechsel stattfindet. Kontextwechsel bedeutet ja auch immer,
+[00:20:43.520 --> 00:20:50.440]  dass der aktuelle Registerinhalt auf dem UserStack gespeichert wird und wenn dann irgendwann
+[00:20:50.440 --> 00:20:57.080]  dieser Prozess wieder running wird, wird genau dieser Kontext wieder eingespielt, damit der
+[00:20:57.080 --> 00:21:02.320]  Prozess das Gefühl hat, als wäre er nie unterbrochen worden. Das passiert hier unten, das bedeutet
+[00:21:02.320 --> 00:21:08.880]  diese beiden Pseudo-Assembly-Instruktionen add und store, also vor allem das add, arbeitet auf dem
+[00:21:08.880 --> 00:21:15.160]  Registerinhalt, der vorhin mit dem Load erzeugt worden ist, das heißt der Wert 7 wird um 1 erhöht
+[00:21:15.160 --> 00:21:23.160]  und das Ergebnis dann in den Hauptspeicher in die Variable count geschrieben. In der Zwischenzeit
+[00:21:23.160 --> 00:21:29.880]  war vielleicht in dieser Scheduling-Reihenfolge der Prozess B dran und dessen Zeitscheibe hat
+[00:21:29.880 --> 00:21:34.400]  ausgereicht, dass alle drei Instruktionen am Stück ausgeführt worden sind, der macht im
+[00:21:34.400 --> 00:21:40.960]  Prinzip das Gleiche an der Stelle, nur dass dort ein Subtrahiert wird und nicht addiert wird. Aber
+[00:21:40.960 --> 00:21:48.040]  weil die Speicherstelle count ja immer noch den Wert 7 hat, arbeitet er mit diesem Wert, der eigentlich
+[00:21:48.040 --> 00:21:55.480]  ja nach der Symantik schon veraltet wäre, aber das weiß natürlich dieser Prozess nicht. Und der
+[00:21:55.480 --> 00:22:02.680]  würde also den um 1 verringerten Wert 6 jetzt an die Speicherstelle, die count im Hauptspeicher
+[00:22:02.680 --> 00:22:09.000]  bezeichnet schreiben und anschließend irgendwelche andere Dinge tun und wenn Prozess A dann seine
+[00:22:09.000 --> 00:22:17.040]  Arbeit beendet, hat er diese Aktualisierung, die die B vorgenommen hat, überschrieben. Man nennt
+[00:22:17.040 --> 00:22:22.720]  das dann eben auch Lost Update, weil diese Aktualisierung verloren gegangen ist. Und hier ist
+[00:22:22.720 --> 00:22:29.160]  das große Problem, dass die Tatsache, dass das passiert, sehr stark von der Scheduling-Reihenfolge
+[00:22:29.160 --> 00:22:35.280]  abhängt. Also es könnte auch passieren, dass Prozess A in seiner Zeitscheibe alle drei
+[00:22:35.280 --> 00:22:39.880]  Instruktionen schafft, bevor B dran kommt. Dann haben wir kein Problem, dann ist einmal
+[00:22:39.880 --> 00:22:46.200]  eins drauf addiert worden und B hat dann Dinge gemacht und eins abgezogen. Das ist wunderbar
+[00:22:46.200 --> 00:22:53.240]  umgekehrt auch, wenn B zuerst abzieht und dann A drauf addiert. Das ist alles fein, aber sobald
+[00:22:53.240 --> 00:23:00.040]  diese Unterbrechung praktisch mitten drin passiert, bekommen wir fehlerhafte Ergebnisse, in diesem
+[00:23:00.040 --> 00:23:08.720]  Beispiel also mal 6 und mal 8 und ganz oft 7 und weil es sich eben anhand der einzelnen Angaben in
+[00:23:08.720 --> 00:23:14.040]  diesem Prozess nicht voraus sagen lässt, was denn hier rauskommt und das eben auch sehr stark davon
+[00:23:14.040 --> 00:23:21.880]  abhängt, was an Systemlast sonst noch dafür sorgt, wie diese Scheduling gerade abläuft, sprechen wir
+[00:23:21.880 --> 00:23:31.680]  dort eben von Nicht-Determinismus. So an vielen Stellen haben wir dieses Problem nicht, zum Beispiel
+[00:23:31.680 --> 00:23:36.600]  weil sich Prozesse so ohne Weiteres überhaupt gar nicht ihre Daten überschreiben können. Also wenn
+[00:23:36.600 --> 00:23:42.600]  das jetzt zwei völlig unabhängige Prozesse wären, dann wäre Count jeweils isoliert in dem jeweils
+[00:23:42.600 --> 00:23:48.600]  eigenen Adressraum, aber in diesem Beispiel, wo sie über eine gemeinsame Datenstruktur arbeiten,
+[00:23:48.600 --> 00:23:54.480]  muss man das natürlich tatsächlich über Shared Memory machen. Dann beim Schreiben von Dateien
+[00:23:54.480 --> 00:24:00.440]  im Prinzip auch ein Zugriffsschutz, wo das es zumindest nicht versehentlich passieren kann,
+[00:24:00.440 --> 00:24:08.520]  aber auch da werdet ihr sehen, gibt es durchaus Möglichkeiten, wie Teile in der Datei gegenseitig
+[00:24:08.520 --> 00:24:16.640]  sich überschreiben können. Dadurch, dass zumindest Prozesse erst mal durch die Systemaufruf-Schnittstelle
+[00:24:16.640 --> 00:24:22.720]  durchgehen müssen und das Betriebssystem die internen Datenstrukturen vor dem Überschreiben
+[00:24:22.720 --> 00:24:28.600]  schützt, hat man da eben auch wieder ein bisschen Probleme ausgeräumt, so dass man, wenn man wirklich
+[00:24:28.600 --> 00:24:32.520]  ein Anwendungsprogramm schreibt, nicht auch noch darüber nachdenken muss, ob man jetzt Dinge
+[00:24:32.520 --> 00:24:37.680]  innerhalb des Betriebssystems kaputt macht, wenn man Nebenläufigkeit hat. Und dann eben, dass
+[00:24:37.680 --> 00:24:43.400]  wir gerade beim Druckerbeispiel atmen, dass einfach über das Betriebssystem überhaupt erst mal
+[00:24:43.400 --> 00:24:51.000]  Betriebsmittel reserviert werden müssen und die dann exklusiv dem reservierenden Prozess zur
+[00:24:51.000 --> 00:24:56.360]  Verfügung stehen bzw. das Implicit gemacht wird über das sogenannte Spooling, also ein Drucker,
+[00:24:56.360 --> 00:25:03.120]  Spula, ein Prozess, der die Druckaufträge erst mal entgegennimmt in eine Warteschlange tut und
+[00:25:03.120 --> 00:25:09.960]  das dann eben in der Reihenfolge nach abarbeitet. So ein kleines Problem ist natürlich das
+[00:25:09.960 --> 00:25:15.000]  Verwaltungsstrukturen, Betriebssystem intern auch gemeinsam genutzt werden. Das heißt also,
+[00:25:15.000 --> 00:25:21.360]  das Betriebssystem muss viele Funktionalitäten dafür aufweisen, genau diese Nebenläufigkeitsprobleme
+[00:25:21.360 --> 00:25:26.320]  etwas zu entschärfen. Einige davon schauen wir auch an. Das einfachste Beispiel wäre,
+[00:25:26.320 --> 00:25:33.200]  dass der Zugriff auf die Slip Queue, wenn ein Prozess in den Blockzustand geht, dann wird er in
+[00:25:33.200 --> 00:25:39.280]  die Slip Queue eingehängt und das ist eben eine Datenstruktur, die in dem Moment, wo das Betriebssystem
+[00:25:39.280 --> 00:25:46.960]  einen neuen Prozess hinzufügt, ja in mehreren Schritten geändert wird und in der Zeit darf
+[00:25:46.960 --> 00:25:51.520]  dann nicht ein anderer Teil des Betriebssystems an derselben Datenstrukturenderungen vornehmen.
+[00:25:51.520 --> 00:25:57.360]  Das ist bei einem Prozessor Junixen relativ übersichtlich, weil durch die Verabredung,
+[00:25:57.360 --> 00:26:02.680]  dass diese Systemaufrufe intern nicht unterschrieben, sorry, nicht unterbrochen werden können,
+[00:26:02.680 --> 00:26:10.000]  die sogenannten nicht-Prehemption, tritt das Problem oft nicht auf. Bei mehrkehren-Systemen,
+[00:26:10.000 --> 00:26:15.640]  die wir heute typischerweise in unseren Geräten ja haben, dann aber schon, weil dann natürlich
+[00:26:15.640 --> 00:26:20.080]  echt gleichzeitig auf zwei unterschiedlichen Kernen auch Systemaufrufe aufgerufen werden
+[00:26:20.080 --> 00:26:26.400]  können, die von multiprozessor Betriebssystemen dann entsprechend auch kanalisiert werden müssen.
+[00:26:26.400 --> 00:26:32.240]  Das passiert heutzutage aber tatsächlich so, dass diese Systemaufrufe sich weiterhin
+[00:26:32.240 --> 00:26:38.760]  wie exklusive Bearbeitung anfühlen. Also das muss man zum Glück in der Anwendungsprogrammierung
+[00:26:38.760 --> 00:26:49.000]  nicht großartig beachten. Sowohl im Betriebssystem Kern als auch in Anwendungsprogrammen, die mehrere
+[00:26:49.000 --> 00:26:54.480]  Ausführungsstränge haben können, das sogenannte Multi-Threading, zu dem wir später auch noch
+[00:26:54.480 --> 00:27:00.360]  kommen, müssen von der Software selber und damit von uns, die die Software entwickeln,
+[00:27:00.360 --> 00:27:07.640]  synchronisationsmaßnahmen vorgesehen werden, die genau diese gemeinsamen Datenstrukturen vor den
+[00:27:07.640 --> 00:27:11.920]  Effekten, die ich gerade gezeigt habe, zum Beispiel dieses Lost Update Problem schützen,
+[00:27:11.920 --> 00:27:19.400]  also das Konkurriere-Schreiben. So und das muss dann eben in Systemaufrufen passieren,
+[00:27:19.400 --> 00:27:25.200]  insbesondere deswegen, weil Interrupts diese ja unterbrechen könnten und dann muss eben
+[00:27:25.200 --> 00:27:31.440]  aufgepasst werden, dass die sich nicht überschreiben. Also das Beispiel von eben mit der Sleep Queue. Ein
+[00:27:31.440 --> 00:27:38.480]  Prozess ruft einen blockierenden Systemaufruf auf, der dazu führt, dass dieser Prozess in die Sleep
+[00:27:38.480 --> 00:27:43.560]  Queue und die Warteschlange für den Zustandblock eingereit werden muss beziehungsweise in die Datenstrukturen.
+[00:27:43.560 --> 00:27:48.280]  Wir haben festgestellt, das ist jetzt keine Queue in dem Sinne, sondern wird über
+[00:27:48.280 --> 00:27:54.080]  Hash Tabellen realisiert. Aber es kann natürlich in der Zwischenzeit ein Interrupt auftreten,
+[00:27:54.080 --> 00:27:59.360]  der dazu führt, dass eben genau diese Tabellen verändert werden, zum Beispiel, weil ein anderer
+[00:27:59.360 --> 00:28:05.560]  Prozess, der gewartet hat, jetzt aufgeweckt wird oder in bestimmten Fällen, dass das Scheduling
+[00:28:05.560 --> 00:28:12.160]  vorgenommen wird. Und deswegen müssen natürlich selbst die Interrupt-Händler so geschrieben sein,
+[00:28:12.160 --> 00:28:16.920]  dass sie an bestimmten Stellen diese Synchronisationsmaßnahmen berücksichtigen.
+[00:28:16.920 --> 00:28:29.520]  So, nochmal eine Erinnerung. Beim letzten Termin hatten wir diese Entkopplung für den exklusiven
+[00:28:29.520 --> 00:28:33.720]  Zugriff auf ein Gerät über Warteschlangen auch schon an anderer Stelle gesehen, nicht nur bei
+[00:28:33.720 --> 00:28:40.440]  der Drucker Queue, sondern eben in einem Gerätetreiber es kommen Aufträge von allen möglichen
+[00:28:40.440 --> 00:28:45.240]  Prozessen konkurrieren rein, die alle auf dieses Gerät lesend oder schreiben zugreifen möchten.
+[00:28:45.240 --> 00:28:53.760]  Und die werden dann erst einmal gespeichert, sortiert und dann nacheinander Stück für Stück
+[00:28:53.760 --> 00:29:01.360]  abgearbeitet. Das sorgt eben auch dafür, dass zumindest beim Aufruf dieser Schnittstelle des
+[00:29:01.360 --> 00:29:05.920]  Read oder des Write sich die Anwendungsprogramme keine Sorgen darüber machen müssen, dass ihr
+[00:29:05.920 --> 00:29:13.560]  Auftrag mittendrin unterbrochen und verändert wird. Der wird schon am Stück ausgeführt. Aber wenn
+[00:29:13.560 --> 00:29:20.520]  wir mehrstufige Aufträge haben, also mehrere Read-Aufrufe oder mehrere Write-Aufrufe hintereinander,
+[00:29:20.520 --> 00:29:25.240]  dann können dazwischen, weil das ja alles einzelne Aufträge sind, natürlich auch andere
+[00:29:25.240 --> 00:29:30.440]  Aufträge liegen. Und die können natürlich unter Umständen auch dieselbe Datei betreffen und
+[00:29:30.440 --> 00:29:35.360]  es kann beim Schreiben natürlich dann schon komische Effekte auslösen. Also das muss man im
+[00:29:35.360 --> 00:29:46.280]  Hinterkopf behalten. Letztendlich ist das, worüber ich gerade gesprochen habe, des mehrere von
+[00:29:46.280 --> 00:29:51.720]  einer unabhängigen Prozesse oder überhaupt Vorgänge, wenn man jetzt den Prozessbegriff sehr
+[00:29:51.720 --> 00:29:58.040]  eng fassen würde, sich in die Quere kommen könnten. Dann handelt es sich bei dem Stück
+[00:29:58.040 --> 00:30:05.920]  Code, das davon betroffen ist, um einen sogenannten kritischen Abschnitt. Und ganz oft haben wir den,
+[00:30:05.920 --> 00:30:13.280]  wo wirklich bewusst auf dieselben geteilten Betriebsmittel zugegriffen wird. In dem Beispiel
+[00:30:13.280 --> 00:30:19.880]  mit der Pipeline war das ja der Fall. Da war ja gewünscht, dass beide Prozesse den Wert von
+[00:30:19.880 --> 00:30:24.840]  Count auslesen können und auch verändern können und natürlich eben auch auf diesem gemeinsamen
+[00:30:24.840 --> 00:30:30.960]  Array auf die einzelnen Elemente der Pipen zugreifen können. Das heißt also dort haben wir eine Form
+[00:30:30.960 --> 00:30:38.000]  der Kooperation zwischen diesen beiden Prozessen. Und die ist dort über eine Pipen passiert, kann
+[00:30:38.000 --> 00:30:43.480]  aber natürlich auch darüber sein, dass ein Prozess, was in eine Datei schreibt und ein anderer liest,
+[00:30:43.480 --> 00:30:51.560]  das heraus. Dann, das Shared Memory, einfach darüber, dass über M-Map Pageframes angelegt
+[00:30:51.560 --> 00:30:57.440]  werden, die mehrere Prozesse oder auf die mehrere Prozesse gleichzeitig Zugriff bekommen. Und dann
+[00:30:57.440 --> 00:31:03.240]  kann man übers Netz auch noch kommunizieren mit Systemen, die sogar dann eben ein anderes
+[00:31:03.240 --> 00:31:08.440]  Betriebssystem haben könnten, eine andere Ressourcenverwaltung. Und man dann eben wirklich nur diese
+[00:31:08.440 --> 00:31:13.520]  Kommunikationsschnittstelle hat, um sich zu koordinieren. Das werden wir dann im Januar,
+[00:31:13.520 --> 00:31:19.280]  wenn es um Rechnernetze und Nachrichten aus dorscht, Zwischensystemen geht, auch noch genauer
+[00:31:19.280 --> 00:31:26.480]  anschauen. Das heißt also ein Betriebssystem kann da eben nur begrenzt Schutz bieten,
+[00:31:26.480 --> 00:31:30.240]  nämlich vor allen Dingen nur über die eigenen Ressourcen, die das Betriebssystem verwaltet.
+[00:31:30.240 --> 00:31:36.520]  Und in dem Moment, wo gewollt mehrere Prozesse diese Ressourcen benutzen, kann es da natürlich
+[00:31:36.520 --> 00:31:43.520]  auch, beispielsweise Shared Memory, dann eben auch Nebenläufigkeitsprobleme geben. So, und wir
+[00:31:43.520 --> 00:31:50.920]  gucken das jetzt anhand bestimmter Situationen an, die es sehr oft, die ihr sehr oft finden werdet.
+[00:31:50.920 --> 00:31:57.040]  Und dieser kritische Abschnitt war eben ein Beispiel dafür. Dann zeige ich gleich noch ein eng verwandtes
+[00:31:57.040 --> 00:32:01.520]  Problem, das sogenannte Leser Schreibherrproblem, dass man bei Datenbanken sehr oft berücksichtigen
+[00:32:01.520 --> 00:32:08.400]  muss. Und dann gibt es eben noch andere Situationen. Und es kann natürlich passieren, dass zum Beispiel
+[00:32:08.400 --> 00:32:15.200]  der Ansatz jetzt wirklich die Zugriffe zu synchronisieren zwischen mehreren Beteiligten,
+[00:32:15.200 --> 00:32:21.320]  neue Nebenläufigkeitsprobleme hervorrufen. Zum Beispiel, dass bei dieser Synchronisation
+[00:32:21.320 --> 00:32:26.040]  sich zwei Prozesse gegenseitig blockieren, zum Beispiel, weil der eine dem anderen immer
+[00:32:26.040 --> 00:32:31.800]  den Vortritt lassen will und umgekehrt, falls es sehr konservative Implementierungen sind,
+[00:32:31.800 --> 00:32:37.200]  dann hätte man auf einmal ein neues Problem, das man nämlich eine Verklemmung erzeugt. Das heißt,
+[00:32:37.200 --> 00:32:42.920]  also man muss letztendlich diese unterschiedlichen Arten von Szenarien eigentlich immer im Hinterkopf
+[00:32:42.920 --> 00:32:49.200]  haben, wenn man ein sein Programm auf potenzielle Nebenläufigkeitsprobleme hin analysiert.
+[00:32:49.200 --> 00:32:57.760]  So der kritische Abschnitt ist letztendlich da zu finden, wo der Effekt, den ich vorhin gezeigt habe,
+[00:32:57.760 --> 00:33:05.240]  auftritt, nämlich, dass wir Programmcode haben, der nicht atomar ausgeführt wird. Und dieses
+[00:33:05.240 --> 00:33:12.040]  Count plus plus als ein einzelnes Statement erweckt irgendwie immer den Eindruck, dass das eine
+[00:33:12.040 --> 00:33:17.120]  Maschineninstruktion ist, die da ausgeführt wird. Es gibt sogar Maschineninstruktionen,
+[00:33:17.120 --> 00:33:22.880]  die das können. Wenn der Compiler die erzeugt, dann ist das fein, dann wird hier eigentlich nie
+[00:33:22.880 --> 00:33:29.720]  ein Problem auftreten. Aber wenn man den Quellcode sich so anguckt und ich weiß, für welches System
+[00:33:29.720 --> 00:33:35.360]  mit welchem Compiler dieser Code übersetzt wird, dann ist nicht gesagt, dass die betreffende
+[00:33:35.360 --> 00:33:40.480]  Instruktion auch verwendet wird. Und deswegen haben wir hier natürlich potenziell diesen kritischen
+[00:33:40.480 --> 00:33:47.600]  Abschnitt. Und das würde bedeuten, dass der geschützt werden muss. Also der ist sozusagen bei
+[00:33:47.600 --> 00:33:54.320]  dem Prozess A dieses Count plus plus und beim Prozess B das korrespondierende Count minus minus.
+[00:33:54.320 --> 00:34:00.720]  Und wenn das nicht weiter geschützt wird, also keine Synchronisation zwischen diesen beiden
+[00:34:00.720 --> 00:34:06.000]  Prozessen vor dem Durchführen dieser nicht atomaren Operationen passiert, dann haben wir eine
+[00:34:06.000 --> 00:34:13.520]  sogenannte Wettlaufbedingung, in diesem Fall ein sogenannten Datenwettlauf, wo mehrere beteiligte
+[00:34:13.520 --> 00:34:19.640]  Vorgänge dann praktisch in diesen kritischen Abschnitt reinkommen, hier als ein rotes Rechtegg
+[00:34:19.640 --> 00:34:26.880]  angedeutet, dort nicht atomare Dinge tun und dummerweise ja unter anderem vom Scheduler unterbrochen
+[00:34:26.880 --> 00:34:31.960]  werden können. Deswegen hier praktisch die mehreren gestrichelten Linien und ihr Ergebnis
+[00:34:31.960 --> 00:34:37.280]  hinterlassen und dann wieder aus diesem kritischen Abschnitt raus sind. Und wie eben schon gezeigt,
+[00:34:37.280 --> 00:34:43.560]  ist die Ausführungsreinfolge des Scheduling da eben sehr stark dafür Ausschlag geben,
+[00:34:43.560 --> 00:34:50.640]  was am Ende dann herauskommt und das ist unter Umständen ein unsinniges Ergebnis. Also wir
+[00:34:50.640 --> 00:34:56.440]  haben das eben gesehen, ein Element hineintun und gleichzeitig eins rausnehmen würde bedeuten,
+[00:34:56.440 --> 00:35:01.920]  es ist genau die Anzahl Elemente in der Pipe, die vorher drin war, bevor diese beiden Instruktionen
+[00:35:01.920 --> 00:35:07.560]  ausgeführt worden sind, was aber nicht dem angezeigten Ergebnis entspricht, je nach Scheduling
+[00:35:07.560 --> 00:35:13.960]  Verfahren oder je nach Ausführungsreinfolge. Das heißt also in diesen Fällen ist diese
+[00:35:13.960 --> 00:35:20.080]  nicht Determiniertheit der Ergebnisse ungewünscht. An anderen Stellen kann die durchaus sinnvoll
+[00:35:20.080 --> 00:35:25.200]  sein, wenn man dann die Ressourcen ein bisschen besser nutzen kann. Da hat man dann nicht Determinismus,
+[00:35:25.200 --> 00:35:30.560]  der in Kauf genommen wird, wo aber eben gesagt wird, wenn am Ende unser Ergebnis korrekt ist,
+[00:35:30.560 --> 00:35:37.720]  ist das fein. Ein Beispiel ist vielleicht ein Supermarkt, der mehrere Kassen geöffnet hat und dann
+[00:35:37.720 --> 00:35:44.160]  ist letztendlich aus Sicht der Buchung der ganzen Posten und der Frage, wie viel es am Ende an
+[00:35:44.160 --> 00:35:53.040]  Waren verkauft worden und angeht eingenommen worden. Für diese Bestandsaufnahme ist es egal,
+[00:35:53.040 --> 00:35:59.680]  welche Kasse, wie stark ausgelastet war, solange alle Kunden da durchgegangen sind und ihre Waren
+[00:35:59.680 --> 00:36:04.720]  bezahlt haben, ist das fein, ist das Ergebnis stimmt. Also das ist ein gewollter Nicht-Determinismus.
+[00:36:04.720 --> 00:36:12.040]  So, das ist dann eben so ein Beispiel, wie man vielleicht unterschiedliche sinnvolle Ergebnisse
+[00:36:12.040 --> 00:36:19.880]  haben könnte und damit eben wirklich Nebenläufigkeit in Kauf nimmt, aber keine
+[00:36:19.880 --> 00:36:26.000]  weitere Synchronisation unter Umständen vornehmen muss. So, um jetzt den kritischen Abschnitt
+[00:36:26.000 --> 00:36:35.200]  zu schützen, müsste man dafür sorgen, dass diese Prozesse sich untereinander so synchronisieren,
+[00:36:35.200 --> 00:36:40.640]  dass wenn der eine Prozess angefangen hat, Dinge, die zu diesem kritischen Abschnitt gehören,
+[00:36:40.640 --> 00:36:47.280]  zu bearbeiten, dass andere Prozesse so lange warten, bis sie praktisch das Signal kriegen,
+[00:36:47.280 --> 00:36:53.240]  jetzt ist der kritische Abschnitt wieder frei, jetzt kann jemand anders dort hinein. Und dann würde
+[00:36:53.240 --> 00:37:00.920]  man praktisch die Unteilbarkeit dieses Stück Kod dadurch erzeugen, dass man auf Anwendungsebene,
+[00:37:00.920 --> 00:37:08.120]  also auf dem Programmkod für die jeweilige Anwendung Sperren einbaut, die diesen kritischen
+[00:37:08.120 --> 00:37:14.920]  Abschnitt schützen. Und weil dann eben entweder ein Prozess oder alle anderen da rein können,
+[00:37:14.920 --> 00:37:20.760]  also jeder Einzelner natürlich, nennt man das im gegenseitigen Ausschluss oder Mutual Exclusion
+[00:37:20.760 --> 00:37:27.080]  und eines der programmiertechnischen Objekte, die da zur Verfügung stehen, um das dann
+[00:37:27.080 --> 00:37:33.600]  tatsächlich umzusetzen im Programmkod, heißt deswegen auch Mutax als Abkürzung für Mutual
+[00:37:33.600 --> 00:37:40.280]  Exclusion. So, letztendlich heißt das, dass diese Prozesse sich untereinander synchronisieren
+[00:37:40.280 --> 00:37:45.520]  müssen, gegenseitig. Also deswegen sprechen wir hier von mehrseitiger Synchronisation und das
+[00:37:45.520 --> 00:37:52.280]  könnte man eben so skizzieren, dass man praktisch den Eingang hier so einschränkt über
+[00:37:52.280 --> 00:37:57.760]  eine Vereinzelungsanlage, dass immer genau ein Prozess zur Zeit in diesen kritischen Abschnitt
+[00:37:57.760 --> 00:38:06.320]  kommt. So, und das große Problem ist, dass letztendlich die Analyse, wo sich die kritischen
+[00:38:06.320 --> 00:38:12.240]  Abschnitte befinden und was geschützt werden muss, letztendlich von uns Menschen gemacht werden
+[00:38:12.240 --> 00:38:19.560]  müssen und das sage ich relativ bewusst, weil KI da nur begrenzt helfen kann. Wie ihr wisst,
+[00:38:19.560 --> 00:38:27.920]  arbeitet KI mit Statistiken und das ist zwar schön, wenn statistisch gesehen etwas einen kritischen
+[00:38:27.920 --> 00:38:34.520]  Abschnitt oder vor allen Dingen in anderen Fällen keinen kritischen Abschnitt darstellt, aber damit
+[00:38:34.520 --> 00:38:40.480]  wir eben keine Überraschungen bei der Programmausführung haben, wollen wir es natürlich genau
+[00:38:40.480 --> 00:38:46.560]  wissen, also 100 Prozent korrekt. Dafür gibt es natürlich auch Werkzeuge, aber je nachdem,
+[00:38:46.560 --> 00:38:51.720]  wie komplex das Programm ist, können die eben auch oder haben die das Problem, dass sie eben
+[00:38:51.720 --> 00:38:56.520]  sehr großen Zustandsraum erzeugen, das kann man nicht immer ohne Weiteres machen. Das heißt also
+[00:38:56.520 --> 00:39:01.960]  an dieser Stelle ist es besonders wichtig, Programmcode lesen zu können und ihn zu verstehen
+[00:39:01.960 --> 00:39:08.200]  und immer im Hinterkopf zu haben, was passiert eigentlich auf der Maschinebene. Deswegen gucken
+[00:39:08.200 --> 00:39:13.480]  wir uns Dinge wie Time-Sharing, Scheduling und Speicherzugriffe ja auch sehr genau an, damit
+[00:39:13.480 --> 00:39:19.160]  ihr das dann eben hervorholen könnt, um zu sagen, das passiert gerade an dieser Stelle in meinem
+[00:39:19.160 --> 00:39:29.040]  Java-Kode oder C++-Kode in dem Programm. So, und gute Kandidaten ist immer, wenn Daten
+[00:39:29.040 --> 00:39:36.000]  mehreren Vorgängen gleichzeitig gehören, wenn sie also gemeinsam über gemeinsame Daten verfügen,
+[00:39:36.000 --> 00:39:43.080]  die verändert werden. Also wenn dann nur lesender Zugriff ist mit Ausnahme der zeichenorientierten
+[00:39:43.080 --> 00:39:46.800]  Geräte über die wir gesprochen haben, dann geht da normalerweise nicht schief, aber das
+[00:39:46.800 --> 00:39:53.760]  Schreiben ist schon immer ein guter Indikator und dann eben Gerätezugriff, weil natürlich,
+[00:39:53.760 --> 00:40:00.680]  wenn ein Prozess, ein Vorgang das Gerät exklusiv hat, dann kann natürlich ein anderer Vorgang
+[00:40:00.680 --> 00:40:06.640]  da gerade nichts ändern, aber ist von den Änderungen potenziell betroffen. So, und dieses
+[00:40:06.640 --> 00:40:12.080]  gewährleistendes gegenseitigen Ausschluss ist, das würde man dann eben, wenn dieser kritische
+[00:40:12.080 --> 00:40:19.480]  Abschnitt identifiziert ist mit Anfang und Ende, dann dadurch gemacht, dass man ja ein Eintrittsprotokoll
+[00:40:19.480 --> 00:40:28.600]  hat. Das heißt, also man muss wirklich aktiv Code hinzufügen vor den kritischen Abschnitt und der
+[00:40:28.600 --> 00:40:35.120]  sorgt eben für diese Vereinzelung und die, die seh oder die, das Bild, das man hier hat, ist so
+[00:40:35.120 --> 00:40:40.360]  ein Schloss, eine Tür mit einem Schloss und wenn ein Prozess den kritischen Abschnitt betreten hat,
+[00:40:40.360 --> 00:40:46.120]  wird die Tür erst mal zugemacht. Deswegen heißt die Methode, die da verwendet wird typischerweise
+[00:40:46.120 --> 00:40:51.560]  lock. So, und wichtig ist natürlich, wenn der Prozess seine Arbeit beendet hat, dass er
+[00:40:51.560 --> 00:40:56.520]  signalisiert, jetzt dürfen andere auch hinein, beziehungsweise immer genau ein anderer Prozess
+[00:40:56.520 --> 00:41:02.360]  und dann würde eben das Anlock aufrufen, um die Tür wieder zu öffnen. Das hätten wir also in
+[00:41:02.360 --> 00:41:06.920]  diesem Fall. Und die Frage ist dann eben nur noch, wie kriegt man das jetzt eigentlich hin,
+[00:41:06.920 --> 00:41:12.920]  dass lock und unlock auch funktionieren, in dem Sinne, dass die anderen Prozesse auch wirklich
+[00:41:12.920 --> 00:41:19.000]  ausgeschlossen sind in dem Moment. Das werden wir uns auch noch anschauen. Erstmal zur Benutzung,
+[00:41:19.000 --> 00:41:27.280]  in diesem Fall, wo die Veränderung von count im Mittelpunkt steht, also der kritischen Abschnitt,
+[00:41:27.280 --> 00:41:33.720]  haben wir count plus plus und count minus minus identifiziert, würde man entsprechend das lock vor
+[00:41:33.720 --> 00:41:41.000]  diesen kritischen Abschnitt, also vor dem Ausführen dieses Statements setzen und unlock dahinter. Und
+[00:41:41.000 --> 00:41:46.120]  wichtig ist, das wird letztendlich bei der Implementierung von lock noch deutlich, dass der
+[00:41:46.120 --> 00:41:54.120]  andere Prozess, der hier lock und unlock aufruft, natürlich oder dass das der Aufruf von lock so
+[00:41:54.120 --> 00:42:01.400]  sein muss, dass die beiden mit derselben Zustandsinformation arbeiten. Das ist nicht so einfach
+[00:42:01.400 --> 00:42:07.640]  hinzubekommen und das ist natürlich aber das Wichtige, damit eben intern einfach gesprochen lock
+[00:42:07.640 --> 00:42:12.400]  eine Variable setzen kann, die sagt kritischer Abschnitt ist belegt. Und wenn er an ein anderer
+[00:42:12.400 --> 00:42:18.920]  Prozess in diesem Beispiel Prozess B lock aufruft, dann wird innerhalb der Methode nachgeschaut,
+[00:42:18.920 --> 00:42:23.920]  ja, die kritische Abschnitt ist als belegt markiert, dann muss ich jetzt warten und
+[00:42:23.920 --> 00:42:28.640]  guck ab und zu nach, ob er denn jetzt wieder frei ist und sobald das der Fall ist, würde dieser
+[00:42:28.640 --> 00:42:35.400]  Prozess mit seinem lock den kritischen Abschnitt als belegt markieren, um dann als einziger sein
+[00:42:35.400 --> 00:42:41.640]  count minus minus oder den Zugriff auf count realisieren zu können. Das heißt also, diese
+[00:42:41.640 --> 00:42:49.120]  Methoden zu implementieren ist wiederum einigermaßen schwierig, aber das Problem wird sozusagen auf
+[00:42:49.120 --> 00:42:56.200]  eine einzelne Zustandsvariable eingedampft und man kann anschließend lock und unlock in beliebig
+[00:42:56.200 --> 00:43:01.680]  komplexen Programmkont aufrufen an unterschiedlichen Stellen. Das ist der Vorteil dieses Vorgehens.
+[00:43:01.680 --> 00:43:09.120]  Aus Java kennt ihr das vielleicht, dass ihr in einer Klasse eine Methode als synchronized
+[00:43:09.120 --> 00:43:15.640]  markiert oder eben es gibt auch synchronized Blöcke, da muss man dann entsprechend ein Objekt
+[00:43:15.640 --> 00:43:21.280]  mit angeben über das synchronisiert wird und das ist genau die Stelle, die hier eben auch relevant
+[00:43:21.280 --> 00:43:25.480]  wird. In diesem Objekt wird dann der Zustand gehalten oder wenn es eben an einer Klasse steht,
+[00:43:25.480 --> 00:43:30.840]  dann an der jeweiligen oder dann gibt es eine Klassenvariable, die diesen Zustand hält und
+[00:43:30.840 --> 00:43:36.680]  synchronized ist praktisch eine Abstraktion auf einer etwas höheren Ebene, die dieses lock und
+[00:43:36.680 --> 00:43:42.360]  unlock dann automatisch beim Betreten und beim Verlassen dieses jeweiligen Blocks dann realisiert.
+[00:43:42.360 --> 00:43:49.360]  So und ich komme gleich noch dazu, dass es noch ein paar andere Stellen in diesem Algorithmus gibt,
+[00:43:49.360 --> 00:43:55.920]  die Schwierigkeiten bereiten kann, nämlich insbesondere dann, wenn es mehr als ein lesenden
+[00:43:55.920 --> 00:44:02.720]  oder schreibenen Prozess gibt und das passiert eben ganz oft zum Beispiel bei Datenbanken.
+[00:44:02.720 --> 00:44:10.640]  Also ein Datenbanksystem hat ja potenziell sehr viele Kleins, sehr viele Kunden, die auf den
+[00:44:10.640 --> 00:44:16.400]  Tabellen in dieser Datenbank Änderung vornehmen wollen, andere Tabellen lesen und das bedeutet,
+[00:44:16.400 --> 00:44:21.800]  dass sehr viele Prozesse mal was schreiben, mal was lesen und manchmal eben auch dann auf
+[00:44:21.800 --> 00:44:27.080]  denselben Tabellen bzw. vielleicht sogar in denselben Einträgen einer Tabelle. Das heißt,
+[00:44:27.080 --> 00:44:37.200]  da kann es potenziell zu Problemen kommen. Grundsätzlich gilt auch hier, solange die Zugriffe nur lesend
+[00:44:37.200 --> 00:44:42.280]  sind und sich die Tabellen während der lesenden Zugriffe nicht ändern, ist das wunderbar. Das
+[00:44:42.280 --> 00:44:48.440]  heißt also aus Effizienzgründen würde so ein Datenbanksystem beliebig viele Leser gleichzeitig
+[00:44:48.440 --> 00:44:55.200]  zulassen. Problematisch wird es eben, wenn geschrieben wird, dann muss man aufpassen,
+[00:44:55.200 --> 00:45:01.200]  dass nur Teile geschrieben werden, wo gerade keine Leseroperationen stattfinden und wo
+[00:45:01.200 --> 00:45:05.360]  Leseroperationen auch nicht davon abhängen und natürlich auch nicht gleichzeitig geschrieben
+[00:45:05.360 --> 00:45:11.040]  wird. Das heißt also der schreibende Zugriff ist dann immer ein kritischer Abschnitt.
+[00:45:11.040 --> 00:45:18.960]  So, in einem ganz einfachen Fall will ich das jetzt mal anhand des Bewegens eines Cursors
+[00:45:18.960 --> 00:45:25.040]  in einem Koordinatensystem zeigen. Das ist im Prinzip ganz ähnlich. Hier gibt es nämlich zwei
+[00:45:25.040 --> 00:45:31.960]  Koordinaten x und y und weil das zwei Integervariablen im Hauptspeicher sind, können die eben nur eine
+[00:45:31.960 --> 00:45:37.040]  nach der anderen verändert werden. Die können wir nicht als Block verändern. Das heißt,
+[00:45:37.040 --> 00:45:42.680]  das Verändern, das hier in der Methode MOVE zu finden ist, stellt schon mal einen kritischen
+[00:45:42.680 --> 00:45:48.800]  Abschnitt dar, weil eben zwischen dem aktualisieren von x, von der x-Koordinate und dann eben
+[00:45:48.800 --> 00:45:54.080]  anschließend der y-Koordinate natürlich etwas dazwischenkommen kann. Und das könnte zum
+[00:45:54.080 --> 00:46:03.200]  Beispiel so aussehen. Ein Prozess möchte den Cursor an eine Position schreiben, mittels MOVE
+[00:46:03.200 --> 00:46:09.440]  und ein anderer Prozess an eine andere. Warum auch immer das jetzt so gemacht wird, letztendlich
+[00:46:09.440 --> 00:46:16.720]  bewegt sich dann der Cursor in diesem Koordinatensystem da oben hin. So, und solange diese beiden
+[00:46:16.720 --> 00:46:25.960]  Änderungen am Stück gemacht werden, also x1 und y1 hier in dieses gemeinsame Cursor-Objekt
+[00:46:25.960 --> 00:46:30.240]  gleichzeitig geschrieben werden, passieren die richtigen Dinge und das hat sozusagen,
+[00:46:30.240 --> 00:46:37.800]  hängt dann von der Reihenfolge ab, wann welcher Prozess hier seine Operation durchführt,
+[00:46:37.800 --> 00:46:43.680]  wo der Cursor sich am Ende wirklich befindet. Wenn jetzt allerdings, natürlich umgekehrt
+[00:46:43.680 --> 00:46:49.080]  auch, wenn jetzt allerdings nach dem Schreiben einer Koordinate aufgrund des Schedulings,
+[00:46:49.080 --> 00:46:57.520]  der andere Prozess erst einmal dran kommt und seine x-Koordinate schreibt und seine
+[00:46:57.520 --> 00:47:02.840]  y-Koordinate und anschließend ist dessen Zeitscheibe zu Ende und der erste Prozess ist wieder
+[00:47:02.840 --> 00:47:08.720]  dran und schreibt seine y-Koordinate. Dann haben wir auf einmal ein Gemisch, dann liegt
+[00:47:08.720 --> 00:47:14.800]  der Cursor an einer Stelle, wo er nun überhaupt nicht liegen sollte, weil weder p1 noch p2
+[00:47:14.800 --> 00:47:21.400]  diese Koordinaten geschrieben haben. Und diesen Effekt haben wir normalerweise relativ häufig
+[00:47:21.400 --> 00:47:29.320]  auch bei zusammengesetzten Datentypen, wenn zum Beispiel ein u in 64 in C benutzt wird,
+[00:47:29.320 --> 00:47:40.880]  ein 64-Bit-Intenture, aber das Ganze auf einer Maschine, die nur 32-Bit-Wörter hat, kompiliert
+[00:47:40.880 --> 00:47:47.520]  wird, also dann letztendlich auch ausgeführt wird, denn dann werden ja für diese Zugriffe auf
+[00:47:47.520 --> 00:47:53.600]  diese 64-Bit-Variable immer mindestens zwei Maschininstruktionen, wahrscheinlich sogar mehr
+[00:47:53.600 --> 00:47:59.600]  benötigt, je nachdem, was mit dieser Variable gemacht wird. Und wenn da dann natürlich andere
+[00:47:59.600 --> 00:48:04.360]  Prozesse ähnliche, also mit diesen Werten ähnlich arbeiten, dann haben wir genau diesen Effekt,
+[00:48:04.360 --> 00:48:08.920]  dass die beiden Hälften unabhängig voneinander geschrieben werden und dann eben von einem
+[00:48:08.920 --> 00:48:15.240]  anderen Prozess auch überschrieben sein können. So, also das muss man sehr genau betrachten und
+[00:48:15.240 --> 00:48:20.360]  seinen Programm sehr genau darauf hin untersuchen und das kann natürlich auch mal versteckt sein,
+[00:48:20.360 --> 00:48:26.200]  zum Beispiel in dem Return aus einer Methode, wenn so ein u in 64 zurückgegeben wird oder ähnlich
+[00:48:26.200 --> 00:48:33.860]  ist. So, und die einzige Abhilfe, die uns da zur Verfügung steht, ist das Log, also kritischen
+[00:48:33.860 --> 00:48:39.520]  Abschnitt identifizieren. Das passiert in dieser Methode Move, da wird dafür gesorgt, dass x und
+[00:48:39.520 --> 00:48:46.320]  y wirklich nur als zusammenhängender Blog aktualisiert werden können. Und selbst wenn die
+[00:48:46.320 --> 00:48:52.900]  Scheduling-Reihenfolge dafür sorgt, dass der Prozess 1 unterbrochen wird und Prozess 2 die
+[00:48:52.900 --> 00:49:00.000]  Move-Methode aufruft, muss dieses Log, was jetzt vom Prozess 2 aufgerufen wird, so lange warten bis
+[00:49:00.000 --> 00:49:07.160]  Prozess 1 das Unlock aufgerufen hat und könnte eben erst dann seine Koordinaten aktualisieren,
+[00:49:07.160 --> 00:49:12.840]  was dann in diesem Fall eben dazu führt, dass wiederum das Korrekte drin steht, nämlich eine
+[00:49:12.840 --> 00:49:21.400]  der beiden Ergebnisse, die wir als korrekt ansehen. So, jetzt ist aber noch das Problem. Während der
+[00:49:21.400 --> 00:49:31.160]  Veränderung kann natürlich auch wie eben an dem Beispiel mit dem u in 64 auch noch eine lesende
+[00:49:31.160 --> 00:49:38.760]  Operation sozusagen passieren. Das heißt, also wir haben nicht nur die Stelle, wo das Count, sorry,
+[00:49:38.760 --> 00:49:47.360]  die Körserposition mit ihren x und y-Koordinaten verändert wird, sondern in der Zeit, wo einer
+[00:49:47.360 --> 00:49:53.440]  der Prozesse im kritischen Abschnitt ist und die x-Koordinate geschrieben hat, die y-Koordinate
+[00:49:53.440 --> 00:49:57.840]  noch nicht geschrieben hat, könnte es ja passieren, dass die Körserposition gelesen wird,
+[00:49:57.840 --> 00:50:05.120]  etwa um den Zeiger auf dem Bildschirm anzuzeigen und das passiert hier unten in der Methode
+[00:50:05.120 --> 00:50:13.760]  Position. Dort wird ein Pointobjekt erzeugt, das initialisiert wird mit den x und y-Koordinaten
+[00:50:13.760 --> 00:50:19.520]  aus diesem Körserobjekt, das heißt, also die werden nacheinander dort reingeschrieben und
+[00:50:19.520 --> 00:50:26.920]  diese Methode in dieser Form weiß ja nichts von dem Log und dem Unlock in dem Move und deswegen
+[00:50:26.920 --> 00:50:36.600]  würde sie vielleicht eine Koordinate von der Prozess 1 geschrieben hatte lesen und dann würde
+[00:50:36.600 --> 00:50:45.240]  ein Prozess andere Koordinaten, in diesem Fall Prozess 2 x und y schreiben und erst dann kommt
+[00:50:45.240 --> 00:50:51.440]  zufällig der lesende Prozess wieder an die Reihe und liest dann die y-Koordinate von dem
+[00:50:51.440 --> 00:50:56.480]  zweiten Prozess hat aber ja vorher schon die x-Koordinate von dem ersten Prozess gelesen,
+[00:50:56.480 --> 00:51:03.280]  was auch wiederum dazu führt, dass auf eine Bildschirmposition gesprungen wird, die keiner dieser
+[00:51:03.280 --> 00:51:07.440]  beiden Prozesse eigentlich schreiben wollte, also da haben wir dann entsprechend einen
+[00:51:07.440 --> 00:51:13.560]  Durcheinander und das Beispiel lässt sich eben auch auf Datenbanken und Ähnliches übertragen und
+[00:51:13.560 --> 00:51:20.680]  deswegen ist es wichtig, auch bei den lesenden Zugriffen, also auch das Lesen hier als kritischen
+[00:51:20.680 --> 00:51:28.080]  Abschnitt zu identifizieren. Das ist neu. Vorher hatte ich gesagt, da wo Daten verändert werden,
+[00:51:28.080 --> 00:51:33.680]  hat man einen kritischen Abschnitt, aber da wo wir eben nicht atomare Veränderungen haben,
+[00:51:33.680 --> 00:51:38.520]  die in mehreren Schritten passieren, die wir schon als kritischen Abschnitt identifiziert haben,
+[00:51:38.520 --> 00:51:45.480]  ist es immer sehr, sehr wahrscheinlich, dass man in der Stelle eben das Lesen, das an irgendeiner
+[00:51:45.480 --> 00:51:51.960]  anderen Stelle im Programm stattfinden kann, auch schützen muss und das ist hier eben der Fall.
+[00:51:51.960 --> 00:52:00.360]  So, man hat jetzt allerdings ein kleines Effizienzproblem sich hier eingehandelt,
+[00:52:00.360 --> 00:52:07.400]  weil jetzt immer nur noch genau ein Prozess auch lesen darf. Das heißt also vielleicht wollen
+[00:52:07.400 --> 00:52:15.080]  überhaupt keine Prozesse die Position aktualisieren, aber gelesen werden darf trotzdem immer nur
+[00:52:15.080 --> 00:52:22.400]  von einem Prozess gleichzeitig. Das heißt also, das System wird ein bisschen weniger effizient.
+[00:52:22.400 --> 00:52:28.280]  Das ist jetzt vielleicht bei diesem Beispiel mit der Körserposition nicht so relevant. Bei Datenbank
+[00:52:28.280 --> 00:52:34.640]  Systemen, die eben darauf ausgelegt sind, dass da tausende oder gar zehntausende Liese-Operationen
+[00:52:34.640 --> 00:52:40.040]  pro Sekunde gleichzeitig stattfinden können, da möchte man diese Situation natürlich nicht haben
+[00:52:40.040 --> 00:52:47.480]  und im Betriebssystem kehren ebenso. Da finden ja auch an bestimmten Stellen sehr viele Operationen
+[00:52:47.480 --> 00:52:52.600]  in sehr schneller Folge statt, sodass man da eigentlich auch die kritischen Abschnitte möglichst
+[00:52:52.600 --> 00:53:01.760]  klein halten will. So, man nennt dieses Problem "Lesa-Schreiberproblem", weil eben immer nur
+[00:53:01.760 --> 00:53:10.200]  genau ein Schreiber aktiv sein kann, von potenziell mehreren wie hier, aber grundsätzlich beliebig
+[00:53:10.200 --> 00:53:15.560]  viele Leser aktiv sein dürfen. Es sei denn es wird gerade geschrieben, dann darf auch kein Leser aktiv
+[00:53:15.560 --> 00:53:22.400]  sein. Wenn man das jetzt praktisch von Endprozessen auf genau einen Schreiber und einen Leser
+[00:53:22.400 --> 00:53:30.280]  vereinfachen würde, dann hätte man die Situation kritischer Abschnitt, aber da wo man mehrere
+[00:53:30.280 --> 00:53:35.760]  Leser zulässt, hat man eben ein etwas generelleres Problem. Das werden wir uns im Detail noch ein
+[00:53:35.760 --> 00:53:43.000]  bisschen genauer anschauen. Ein weiteres Problem, das oder ein Szenario, das immer eine wichtige
+[00:53:43.000 --> 00:53:48.160]  Rolle spielt bei Nebenläufigkeit, ist das sogenannte Erzeuger-Verbraucher-Szenario,
+[00:53:48.160 --> 00:53:54.600]  das im Prinzip so funktioniert, wie wir das bei unserer Pipe schon gesehen haben. Ein Prozess
+[00:53:54.600 --> 00:54:01.800]  erzeugt Dinge und ein anderer Prozess verbraucht Dinge, die vorher erzeugt worden sein müssen.
+[00:54:01.800 --> 00:54:08.360]  Das heißt, also die Synchronisation fließt in eine Richtung. Dem Erzeuger ist im Prinzip relativ
+[00:54:08.360 --> 00:54:14.440]  egal in diesem Szenario, ob ein Verbraucher was verbraucht hat oder nicht, er haut einfach neue
+[00:54:14.440 --> 00:54:22.440]  Ware raus. So, und macht das immer in der Schleife vielleicht und diese Information, es gibt jetzt
+[00:54:22.440 --> 00:54:28.840]  ein neues Produkt, fließt an den Verbraucherprozess und der macht irgendwas damit. Im einfachsten
+[00:54:28.840 --> 00:54:34.600]  Fall haben wir auch keinen Pufferspeicher, in den der eine was reinschreibt, der andere was
+[00:54:34.600 --> 00:54:40.720]  übernommen rausnehmen muss. Also es können ganz abstrakte Informationen sein, die vielleicht dadurch,
+[00:54:40.720 --> 00:54:46.160]  dass sie hier geschickt werden, schon verbraucht sind, also nicht verbraucht sind, aber wo sich der
+[00:54:46.160 --> 00:54:50.520]  Erzeuger nicht mehr drum kümmern muss, ob er jetzt genug Lagerplatz hat oder so. Das ist die
+[00:54:50.520 --> 00:54:57.800]  einfachste Form dieses Erzeuger-Verbraucher-Szenarios oder im Englischen eben Producer-Konsumer. Und der
+[00:54:57.800 --> 00:55:04.520]  Unterschied ist eben die einseitige Synchronisation. Verbraucher hängt vom Erzeuger ab, aber nicht
+[00:55:04.520 --> 00:55:17.000]  umgekehrt. So, eine gewisse Sequenzialisierung braucht man dann natürlich, weil natürlich,
+[00:55:17.000 --> 00:55:24.440]  der Erzeuger praktisch, wenn er was erzeugt hat, das irgendwie mitteilen muss und der Verbraucher
+[00:55:24.440 --> 00:55:30.920]  im Zweifel warten muss, bis das neue Produkt da ist oder die Info kommt, dass jetzt was erzeugt
+[00:55:30.920 --> 00:55:37.080]  worden ist. Und deswegen eben hier wirklich der gerichtete Pfeil für die einseitige
+[00:55:37.080 --> 00:55:42.560]  Synchronisation, die Sequenzialisierung geht also in diesem Fall nur in eine Richtung,
+[00:55:42.560 --> 00:55:46.800]  weil nur verbraucht wird, nachdem erzeugt worden ist, aber nicht notwendigerweise umgekehrt.
+[00:55:46.800 --> 00:55:54.520]  So, nun habe ich gesagt, in diesem Szenario haben wir keinen gemeinsamen Puffer. Wenn man den hätte,
+[00:55:54.520 --> 00:56:00.280]  so wie vorhin mit der Warteschlange, dann muss man natürlich auch die Seite berücksichtigen,
+[00:56:00.280 --> 00:56:04.960]  dass der Puffer nicht überlaufen darf. Man den Erzeuger also unter Umständen bremsen muss,
+[00:56:04.960 --> 00:56:10.920]  wenn er N-Elemente erzeugt hat und nicht weiter erzeugen kann und der Verbraucher aber noch
+[00:56:10.920 --> 00:56:16.120]  nicht verbraucht hat und dann müsste man praktisch den Rückkanal haben, jetzt ist wieder was verbraucht
+[00:56:16.120 --> 00:56:21.840]  worden. Das heißt, da hätte man dann einen Pfeil in die andere Richtung, also auch dort
+[00:56:21.840 --> 00:56:29.160]  einseitige Synchronisation, aber dann eben auch vom Verbraucher in Richtung des Erzeugers. So,
+[00:56:29.160 --> 00:56:34.720]  und das kann man natürlich über Shared Memory mit diesem Füllstandszeler machen und sobald man
+[00:56:34.720 --> 00:56:41.760]  den wiederum aktualisiert, das war vorhin des Count++ und Count-Minus hat man an der Stelle
+[00:56:41.760 --> 00:56:47.080]  zusätzlich auch noch einen kritischen Abschnitt. Also nicht nur die Notwendigkeit der Synchronisation,
+[00:56:47.080 --> 00:56:52.520]  der Tatsache, dass etwas erzeugt oder verbraucht worden ist, sondern dann eben auch noch der Schutz
+[00:56:52.520 --> 00:57:00.280]  der implementierungstechnisch notwendigen Variablen, die dafür verwendet wird. So, das heißt also,
+[00:57:00.280 --> 00:57:05.720]  wenn wir auf unser Beispiel von der Pipeben zurückkommen, diese beiden Wileschleifen, wo der
+[00:57:05.720 --> 00:57:13.760]  eine Prozess schaut, kann ich überhaupt noch was in meinem Puffer unterbringen und der andere
+[00:57:13.760 --> 00:57:20.040]  Prozess, der schaut, ist schon etwas da, ist eben jeweils die einseitige Synchronisation. Also hier,
+[00:57:20.040 --> 00:57:25.600]  das Warten auf den Verbraucher auf der linken Seite und auf der rechten Seite das Warten auf
+[00:57:25.600 --> 00:57:39.040]  den Erzeuger. So, und dann eben diese Sache mit dem kritischen Abschnitt, wenn der Zähler Count
+[00:57:39.040 --> 00:57:45.720]  verändert wird. So, und hier wäre es ja fatal, wenn wir diesen kritischen Abschnitt nicht schützen
+[00:57:45.720 --> 00:57:52.400]  würden, denn dann hätten wir hier oben in den beiden Abbruchbedingungen für die Wileschleifen ja
+[00:57:52.400 --> 00:57:57.440]  auf einmal falsche Voraussetzungen. Also das Beispiel vorhin, wo ich sagte, wir haben einen
+[00:57:57.440 --> 00:58:01.880]  bestimmten Stand und dann wird ein Element entnommen und eins hinzugefügt. Und wenn da nicht
+[00:58:01.880 --> 00:58:08.280]  genau das gleiche Wert wie vorher rauskommt, dann würde eben entweder der Prozess A hier
+[00:58:08.280 --> 00:58:14.400]  über seine Grenzen schreiben oder der Prozess B versuchen etwas zu entnehmen, was gar nicht existiert
+[00:58:14.400 --> 00:58:22.920]  und dann auf falschen Daten arbeiten. So, kommen wir jetzt zu dem Szenario von dem Leserschreiber,
+[00:58:22.920 --> 00:58:27.720]  was ich eben gesagt hatte, wir haben jetzt potenziell mehrere Schreiber und auch beliebig
+[00:58:27.720 --> 00:58:33.160]  viele Leser. Dann hat auf einmal dieser Algorithmus noch weitere potentielle Probleme,
+[00:58:33.160 --> 00:58:43.280]  nämlich dann muss ja dafür gesorgt werden, dass das Anhängen, also das neue Element
+[00:58:43.280 --> 00:58:47.720]  reinschreiben und die Aktualisierung der Datenstruktur, insbesondere das Füllstandszehlers,
+[00:58:47.720 --> 00:58:53.120]  auch geschützt werden. Natürlich die Schreiber untereinander, aber eben auch gegen die Leser,
+[00:58:53.120 --> 00:58:59.520]  damit die eben nicht in unterschiedlichen Schritten hier zum Beispiel ein Element entfernen und
+[00:58:59.520 --> 00:59:05.920]  dann den Zähler runter setzen. Also da ist natürlich so, dass Beispiel mit den Supermarktkassen,
+[00:59:05.920 --> 00:59:10.600]  wenn ein Kunde an einer Kasse steht, dann darf natürlich auch nur diese Kasse,
+[00:59:10.600 --> 00:59:16.720]  dessen Sachen auf dem Band buchen. Dann darf das nicht automatisch in eine andere Kasse auch
+[00:59:16.720 --> 00:59:22.120]  noch tun. Was passieren könnte, wenn wir die Leser untereinander hier nicht gegeneinander
+[00:59:22.120 --> 00:59:29.400]  zumindest so weit schützen würden, dass sie immer nur, also dass jeder Leser für ein Element an
+[00:59:29.400 --> 00:59:33.040]  dieser Stelle zuständig ist. Das heißt, da könnten wir einen weiteren kritischen Abschnitt
+[00:59:33.040 --> 00:59:42.320]  bekommen bzw. hängen die zusammen. Also auf einmal das Lock vor dem Anhängen des Elements und vor dem
+[00:59:42.320 --> 00:59:50.240]  Entfernen des Elements, damit das Count, die Aktualisierung der Zählervariable, wirklich nur
+[00:59:50.240 --> 00:59:58.520]  dann passiert, wenn eben auch wirklich dieses, der Pufferspeicher hier verändert worden ist,
+[00:59:58.520 --> 01:00:04.400]  indem ein Element eben hinzugefügt oder entfernt worden ist. So, das heißt, also hier kann man mit
+[01:00:04.400 --> 01:00:12.680]  unserem Lock und Anlock, indem man das Lock einfach verschiebt, ganz einfach das Problem beheben.
+[01:00:12.680 --> 01:00:17.600]  Der kritische Abschnitt ist jetzt ein bisschen größer geworden, die Nebenläufigkeit etwas
+[01:00:17.600 --> 01:00:21.800]  stärker eingeschränkt, aber das lässt sich an dieser Stelle dann eben einfach nicht verhindern.
+[01:00:21.800 --> 01:00:31.520]  So, und wenn man jetzt darauf schaut, dass hier ja potenziell viele Leser und viele
+[01:00:31.520 --> 01:00:36.320]  Schreiber arbeiten, kommt man relativ schnell darauf, dass das dummerweise aber auch nicht
+[01:00:36.320 --> 01:00:45.640]  ausreicht. Denn hier oben wird der Inhalt der variablen Count gelesen und bei dieser Art
+[01:00:45.640 --> 01:00:49.480]  Problemen muss man dummerweise dann eben immer schauen, was passiert jetzt eigentlich,
+[01:00:49.480 --> 01:00:58.120]  wenn das mehrere Vorgänge mehr oder weniger gleichzeitig tun. Also nehmen wir an, es gibt
+[01:00:58.120 --> 01:01:09.040]  drei Leserprozesse, die feststellen, dass Count nicht den Wert 0 hat, weil Count vielleicht gerade
+[01:01:09.040 --> 01:01:16.160]  den Wert 1 hat. Dann wird für alle diese drei Prozesse diese Weihl-Bedingung, Abbruchbedingung
+[01:01:16.160 --> 01:01:20.240]  oder die Weihl-Bedingung nicht erfüllt sein, das heißt also die Schleife wird abgebrochen.
+[01:01:20.240 --> 01:01:28.120]  Also alle drei Prozesse landen hinter der Weihl-Schleife und werden nacheinander das
+[01:01:28.120 --> 01:01:37.040]  erste Element entfernen und Count um jeweils 1 verringern. Das heißt, wir haben dann einen
+[01:01:37.040 --> 01:01:43.080]  Zählerstand von minus 2. Das kann nicht richtig sein. Das kann man sich auf der linken Seite
+[01:01:43.080 --> 01:01:52.840]  mit mehreren Schreibern eben so überlegen. Also Max-Count minus 1 gerade, der aktuell
+[01:01:52.840 --> 01:01:59.640]  Count den Wert Max-Count minus 1 hat. Zwei Schreiber kommen durch, beide fügen etwas dran
+[01:01:59.640 --> 01:02:05.960]  und es war in der Zwischenzeit nicht zufällig irgendwie ein Leser da, der ein Element rausgenommen
+[01:02:05.960 --> 01:02:12.680]  hat. Dann würden jetzt auf einmal ein Element zum einen über die Grenzen des Errays hinausgeschrieben
+[01:02:12.680 --> 01:02:19.000]  werden und zum anderen eben der Zählerstand um eins zu hoch sein. Das heißt also dieser
+[01:02:19.000 --> 01:02:24.520]  Algorithmus funktioniert relativ gut für den Fall, dass wir einen Schreiber und einen Leser
+[01:02:24.520 --> 01:02:31.880]  haben. Für das generische Leserschreiberproblem muss beliebig viele Leser und potenziell mehrere
+[01:02:31.880 --> 01:02:39.240]  Schreiber geben kann. Funktioniert dieser Algorithmus tatsächlich so nicht. Und das Problem ist,
+[01:02:39.240 --> 01:02:47.760]  dass wir jetzt ganz naiv sagen könnten, dann ziehen wir Lock einfach vor die Weihschleife. Das ist
+[01:02:47.760 --> 01:02:53.560]  hier in diesem Beispiel gemacht. Was natürlich den Nachteil hat, dass wenn dann die Bedingung
+[01:02:53.560 --> 01:03:00.640]  erfüllt ist, auf die da gewartet werden soll, dann würde das Warten ja das gesamte System blockieren.
+[01:03:00.640 --> 01:03:08.080]  Weil natürlich in dem kritischen Abschnitt, der ist jetzt blockiert und es käme weder ein anderer
+[01:03:08.080 --> 01:03:13.200]  Schreiberprozess noch ein anderer Leserprozess in diesen kritischen Abschnitt hinein. Das heißt
+[01:03:13.200 --> 01:03:20.440]  also dieses Lock, oder man könnte es eben auch umgekehrt sich konstruieren, würde dann also
+[01:03:20.440 --> 01:03:27.840]  jeweils andere oder würden die anderen Prozesse alle festhängen. Und dieser Prozess würde ja nie
+[01:03:27.840 --> 01:03:34.000]  wieder seinen Anlock aufrufen, weil er immer wartet, dass sich ein Zählerstand verändert,
+[01:03:34.000 --> 01:03:39.720]  der aber von anderen Prozessen verändert werden müsste, was nicht passieren kann. So, das heißt,
+[01:03:39.720 --> 01:03:45.440]  wir haben hier eine Verklemmung. Und das war das, was ich meinte, dass durch die Lösung eines
+[01:03:45.440 --> 01:03:51.840]  Problems, man gucken muss, ob man sich nicht andere Probleme einhandelt. So, und letztendlich könnte
+[01:03:51.840 --> 01:03:58.400]  man das versuchen zu realisieren, indem man jetzt die CPU bewusst abgibt. Man ruft ja also ein
+[01:03:58.400 --> 01:04:06.240]  Slip auf, auf einem Ereignis, also es soll nachher ein Aufwachsignal geben. Das sagt, wenn das
+[01:04:06.240 --> 01:04:12.760]  Ereignis eingetreten ist, dass die CPU nicht mehr voll ist, dann soll an dieser Stelle der Prozess
+[01:04:12.760 --> 01:04:20.480]  geweckt werden und kann dann erneut prüfen, ob Count dann gleich gleich Max Count ist, was
+[01:04:20.480 --> 01:04:27.120]  bei mehreren Schreibern natürlich sinnvoll ist, diese Prüfung nochmal zu wiederholen und dann
+[01:04:27.120 --> 01:04:34.320]  eben wieder schlafen oder kommt dann eben durch. Und der Verbraucherprozess, der würde nachdem er
+[01:04:34.320 --> 01:04:42.240]  ein Element entfernt hat, immer das zugehörige Wake-Up-Signal senden, also die alle schlafenden
+[01:04:42.240 --> 01:04:49.320]  Prozesse aufwecken. Das kann man auf diese Art realisieren. Und ihr seht auch hier wieder die
+[01:04:49.320 --> 01:04:57.520]  einseitige Synchronisation. Das Slip an dieser Stelle bei dem nicht voll hängt von dem Wake-Up des
+[01:04:57.520 --> 01:05:05.640]  Verbraucherprozesses ab und über Kreuz eben kann man genauso gut bei einer leeren Q schlafen, würde
+[01:05:05.640 --> 01:05:17.400]  das dieses Slip abhängen von dem Wake-Up von dem Erzeugerprozess. So, das dumme ist auch hier
+[01:05:17.400 --> 01:05:23.760]  hat man immer noch das Problem, dass erst der Wert von Count gelesen wird und die Bedingung
+[01:05:23.760 --> 01:05:32.240]  ausgewertet wird und dann als eben nicht atomare Operation geht es dann in das Lieb. Und genau
+[01:05:32.240 --> 01:05:38.120]  in der Zwischenzeit kann natürlich Scheduling stattfinden und sich die Situation verändern. Und
+[01:05:38.120 --> 01:05:43.400]  im ungünstigsten Fall, wenn man nämlich hier eine Warteschlange hat, die nur ein Element hat,
+[01:05:43.400 --> 01:05:49.800]  also Max Count gleich eins ist, dann kann es sogar passieren, dass sich hier der Schreiberprozess
+[01:05:49.800 --> 01:05:58.120]  oder Erzeugerprozess in diesem Fall schlafen legt. Dann, dass oder schlafen legen will,
+[01:05:58.120 --> 01:06:03.840]  sorry, dann die Unterbrechung kommt. Der Prozess B stellt fest, oh, es gibt ja ein Element, das
+[01:06:03.840 --> 01:06:08.720]  kann ich jetzt verbrauchen, entfernt das, Ruf Count minus, minus auf, ruft das Wake-Up auf,
+[01:06:08.720 --> 01:06:16.040]  das heißt also der darauf wartende Prozess, dass wieder ein oder das eine Speicherfeld wieder frei
+[01:06:16.040 --> 01:06:22.560]  ist, dass das verwendet werden kann, würde aufgeweckt werden. Bummerweise hat der es aber noch
+[01:06:22.560 --> 01:06:27.320]  nicht in die Sleep Queue geschafft. Das heißt also, es gibt niemanden zum Aufwecken, das Wake-Up
+[01:06:27.320 --> 01:06:34.000]  würde normalerweise wirklich als einmalige Operation stattfinden, also nach dem Aufruf
+[01:06:34.000 --> 01:06:38.920]  verpuffen, weil einfach nur über eine Variable gezeigt wird, jetzt bitte einmal aufwachen.
+[01:06:38.920 --> 01:06:44.600]  Und dann gibt es niemanden zum Aufwecken und damit ist der Wert dann wirklich weg. Der
+[01:06:44.600 --> 01:06:51.000]  Erzeugerprozess würde sich jetzt schlafen legen und nie wieder aufgeweckt werden, weil die Warteschlange
+[01:06:51.000 --> 01:06:56.600]  leer ist und deswegen bei B immer dieses Count gleich gleich null zutrifft und deswegen B sich
+[01:06:56.600 --> 01:07:02.120]  schlafen legen würde. Das heißt also auch hier würde man in bestimmten Fällen sogar wiederum
+[01:07:02.120 --> 01:07:09.320]  eine Blockade erzeugen, eine Verklemmung, heißt in diesem Fall Lost Wake-Up. Vorhin hat mir
+[01:07:09.320 --> 01:07:15.720]  das Lost Update, jetzt haben wir das Lost Wake-Up. So, Lost Wake-Up in diesem Fall einfach, weil es
+[01:07:15.720 --> 01:07:22.160]  passieren kann, dass weniger häufig aufgeweckt wird, als sich Erzeugerprozesse schlafen legen,
+[01:07:22.160 --> 01:07:27.640]  mit eben sogar der einen Situation, wo man dazu, wo es dazu führen kann, dass es sich verklemmt.
+[01:07:27.640 --> 01:07:40.080]  So, im Tutorium nochmal eine kleine Aufgabe, die ähnliche Szenario zeigt, hier komplexer der
+[01:07:40.080 --> 01:07:44.160]  umgebende Programmkode, desto genauer muss man drüber nachdenken, ob da was schief gehen kann,
+[01:07:44.160 --> 01:07:55.400]  deswegen hier nochmal eine Variante dazu. So, diese Verklemmung passieren dummerweise immer dann,
+[01:07:55.400 --> 01:08:02.520]  wenn Betriebsmittel stückweise reserviert werden. Und es gibt in der Literatur, dass eine Beschreibung
+[01:08:02.520 --> 01:08:06.960]  dieses Szenarios und damit auch der Ableitung der Bedingungen anders passiert, das nennt sich
+[01:08:06.960 --> 01:08:14.000]  die "speisenden Philosophen" und das funktioniert letztendlich so, dass es eine Anzahl, in diesem Fall
+[01:08:14.000 --> 01:08:20.320]  fünf Philosophen gibt, die jede, die sind zum Essen eingeladen und treffen sich an einem runden Tisch
+[01:08:20.320 --> 01:08:27.640]  und nummerweise hatte aber der Gastgeber nur eine begrenzte Anzahl an Stäbchen, die nicht
+[01:08:27.640 --> 01:08:33.760]  ausgereicht hat, um die Philosophen wirklich jeweils mit zwei Stäbchen auszustatten, das heißt,
+[01:08:33.760 --> 01:08:41.760]  also zwischen ihnen liegt jeweils ein Stäbchen. Und sie denken ein bisschen und dann fangen sie
+[01:08:41.760 --> 01:08:48.440]  alle gleichzeitig an zu essen und aus irgendeinem Grund, weil sie irgendwie so erzogen worden sind,
+[01:08:48.440 --> 01:08:55.120]  nimmt jeder Philosoph jetzt erstmal das rechts von ihm liegende Stäbchen auf und ihr ahnt schon,
+[01:08:55.120 --> 01:09:00.240]  es ist ja eine zyklische Abhängigkeit, damit hat jeder genau ein Stäbchen in der rechten Hand
+[01:09:00.240 --> 01:09:07.560]  und jetzt versuchen sie das Linke aufzunehmen, da ist aber keins, weil der linke Mensch neben ihnen
+[01:09:07.560 --> 01:09:13.960]  bereits das Stäbchen aufgenommen hat und damit wir die Situation haben dieser typischen
+[01:09:13.960 --> 01:09:20.120]  Verklemmung, solange niemand auf die Idee kommt, jetzt sein Stäbchen wieder hinzulegen, damit der
+[01:09:20.120 --> 01:09:27.280]  Sitznachbar das aufnehmen kann, würde dieses System einfach in dieser Blockadesstellung verbleiben.
+[01:09:27.280 --> 01:09:33.880]  So, das heißt also letztendlich, dass das Aufnehmen von Stäbchen sind irgendwie kritische
+[01:09:33.880 --> 01:09:41.400]  Abschnitte, aber offensichtlich kann man immer erstmal nur ein Stäbchen als kritischen Abschnitt
+[01:09:41.400 --> 01:09:48.040]  betrachten und schützen und die Frage ist, wie geht das jetzt eigentlich, wenn nacheinander
+[01:09:48.040 --> 01:09:53.640]  zwei Stäbchen gegriffen werden sollen, weil dann eben dieser Detlock passieren kann und
+[01:09:53.640 --> 01:10:00.120]  letztendlich liegt das daran, dass hier zwei kritische Abschnitte geschachtelt sind. Erst
+[01:10:00.120 --> 01:10:05.480]  ein Stäbchen nehmen, dann das andere und wir nicht sozusagen beide auf einmal haben, weil die
+[01:10:05.480 --> 01:10:11.400]  auf unterschiedlichen Seiten dieses Tellers liegen. Und damit haben wir eben immer die zyklische
+[01:10:11.400 --> 01:10:17.240]  Abhängigkeit und die kann zu Verklemmungen führen und zwar unter der Bedingungen zum einen
+[01:10:17.240 --> 01:10:23.680]  diese gemeinsamen Ressourcen, die Betriebsmittel wird exklusiv wie jeder Prozess für sich
+[01:10:23.680 --> 01:10:30.920]  beanspruchen, die sind nicht geteilt, dass haben wir bei den Stäbchen. Dann eben mehr als eine dieser
+[01:10:30.920 --> 01:10:38.200]  Betriebsmittel notwendig und vor allen Dingen warten Prozesse gerade auf die anderen und das
+[01:10:38.200 --> 01:10:44.280]  Betriebssystem in diesem Fall ist, dass der Gastgeber hat keine Möglichkeit, die Leute davon zu
+[01:10:44.280 --> 01:10:48.280]  überzeugen, freiwillig dieses Stäbchen wieder wegzulegen oder es ihnen außer Hand zu reißen.
+[01:10:48.280 --> 01:10:53.880]  Das heißt also ein Betriebssystem würde jetzt die Ressourcen, die ein Prozess schon mal belegt hat,
+[01:10:53.880 --> 01:10:59.160]  nicht entziehen. Das ist hier gemeint und das macht genau diese Schachtelung der kritischen
+[01:10:59.160 --> 01:11:04.520]  Abschnitte aus. Und wenn dann eben noch die zyklische Abhängigkeit besteht, die wir in diesem
+[01:11:04.520 --> 01:11:10.080]  Szenario hatten, was eben auch relativ schnell bei nur zwei Prozessen passieren kann, wenn die
+[01:11:10.080 --> 01:11:18.000]  eben mehrere Ressourcen brauchen, dann haben wir auf einmal diesen sogenannten Deadlock, also
+[01:11:18.000 --> 01:11:24.040]  eine Verklemmung, die sich unter diesen Bedingungen, die hier genannt sind, nicht mehr auflösen lässt
+[01:11:24.040 --> 01:11:31.120]  und die einzelnen Prozesse sind dann blockiert. So und das kann man natürlich ignorieren, das
+[01:11:31.120 --> 01:11:38.720]  macht man relativ dann oder relativ oft dann, wenn es sehr teuer wäre, dieses Problem zu beheben. Also
+[01:11:38.720 --> 01:11:46.600]  zum Beispiel bei Unterhaltungselektronik, wo vielleicht irgendwann in mehreren Jahren einmal
+[01:11:46.600 --> 01:11:52.040]  dieses Problem auftritt, aber vielleicht nicht problematisch ist, aber jetzt teuer wäre die
+[01:11:52.040 --> 01:11:56.720]  Geräte in Hardware nochmal neu herzustellen und auf den Markt zu bringen, da sagt man dann, na ja
+[01:11:56.720 --> 01:12:01.640]  gut, dann wird der Kunde mal den Stromstecker ziehen, wieder einstecken und wenn das System
+[01:12:01.640 --> 01:12:08.440]  sich neu gebutet hat, dann ist dieser Deadlock auch weg oder eben bei einzelnen Prozessen auf
+[01:12:08.440 --> 01:12:12.680]  unserem Laptop, das dann eben die Nutzerin am Terminal irgendwann sagt, irgendwie passiert
+[01:12:12.680 --> 01:12:18.320]  ihr nichts mehr. Ich starte einfach mal diesen Prozess neu. Das wäre also eine Möglichkeit,
+[01:12:18.320 --> 01:12:27.200]  mit solchen Deadlocks umzugehen. Missing, eleganter wäre es natürlich irgendwie,
+[01:12:27.200 --> 01:12:32.800]  sie zu vermeiden oder sie zumindest, wenn sie doch existieren, entdecken zu können und zu
+[01:12:32.800 --> 01:12:41.440]  beheben. Also es könnte jetzt ein Betriebssystem, eine Art Überwachungs, ein Wachhundprozess haben,
+[01:12:41.440 --> 01:12:49.720]  der immer mal schaut, ob alle Prozesse noch sich so verhalten, wie es eigentlich gedacht ist. Also
+[01:12:49.720 --> 01:12:54.800]  diese Wachhundprozesse, die hat man im Betriebssystem gerne, Watchdog-Timer, die untersuchen jetzt
+[01:12:54.800 --> 01:13:00.240]  nicht das Programm selber, sondern die werden einfach an bestimmten Stellen im Programm
+[01:13:00.240 --> 01:13:05.480]  normalerweise resettet. Und wenn dieser Reset nicht kommt, weil dazwischen irgendetwas zu lange
+[01:13:05.480 --> 01:13:10.720]  dauert, dann werden sie einfach diesen Prozess neu starten oder sich neu buten oder so. Also
+[01:13:10.720 --> 01:13:17.440]  das ist eine Art, wie man damit umgehen kann. Möchte man auf seinem Laptop nicht unbedingt haben
+[01:13:17.440 --> 01:13:23.480]  oder auf seinem Smartphone, da wäre es dann eben eher so ein Betriebssystem, muss diesen Prozess
+[01:13:23.480 --> 01:13:30.000]  gezielt zwangs entfernen und der Rest des Systems läuft weiter. Das kann man natürlich machen.
+[01:13:30.000 --> 01:13:35.960]  Dann hatte ich gesagt, verhindern. Dafür gibt es natürlich auch Verfahren und Algorithmen,
+[01:13:35.960 --> 01:13:44.040]  insbesondere eben diesen exklusiven Zugriff durch mehrere Prozesse gleichzeitig zu verhindern. Ein
+[01:13:44.040 --> 01:13:50.440]  Beispiel waren eben diese Gerätezugriff, wo man durch irgendeine Auftragswarte lange entkoppelt,
+[01:13:50.440 --> 01:13:56.080]  die Prozesse von dem eigentlichen Gerät und dann die eigentliche Betriebsmittelzuweisung wirklich
+[01:13:56.080 --> 01:14:02.120]  durch den Gerätetreiber erfolgt. Das könnte man theoretisch machen oder eben dafür sorgen,
+[01:14:02.120 --> 01:14:07.880]  je nach Ressource, um die es da geht, dass ein exklusiver Zugriff gar nicht möglich ist.
+[01:14:07.880 --> 01:14:15.240]  So zum Spuling habe ich im Prinzip genug gesagt, den Exkurs können wir abkürzen.
+[01:14:15.240 --> 01:14:24.800]  Was man natürlich auch machen kann, Beispiel unseres speisenden Philosophen, man lässt
+[01:14:24.800 --> 01:14:30.680]  immer zwei Stäbchen auf einmal reservieren oder anfordern. Das heißt also man macht dann
+[01:14:30.680 --> 01:14:35.320]  kritische Abschnitte, die dafür sorgen, ähnlich wie bei dem Aktualisieren der Kursak-Koordinate
+[01:14:35.320 --> 01:14:44.600]  vorhin, dass beide Stäbchen jetzt den Zustand in Benutzung von Philosoph XY haben, dann modelliert
+[01:14:44.600 --> 01:14:49.760]  werden würden. Das grenzt natürlich wiederum die Lebenläufigkeit ein bisschen ein. Das muss man
+[01:14:49.760 --> 01:14:55.360]  sich überlegen und das hängt dann wirklich von der Komplexität des Chots ab, ob man einen kritischen
+[01:14:55.360 --> 01:15:02.720]  Abschnitt in der Größe dann noch haben möchte. Man kann sie natürlich auch sozusagen freiwillig
+[01:15:02.720 --> 01:15:08.880]  wieder abgeben. Das gibt es auch programmiert technisch. Meistens heißt es dann so Trilog
+[01:15:08.880 --> 01:15:14.560]  oder so, also eine Methode, die sagt, ich möchte diese Ressource reservieren oder vor
+[01:15:14.560 --> 01:15:21.360]  allen Dingen eine Folge von Ressourcen, mehrere auf einmal. Wenn ja, dann bitte auch gleich den
+[01:15:21.360 --> 01:15:27.600]  kritischen Abschnitt als geschlossen zeigen und meine Ressourcen habe ich habe exklusiv und kann
+[01:15:27.600 --> 01:15:32.160]  dann Dinge machen. Wenn das aber nicht ging, dann kriegt man eine Fehlermeldung und wird es später
+[01:15:32.160 --> 01:15:39.720]  noch mal versuchen. Das wird häufiger gemacht oder ja, die Alternative wäre das Betriebssystem,
+[01:15:39.720 --> 01:15:46.320]  nimmt einem Prozess, der eine Ressource hat, sie wieder weg. Das funktioniert aber normalerweise
+[01:15:46.320 --> 01:15:51.360]  nicht besonders gut, insbesondere für die Fälle, wo das Anwendungsprogramm die entsprechende
+[01:15:51.360 --> 01:15:55.680]  Fehlerbehandlung nicht hat, um jetzt zu erkennen, die Ressource, die jetzt nach der Programmlogik
+[01:15:55.680 --> 01:16:01.240]  reserviert sein müsste, ist gar nicht mehr da. Das erzeugt natürlich Chaos, dass man vermeiden
+[01:16:01.240 --> 01:16:10.840]  möchte. Was man allerdings noch machen könnte, ist zu verhindern, diese Zyklen irgendwie zu
+[01:16:10.840 --> 01:16:16.320]  durchbrechen, da es dann eben auch die Frage, wie der entsprechende Programmcode so designt wird,
+[01:16:16.320 --> 01:16:21.560]  dass das noch sinnvoll möglich ist und der vielleicht auch noch lesbar bleibt. Als Alternative
+[01:16:21.560 --> 01:16:30.440]  dazu wird heute eher ein sogenannte Bankiersalgorithmus angewendet, der für die Fälle, wo man vorher
+[01:16:30.440 --> 01:16:36.840]  genau weiß, was die Anforderungen sein werden, was insbesondere dann immer passiert, wenn man
+[01:16:36.840 --> 01:16:43.080]  vielleicht Werkstücke auf Anzahl von Werkbänken zu bestimmten Zeitpunkten verteilen will oder so,
+[01:16:43.080 --> 01:16:51.120]  also das typische Job-Shop-Scheduling-Problem. Dann kann man eben ein Prozess haben, durch den diese
+[01:16:51.120 --> 01:16:57.120]  Reservierung durchgehen muss, der praktisch entscheidet, ob die Betriebsmittel vorhanden
+[01:16:57.120 --> 01:17:05.360]  sind und ob die eben jetzt ja schon mal belegt werden dürfen, ohne das System in einen Blockierzustand zu
+[01:17:05.360 --> 01:17:15.520]  übertragen. Und das könnte so aussehen, dass es also drei Prozesse gibt und es ist bekannt, dass die
+[01:17:15.520 --> 01:17:22.400]  Prozesse diese maximalen Anforderungen haben, fünf, drei und neun und zehn Betriebsmittel dieser Art
+[01:17:22.400 --> 01:17:28.040]  sind vorhanden. Also damit sind jetzt so was wie die Stäbchen gemeint, die sind alle gleich, aber die
+[01:17:28.040 --> 01:17:32.840]  Prozesse brauchen zu unterschiedlichen Zeiten unterschiedlich viel davon und in der Summe
+[01:17:32.840 --> 01:17:40.600]  übersteigt es das, was in dem System zur Verfügung steht. Aber auf Basis der aktuellen
+[01:17:40.600 --> 01:17:46.560]  Belegung gibt es eine Reihenfolge, wie die Prozesse jetzt abgearbeitet werden könnten,
+[01:17:46.560 --> 01:17:53.760]  ohne dieses Maximum von zehn zu überschreiten und ohne dass ein Prozess wieder Betriebsmittel
+[01:17:53.760 --> 01:18:00.560]  weggenommen werden müssten. Also nehmen wir an, aktuell hat Prozess A schon zwei,
+[01:18:00.560 --> 01:18:07.160]  Prozess B einen und Prozess C fünf, also insgesamt acht dieser Betriebsmittel. Es sind also noch zwei
+[01:18:07.160 --> 01:18:13.680]  zu vergeben. Das trifft sich gut, dass Prozess B auch nur noch zwei braucht, um seine Anforderungen
+[01:18:13.680 --> 01:18:19.320]  von maximal drei dann zu erfüllen. Das heißt also als erstes würde jetzt Prozess B durchgeführt,
+[01:18:19.320 --> 01:18:26.520]  dann sind wiederum wieder drei Betriebsmittel frei und damit könnte Prozess A erfolgreich
+[01:18:26.520 --> 01:18:33.880]  arbeiten und dann werden anschließend fünf dieser Betriebsmittel frei und das reicht locker aus,
+[01:18:33.880 --> 01:18:40.320]  um C auch noch zum Ende zu führen. Das heißt also dieser Bankier würde wirklich jetzt bei der nächsten
+[01:18:40.320 --> 01:18:47.200]  bei den nächsten Anforderungen entscheiden. Prozess A und C werden abgelehnt, Prozess B darf dran.
+[01:18:47.200 --> 01:18:54.320]  So das wäre ein Beispiel für diesen Algorithmus, also wenn jetzt C zuerst käme, da würde dieser
+[01:18:54.320 --> 01:19:01.120]  Algorithmus sagen, nee im Moment leider nicht. So weil nämlich ansonsten wenn Prozess C noch
+[01:19:01.120 --> 01:19:08.560]  auch nur eine Ressource gegeben würde, dann gäbe es schon keine Reihenfolge mehr, in der das System
+[01:19:08.560 --> 01:19:13.760]  wieder mit allen Prozessen durch ist und die Ressourcen wieder freigegeben werden.
+[01:19:13.760 --> 01:19:21.680]  So und das funktioniert natürlich nur, wenn man genau weiß, was die Prozesse an Betriebsmitteln
+[01:19:21.680 --> 01:19:31.360]  zu welcher Zeit benötigen werden. So das könnte man bei den, wenn man weiß, wie viele Philosophen
+[01:19:31.360 --> 01:19:35.040]  und wie viele Stäbchen man hat, dann kann man das natürlich machen, dann spielt man Reise nach
+[01:19:35.040 --> 01:19:40.280]  Jerusalem, stellt einfach nur vier Stühle hin und der arme Philosoph, der stehen bleiben muss,
+[01:19:40.280 --> 01:19:46.360]  der darf gerade nicht essen, aber dadurch wird auch ein Stäbchen weniger aufgenommen. Das heißt
+[01:19:46.360 --> 01:19:52.040]  dieses eine Stäbchen ist für einen der weiteren Philosophen jetzt das zweite Stäbchen und der
+[01:19:52.040 --> 01:19:56.680]  kann anfangen zu essen, dann legt er seine hin und dann kommen die anderen dran und sobald der
+[01:19:56.680 --> 01:20:02.160]  erste im Prinzip satt ist, kann der dann eben seinen Platz freigeben und der vierte, fünfte
+[01:20:02.160 --> 01:20:08.840]  Philosoph darf dran kommen. Also das kann man machen. So das haben wir natürlich an vielen
+[01:20:08.840 --> 01:20:15.040]  Stellen sowohl in einem Prozessor System als auch in tatsächlich noch etwas komplexer Variante
+[01:20:15.040 --> 01:20:20.520]  in mehr Prozessor Systemen und dann haben wir noch die Situation, dass das Betriebssystem gar nicht
+[01:20:20.520 --> 01:20:27.000]  allein verantwortlich ist, wenn wir über Systemgrenzen hinweg kommunizieren, über Rechnernetze und
+[01:20:27.000 --> 01:20:32.160]  dann gibt es das auch und das ist ein interessanter Fall, der euch in eurer Berufspraxis relativ
+[01:20:32.160 --> 01:20:38.400]  häufig unterkommen wird, mehrere Ausführungsfäden innerhalb eines Prozesses. Dann gehören nämlich
+[01:20:38.400 --> 01:20:43.200]  alles, was im Datensegment steht, nämlich allen Threads, also allen diesen Ausführungsfäden
+[01:20:43.200 --> 01:20:50.040]  gleichzeitig und kann eben zu diesen Szenarien sehr schnell führen, das sogenannte Multi-Threading,
+[01:20:50.040 --> 01:20:57.160]  was wir uns deswegen auch noch anbucken werden. So bei mehr Prozessor Systemen haben wir genau
+[01:20:57.160 --> 01:21:03.880]  das, was ich vorhin schon als mehr Kernsysteme erwähnt habe, nämlich echte Parallelität,
+[01:21:03.880 --> 01:21:10.080]  wo dann noch komplexere Probleme hinzukommt. Erinnert euch an technische Informatik 1,
+[01:21:10.080 --> 01:21:15.840]  Caching, wenn in dem einen Cache die Daten schon drinstehen und in dem anderen noch nicht von
+[01:21:15.840 --> 01:21:21.320]  einem anderen Kern, dann hat man auch wieder diese Situation, dass man irgendwie ein Lost Update
+[01:21:21.320 --> 01:21:26.480]  kriegt, das heißt also, dass man da auch Cache-Synchronisierung benötigt, damit das System
+[01:21:26.480 --> 01:21:35.200]  wirklich funktioniert. So, ich will das jetzt hier nicht beliebig aus Walzen verteilt,
+[01:21:35.200 --> 01:21:40.360]  die Systeme haben wir noch, die Situation, dass das Kommunikationsmedium zum einen deutlich
+[01:21:40.360 --> 01:21:46.040]  mehr Zeit beansprucht, also die Zeiten, in denen was schiefgehen kann, sind länger und damit wird
+[01:21:46.040 --> 01:21:51.160]  es wahrscheinlicher und dann können auch noch Fehler bei der Übertragung auftreten, so dass Daten
+[01:21:51.160 --> 01:21:57.720]  vielleicht gar nicht ankommen und jetzt praktisch unterschiedliche Systeme, vielleicht unterschiedliche
+[01:21:57.720 --> 01:22:04.240]  lokale Kopien des Gesamtzustands enthalten, die dann wieder synchronisiert werden müssen. Also das
+[01:22:04.240 --> 01:22:14.640]  sind beliebige Konfliktquellen, die man dort noch zusätzlich haben kann. Also eine Menge von
+[01:22:14.640 --> 01:22:19.960]  potenziellen Nebenläufigkeitsproblemen, die also durch Parallelität oder quasi Parallelität
+[01:22:19.960 --> 01:22:26.520]  entstehen und zu denen wir uns dann in den nächsten Terminen einige Lösungsansätze anschauen werden.
+[01:22:26.520 --> 01:22:28.520]  [Anhaltender Beifall]

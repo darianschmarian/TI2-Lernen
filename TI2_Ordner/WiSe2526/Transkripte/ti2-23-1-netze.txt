@@ -1,0 +1,314 @@
+In diesem Folienstapel wollen wir einen ersten Blick in die Welt der Rechnernetze werfen.
+Dabei schauen wir zunächst an, wie wir das Empfängersystem überhaupt erreichen können
+und dann wie Anwendungen darin miteinander kommunizieren können.
+Doch zunächst geht es um die Frage, welche Kommunikationsprobleme gelöst werden müssen,
+um erstmal grundsätzlich Nachrichten zum Empfängersystem senden zu können.
+Im Folienstapel haben wir besprochen, wie ein System übergreifender Nachrichten-Austausch
+aus Sicht betroffenen Systeme aussieht, und zwar wieder an Beispiel UNIX.
+Diesmal schauen wir uns an, was zwischen diesen Systemen passiert, welche Probleme gelöst werden müssen,
+damit Systeme überhaupt miteinander kommunizieren können.
+Dies kann natürlich nur ein sehr grober Überblick sein.
+Im Sommersemester gibt es dafür eine eigene Lehrveranstaltung.
+Zunächst einmal müssen die Nachrichten auf dem Medium irgendwie kodiert werden.
+Das heißt, wir benötigen ein geeignetes Signalisierungsverfahren.
+Abhängig vom Typ des Mediums kann es sich dabei um ein Kupferkabel handeln,
+auf dem elektrische Ströme fließen oder verschiedene Spannungspegel anliegen.
+Bei einem Glasfasermedium wird die Signalisierung über Lichtimpulse realisiert.
+Bei einer Funkstrecke hingegen handelt es sich um elektromagnetische Schwingungen.
+Wenn wir erstmal vom Medium-Typ und von dem Signalisierungsverfahren abstrahieren,
+repräsentieren unsere übertragenen Signalfolgen in der Regel mit Ströme,
+also Folgen von Nullen und Einzen.
+Bei einer digitalen Übertragung werden in der Regel zwei oder allenfalls
+weniges verschiedene Signalwerte unterschieden.
+Im einfachsten Fall kann also ein High-Signal vielleicht 1 bedeuten
+und ein Low-Signal 0, wie in dem linken Bildchen,
+oder vielleicht auch der Wechsel von Low auf High,
+eine 1 und der von High auf Low eine 0, wie in dem rechten Bildchen.
+Was man dazu zusätzlich benötigt, ist in dem Bildchen auch schon sehr deutlich zu erkennen,
+nämlich einen sogenannten Bit-Takt.
+Der Empfänger muss irgendwie erkennen können,
+in welcher zeitlichen Abfolge er das Signal abgreifen muss,
+um jedes Bit genau einmal zu erwischen.
+Stimmt diese zeitliche Abfolge nicht, könnte er in dem linken Beispiel
+zum Beispiel eine 0 oder 1 mehrfach erwischen oder gar nicht.
+In dem rechten Beispiel gibt es bei mehreren aufeinander folgenden Nullen
+oder mehreren aufeinander folgenden Einzen
+einen weiteren Pegelwechsel, eine sogenannte Flanke,
+wenn man die auch als Nutzbild interpretiert,
+wird man die übertragenden Nachrichten ebenfalls nicht korrekt erfassen.
+Die Übertragung einer Nachricht dauert immer Zeit.
+Wie lange diese Zeitspanne ist, hängt nicht zuletzt auch davon ab,
+wie weit die beiden Kommunikationspartner hier A und B genannt,
+voneinander entfernt sind.
+Aber im Grunde befinden sich die beiden niemals
+in einem gesicherten gemeinsamen Zustand,
+dass Senden einer Nachricht immer vor dem Empfangen der Nachricht passiert
+und der Sender nach dem Absenden nicht wissen kann,
+was aus der Nachricht geworden ist.
+Ein echtes Rondevue kann hier also nicht eingegangen werden,
+wir haben es hier immer mit Asynchronerkommunikation zu tun.
+Nicht selten wird der Empfänger der Nachricht
+daraufhin nochmal eine Bestätigung an den Sender zurückschicken,
+sodass der Sender dann doch erfährt, dass seine Nachricht angekommen ist.
+Allerdings erfährt der Empfänger nicht unbedingt,
+dass seine Bestätigung angekommen ist.
+Je nach Übertragungsverfahren können aber nachfolgende Nachrichten
+diese Informationen dann noch mal in sich bergen.
+Ein Kommunikationskanal kann stöhranfällig sein,
+es kann also auf dem Übertragungswege Bitkipper geben,
+sodass eine übertragende Nachricht möglicherweise unterwegs verfälscht wird.
+Dies ist unter Umständen dadurch erkennbar,
+dass man mit der Nachricht Redundanz mit schickt,
+zum Beispiel eine Prüfsumme, die im Empfängersystem überprüft wird
+und gegebenenfalls zu einer Ablehnung der Nachricht führt
+oder zu der Verweigerung der Bestätigung.
+In beiden Fällen wird dann möglicherweise der Sender die Nachricht wiederholen,
+aber auch dies hängt vom konkreten verwendeten Übertragungsverfahren ab.
+Ein weiteres Problem kann darin bestehen,
+dass der Empfänger überlastet ist,
+also mehr Informationen bekommt, als er abnehmen und verarbeiten kann.
+Bei ihm entsteht sozusagen ein Stau.
+Als Abhilfe können Flusskontrollverfahren eingesetzt werden.
+Eine einfache Form davon wäre eine Stau-Meldung an den Sender,
+vielleicht in Form eines sogenannten Stops.
+Sobald der Stau aufgelöst ist,
+könnte man eine weitere Meldung zurückschicken an den Sender,
+die sagt, jetzt geht es weiter.
+Es gibt aber auch andere Flusskontrollverfahren.
+Ein sehr wichtiger Baustein eines Übertragungsverfahrens besteht darin,
+dass man das Empfängersystem auch erst mal auffinden muss
+und dann letztlich natürlich auch noch den Prozess darin,
+aber darum können wir uns später.
+Dass viele potenzielle Empfängersysteme können,
+die wir jetzt im Folgenden bei Hosts nennen wollen
+und oft kein direkter Kommunikationskanal
+zwischen je zwei dieser Systeme besteht,
+da dies zu viele Leitungen erfordern würde,
+braucht man auf jeden Fall erst mal ein Adressierungsverfahren,
+um dann den beteiligten System klarzumachen,
+wer da eigentlich gemeint ist.
+Wenn A also eine Nachricht an D schicken will,
+muss er irgendwie in dieser Nachricht angeben,
+dass sie an D gehen sollen.
+Wie man nun herausfindet, welche Wege es überhaupt gibt
+und sich für einen dieser Wege entscheidet,
+ist nicht zuletzt abhängig von der verwendeten Netztopologie.
+Die bekanntesten möglichen Topologien
+wollen wir im Folgenden kurz anschauen.
+Beginnen wir mit der vollstelligen Vermarschung,
+wo eben doch paarweise Leitungen existieren zwischen je zwei Systemen.
+Hier benötigt man im einfachsten Fall nicht mal eine Adresse,
+wenn man die Nachricht einfach in den Kommunikationskanal stecken kann,
+der direkt zum Ziel führt.
+Sollte dieser Kanal hingegen gestört sein,
+ist es denkbar auch ein Umwegenaukauf zu nehmen,
+weswegen man dann doch mit Adressen arbeiten müsste.
+Die Vielzahl der Leitungen machen vollständige Vermarschungen
+in der Regel unpraktikabel.
+Eine durchaus beliebte Netztopologie ist der Stern.
+In diesem Fall sind alle Hosts an eine gemeinsame Zentrale angeschlossen.
+Dabei sind natürlich sehr viel weniger Leitungsabschnitte erforderlich
+als bei der vollständigen Vermarschung.
+Die Zentrale leitet die Nachrichten vom Sender zum Empfänger weiter,
+kann aber auch einen Flaschenhals darstellen,
+da sie überlastet sein kann oder gar ganz ausfällt.
+Da ein Zwischenknoten verwendet wird,
+muss in der Nachricht eine Empfängerandresse enthalten sein,
+damit die Weiterleitung überhaupt möglich ist.
+Hier gibt es nur einen Weg von jedem Sender zu jedem Empfängern.
+Eine Verallgemeinerung des Sterns ist eine Baumtopologie.
+Auch diese ist sehr beliebt.
+In diesem Fall kann es mehrere mögliche Zwischenknoten geben.
+Dennoch gibt es immer nur einen Weg von jedem Sender zu jedem Empfänger.
+Sobald also ein Knoten oder ein Leitungsabschnitt ausfällt,
+zerfällt das Netz in zwei Teile.
+In der Frühzeit der lokalen Netze waren auch Ringtopologien sehr beliebt.
+In diesem Fall gibt es keine ausgewiesenen Zwischenknoten,
+sondern alle Hosts sind ringförmig miteinander verbunden
+und fungieren immer als Zwischenknoten für die benachbarten Knoten.
+Die Nachrichten werden normalerweise einmal im ganzen Ring herumgereicht,
+sodass erstens Broadcast-Nachrichten sehr einfach zu realisieren sind,
+weil sie sowieso bei allen Knoten vorbeikommen.
+Und zweitens der Absender Knoten seine eigene Nachricht zurückerhält
+und damit relativ sicher sein kann, ob sie korrekt bei den anderen angekommen ist.
+Ringe sind sehr stöhranfällig.
+Sobald ein Knoten oder Leitungsabschnitt ausfällt, ist der Ring unterbrochen.
+Reale Ringe sehen deshalb normalerweise noch weitere Leitungsabschnitte vor,
+die in so einem Fall dann einspringen.
+Ebenfalls sehr beliebt in der Frühzeit der lokalen Letze waren Bustropologien.
+In diesem Fall sind die Hosts über kurze Anschlussleitungen
+an ein gemeinsames Kommunikationsmedium angeschlossen,
+auf dem sich die Nachrichten in beide Richtungen weiter verbreiten,
+sodass sie letztlich auch bei allen anderen Hosts angeliefert werden.
+Ein Broadcast ist also auch hier sehr einfach zu erreichen.
+Buste sind aber nicht so stöhranfällig wie Ringe.
+Auch bei Funkzellen handelt es sich im Grundsatz um ein broadcastfähiges Medium.
+Das heißt, die Nachrichten werden von dem Sendesystem
+innerhalb der Zelle an die anderen Stationen weitergeleitet.
+Es kann allerdings auch Stationen innerhalb der Zelle geben,
+die nicht von jeder Position aus erreichbar sind.
+Häufig werden Funkzellen daher auch als virtuelle Sterne betrieben,
+mit einer Basisstation quasi in der Mitte,
+die eine Weiterleitungsfunktion zu den anderen Stationen hin übernimmt.
+Größere Funknetze werden typischerweise aus mehreren Zellen zusammengebaut.
+In diesem Bildchen ist das mal vereinfacht so dargestellt worden,
+dass es eine Station gibt, die in beiden Zellen erreichbar ist,
+und so die Weiterleitung übernehmen kann.
+Häufig hat man es aber auch mit ausgewiesenen Accesspoints
+innerhalb der Zellen zu tun, die untereinander über ein anderes Netz verbunden sind
+und dadurch dann die Weiterleitung realisieren.
+Eine spezielle Form von Funknetz ist ein Satellitennetz.
+Hierbei sendet eine Bodenstation Information an den Satelliten,
+der diese innerhalb eines gewissen sogenannten Footprints wieder zurückspiegelt.
+Damit es dabei keine Überlagerungen mit den gesendeten Informationen gibt,
+geschieht dies in einem anderen Frequenzband.
+Abhängig von der Größe des Footprints können mehr oder weniger
+viele Bodenstationen mit diesem Satellitensignal beliefert werden.
+Eine sehr spezielle Form von Topologie ist ein gerichteter, erzüglicher Graf.
+Diese Topologie findet man zum Teil in Internet of Things Netzen,
+also in Sensornetzen.
+Es gibt eine Art Wurzelknoten, wie hier der Knoten A.
+Die anderen Stationen können entweder direkt oder über ein oder mehrere
+Zwischenknoten mit Informationen versorgt werden
+und schicken in der Regel ihre Informationen Richtung Wurzelknoten.
+Last but least gibt es noch die Form des allgemeinen Netzes,
+die sich dadurch auszeichnet, dass zwischen unseren eigentlichen
+miteinander kommunizierenden Stationen mehrere Zwischenknoten dazwischen sein können,
+die über ein oder mehrere Leitungsabschnitte miteinander verbunden sind.
+Dabei ergeben sich oft mehrere mögliche Wege zwischen jeweils zwei Endsystemen,
+die unter Umständen unterschiedliche Güteeigenschaften aufweisen können,
+sei es Verzögerungszeit oder vielleicht auch Kosten,
+sodass hier ein sogenanntes Wegewahlverfahren oder Routingverfahren eingesetzt werden wird,
+das bestimmt welchen Weg man denn jetzt tatsächlich verwenden sollte.
+Fällt dieser Weg aus, gibt es aber häufig noch Alternativwege,
+die dann halt nur schlechterer Eigenschaften aufweisen,
+also zum Beispiel länger dauern oder teurer sind.
+An dieser Stelle bietet sich mal wieder eine kleine Aufgabe an.
+In der Spalte links sind verschiedene Netztopologien angegeben,
+in der Spalte rechts sind verschiedene Eigenschaften von potentiellen Netztopologien angegeben.
+Ziel ist es, die Einträge in diesen beiden Spalten einander zuzuordnen,
+wobei durchaus auch Mehrfachnennungen sinnvoll sein können.
+Ganz grundsätzlich werden also die Nachrichten im Netz anhand der Empfängerantresse weitergeleitet,
+wie dies genau geschieht, hängt von der Topologie ab.
+Wie eben im Falle des allgemeinen Netzes schon erwähnt,
+sobald es mehr als einen möglichen Weg gibt,
+benötigt man ein Wegewahlverfahren oder englisch Routingverfahren.
+Dabei kann man grob unterscheiden zwischen einer verbindungsorientierten Form und einer verbindungslosen Form.
+Bei einer verbindungsorientierten Form findet also am Anfang vor der eigentlichen Datenübertragung
+erst einmal ein Verbindungsaufbau statt.
+In diesem Zusammenhang wird der Empfänger adressiert und ein Weg durchgeschaltet,
+wie hier in diesem Bildchen in Rot angedeutet.
+Sobald diese Verbindung dann steht,
+kann dieser durchgeschaltete Weg nun genutzt werden für die Datenübertragung
+in Form von einer beliebigen Form von Nachrichten.
+Sind alle Informationen übertragen, kann die Verbindung wieder abgebaut werden
+und der Weg sozusagen wieder freigegeben werden.
+Ein bekanntes Beispiel aus der Welt der Nicht-Rechner-Netze sind Telefonverbindungen.
+Auch hier wird zunächst die Verbindung durchgeschaltet zum anderen Telefonieteilnehmer,
+dann kann gesprochen werden und dann wird die Verbindung wieder abgebaut.
+Verbindungsorientierte Kommunikationsbeziehungen
+erlauben es im Grundsatz beliebige Bitströme
+auf der aufgebauten Verbindung zu transportieren.
+Es gibt verschiedene Formen von solchen verbindungsorientierten Netzen.
+Zum Teil werden auf den durchgeschalteten Verbindungen
+einfach Bit- oder Beitströme übertragen, ohne eine interne Struktur.
+Im anderen Fall werden Nachrichtenströme auf dieser Verbindung übertragen,
+also eine Folge von Nachrichten, die jeweils an Anfang und an Ende haben,
+also in sich gekapselt sind.
+Die Alternative sind Verbindungslosennetze.
+In diesem Fall handelt es sich eigentlich nahezu immer um eine Nachrichtenübertragung.
+Jede Nachricht steht für sich alleine, hat einen Anfang und ein Ende
+und enthält auch die Adresse des Empfängers.
+Sofern mehrere verschiedene Wege möglich sind,
+könnten diese verschiedenen Nachrichten auch über unterschiedliche Wege transportiert werden
+und dabei werden sie nicht unbedingt in der Sendereienfolge beim Empfänger ausgeliefert.
+Das Beispiel aus der Nichtrechnenetzewelt wäre hier die Paketpost.
+Auch jedes Paket steht für sich alleine, enthält die Adresse des Empfängers
+und wird unabhängig von allen anderen durch das Postsystem geleitet
+und kommt auch nicht unbedingt immer in Sendereienfolge beim Empfänger an.
+Nachdem wir nun gesehen haben, wie verschiedenartig Topologien von Netzen sein können
+und dass sie teilweise verbindungslos und teilweise verbindungsorientiert arbeiten
+und teilweise mit Bit- oder Beidströmen und teilweise mit Nachrichtenströmen,
+kann man sich sehr gut vorstellen, dass das Empfängersystem
+in einem andersartigen Netz liegen könnte als das Sendersystem,
+sodass wir also hier auch mit der Kopplung von heterogenen Netzen zu tun haben können.
+Ein klassisches Beispiel wäre es, wenn das Sendernetz ein Ring wäre
+und das Empfängernetz ein Bus und eine Nachrichtenübertragung von A zu D angestrebt wird.
+Der Ring und Busnetze in den letzten Jahren deutlich an Bedeutung verloren haben,
+nehmen wir einfach mal zwei andere Topologien.
+Das eine könnte eine Funkzelle sein, das andere eine Baumtopologie
+und erneut geht es darum, eine Nachricht von A zu D zu transportieren.
+Die verschiedenartigkeit kann sich also ganz unterschiedlich darstellen.
+Was wir nun noch benötigen, um unsere beiden Kommunikationspartner
+miteinander zu verbinden, sind ein oder mehrere Netze dazwischen,
+sodass wir eine durchgehende Wegstrecke bekommen.
+Hier in diesem Beispiel handelt es sich bei dieser Verbindung
+um die Topologie eines allgemeinen Netzes
+und außerdem soll es sich bei den beiden hier grün gezeichneten Netzen
+um sogenannte lokale Netze handeln, also mit einer sehr geringen Reichweite
+und dazwischen soll sich ein Weitverkehrsnetz befinden,
+was möglicherweise über hunderte oder tausende von Kilometern reicht.
+Des Weiteren benötigen wir jetzt Netzknoten,
+sogenannte Router oder amerikanische Router,
+die als Verbindungsglieder zwischen diesen verschiedenen
+und in diesem Fall auch verschiedenartigen Netzen fungieren.
+Das heißt, die Router sind an mehrere Netze angeschlossen
+und erlauben es so einen Weitertransport in ein anderes Netz hinein zu ermöglichen.
+Damit verhalten sie sich zu einen Seite hin wie das eine Netz
+und zu anderen Seite hin wie das andere Netz
+und müssen intern die entsprechenden Unterschiede ausgleichen.
+Stellt sich die Frage, was das überhaupt für Unterschiede sein mögen,
+nehmen wir unser Beispiel mal wieder.
+In den lokalen Netzen werden die Stationen vielleicht mit 48 Bit-Mag-Adressen adressiert,
+während in dem Weitverkehrsnetz dazwischen vielleicht mit Telefonnummern gearbeitet wird.
+Die lokalen Netze mögen verbindungslos arbeiten,
+während das Weitverkehrsnetz vielleicht verbindungsorientiert arbeitet.
+Und die verschiedenen Netzen mögen auch mit ganz unterschiedlichen
+Übertragungsraten arbeiten.
+Zum Beispiel die Funkzelle mit 100 Megabit pro Sekunde
+während die Baumstruktur des rechten Netzes
+vielleicht zu einem Ethernet gehört, was mit einem Gigabit pro Sekunde arbeitet
+und in dem Weitverkehrsnetz bekommt man einen mehr oder
+wenigen großen Anteil eines Breitbandlings zugesprochen für diesen Strom.
+Die Router unterwegs küssen also zum Teil
+eine verbindungslose Kommunikation für eine verbindungsorientierte Abbildung.
+Wenn also eine Nachricht ansteht zur Weiterverteilung,
+muss gegebenenfalls erstmal eine Verbindung aufgebaut werden zu dem anderen Router hin.
+Dann erst kann die Nachricht fließen und danach muss die Verbindung
+irgendwann wieder abgebaut werden.
+Oder wenn die Nachrichten mit einer gewissen Rate in den Router ankommen,
+muss der dafür sorgen, dass er sie entweder in dieser Rate
+auch einfach weiter transportieren kann oder gegebenenfalls auch mal zwischenpuffern muss,
+wenn gerade nicht so ein großer Anteil an Kapazität zur Verfügung steht.
+Schlimmstenfalls muss er auch mal Nachrichten verwerfen.
+Ein grundsätzliches Problem stellen für die Router die unterschiedlichen
+Adressierungsmodi der verschiedenen Netze dar.
+Wenn die Nachricht jetzt wirklich von Knoten A im linken Netz zu Knoten D
+im rechten Netz geschickt werden soll, arbeiten beide Netze zwar intern mit 48-Bit-Adressen,
+kennen aber nicht die Adressen in den anderen Netzen.
+Insbesondere wird in dem Verbindungsnetz, das mit Telefonnummern arbeitet,
+überhaupt nicht mit diesen 48-Bit-Adressen gearbeitet.
+Es ist bei so einer heterogen Netzkopplung, also sehr häufig gar nicht möglich,
+im Rahmen des jeweiligen Übertragungsverfahrens dem nächsten Router mitzuteilen,
+an welchen Empfänger denn jetzt diese Nachricht eigentlich geschickt werden soll.
+Dazu benötigt man ein Adressierungsverfahren, was Netzübergreifen funktioniert.
+Und diese Aufgabe übernehmen die IP-Adressen, die uns ja schon bei den Sockels begegnet sind.
+Sie sind typischerweise in zwei Teile geteilt, geben eine Netznummer an,
+womit die Router schon mal wissen, in welches Netz eigentlich weiter geleitet werden soll.
+Und innerhalb dieses Netzes dann eine Hostnummer,
+die einen entsprechenden Knoten in dem Netz eindeutig identifiziert.
+Das Übertragungsverfahren IP und auch den Aufbau von IP-Adressen
+werden wir uns im nächsten Folienstapel noch genauer anschauen.
+Das Grundprinzip von IP ist eigentlich damit,
+weltweit eindeutige Adressen von allen ans Internet angeschlossenen Stationen benennen zu können.
+Allerdings sind die klassischen IP-Adressen, IP-Version 4,
+seit vielen Jahren knapp, so dass man es nicht mehr schafft,
+auf dieser Basis jeder Station eine eindeutige Adresse zu geben.
+Hier kommen nun spezielle Router ins Spiel, so genannte NATS,
+Network Address Translator, die in der Lage sind,
+die Adressstruktur des dahinter liegenden Netzes zu verdecken
+und nach außen dieses Netz nur mit einer einzigen globalen IP-Adresse bekannt zu geben.
+Auf diese Weise können die Rechner verschiedener Netze,
+die sich hinter einem NAT befinden, mit denselben internen IP-Adressen arbeiten,
+die man auch als private Adressen bezeichnet.
+Und hier noch die Verständnisfragen zu Teil 1.

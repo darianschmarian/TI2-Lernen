@@ -1,0 +1,85 @@
+Schauen wir uns nun noch kurz an, wo Nebenläufigkeit in Unix eine Rolle spielt.
+Gehen wir zunächst mal von einem Einprozessorsystem aus. Es gibt also nur eine CPU und die wird
+gemeinsam benutzt von Prozessen, die sich gerade im User-Mod befinden und ihr Anwendungsprogramm
+abarbeiten. Prozessen, die sich gerade im Kernel-Mod befinden, weil sie zum Beispiel einen System
+auf Ruf abgesetzt haben oder auf einen anderen Trap gelaufen sind und Interrupt-Handler, die
+keine Prozesse sind, sondern sich die CPU nur von dem laufenden Prozess ausleihen. Sie haben also
+keinen eigenen Prozesskontext, keine Prozess-ID. Schauen wir uns nun die verschiedenen Situationen
+an, in denen nebenläufige Ausführungen entstehen können und ob dabei möglicherweise auch
+Nebenläufigkeitsprobleme entstehen könnten, wenn man keine entsprechenden Gegenmaßnahmen
+ergreift. So kann natürlich ein Prozess im User-Mod unterbrochen werden durch einen
+Interrupt, voraufhin dann ein Interrupt-Handler in Kern aktiviert wird. Diese beiden Aktivitäten
+laufen in unterschiedlichen Adressräumen. In dem User-Mod kann man auch nicht auf Geräte
+direkt zugreifen in Unix, sodass man davon ausgehen kann, dass in diesem Falle keine
+gemeinsamen Datenstrukturen oder sonstigen Betriebsmittel in Nutzung sind. Prozesse im
+User-Mod und Interrupt-Handler kommen sich also im Allgemeinen nicht in die Queren.
+Aber die Ausführung von A könnte sich gerade im Kernel-Mod befinden, zum Beispiel in der
+Abarbeitung eines Systemes auf Rufs. Und auch das kann natürlich von einem Interrupt unterbrochen
+werden und dann zum Ausführen des Interrupt-Handlers führen. Und dabei kann es sehr wohl gemeinsame
+Datenstrukturen geben, zum Beispiel einen Kernpuffer, in den der Interrupt-Handler die
+eingegebenen Zeichen rettet und der von dem Prozess in einem Read dann wieder ausgelesen wird.
+Also ein ganz ähnliches Szenario, das wir uns etwas genauer angeschaut haben,
+als wir diese kritischen Abschnitte kennengelernt haben. Hier kann es also sehr wohl kritische
+Abschnitte geben, die in Unix im Allgemeinen dadurch geschützt werden, dass man temporär
+Interrupts ausschließt, wenn innerhalb so einer Kernaktivität auf potentiell gemeinsame Datenstrukturen
+gerade zugegriffen wird. Als wir uns die Interrupts in Folienstapel 5 genauer angeschaut haben,
+hatte ich ja bereits erwähnt, dass diese bei Bedarf temporär ausmaskiert werden können.
+Die Ausführung eines Interrupt-Handlers X kann natürlich durch einen Interrupt einer
+höheren Priorität erst mal wieder unterbrochen werden, woraufhin dessen Interrupt-Handler
+dann zur Ausführung kommt. In der Regel können sich verschiedene Interrupt-Typen um unterschiedliche
+Betriebsmittel, sodass es sehr unwahrscheinlich ist, dass da gemeinsame Datenstrukturen eine Rolle
+spielen. Zudem müsste man auch hier mit Interrupt-Ausschluss arbeiten.
+Die Ausführung eines Prozess A im User-Boot könnte unterbrochen werden von einem Klokinterrupt,
+wobei im Kontext dieser Behandlung dann das Ende der Zeitscheibe identifiziert wird.
+Und die Neuberechnung der Prioritäten ergibt, dass jetzt erst mal Prozess B an der Reihe ist.
+In der Regel arbeiten die verschiedenen Prozesse im User-Mode hier auf ihren eigenen Adressräumen,
+die klar voneinander abgegrenzt sind, haben also auch keine gemeinsamen Datenstrukturen.
+Ein direkter Kräterzugriff ist ja im Allgemeinen auch nicht zulässig,
+sodass die also eigentlich sich nicht in die Quere kommen sollten.
+Allerdings gibt es auch das Konzept von Chared Memory, bei dem mehrere Prozesse einen Teil
+ihres Datensegmentes miteinander teilen. In einem solchen Fall benötigt man dann eben
+doch einen Schutz für kritische Abschnitte, und da könnte man jetzt ein solches Locking-Verfahren
+einsetzen. Alternativen dazu werden wir im weiteren Verlauf des Semesters noch kennenlernen.
+Ein Prozess im User- oder Kernel-Mode könnte sich schlafen legen müssen,
+weil er auf ein Ereignis wartet, woraufhin da in ein anderer Prozess, nämlich der mit der im Moment
+besten Priorität die CPU erhält. Hierbei handelt es sich gewissermaßen um eine geplante Umschaltung.
+Der Prozess wird also nicht einfach irgendwo unterbrochen, sondern ruft ganz bewusst das Lieb auf,
+wobei manche Nebenläufigkeitsprobleme schon mal verhindert werden können. Zum Beispiel wird
+er dies nicht gerade dann tun, wenn er dabei ist, einen Zähler hochzuzählen. Allerdings kann es
+durchaus sein, dass er während des Schlafens bestimmte Betriebsmittel weiterhin belegt,
+auf die andere Prozesse dann währenddessen nicht zugreifen sollten. Das heißt, auch hier
+könnte sich ein Locking-Verfahren anbieten. Bleibt noch der letzte Fall. Ein Prozess befindet
+sich gerade im Kernel-Mode, zum Beispiel in der Abarbeitung eines Systemaufrufs. Jetzt kommt
+ein Clock-Interrupt. Der Interrupt-Händler stellt fest, dass die Zeitscheibe eigentlich
+abgelaufen ist und Prozess B an die Reihe kommen sollte, der sich auch gerade im Kernel-Mode befand,
+als er das letzte Mal die CPU verloren hat. Je nachdem, an welchem Systemaufruf sie gerade
+arbeiten, könnten dabei auch gemeinsame Datenstrukturen eine Rolle spielen und insofern könnte
+es da natürlich auch kritische Abschnitte geben. Im einen Prozess der UNIX hat man sich allerdings
+für eine Nicht-Prehemption der Kernelaktivitäten entschieden. Was nichts anderes heißt, als
+das Kernel-Mode-Aktivitäten immer bis zum Ende durchlaufen und erst dann gegebenenfalls
+die CPU abgegeben wird. Ausnahme ist hier natürlich wieder das Sleep. Wenn ich auf ein Ereignis warten
+muss, gebe ich die CPU auch ab, selbst wenn der Systemaufruf noch nicht komplett abgearbeitet ist.
+Hier nochmal das Bildchen, das den Ablauf einer solchen Prozessumschaltung visualisiert. In dem
+Systemaufruf 2 im linken Teil des Bild kann die Kernelaktivität zwar durch einen Interab
+unterbrochen werden und die Interabbehandlung auch stattfinden, aber danach läuft sie einfach
+ganz normal weiter bis zu dem Ende des eigentlichen Systemaufrufs und der Frage bin ich eigentlich
+immer noch der höchst priorisierte Prozess und es dann wird die Prozessumschaltung wirklich
+angestoßen. Das heißt, in einem einen Prozess der UNIX gibt es keiner Nebenläufigkeit bei der
+Ausführung von mehreren gleichzeitig anstehenden Systemaufrufen. Kommen wir an dieser Stelle
+nochmal kurz zu unserem Pipe-Beispiel zurück, das wir als Basis unseres betrachteten Nebenläufigkeits
+Problems genommen hatten. Da Pipe-Kommunikationsobjekte im UNIX Kern verwaltet werden und im
+Einprozessor UNIX niemals zwei Systemaufrufe gleichzeitig aktiv sein können, waren unserem
+Beispiel das hoch und runter Zählen des Willstandszählers COUNT durch diese Nichtprämzion ohne
+hingeschützt. Hier wäre also gar kein Lockverfahren erforderlich gewesen. Zusammenfassend gibt es
+im Einprozessor UNIX also ein relativ überschaubarer Menge an potentiellen Nebenläufigkeitsproblemen.
+Dies sieht in einem Mehrprozessor System allerdings ganz anders aus. Die Nichtprämzion
+funktioniert nicht länger, denn jetzt können wirklich mehrere Systemaufrufe auch gleichzeitig
+aktiv sein, also zum Beispiel auch der Schreibe- und Lesezugriff auf eine Pipe. Es reicht also
+nicht länger einfach nur interabts auszuschließen, um Nebenläufigkeit im UNIX Kern zu vermeiden.
+Dies beschließt den letzten Teil dieses Folienstapels. In diesem Folienstapel haben wir uns zum
+einen die Prozesserzeugung angeschaut und dabei die Systemaufrufe FORG und EXAC kennengelernt,
+haben dann in die Prozesstermination geschaut, den Systemaufruf EXIT kennengelernt, das Konzept
+von Zombies und die Rolle des Prozesses 1 namens INIT und haben dann einen kleinen ersten Blick in
+die Welt der Nebenläufigkeit getan, das Konzept der kritischen Abschnitte betrachtet und auch gesehen,
+wo in UNIX Nebenläufigkeit eine Rolle spielt. Abschließend nochmal die Verständnisfragen
+insgesamt zu diesem Folienstapel-Prozessverwaltung 2.

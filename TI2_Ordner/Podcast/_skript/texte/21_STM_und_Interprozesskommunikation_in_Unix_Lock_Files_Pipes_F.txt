@@ -1,0 +1,97 @@
+T I 2 Podcast, Folge 21: STM und Interprozesskommunikation in Unix: Lock-Files, Pipes, FIFOs, Sockets, select (Stapel 22).
+
+
+Exkurs: Software Transactional Memory (22.1).
+
+Probleme mit Locks und Semaphoren:
+1. Man muss die kritischen Abschnitte erkennen. Das ist unvermeidbar.
+2. Man muss lock oder unlock beziehungsweise P oder V richtig platzieren. Abstraktere Konzepte entschärfen das: Monitore, Petrinetze zur Analyse, Nachrichtenaustausch.
+3. Trotzdem drohen Deadlocks durch ungleiche Schachtelung.
+Idee von STM: die erste Deadlock-Bedingung (Exklusivität) aufheben. Kritische Abschnitte dürfen zunächst nebenläufig laufen, in der Annahme, dass das selten kollidiert (optimistisch). Wird nachträglich ein Konflikt erkannt, wird die Transaktion zurückgerollt und wiederholt. Das ist das Transaktionskonzept aus Datenbanken: entweder ganz oder gar nicht.
+Bausteine:
+Maschineninstruktionen, die nebenläufige Schreibzugriffe erkennen, ähnlich wie Load-Linked oder Store-Conditional beim Locking. Dort schlägt store conditional fehl, wenn seit load linked jemand anderes zugegriffen hat.
+ein Log der Änderungen, um zurückrollen zu können. E oder A (zum Beispiel der Drucker) ist meist nicht rückgängig zu machen.
+Syntax: atomic { ... }, ähnlich wie synchronized. Einseitige Synchronisation ist auch möglich: Ist eine Bedingung nicht erfüllt, wird abgebrochen und neu aufgesetzt.
+Vorteile: Man markiert nur noch die atomic-Blöcke, und Schachtelung ist ohne Deadlock-Gefahr möglich. Es bleibt allerdings das „After you, after you“-Problem (Livelock).
+Nachteile: Man braucht Sprach- beziehungsweise Compilerunterstützung, passende Hardware und ein Log. Die Umsetzung ist aufwendig, und STM ist nur sinnvoll bei wenig Konkurrenz und wo Zurückrollen möglich ist. Es ist ein Minderheitenprogramm, weil man auf Mehrprozessoren ohnehin oft per Nachrichten kommuniziert.
+
+Nebenläufigkeitsunterstützung in Unix (22.2).
+
+Synchronisationsmittel gibt es in Sprachen (CSP: Nachrichten, Java: Locks und Monitore), in Bibliotheken (Pthreads: Locks, Bedingungsvariablen, Semaphore) und im Betriebssystem.
+Im Unix-Kern selbst: Nicht-Preemption (Einprozessor), Interrupt-Ausschluss und Spinlocks (Mehrprozessor). Damit sind konkurrierende Kernzugriffe abgedeckt.
+Für Prozesse, die kommunizieren wollen:
+1. Gemeinsamer Adressraum (Shared Memory): Das klassische Unix bot keine Hilfsmittel. System V brachte Semaphore, dazu kommt Pthreads.
+2. Gemeinsame Dateien: Lock-Files. Bevor man auf die Datei zugreift, legt man eine Hilfsdatei an. Das Anlegen ist unteilbar und klappt nur, wenn sie noch nicht existiert. Danach wird sie gelöscht.
+Alle Beteiligten müssen sich auf den Namen einigen.
+Problem: Nach einem Absturz bleibt das Lock-File liegen, und die Datei scheint für immer gesperrt.
+BSD: flock sperrt beziehungsweise entsperrt explizit (blockierend oder mit Fehlermeldung). Es ist nur advisory: read oder write bleiben unberührt, wer nicht sperrt, kommt trotzdem dran.
+System V: lockf kann zusätzlich Teile einer Datei sperren (sofern sich die Länge nicht ändert) und kann erzwungenes (mandatory) Locking bei read oder write.
+3. Nachrichtenkanäle, immer asynchron: Signale (Sonderfall), Pipes, FIFOs und Sockets. Die Synchronisation steckt implizit in der Implementierung der Kanäle. Das ist die Hauptunterstützung von Unix.
+Pipes:
+Ein sequenzieller Bytestrom, unidirektional. Der Puffer liegt im Kern, der Zugriff läuft über write (senden) und read (empfangen). Für zwei Richtungen braucht man zwei unabhängige, nicht synchronisierte Pipes.
+Nur zwischen verwandten Prozessen. Ablauf am Beispiel date | lpr:
+1. Die Shell ruft pipe(fd) auf und bekommt fd[0] zum Lesen und fd[1] zum Schreiben.
+2. Danach zweimal fork. Die Kinder erben die Deskriptoren.
+3. Das date-Kind schließt fd[0], das lpr-Kind schließt fd[1].
+4. Umlenkung: date leitet fd[1] auf stdout um, lpr leitet fd[0] auf stdin um, zum Beispiel mit close und dup.
+5. Dann exec. Die Programme wissen nichts von der Pipe.
+Named Pipes (FIFOs): wie Pipes, aber mit einem Pfadnamen im Dateisystem als Kanalbezeichner (Dateityp FIFO, angelegt mit mkfifo(pfad)). Damit sind sie nicht mehr auf Verwandtschaft angewiesen, man muss nur den Namen kennen.
+
+Sockets (22.3).
+
+Pipes und FIFOs sind unidirektional, transportieren nur Byteströme und funktionieren nur lokal. Sockets können bidirektional (mit synchronisierten Richtungen), auch in anderen Kommunikationsformen und über Systemgrenzen hinweg kommunizieren.
+Form; Stream Socket: bidirektionale Pipe, Bytestrom, sequenziell; Datagram Socket: Pakete mit Anfang und Ende, beliebige Reihenfolge.
+Zuverlässigkeit; Stream Socket: zuverlässig (vollständig, korrekt); Datagram Socket: unzuverlässig (Verlust, Duplikat, Beschädigung möglich).
+Verbindung; Stream Socket: verbindungsorientiert (erst aufbauen); Datagram Socket: verbindungslos.
+Analogie; Stream Socket: Telefonat; Datagram Socket: Briefpost.
+Protokoll; Stream Socket: TCP; Datagram Socket: UDP.
+Ein Socket ist ein Kommunikationsendpunkt. Benannt werden die Endpunkte, nicht der Kanal.
+Adressfamilien:
+AF_UNIX: ein Dateiname, nur lokal, zum Beispiel Slash dev Slash printer.
+AF_INET: IP-Adresse und Portnummer, auch systemübergreifend.
+IPv4 hat 32 Bit, geschrieben als vier Dezimalzahlen mit Punkten, unterteilt in Netz- und Hostteil. Weil die Adressen knapp sind, gibt es IPv6 mit 128 Bit.
+Der Port hat 16 Bit und benennt den Endpunkt beziehungsweise Dienst. Bekannte Ports: 80/443 für Web (unverschlüsselt oder verschlüsselt), 25 für Mail (SMTP), 22 für SSH.
+Übungsaufgabe: Wie unterscheidet sich die Adressierung bei Stream und Datagram? Bei Stream adressiert man einmal beim Verbindungsaufbau (wie Wählen beim Telefonat). Bei Datagram muss jedes Paket die Zieladresse tragen (wie jeder Brief).
+Im Kern: Der Socket-Deskriptor zeigt wie bei Dateien auf die Deskriptortabelle, dann auf die File-Tabelle, aber von dort direkt auf die Socket-Datenstruktur (ohne Inode). Jeder Partner hat seinen eigenen Socket mit Empfangswarteschlange.
+Lokal gibt write die Daten über das Loopback-Interface direkt in die Empfangswarteschlange des anderen Sockets. read holt sie dort ab.
+Entfernt wird der Auftrag an den Netzwerkcontroller (Ethernet, WLAN) gegeben. Der Controller des Zielrechners trägt die Nachricht in den Ziel-Socket ein.
+Systemaufrufe (Stream) mit der Telefon-Analogie:
+Server B (passiv): s gleich socket(AF INET, SOCK STREAM, 0); Client A (aktiv): s gleich socket(...); Analogie: Telefon kaufen.
+Server B (passiv): bind(s, adresse): IP plus Port zuordnen; Client A (aktiv): –; Analogie: Vertrag, Telefonnummer.
+Server B (passiv): listen(s, n): n Verbindungswünsche puffern; Client A (aktiv): –; Analogie: Callcenter-Warteschleife.
+Server B (passiv): ns gleich accept(s, &absender): blockiert; Client A (aktiv): connect(s, adresse, len): blockiert bis Antwort; Analogie: Telefon einstöpseln / anrufen.
+Server B (passiv): accept liefert einen neuen Socket ns für diese Verbindung; s bleibt für neue Anfragen offen; Client A (aktiv): –; Analogie: Weitergabe an einen Sachbearbeiter.
+Server B (passiv): read(ns,...) / write(ns,...); Client A (aktiv): write(s,...) / read(s,...); Analogie: reden.
+Server B (passiv): close(ns) nach Verbindungsabbau; Client A (aktiv): close(s) (auch automatisch am Programmende); Analogie: auflegen.
+connect fühlt sich synchron an, besteht aber aus zwei asynchronen Nachrichten (Aufbau und Antwort).
+Die Schnittstelle ist kompatibel zu Dateien, Geräten und Pipes (read oder write oder close auf Deskriptoren). Dem Programm ist es egal, wohin es schreibt.
+
+select (22.4).
+
+Problem: Ein Prozess bedient mehrere Kanäle, zum Beispiel Tastatur, einen lokalen und einen entfernten Socket.
+Reihum read blockiert beim ersten Kanal. Eine nicht blockierende Variante ergibt Busy Polling und verschwendet CPU-Zeit.
+Lösung 1: ein Thread pro Deskriptor, der dann ruhig im read blockieren darf.
+Lösung 2: ein Sammelwartepunkt wie die Guarded Commands in CSP oder receive mit Timeout in Erlang. In Unix heißt das select.
+select(maxfd, &readset, &writeset, &exceptset, timeout):
+Drei Bitmasken über die Deskriptoren 0 bis maxfd−1. Ein gesetztes Bit heißt „dieser Deskriptor interessiert mich“ zum Lesen, Schreiben beziehungsweise für Ausnahmen. Beispiel: Lesen auf 0 (stdin), 4 und 5 (Sockets).
+Ist schon etwas da, kehrt select sofort zurück. Sonst schläft der Prozess, bis ein Ereignis eintritt oder der Timeout abläuft.
+Rückgabe: die Anzahl der Ereignisse und überschriebene Bitmasken. Gesetzt bleibt nur, wo wirklich etwas passiert ist, zum Beispiel stdin und 5, aber nicht 4.
+Implementierung: der Korridor-Algorithmus.
+Bild: Ein Bote läuft durch einen Korridor mit sechs Büros (den Deskriptoren) und schaut, ob Aufträge da sind. Sind keine da, will er sich im Warteraum schlafen legen, und ein Wecker (den die Sachbearbeiter auslösen, also wakeup) soll ihn wecken.
+Problem: Lost Wakeup. Der Wecker klingelt, während der Bote zwischen Korridorende und Warteraum unterwegs ist.
+Lösung: eine zusätzliche Lampe am Korridorende, die die Sachbearbeiter einschalten. Der Bote prüft in der Tür unteilbar noch einmal die Lampe. Brennt sie, macht er eine weitere Runde. Brennt sie nicht, legt er sich hin, und ab dann hört er den Wecker.
+
+Prüferfragen.
+
+„Welche IPC-Mechanismen bietet Unix?“.
+Signale (Ausnahmen).
+Pipes (unidirektional, nur verwandte Prozesse, Puffer im Kern).
+FIFOs (wie Pipes, aber über einen Dateinamen, also auch für Fremde).
+Sockets (bidirektional, Stream oder TCP oder Datagram oder UDP, lokal oder übers Netz).
+Shared Memory mit Semaphoren.
+Dateien mit Locks (flock oder lockf).
+„Wie richtet die Shell date | lpr ein?“ Erst pipe, dann zweimal fork. Jedes Kind schließt das ungenutzte Ende und lenkt sein Ende auf stdout beziehungsweise stdin um, dann exec.
+„Erkläre den Ablauf einer TCP-Socket-Verbindung.“ Server: socket, bind, listen, accept (neuer Socket pro Verbindung). Client: socket, connect. Danach read oder write, am Ende close.
+„Wozu dient select?“ Es wartet auf mehrere Deskriptoren gleichzeitig, ohne Busy Waiting und ohne einen Thread pro Kanal.
+
+Ende der Folge.

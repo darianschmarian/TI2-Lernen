@@ -1,0 +1,193 @@
+In diesem Teil wollen wir uns erstmal mit der Prozessintern Speicherverwaltung beschäftigen.
+Wie im vorigen Teil bereits erwähnt, ist die initiale Größe des Datensequents eines
+Prozessadress-Horms durch die A.out-Datei gegeben.
+Werden nun während der Laufzeit des Prozesses weitere Datenobjekte benötigt, kann der
+Break-Systemaufruf verwendet werden, um das Datensegment zu vergrößern.
+Dies sei in diesem Beispiel nun zweimal passiert, sodass unser derzeitiges Datensegment die Größe
+dieses grünen Bereichs hat.
+Nun werden während der Prozesslaufzeit nicht nur neue Datenobjekte erzeugt,
+sondern es werden natürlich auch mal welche gelöscht.
+Das heißt, es kann also Bereiche im Datensegment geben, die derzeit gar nicht in Nutzung sind,
+im Bildchen in Grau angedeutet.
+Und kurz danach gibt es vielleicht auch noch einen zweiten solchen Bereich.
+Was dieses Beispiel vielleicht deutlich gemacht hat, wir können zwar mit Break die Größe
+des Datensequents streng linear vergrößern, aber anders als beim Stack wird dieser Speicherbereich
+nicht in umgekehrter Reihenfolge auch wieder frei.
+Und damit kann er natürlich auch nicht an das Betriebssystem zurückgegeben werden.
+Jedenfalls noch nicht.
+Aber wir haben nun freie Bereiche innerhalb des Datensequents unseres Prozessadressforms,
+die wir einfach für neue Speicheranforderungen nutzen können und damit einen weiteren Break
+auf Ruf verzögern oder vielleicht sogar ganz verhindern können.
+Dies geschieht im Rahmen einer prozessinternen Freispeicherverwaltung, die also völlig entkoppelt
+von dem Betriebssystem abläuft und zum Beispiel über Bibliotheksroutinen oder auch selbstgeschriebene
+Funktionen für diesen Zweck.
+Die bekanntesten Bibliotheksroutinen aus dem Zee-Umfeld sind Melloc und Free.
+Melloc steht für Memory Allocation und fordert einen zusammenhängenden Speicherbereich an
+aus der Menge der derzeit freien Bereiche, während Free einen solchen Speicherbereich
+wieder in die Prozessinterne Freispeicherverwaltung zurückgeht.
+In C++ hat man nicht so oft mit Melloc und Free direkt zu tun, neue Datenobjekte natürlich
+mit New erzeugt werden und mit die Lieder hinterher wieder gelöscht werden, was dann
+intern in der Umsetzung aber dann doch wieder auf Melloc und Free abgebildet werden kann.
+Schauen wir uns die Funktionalität von Melloc mal etwas genauer an.
+Die Funktion hat einen Parameter, mit dem man sagen kann, wie groß der benötigte Speicherbereich
+sein muss.
+Melloc wird nun die derzeit verfügbaren freien Bereiche durchsuchen und nachschauen, ob
+derzeit genug Prozessinterner freier Speicher verfügbar ist.
+Wenn ja, wird ein Verweis darauf zurückgegeben, also die Anfangsadresse.
+Wenn nein, dann muss jetzt doch Break aufgerufen werden, also vom Betriebssystem neuer freier
+Speicher besorgt werden für das Datensegment.
+Mit der Bibliotheksfunktion Free kann so ein Speicherbereich wieder zurückgegeben werden
+in die Freispeicherverwaltung.
+Als Parameter wird die Anfangsadresse dieses Bereichs übergeben.
+Die Größe ergibt sich dadurch, dass diese Blöcke immer als Ganzes auch wieder zurückgegeben
+werden, man sich sozusagen noch gemerkt haben kann, wie groß denn die ursprüngliche Zuteilung
+war.
+Dieser freie Bereich wird also in der Regel nicht ans Betriebssystem zurückgegeben über
+ein weiteres Break, sondern einfach in eine Freispeicherliste eingehängt, die innerhalb
+von Melloc und Free verwaltet wird, also innerhalb der Bibliothek im Useradressraum.
+Das kann man sich im einfachsten Fall als verketterte Liste vorstellen, jeweils mit
+einer eigenen Längenangabe hier als L bezeichnet.
+Diese verketterte Liste wird dann also von Melloc durchsucht werden.
+Offensichtlich muss ein Block gefunden werden, der groß genug ist, um die Anforderung zu erfüllen.
+Dabei stellt sich natürlich die Frage, welcher Block genommen wird, wenn mehrere Blöcke
+groß genug sind.
+Hier gibt es nun verschiedene Algorithmen.
+Um die Eigenschaften verschiedener möglicher Melloc Algorithmen einordnen zu können, schauen
+wir uns ein einfaches Beispiel an.
+Unsere prozessinterne Freispeicherliste hat derzeit sieben Einträge, nämlich die
+Blöcke A bis G, die unterschiedliche Längenaufweisen, wie durch die Breite der Kästchen und auch
+die Zahlen da drinnen angedeutet ist.
+Nun gibt es eine neue Anforderung von vier Einheiten und die Frage ist, welcher Block wird genommen?
+Bei dem First-Wit Algorithmus würde immer der erste Block genommen, der groß genug ist.
+Das heißt, man fängt vorne an zu suchen, A und B sind zu klein, aber C ist groß genug.
+Allerdings ist C viel größer, als es benötigt wird, man wird diesen Block also aufspalten
+in zwei Teile.
+Der vordere Teil der Größe 4 wäre jetzt also belegt, während der hintere Teil der Größe
+4 noch weiterhin in der Freispeicherliste verbleibt.
+Man sieht an diesem Beispiel, dass wir quasi zufällig den größten Block zerlegt haben,
+der im Moment in dieser Liste drin war, den wir gegebenenfalls später für eine größere
+Anforderung noch gut hätten gebrauchen können.
+Läuft ein First-Wit Algorithmus über eine längere Zeit, werden sich immer mehr kleine
+Blöcke am Anfang der Liste sammeln, also Restblöcke von solchen Aufspaltungsvorgängen.
+Die Suche wird also im Mittel immer länger dauern, vor allen Dingen für die größeren
+Blöcke, aber sehr kleine Anforderungen werden natürlich auch schneller erfüllt.
+Trotzdem hat man vielleicht das Gefühl, dass es eigentlich auch einen besseren Algorithmus
+geben müsste.
+Der nächste betrachtete Algorithmus heißt Next-Fit.
+Wir nehmen wieder unsere Liste von Freispeicherblöcken, diesmal ist sie allerdings zyklisch
+organisiert.
+Bei einer neuen Anforderung wird an der Position weitergesucht, wo beim letzten Mal aufgehört
+wurde.
+Wenn wir unsere Suche nach vier Einheiten, also bei Block D beginnen, dann wäre der
+Block E der nächste, der die passende Größe hat und der jetzt entsprechend zerhakt werden
+würde.
+In einen belegten Bereich von vier Einheiten und einen freien Bereich von zwei.
+Next-Fit klingt auf den ersten Blick sehr interessant, dass zunächst sehr schnelle Ergebnisse
+auch von Größen und Anforderungen produziert, aber die vorhandenen großen Blöcke werden
+hier noch viel schneller zerhackt als bei First-Fit, da wir ja letztlich immer wieder zyklisch
+durch die ganze Liste durchgehen, sodass große Anforderungen schnell überhaupt nicht mehr
+erfüllt werden können.
+Nutzen wir unser Beispiel noch für einen dritten Algorithmus.
+Wir haben weiterhin dieselbe Freispeicherliste und eine Anforderung von vier Einheiten.
+Verwenden aber nun den Best-Fit Algorithmus.
+Hier wird die ganze Liste erstmal durchsucht, jedenfalls sofern kein Block ganz genau passt,
+dann nimmt man ihn natürlich und es wird dann der Block ausgewählt, der den geringsten
+Verschnitt produziert.
+Da es in unserer Liste keinen Block der Größe 4 gibt, würde man also den Block F auswählen
+mit 5 und dann halt einen Restblock von 1 überbehalten.
+Größter Vorteil ist hier, dass die großen Blöcke noch lange verfügbar bleiben, die
+werden erst zerlegt, wenn es unbedingt nötig ist.
+Wir können also sehr wohl mehr Anforderungen erfüllen, aber die Suche dauert in der Regel
+relativ lang, denn wir können ja nicht den ersten Besten nehmen, auf den wir stoßen,
+sondern müssen gucken, ob es nicht vielleicht doch noch einen besseren gibt.
+Unter Umständen bleibt bei einer langen Laufzeit von Best 4 eine Liste von extrem kleinen Blöcken
+übrig, die unter Umständen dann gar nicht mehr nutzbar sind.
+Nun könnte man die Liste natürlich nach der Größe sortieren, das würde das Aufwenden
+von freien Blöcken deutlich vereinfachen, aber diese Sortierung müsste man dann beim
+Freigäben realisieren, das heißt das Freigäben würde entsprechend länger dauern, wenn man
+einen freigegebenen Block nicht einfach hinten anhängen kann, sondern jetzt richtig einsortieren
+müsste.
+Allen vorgestellten Algorithmen gemeinsam ist, dass sie den Freispeicher in der Regel in
+kleinere Blöcke zerlegen, also einen passenden Freispeicherblock auswählen, den gewünschten
+Anteil davon belegen und den Rest dann in der Freispeicher-Liste belassen.
+Über eine längere Laufdauer wird der Prozess interne Speicher also wahrscheinlich immer
+weiter fragmentiert, also immer kleinere Teile zerlegt, dies nennt man auch externe Fragmentierung,
+da dadurch Freiräume zwischen belegten Blöcken entstehen, die halt mehr oder weniger groß
+sind.
+Ohne weitere Maßnahmen könnten nach und nach auch freie Blöcke entstehen, die direkt nebeneinander
+liegen, also in benachbarten Adressbereichen und trotzdem als getrennte Blöcke in dieser
+Liste auftauchen.
+Verhindern kann man das nur, wenn bei der Freigabe von Blöcken eine Verschmelzbarkeit mit Nachbarbereichen
+geprüft wird, wozu man die Liste erst einmal komplett durchsuchen müsste oder die Freispeicherliste
+nach Adressen sortieren müsste, was natürlich einer potentiellen Sortierung nach Größe
+widersprechen würde und auch zusätzlichen Aufwand bedeutet.
+Alternativ könnte man gelegentlich alle belegten Bereiche zusammenschieben, durch entsprechendes
+Umkopieren und damit dann wieder einen großen freien Bereich schaffen, also die Fragmentierung
+insgesamt aufheben, aber auch das ist natürlich sehr aufwendig.
+Diese Überlegungen haben dazu geführt, ob man nicht vielleicht auch einen Algorithmus
+verwenden könnte, der so ein Verschmelzen bei der Freigabe vereinfacht.
+Ein Beispiel dafür wollen wir uns auf den folgenden Folien anschauen.
+Dieses Beispiel heißt Buddy Algorithmus, dient wie gesagt dazu, externe Fragmentierung
+zu reduzieren und Verschmelzen zu vereinfahren und das Grundprinzip besteht darin, nur Blöcke
+der Größe 2 hoch k anzubieten.
+Nehmen wir so an, wir hätten gerade einen freien Block der Größe 16, was 2 hoch 4 und damit
+2 hoch k einspricht und wir hätten eine Anforderung von 3 einhalten.
+Da der verfügbare Block dafür viel zu groß ist, teilen wir ihn erstmal in 2 Hälften,
+2 sogenannte Buddies, die eine Hälfte bleibt frei, mit der anderen Hälfte machen wir jetzt
+weiter.
+Da diese immer noch deutlich zu groß ist, teilen wir sie in 2 weitere Hälften, die eine Hälfte
+bleibt frei, die ist jetzt noch 4 Einheiten groß, die zweite Hälfte können wir nicht
+weiter teilen, da wir ja sonst 2 Blöcke der Größe 2 bekämen und das wäre zu klein
+für unsere Anforderung von 3.
+Wir zerlegen diesen Block jetzt aber auch nicht in 3 belegte Teile und einen freien, wie
+wir es bei den anderen Algorithmen gemacht haben, sondern wir übergeben dem Anfragenden
+den vollen Block der Größe 4, obwohl er nur 3 Einheiten davon benötigt.
+Dann nun also ein Block der Größe 4 belegt wurde, von dem nur 3 Einheiten benutzt wurde,
+haben wir weiterhin einen Verschnitt, diesmal ist es aber keine externe Fragmentierung,
+also freie Speicherbereiche zwischen belegten, sondern eine interne Fragmentierung, wenn
+wir einfach mehr belegt, als eigentlich nötig war.
+Der Verschnitt ist also innerhalb des Blocks.
+Wenn jetzt neue Anforderungen kommen, können die natürlich die verbleibenden freien Blöcke
+nutzen und die gegebenenfalls auch weiter splitten.
+Jedes Splitten erzeugt immer 2 Buddies, 2 Nachbarblöcke.
+Die Vorteile mögen auf den ersten Blick vielleicht noch nicht ersichtlich sein, aber schon bei
+der Blockvergabe können wir jetzt eine Optimierung vornehmen.
+Wir könnten pro möglicher Blockgröße eine eigene verketterte Liste bereitstellen und
+bei einer bestimmten Speicheranforderung zunächst mal schauen, ob es einen Eintrag
+in der passenden Liste dafür gibt.
+Also bei einer Anforderung von 3 würde man halt in der Liste für die 4er Größe nachgucken.
+Wird man da fündig, ist die Suche schon verändert?
+Andernfalls schaut man in der Liste der nächsten größeren Blockgröße nach.
+Gibt es dort einen Eintrag, wird dieser Block genommen, geteilt, die eine Hälfte belegt und
+die andere Hälfte in die Liste der nächsten kleineren Größe geschrieben.
+Dieses Prozedere wiederholt sich gegebenenfalls, bis man einen passenden Block gefunden hat.
+Schlimmstenfalls muss man ans Betriebssystem herangehen und sich neuen Speicherbereich besorgen.
+Aber nicht nur die Vergabe kann auf diese Weise vereinfacht werden, bei einer Blockfreigabe
+wird auch das Verschmelzen mit Nachbarblöcken deutlich vereinfacht, wie in dem Diagramm
+angedeutet.
+Bei der Freigabe eines Blocksterlängern muss zunächst in der Liste dieser Blockgröße
+nachgeschaut werden, ob sich der Buddy des freigegebenen Blocks bereits darin befindet.
+Falls ja, können diese beiden wieder zu einem Block der doppelten Länge verschmolzen werden.
+Nun muss in der Liste für die doppelte Länge nachgeschaut werden, ob sich der Buddy dieser
+so verschmolzenden Blocks darin befindet.
+Falls ja, ist ein erneutes Verschmelzen möglich und das geht immer so weiter, bis man auf
+irgendeiner Stufe eben den Buddy nicht mehr findet und dann wird der jetzt so freigegebende
+Block in die entsprechende Liste eingehängt.
+Bleibt die Frage, wie Melok und Friede nun wirklich implementiert sind?
+Grundsätzlich kann man da natürlich ganz unterschiedliche Algorithmen zugrunde legen.
+Bei einer klassischen Implementierung würden große Blöcke eher so First Fit Next Fit
+ähnlich vergeben werden, während es bei kleinen Blöcken normalerweise wenige feste Blockgrößen
+gibt.
+Die Aufwand des Splittens und Verschmelzens hat man sich aber in der Regel nicht gemacht.
+Was aber natürlich auch bedeutet, dass in der prozessinternen Speicherverwaltung nicht
+unbedingt optimal mit dem freien Speicher umgegangen wird, sondern im Zweifel dann doch
+eben eher wieder Break aufgerufen wird, um sich neue gültige Adressen zu besorgen, die
+man für seine neuen Datenobjekte dann verwenden kann.
+An dieser Stelle bietet sich eine kleine Aufgabe an.
+Ein Prozess verwendet den Body Algorithmus für die prozessinternen Speicherverwaltung.
+Initial ist ein Block der Länge 64 verfügbar.
+Es gibt eine Reihe von Speicheranfragen, die hier angegeben sind und die Frage ist, sind
+sie erfüllbar?
+Und nachdem das dann geklärt ist, werden die ersten fünf Blöcke wieder freigegeben und
+es ergibt sich die Frage, ob denn jetzt eine Anfrage der Länge 18 erfüllbar wäre.
+Und hier noch die Verständnisfragen zu Teil 2.

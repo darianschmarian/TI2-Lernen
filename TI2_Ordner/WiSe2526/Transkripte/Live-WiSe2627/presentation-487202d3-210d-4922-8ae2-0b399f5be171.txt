@@ -1,0 +1,558 @@
+﻿[00:00:00.000 --> 00:00:07.680]  Heute geht es darum, dass Prozesse ja auch irgendwie mit Inhalt gefüllt werden müssen.
+[00:00:07.680 --> 00:00:14.320]  Und dazu können wir uns ein Compiler nehmen und ein Programm schreiben, daraus Maschinencode erzeugen
+[00:00:14.320 --> 00:00:18.360]  und dann eben das Betriebssystem bitten, dieses Programm auszuführen.
+[00:00:18.360 --> 00:00:22.840]  Und das ist das Thema des heutigen Termins.
+[00:00:22.840 --> 00:00:32.760]  Nehmen wir mal ein Beispielprogramm zur Hand. Das würde man normalerweise anders schreiben,
+[00:00:32.760 --> 00:00:37.000]  aber das soll jetzt erst einmal grob illustrieren, was hier passieren soll.
+[00:00:37.000 --> 00:00:42.000]  Also es gibt ein Array als globale Variable, das mit null initialisiert.
+[00:00:42.000 --> 00:00:48.600]  Und dann gibt es eine Main Funktion, die ruft zwei weitere Funktionen, auf die hier definiert sind
+[00:00:48.600 --> 00:00:53.320]  und irgendwelche Dinge tun. Das schauen wir uns später ein bisschen genauer an.
+[00:00:53.320 --> 00:01:00.520]  Für das erste will ich mal eben die Grundidee der Programmausführung anhand eines etwas vereinfachten
+[00:01:00.520 --> 00:01:09.880]  Beispiels zeigen. Eine Funktion, die ein Argument bekommt, ein integer i und die soll eben zwei hoch i rechnen.
+[00:01:09.880 --> 00:01:16.360]  Und das kann man in einer einfacher Schleife machen, wenn man sich eine lokale variable R für das Ergebnis,
+[00:01:16.360 --> 00:01:25.800]  also result, mit 1 initialisiert und zwei hoch null ist ja als mathematisch als 1 definiert.
+[00:01:25.800 --> 00:01:38.520]  Das heißt also, wir können jetzt anfangen, diese 1 für jedes i ein nach links zu schiften.
+[00:01:38.520 --> 00:01:43.800]  Also die Y-Schleife, guckt jetzt, haben wir den Wert null bereits erreicht und wenn nicht,
+[00:01:43.800 --> 00:01:50.520]  dann wird i decrementiert und mit diesem Links-Shift-Operator R eben verdoppelt.
+[00:01:50.520 --> 00:01:56.440]  Also ein Bitt nach links schieben bedeutet letztendlich mathematisch ja, dass verdoppelt wird.
+[00:01:56.440 --> 00:02:01.880]  So und das Ergebnis wird dann zurückgegeben. Und wenn man das in Maschinencode übersetzt,
+[00:02:01.880 --> 00:02:06.360]  dann könnte da in etwa so etwas herauskommen.
+[00:02:06.360 --> 00:02:12.520]  Also ein Assembler-Programm könnte dann in etwa so aussehen.
+[00:02:12.520 --> 00:02:18.920]  Das ist jetzt glaube ich so ein Motorola 68000er Assembler, wie er früher auf Sparkstations lief.
+[00:02:18.920 --> 00:02:26.840]  Aber er erkennt grundsätzlich, da wird irgendwie ein Wert in ein Register geschrieben und dann
+[00:02:26.840 --> 00:02:31.240]  findet hier ein Vergleich mit dem Wert null statt.
+[00:02:31.240 --> 00:02:40.120]  Und wenn der Vergleich ergeben hat, dass unser Wert jetzt eben kleiner oder gleich ausgefallen ist,
+[00:02:40.120 --> 00:02:48.200]  also let's all equal null, dann wird ein Stück Code übersprungen und wir gehen zu dieser Sprungmarke.ll3.
+[00:02:48.200 --> 00:02:53.560]  Und dort wird das Ergebnis einfach an die aufrufende Funktion zurückgegeben mit diesem Rettl.
+[00:02:53.560 --> 00:03:01.160]  Und da gibt es offensichtlich die Konvention, dass das Ergebnis dann im Register %0 stehen soll.
+[00:03:01.160 --> 00:03:08.600]  Das heißt also, wir finden hier sehr gut eine ziemlich eindeutige Übersetzung vom ursprünglichen
+[00:03:08.600 --> 00:03:13.080]  Quellcode zum erzeugten Maschinencode, wie ihr hier seht.
+[00:03:13.080 --> 00:03:19.480]  Also die Schleife ist eben das was ab L11 hier kommt, wo dann eben immer dann zurückgesprungen wird,
+[00:03:19.480 --> 00:03:25.000]  wenn die Laufvariable noch nicht den Wert null erreicht hat.
+[00:03:25.000 --> 00:03:31.960]  So, ein Problem, das jetzt der Compiler bzw. im nächsten Schritt des Assemblerprogrammen,
+[00:03:31.960 --> 00:03:38.360]  das vom Compiler aufgerufen wird, lösen muss, ist, dass diese symbolischen Sprungadressen
+[00:03:38.360 --> 00:03:42.840]  ja durch echte Adressen ersetzt werden müssen im Programm.
+[00:03:42.840 --> 00:03:47.080]  Bei dem RiskAssembler ist es so, dass jede Instruktion vier bytes lang ist, das heißt wir können hier
+[00:03:47.080 --> 00:03:51.480]  ein schönes Raster drüber legen und links die Adressen ran schreiben.
+[00:03:51.480 --> 00:03:57.240]  Das heißt also die erste Sprungmarke L11, die hier auftaucht, die wäre eben an der Adresse 12
+[00:03:57.240 --> 00:04:01.560]  gemessen vom Start in diesem Fall dieser Funktion.
+[00:04:01.560 --> 00:04:11.720]  Letztendlich unseres übersetzten Moduls wird es am Ende gezählt und LL3 wäre jetzt an der Position 28.
+[00:04:11.720 --> 00:04:19.240]  Und das Assemblerprogramm wird im letzten Schritt bzw. wer im Propeleutikum von euch war,
+[00:04:19.240 --> 00:04:25.480]  weiß, dass es letztendlich im Sonnenfehlen der Linker machen muss, darauf kommen wir gleich zu sprechen,
+[00:04:25.480 --> 00:04:29.960]  werden diese Marken ersetzt durch die Adressen.
+[00:04:29.960 --> 00:04:35.640]  Also in diesem Programm kann das der Assembler gleich machen, weil er ja die Adressen selber berechnen kann.
+[00:04:35.640 --> 00:04:41.240]  So zurück zu unserem Ausgangsbeispiel.
+[00:04:41.240 --> 00:04:48.840]  Hier werden offensichtlich jetzt verschiedene Objekte innerhalb des Codes referenziert.
+[00:04:48.840 --> 00:04:52.920]  Also zum Beispiel die globale Variable End-Digit.
+[00:04:52.920 --> 00:05:01.000]  Die wird also jedes Mal, wo hier End-Digit auftaucht, durch die Anfangsadresse ersetzt bzw.
+[00:05:01.000 --> 00:05:06.600]  wenn dann eben auf ein bestimmtes Element innerhalb dieses Errays zugegriffen werden soll,
+[00:05:06.600 --> 00:05:13.480]  muss eben noch ein kleines bisschen Code erzeugt werden, der dann basierend auf dieser Anfangsadresse
+[00:05:13.480 --> 00:05:18.760]  die korrekte Adresse des jeweiligen Elements, also den Offset innerhalb dieses Objektes
+[00:05:18.760 --> 00:05:24.520]  dann berechnet. Entsprechender Code wird damit dann eben erzeugt.
+[00:05:24.520 --> 00:05:30.520]  Dann haben wir natürlich die Funktionsnamen selber, die ich die Funktionsaufrufe.
+[00:05:30.520 --> 00:05:36.520]  Da wird dann natürlich eine Instruktion Call erzeugt, die auch eine Adresse haben muss.
+[00:05:36.520 --> 00:05:39.960]  Und für Schleifen und Bedingungen haben wir das eben gerade schon gesehen.
+[00:05:39.960 --> 00:05:44.760]  Also intern einer jeden Funktion kann es zu diesen Adressberechnungen kommen,
+[00:05:44.760 --> 00:05:50.840]  immer wenn eine Funktion verlassen wird, also wenn wir aus Count oder aus Print zurückkehren,
+[00:05:50.840 --> 00:05:57.160]  dann muss ja die Programmausführung an der Stelle, die auf das jeweilige Statement vor
+[00:05:57.160 --> 00:06:01.800]  der Funktionsaufrufe erfolgte, dann fortgesetzt werden.
+[00:06:01.800 --> 00:06:08.680]  Das heißt, da werden auch wieder Adressen zu berechnen sein, im besonderen Fall bzw.
+[00:06:08.680 --> 00:06:15.720]  in die meisten Instruktionssätzen für Assembler gibt es eine Funktion Red, oder eben habt ihr RedL gesehen,
+[00:06:15.720 --> 00:06:19.480]  wo letztendlich dieser Rücksprung mehr oder weniger automatisch passiert.
+[00:06:19.480 --> 00:06:24.280]  Aus Technischer Informatik 1 kennt ihr möglicherweise Risk5-Assembly.
+[00:06:24.280 --> 00:06:30.440]  Da kann man oder da wird normalerweise die Rücksprung Adresse in einem Register gespeichert
+[00:06:30.440 --> 00:06:35.880]  und man muss dafür sorgen, dass dieses Register den korrekten Wert enthält.
+[00:06:35.880 --> 00:06:43.000]  So, wenn ihr jetzt ganz genau hinschaut, seht ihr, dass es hier Funktionen und auch eine globale Variable gibt,
+[00:06:43.000 --> 00:06:51.880]  die in diesem Stück Code überhaupt nicht definiert sind, nämlich die Objekte C_in bzw.
+[00:06:51.880 --> 00:06:58.120]  die Methode Get auf diesem Objekt, dann gibt es hier eine Funktion ist Digit und hier unten wird
+[00:06:58.120 --> 00:07:05.480]  nochmal C_out der Link-Shift-Operator auf Allstream und irgendeinem anderen Objekt hier eben
+[00:07:05.480 --> 00:07:14.280]  in diesem Ende-Manipulator der Newline einfach ausgibt, dann eben noch erzeugt bzw. hier oben C_out
+[00:07:14.280 --> 00:07:21.880]  bzw. der Link-Shift-Operator für ein Outstream, eine Referenz auf ein Outstream-Objekt und ein Integer.
+[00:07:21.880 --> 00:07:29.720]  Diese Deklaration wird in dem Modul vorgenommen, sodass der Compiler die Schnittstelle kennt.
+[00:07:29.720 --> 00:07:33.240]  Dafür haben wir ja diese Pre-Prozessor Anweisungen für das Include.
+[00:07:33.240 --> 00:07:41.000]  Sonst müssten wir per Hand die Deklaration hinschreiben, aber die Definition, insbesondere,
+[00:07:41.000 --> 00:07:47.480]  wo sich die Adressen, wo sich die Funktionen bzw. diese globalen Objekte eigentlich befinden,
+[00:07:47.480 --> 00:07:50.360]  die passieren außerhalb des Moduls.
+[00:07:50.360 --> 00:07:54.680]  Der Compiler, der dieses Stück Code übersetzt, kann die also nicht kennen.
+[00:07:54.680 --> 00:08:02.200]  Und was er eigentlich auch nicht kennt, ist, an welcher Adresse die Main-Funktion in dem übersetzten
+[00:08:02.200 --> 00:08:07.640]  Programm denn liegt, weil der Name Main ist dann ja auch nicht mehr vorhanden.
+[00:08:07.640 --> 00:08:13.560]  Das heißt, auch der Einsprungspunkt, um mit der Programmausführung überhaupt zu beginnen,
+[00:08:13.560 --> 00:08:22.120]  muss den Betriebssystem in einem laufigen oder für ein laufiges Programm überhaupt erst einmal mitgeteilt werden.
+[00:08:22.120 --> 00:08:26.200]  So, und diese Dinge benötigen offensichtlich Speicherplatz.
+[00:08:26.200 --> 00:08:30.600]  Zum einen Speicherplatz, um die Maschineninstruktionen zu speichern
+[00:08:30.600 --> 00:08:39.000]  und zum anderen natürlich für unsere globalen und lokalen Variablen, die während der Laufzeit benutzt werden sollen.
+[00:08:39.000 --> 00:08:49.880]  Sprich ein Abbild für ein auszuführenes Programm enthält zum Beispiel auf dem Massenspeicher
+[00:08:49.880 --> 00:08:57.880]  erst einmal eine Reihe von Code, also Maschinencode, für die einzelnen Funktionen, die da ausgeführt werden sollen
+[00:08:57.880 --> 00:09:07.560]  und dann für die Main-Funktion und dann haben wir eben auch noch ein bisschen Platz für in diesem Fall die globalen Variablen.
+[00:09:07.560 --> 00:09:18.360]  Die lokalen Variablen entstehen ja erst zur Laufzeit, die müssen in dem Abbild des Programms, das ausgeführt werden soll, ja noch nicht vorhanden sein.
+[00:09:18.360 --> 00:09:27.080]  Wir sprechen in diesem Fall für den Programmcode vom sogenannten Textsegment oder seltener auch Code-Segment,
+[00:09:27.080 --> 00:09:35.480]  der die Eigenschaft hat, dass normalerweise zur Laufzeit der Inhalt dieses Segments nicht verändert werden soll,
+[00:09:35.480 --> 00:09:42.920]  damit man sich nicht versehentlich durch Programmierfehler oder absichtlich durch Angriffe seinen Programmcode zerstören kann.
+[00:09:42.920 --> 00:09:49.880]  Und da gibt es dann die Möglichkeit, dieses sogenannte Segment zu kennzeichnen, dass es Read-Only sein soll
+[00:09:49.880 --> 00:09:55.080]  und auf modernen Systemen kann auch noch gesagt werden, dass es eben ausführbaren Code enthält.
+[00:09:55.080 --> 00:10:06.680]  Ähnlich wie wir das für die Dateien ja auch machen konnten, gibt es hier dann entsprechend auch ein Bit, das das als nur lesbar und ausführbar kennzeichnet.
+[00:10:06.680 --> 00:10:13.880]  Das Datensegment, in dem sich die globalen Variablen befinden, hingegen soll lesbar und meistens auch schreibbar sein,
+[00:10:13.880 --> 00:10:17.640]  aber eben nicht ausführbar aus dem gleichen Grund.
+[00:10:17.640 --> 00:10:31.160]  Da wird man eben nicht wollen, dass dadurch, dass man vielleicht Dinge in seinen Variablen speichert, die versehentlich oder auch absichtlich als Programmcode interpretiert werden könnten,
+[00:10:31.160 --> 00:10:39.160]  der dann merkwürdige Dinge tun kann, hat man das dann mit dem sogenannten NX Bit Non-Executable gekennzeichnet.
+[00:10:39.160 --> 00:10:50.520]  Und es gibt noch die Möglichkeit für die Konstanten, die man hat, also zum Beispiel Zeichenketten, die im Laufe des Programms etwa zur Erzeugung von Ausgaben verwendet werden,
+[00:10:50.520 --> 00:11:00.120]  auch noch weitere Datensegmente anzulegen, die zum Beispiel dann als Read-Only gekennzeichnet werden, wenn man dort nichts mehr verändern will.
+[00:11:00.120 --> 00:11:04.440]  Da alle diese Dinge Platz verbrauchen, kann man sie adressieren.
+[00:11:04.440 --> 00:11:16.440]  Beginnend eben von in diesem Fall der linken oben reine Ecke mit der Adresse 0, kann man jetzt zu jeder Funktion sagen, an welcher Adresse sie beginnt und zu jedem Datum,
+[00:11:16.440 --> 00:11:27.560]  im Datensegment eben auch an welcher Stelle es sich befindet und welche weiteren Speicheradressen davon belegt werden, weil ja jedes Datum auch eine Ausdehnung hat.
+[00:11:27.560 --> 00:11:37.400]  Während der Laufzeit des Programms, wenn es also ausgeführt wird, erinnert euch an Technische Informatik 1, da gibt es den Fetch-Execute-Seikel,
+[00:11:37.400 --> 00:11:47.400]  in dem eben der Prozessor eine Instruktion nach der anderen ausführt und die Adresse der Instruktion, die als nächstes ausgeführt werden soll,
+[00:11:47.400 --> 00:11:54.920]  ist in einem speziellen Register, das meistens PC für Program-Counter heißt, also der Befehltszela in der deutschen Literatur.
+[00:11:54.920 --> 00:12:03.880]  Oder immer wenn eine Instruktion geladen worden ist, um sie anschließend auszuführen, würde dieser Program-Counter eben um die Länge der Instruktion weitergesetzt werden.
+[00:12:03.880 --> 00:12:16.760]  Bei Risk-Assemblers ist das einfach, da wird immer 4, also wird der PC immer um 4 erhöht, bei anderen, also komplexeren Instruktionen setzen, wie wir sie zum Beispiel bei Intel-Prozessoren haben,
+[00:12:16.760 --> 00:12:22.680]  da hängt es dann von der Instruktion selber ab, um welchen Wert der Program-Counter hier erhöht wird.
+[00:12:24.680 --> 00:12:35.080]  So, und historisch hat es sich eingebürgert, diese Art, den Speicher hinzuschreiben, auf den Kopf zu stellen, so dass die Null unten ist,
+[00:12:35.080 --> 00:12:41.720]  so ein bisschen wie man das in einem Koordinatensystem machen würde, wo man ja auch die Y-Achse nach oben mit zunehmenden Werten hat.
+[00:12:41.720 --> 00:12:46.520]  Das heißt, also das Textsegment befindet sich typischerweise unterhalb des Datensegmentes.
+[00:12:49.720 --> 00:12:54.520]  So, was wir aber auch noch haben, sind dynamisch anfallende Daten.
+[00:12:54.520 --> 00:13:05.000]  Ich habe eben schon gesagt, zur Laufzeit gibt es zum Beispiel die lokalen Variablen, aber man muss auch gelegentlich mal Register-Inhalte zwischenspeichern,
+[00:13:05.000 --> 00:13:15.720]  etwa wenn eine Funktion aufgerufen wird, weil dann ja vielleicht Prozessor-Register vom Aufrufenden erwartet werden, dass sie, wenn die Funktion zurückkehrt,
+[00:13:15.720 --> 00:13:23.160]  den selben Wert haben wie vorher und wenn man sie benutzen möchte, dann muss die Funktion entsprechend den Status speichern.
+[00:13:23.160 --> 00:13:31.160]  Spätestens bei Rekursiven aufrufen wird das wichtig, denn da wissen wir nicht, wie oft diese Funktion unter Umständen sich Rekursiv selber aufruft.
+[00:13:31.160 --> 00:13:38.440]  Und das bedeutet, dass dann, da die Register ja endlich sind, man irgendwann keine Register mehr zur Verfügung hätte.
+[00:13:38.440 --> 00:13:48.440]  Das heißt, da muss es ein Stück Speicher geben und das nennen wir Stack, den Stapelspeicher, der dynamisch wachsen kann, je nach Platzbedarf.
+[00:13:48.440 --> 00:13:55.400]  Da kommen also die irgendwelche Status-Inhalte bei einem Funktionsaufruf drauf.
+[00:13:55.400 --> 00:14:04.600]  Der Compiler erzeugt normalerweise Code, der automatisch dafür sorgt, dass eben diese Informationen dort gespeichert werden.
+[00:14:04.600 --> 00:14:17.560]  Dann werden manchmal die Argumente, die einer Funktion übergeben werden, dort auf dem Stack gespeichert, nämlich immer dann, wenn die Anzahl der Register nicht ausreicht.
+[00:14:17.560 --> 00:14:26.120]  Also aus Effizienzgründen werden die ersten vier bis acht Argumente meistens in Registern gespeichert.
+[00:14:26.120 --> 00:14:32.600]  Da gibt es dann für jede Instruktionssatz, Architektur, Konventionen, welche Register genau das sind.
+[00:14:32.600 --> 00:14:35.880]  Und die Compiler müssen sich an diese Konventionen halten.
+[00:14:35.880 --> 00:14:48.680]  Aber spätestens, wenn dann eine Funktion weitere Parameter hat, die davon nicht erfasst sind, dann werden diese überzähligen Argumente auf dem Stack abgelegt.
+[00:14:48.680 --> 00:14:58.520]  Sondern gibt es eben auch noch die Möglichkeit, für jede Funktion lokale Variablen anzulegen und die dann eben auch in diesem Extrabereich landen.
+[00:14:58.520 --> 00:15:12.280]  So und weil man die Größe vorher nicht so genau bestimmen kann, insbesondere eben durch die Tatsache, dass Funktionen sich recursiv aufrufen können oder grundsätzlich erst mal eine Funktion eine andere aufrufen kann,
+[00:15:12.280 --> 00:15:17.720]  kann dieser Stapelspeicher nach Bedarf wachsen und schrumpfen.
+[00:15:17.720 --> 00:15:31.320]  Das heißt also, wenn jetzt eine Funktion Main aufgerufen wird, dann würde der Compiler-Code erzeugen, der automatisch ein Stück auf diesem Stack für diese Funktion reserviert.
+[00:15:31.320 --> 00:15:46.120]  Und das macht er, indem er ein weiteres, ein spezielles Register verändert, den sogenannten Stack-Pointer, der auf die Untergrenze des belegten Bereichs zeigt.
+[00:15:46.120 --> 00:15:53.400]  Da gibt es unterschiedliche Konventionen, entweder zeigt er auf das letzte noch benutzte Byte oder eben auf das erste Freie.
+[00:15:53.400 --> 00:15:58.120]  Das ist eben auch von System zu System unterschiedlich.
+[00:15:58.120 --> 00:16:13.880]  Das nette ist, eine Funktion kann sich jetzt sehr leicht Speicher reservieren, indem es bei Eintritt dieser Funktion diesen Stack-Pointer um die Anzahl an Bytes ändert, die sie braucht.
+[00:16:13.880 --> 00:16:27.240]  Also wenn eine weitere Funktion aufgerufen wird, dann kann die eben einfach, also in diesem Fall die Funktion count, sich einen neuen Frame nennt man das, einen neuen Rahmen auf dem Stack erzeugen.
+[00:16:27.240 --> 00:16:37.240]  Der alte von der Funktion Main bleibt bestehen und dadurch, dass jetzt diese Funktion den Stack-Pointer verändert, kann sie sich selbst etwas Platz dort reservieren.
+[00:16:37.240 --> 00:16:46.520]  Seht in dem Modell, was ich eben vorgestellt habe, wächst der Stack von oben nach unten, das heißt also die Werte, die in dem Stack-Pointer stehen werden immer kleiner.
+[00:16:46.520 --> 00:16:58.040]  Das liegt daran, dass man physisch in diesem Bereich ja auch irgendwo unterbringen muss und für den erzeugten Programmcode ja auch wiederum Adressen berechnet werden müssen.
+[00:16:58.040 --> 00:17:11.640]  Immer wenn auf eine lokale Variable zugegriffen wird, so wie auf diesen Character C, dann muss im Maschinencode stehen, dass an dieser bestimmten Adresse jetzt ein Byte gelesen oder geschrieben werden soll.
+[00:17:11.640 --> 00:17:19.640]  Und die Adresse errechnet sich letztendlich relativ zum aktuellen Wert des Stack-Pointer.
+[00:17:19.640 --> 00:17:35.080]  Was wiederum bedeutet, dass praktisch die Werte nur korrekt sein können in der jeweiligen Funktion, denn nur diese Funktion weiß auf welchen Wert sie bzw. um welchen Wert sie diesen Stack-Pointer gerade verändert hat.
+[00:17:35.080 --> 00:17:47.400]  Das heißt also die Funktion von count darf keine Annahmen darüber treffen, was denn auf dem Stack-Frame von der Funktion Main liegt oder eben von weiteren Funktionen, die hier noch kommen können.
+[00:17:47.400 --> 00:18:07.120]  Die einzige Ausnahme von dieser Regel ist die Konvention, wenn Argumente beim Funktionsaufruf auf den Stack übergeben werden, dann gibt es eben auch in den Richtlinien zu der jeweiligen Plattform eine Angabe darüber, ob praktisch die aufrufenden Funktionen,
+[00:18:07.120 --> 00:18:31.960]  wenn wir an Main ruft jetzt count auf und würde eine große Anzahl an Argumenten übergeben wollen und count würde das auch zulassen, dann gibt es Verabredungen darüber, ob jetzt Main die praktisch schon in den Stack-Frame von count schreibt oder am Ende des eigenen Stack-Frames diese Argumente bereitstellt und count würde dann einmal in den Stack von Main, also in den Frame von Main reingreifen, um die zu bekommen.
+[00:18:31.960 --> 00:18:33.960]  Das ist wiederum plattformabhängig.
+[00:18:33.960 --> 00:18:35.960]  Das ist aber die einzige Ausnahme.
+[00:18:35.960 --> 00:18:42.520]  Ansonsten hat eine Funktion wirklich nur Zugriff oder soll nur auf ihren Frame zugreifen.
+[00:18:42.520 --> 00:18:49.360]  Und das ist natürlich in C-Programmen, wo es keine automatische Prüfungen gibt, ob das tatsächlich passiert.
+[00:18:49.360 --> 00:19:00.480]  Auch wiederum eine Sache, die bei Programmierfehlern dann schnell zu Sicherheitslücken führt, etwa wenn hier ein Array befüllt wird.
+[00:19:00.480 --> 00:19:04.040]  Und die Array-Grenzen werden nicht berücksichtigt.
+[00:19:04.040 --> 00:19:13.440]  Dann könnte natürlich die beschreibende Funktion in den Stack-Frame, der darüber liegt oder darüber liegenden Funktionen reinschreiben.
+[00:19:13.440 --> 00:19:16.960]  Das ist dann ein sogenannter Stack-Overflow.
+[00:19:16.960 --> 00:19:19.440]  Das Wort habt ihr vielleicht schon mal irgendwo gelesen.
+[00:19:19.440 --> 00:19:21.960]  Hier war eine Frage oder eine Anmerkung?
+[00:19:21.960 --> 00:19:23.960]  Okay, danke.
+[00:19:25.960 --> 00:19:29.200]  Gut, die Freigabe des Speichers ist ganz einfach.
+[00:19:29.200 --> 00:19:34.120]  Wenn die Funktionen jetzt in diesem Fall die Funktion COUNT beendet wird,
+[00:19:34.120 --> 00:19:40.040]  dann setzt sie, bevor sie dieses Return-Statement aufruft, oder die Return-Instruktion in diesem Fall,
+[00:19:40.040 --> 00:19:43.960]  den Stack-Pointer auf den ursprünglichen Wert zurück.
+[00:19:43.960 --> 00:19:49.600]  Das kann sie sehr leicht tun, weil sie nämlich weiß, wie viele Bytes sie vorher von dem Wert abgezogen hat.
+[00:19:49.600 --> 00:19:52.000]  Die rechnet sie anschließend einfach wieder drauf.
+[00:19:52.000 --> 00:19:55.000]  Und dadurch ist der Stack-Frame weg.
+[00:19:55.000 --> 00:19:57.000]  Aber nicht die Daten da drin.
+[00:19:57.000 --> 00:19:59.480]  Also da ganz wichtig, die bleiben bestehen.
+[00:19:59.480 --> 00:20:02.200]  Das heißt, die nächste Funktion, die ein Stack-Frame anlegt,
+[00:20:02.200 --> 00:20:06.000]  findet dort die alten Daten normalerweise wieder.
+[00:20:06.000 --> 00:20:11.760]  Was wiederum bedeutet, dass man lokale Variablen initialisieren muss.
+[00:20:11.760 --> 00:20:18.160]  Denn sonst haben sie mehr oder weniger Random-Werte, je nachdem, was vorher im Speicher stand, weil der nicht automatisch gelöscht wird.
+[00:20:18.160 --> 00:20:27.280]  So, wenn jetzt also nach der Funktion COUNT die Funktion PRINT aufgerufen wird und ihren eigenen Stack-Frame sich erzeugt,
+[00:20:27.280 --> 00:20:31.480]  der hat jetzt zufällig eine ähnliche Größe, die kann natürlich beliebig groß sein.
+[00:20:31.480 --> 00:20:39.360]  Und theoretisch könnte eine Funktion auch, während sie läuft, noch beschließen, den Stack-Pointer noch ein bisschen weiter nach unten zu setzen.
+[00:20:39.360 --> 00:20:45.440]  Das ist natürlich für statische Code-Analysen nicht so besonders geeignet, deswegen macht man das nicht so gern.
+[00:20:45.440 --> 00:20:53.960]  So, aber diese Funktion würde dann erst mal den alten Stack-Frame, der da vorher lag, überschreiben mit ihren eigenen Werten.
+[00:20:53.960 --> 00:21:03.960]  So, da dieser Stack irgendwo leben muss, und ich habe gerade schon gesagt, wir zählen da von oben nach unten,
+[00:21:03.960 --> 00:21:10.600]  das liegt daran, dass man gesagt hat, der wird jetzt einfach im oberen Bereich unseres Adress-Raums angesiedelt,
+[00:21:10.600 --> 00:21:17.680]  mit möglichst hohen Adressen, und wächst nach unten, also dem Datensegment entgegen.
+[00:21:17.680 --> 00:21:23.720]  Erinnert euch, zwei Folien vorher hatte ich gezeigt, das Text-Segment mit dem Programmcode liegt ganz unten,
+[00:21:23.720 --> 00:21:32.880]  beginnt am Offset 0, darüber kommt das Datensegment mit den globalen Variablen, und dann eben oben das Text-Segment.
+[00:21:32.880 --> 00:21:41.240]  Das Datensegment kann auch wachsen, und zwar immer dann, wenn mit Funktionen wie Meloc,
+[00:21:41.240 --> 00:21:50.240]  oder im Fall von Java oder C++ mit New neue Objekte im Speicher dynamisch zur Laufzeit angelegt werden sollen.
+[00:21:50.240 --> 00:22:00.120]  Und hinter diesen Funktionsaufrufen New und Meloc versteckt sich einfach eine Instruktion,
+[00:22:00.120 --> 00:22:07.120]  ein Systemaufruf an das Betriebssystem, S-Break, um das Betriebssystem zu bitten, das Datensegment zu vergrößern,
+[00:22:07.120 --> 00:22:12.560]  und damit wächst das Datensegment nach oben.
+[00:22:12.560 --> 00:22:18.560]  Ihr seht, es gibt ein theoretisches Problem, weil diese beiden Pfeile ja aufeinander zu laufen,
+[00:22:18.560 --> 00:22:24.160]  das ist in bestimmten Fällen, nämlich im Embedded Bereich tatsächlich ein Problem,
+[00:22:24.160 --> 00:22:31.160]  wo man relativ wenig Hauptspeicher zur Verfügung hat, das letztendlich alles, was hier zu sehen ist,
+[00:22:31.160 --> 00:22:37.160]  muss zur Zeit der Programmausführung im Hauptspeicher liegen, zumindest grundsätzlich,
+[00:22:37.160 --> 00:22:41.160]  und im Embedded Bereich tut es das normalerweise auch.
+[00:22:41.160 --> 00:22:47.160]  Und wenn man da nicht aufpasst, dann überschreibt der Stack auf einmal die Objekte, die man im Datensegment hat,
+[00:22:47.160 --> 00:22:50.160]  oder umgekehrt, wenn man neue Objekte mit New anlegt,
+[00:22:50.160 --> 00:23:00.160]  dann zerstört man unter Umständen die untersten Stackframes, die gerade von den ausgeführten Funktionen dort auf dem Stack liegen.
+[00:23:00.160 --> 00:23:02.160]  Das ist sehr unangenehm.
+[00:23:02.160 --> 00:23:09.160]  In der Praxis auf Laptop-Systemen, Smartphones und Ähnlichem kommt das aus verschiedenen Gründen nicht vor.
+[00:23:09.160 --> 00:23:17.160]  Der erste Grund ist für die allermeisten Programme zur Laufzeit, dass sie nicht so viel Speicher belegen,
+[00:23:17.160 --> 00:23:21.160]  dass wirklich diese Grenzen einander überlappen würden,
+[00:23:21.160 --> 00:23:30.160]  weil zum einen selten so viele Daten anfallen und so Rekursions-Tiefen erreicht werden.
+[00:23:30.160 --> 00:23:35.160]  Zum anderen gibt es eben noch Limits, die normalerweise vom Betriebssystem vorgesehen werden.
+[00:23:35.160 --> 00:23:42.160]  Erinnert euch, Betriebssystem ist dafür verantwortlich, die Ressourcen fair unter den verschiedenen Prozessen zu verteilen,
+[00:23:42.160 --> 00:23:51.160]  und dann wird sie unter normalen Umständen einem Prozess eben auch nicht erlauben, 16 Gigabyte im Datensegment anzulegen.
+[00:23:51.160 --> 00:23:57.160]  Da müsste man schon explizit diese Grenzen dann so einstellen, als administrativer Nutzer.
+[00:23:57.160 --> 00:24:04.160]  Ihr werdet später sehen, dass es auch noch eine andere Lösung,
+[00:24:04.160 --> 00:24:12.160]  dass dieses Programm in der Praxis eben auch noch auf andere Art gelöst wird.
+[00:24:12.160 --> 00:24:18.160]  So technisch noch ein paar Besonderheiten aus der C-Programmierung wisst ihr,
+[00:24:18.160 --> 00:24:23.160]  dass es und teilweise auch aus Ja war, nämlich bei bestimmten Exceptions, dass es sogenannte Null-Pointer gibt.
+[00:24:23.160 --> 00:24:29.160]  Man hat einfach verabredet, dass an der Speicheradresse Null nie ein valides Objekt liegen darf,
+[00:24:29.160 --> 00:24:35.160]  so dass man den Wert Null nehmen kann, um anzuzeigen, dass ein Pointer gerade nicht auf ein Objekt zeigt,
+[00:24:35.160 --> 00:24:38.160]  also dass eine Adresse nicht verwendet wird.
+[00:24:38.160 --> 00:24:44.160]  Und deswegen beginnt der eigentliche Programmcode ein bisschen oberhalb von Null.
+[00:24:44.160 --> 00:24:50.160]  Faktisch braucht im laufenden Betrieb das Betriebssystem selber ja auch ein bisschen Speicher,
+[00:24:50.160 --> 00:24:54.160]  denn es besteht ja auch aus Programmcode und Daten und braucht auch ein Stack.
+[00:24:54.160 --> 00:25:05.160]  Das heißt also, die meisten Prozesse werden mit Adressen, die deutlich höher sind als Null oder Vier, dann aufgerufen werden.
+[00:25:05.160 --> 00:25:13.160]  So, und den Stack-Pointer oben, den würde man an die Oberkante des Hauptspeichers legen.
+[00:25:13.160 --> 00:25:18.160]  Jetzt ist das Problem, wenn man ein Programm übersetzt, dann weiß man gar nicht, wo die Oberkante ist.
+[00:25:18.160 --> 00:25:28.160]  Beim Übersetzen wird deswegen erstmal eine sehr hohe Adresse, die eben mit der Breite,
+[00:25:28.160 --> 00:25:33.160]  die man für die Adressierung zur Verfügung hat, noch ausgedrückt werden kann.
+[00:25:33.160 --> 00:25:41.160]  Also auf einer Plattform mit einem 32-Bit-Prozessor, die dann normalerweise auch die Datenwortbreite 32-Bit hat,
+[00:25:41.160 --> 00:25:47.160]  kann man eben zwei hoch 32-Bytes-Adressieren.
+[00:25:47.160 --> 00:25:55.160]  Also alle Bits auf 1 gesetzt, hier in Hexadezimal sind das dann eben 8, 8-mal die Ziffer F.
+[00:25:55.160 --> 00:26:04.160]  Das sind ungefähr 4,2 Milliarden, also da würde man dann bei 4 Gigabyte die Obergrenze seines Stacks haben, der dann nach unten wächst.
+[00:26:04.160 --> 00:26:11.160]  Bei 64-Bitsystemen hat man entsprechend doppelt so lange Adressen, also zwei hoch 64 Adressen,
+[00:26:11.160 --> 00:26:22.160]  und damit ist dann die Oberkante des Stacks und folglich bei der Nutzung auch normalerweise die Unterkante dann eben deutlich weiter entfernt.
+[00:26:22.160 --> 00:26:27.160]  So im Chat gab es noch eine Frage.
+[00:26:27.160 --> 00:26:36.160]  Die Frage war, ob der Stack zusätzlichen Speicher bietet, der dynamisch wachsen kann.
+[00:26:36.160 --> 00:26:47.160]  Das kann man so formulieren, tatsächlich. Also für einen laufenden Prozess sieht es so aus, dass er zusätzlich Speicher bekommt oder Speicher nutzt.
+[00:26:47.160 --> 00:26:54.160]  Ich hatte letzte Woche kurz das Kommando Top gezeigt, da wurde ja dann eben auch die Speichernutzung gezeigt,
+[00:26:54.160 --> 00:27:04.160]  und wenn man genau in die einzelnen Zeilen schaut, konnte man da eben auch sehen, wie viel Speicher der Prozess selber gerade belegt von dem, was da zur Verfügung ist.
+[00:27:04.160 --> 00:27:10.160]  Und insofern kann ja zur Laufzeit mal mehr, mal weniger Speicher belegen.
+[00:27:10.160 --> 00:27:17.160]  Physisch kommt dieser ganze Speicher natürlich aus den Rammbausteinen, die in den Rechner reingelötet sind.
+[00:27:17.160 --> 00:27:24.160]  Und das heißt also, alle Prozesse werden sich physisch dasselbe denselben Speicher teilen müssen.
+[00:27:24.160 --> 00:27:35.160]  Nur, und das ist der große Unterschied, virtuell, also aus der Sichtweise eines jeden Prozesses, sieht es so aus, als hätten sie den gesamten Speicher für sich zur Verfügung
+[00:27:35.160 --> 00:27:43.160]  und können eben dynamisch das auf dem Stack immer mal ein bisschen mehr belegen, wenn sie es brauchen.
+[00:27:43.160 --> 00:27:49.160]  Also gerade rekursive Funktionen sind dafür bekannt, dass sie dann eben sehr speicherhungrig auf dem Stack sind.
+[00:27:49.160 --> 00:27:57.160]  Oder wenn man ein großes Array als lokale Variable definiert, dann bedeutet das auch, dass dieser Stackframe entsprechend groß sein muss,
+[00:27:57.160 --> 00:28:03.160]  weil es ja eine lokale Variable ist, die gerade auf dem Stack liegt.
+[00:28:03.160 --> 00:28:11.160]  Deswegen macht man auch bei der Übergabe von großen komplexen Objekten an Funktionen,
+[00:28:11.160 --> 00:28:18.160]  dass gerne, dass man nur ihre Adresse übergibt, also in C++ exkluziert über Pointer oder Referenzen.
+[00:28:18.160 --> 00:28:28.160]  In Java ist das ein bisschen versteckt, da macht dann eben der Compiler, der das in Bytecode übersetzt, das automatisch, das an der Stelle dann Referenzen verwendet werden.
+[00:28:28.160 --> 00:28:34.160]  Eben damit man die Objekte nicht komplett auf den Stack kopieren muss.
+[00:28:34.160 --> 00:28:43.160]  Denn die Argumente, letztendlich die Parameter einer Funktion, die sind normalerweise wie lokale Variablen auf dem Stack,
+[00:28:43.160 --> 00:28:50.160]  außer dass im Optimierungs Schritt dafür gesorgt werden kann, dass sie nur als Registervariablen leben.
+[00:28:50.160 --> 00:28:59.160]  Aber normalerweise, wenn man keine Optimierung einschaltet, dann würde der erzeugte Code, den der Compiler beim Übersetzen erzeugt,
+[00:28:59.160 --> 00:29:12.160]  erst einmal die Registerinhalte in den Stackframe kopieren und damit entsprechend vier Platz dann auch aufwenden.
+[00:29:12.160 --> 00:29:21.160]  So, alles was zwischen unterkantem Stack und oberkantem Datensegment liegt, ist ungenutzt und damit ungültig.
+[00:29:21.160 --> 00:29:29.160]  Das heißt also, ein Zugriff darauf zur Laufzeit des Programms würde dann eben auch eine sogenannte Segmentation Violation,
+[00:29:29.160 --> 00:29:36.160]  also eine Verletzung der Segmentgrenzen bedeuten und würde vom Betriebssystem abgefangen werden.
+[00:29:36.160 --> 00:29:43.160]  Das heißt, da wird dann eine Fehlabehandlungsroutine, ein so genanter Angesprung.
+[00:29:43.160 --> 00:29:52.160]  Die Fehler-Situation ist ein sogenannte Trap, also eine Falttür, wo das Programm nicht rauskommt, wo das Betriebssystem eben aushelfen muss.
+[00:29:52.160 --> 00:30:00.160]  Und normalerweise in diesem Fall durch diesen ungültigen Zugriff, weil dann ja offensichtlich in dem Programm, was nicht stimmt und es nicht sinnvoll weiterarbeiten kann,
+[00:30:00.160 --> 00:30:07.160]  würde das Programm dann abgebrochen werden und man kann im Debagger untersuchen, was da eigentlich schief gegangen ist.
+[00:30:07.160 --> 00:30:16.160]  So merkt euch also für die Zukunft, dass diese Sichtweise der sogenannte virtuelle Adressraum für jeden Prozess ist.
+[00:30:16.160 --> 00:30:24.160]  Da hat also eine Sichtweise auf das System, den ich den eigentlichen physischen Gegebenheiten entspricht, aber er für sich hat eben sein Textsegment,
+[00:30:24.160 --> 00:30:37.160]  sein Datensegment und sein Stacksegment und glaubt oder hat Prozesslokal den gesamten Adressraum, zumindest den gesamten, den benutzten Teil davon, für sich zur Verfügung.
+[00:30:37.160 --> 00:30:40.160]  So, und ein Problem habe ich gerade schon angedeutet.
+[00:30:40.160 --> 00:30:51.160]  Wir haben mehrere Prozesse, also Programme, die gerade ausgeführt werden, die sich zur selben Zeit die verfügbaren, endlichen Ressourcen teilen müssen.
+[00:30:51.160 --> 00:30:55.160]  Also hier wieder die Sichtweise, da oben sind die Anwendungsprogramme.
+[00:30:55.160 --> 00:31:01.160]  Die große schwarze Ellipse hier unten ist das Betriebssystem und das hat einen Hauptspeicher.
+[00:31:01.160 --> 00:31:06.160]  In diesem Fall sind da eben auch 4 Gigabyte vorgesehen.
+[00:31:06.160 --> 00:31:18.160]  Und wenn jeder Prozess für seinen Adressraum 4 Gigabyte hat, dann kann man sie offensichtlich nicht gleichzeitig in diesem Speicher leben lassen.
+[00:31:18.160 --> 00:31:26.160]  Also eine 1 zu 1 Abbildung würde bedeuten, dass immer der komplette Speicher ausgetauscht werden muss.
+[00:31:26.160 --> 00:31:33.160]  Wenn man Prozesse hintereinander laufen lässt, ist das kein Problem, aber ihr habt auch letzte Woche beim Beispiel von Top gesehen,
+[00:31:33.160 --> 00:31:38.160]  dass da eine sehr große Anzahl an Prozessen auf jedem System gleichzeitig läuft.
+[00:31:38.160 --> 00:31:42.160]  Das heißt, zum einen wäre der Overhead mit dem Austauschen sehr groß.
+[00:31:42.160 --> 00:31:50.160]  Zum anderen, die Gleichzeitigkeit bedeutet, dass jeder Prozess immer nur ein wenig Rechenzeit bekommt,
+[00:31:50.160 --> 00:31:55.160]  Größenordnung so zwischen 100 und 200 Millisekunden auf modernen Systemen.
+[00:31:55.160 --> 00:31:57.160]  Und dann ist ein anderer Prozess daran.
+[00:31:57.160 --> 00:32:02.160]  Und der andere Prozess erwartet natürlich, seine Daten vorzufinden.
+[00:32:02.160 --> 00:32:09.160]  Nach dem Ablauf dieser Zeit, die jeder Prozess hat, würde ja das Betriebssystem dafür sorgen müssen,
+[00:32:09.160 --> 00:32:16.160]  dass alle Registerinhalte und alle Speicherinhalte für den Prozess, der jetzt dran ist, wiederhergestellt werden.
+[00:32:16.160 --> 00:32:22.160]  Das heißt, für den anderen, der gerade abgelöst wird, werden diese Daten erst mal irgendwo zwischen gespeichert.
+[00:32:22.160 --> 00:32:25.160]  Nächstes Problem, das Betriebssystem braucht offensichtlich Platz dafür.
+[00:32:25.160 --> 00:32:33.160]  Das heißt also, wenn man 4 Gigabyte jetzt mal angenommen, der Prozess würde wirklich so viel benutzen,
+[00:32:33.160 --> 00:32:37.160]  zwischenspeichern wollte, dann ist die Frage, wo denn? Da müsste man doppelt so viel Speicherplatz haben,
+[00:32:37.160 --> 00:32:39.160]  wie man jedem Prozess zugesteht.
+[00:32:39.160 --> 00:32:41.160]  Das ist nicht praktisch.
+[00:32:41.160 --> 00:32:46.160]  Das heißt also, es wird letztendlich eine kleine Aufteilung übernommen.
+[00:32:46.160 --> 00:32:48.160]  Die nennen wir Paging.
+[00:32:48.160 --> 00:32:59.160]  Und da werden einfach jeder, der virtuelle Adressraum eines jeden laufenden Prozesses, logisch in gleich große Blöcke aufgeteilt
+[00:32:59.160 --> 00:33:03.160]  und der Hauptspeicher entsprechend auch in Kacheln dieser Größe.
+[00:33:03.160 --> 00:33:06.160]  Und dann können die 1 zu 1 abgebildet werden.
+[00:33:06.160 --> 00:33:14.160]  Und mit einem Trick sorgt man dafür, dass nur der Teil, der gerade benutzt wird von einem laufenden Prozess,
+[00:33:14.160 --> 00:33:21.160]  also von einem, der gerade wirklich dem Fetch-Execute-Zeikel unterliegt, dann auch in diesen Kacheln vorhandensein muss.
+[00:33:21.160 --> 00:33:26.160]  Das kommt ein bisschen später, wenn es um die Speicherverwaltung mittels Paging geht.
+[00:33:26.160 --> 00:33:32.160]  So, aber wichtig ist eben da die Trennung zwischen dem realen Hauptspeicher
+[00:33:32.160 --> 00:33:37.160]  und dem virtuellen Adressraum, mit dem wir uns nämlich heute beschäftigen wollen.
+[00:33:37.160 --> 00:33:46.160]  So, das beantwortet jetzt aber noch nicht die Frage, wo kommt denn jetzt eigentlich die Adressen für diese globalen Variablen
+[00:33:46.160 --> 00:33:54.160]  und die aufgerufenen Funktionen eigentlich her, beziehungsweise den Einsprungspunkt der Aufgabe, der Ausführung.
+[00:33:54.160 --> 00:33:57.160]  Die wollen wir gleich beantworten.
+[00:33:57.160 --> 00:34:05.160]  Im Tutorium könnt ihr ein anderes Programm mal kurz darauf hin untersuchen, was da eigentlich die Symbole sind,
+[00:34:05.160 --> 00:34:13.160]  die innerhalb dieses Stücksprogrammkot definiert sind und damit vom Assembler sofort in Adressen umgesetzt werden
+[00:34:13.160 --> 00:34:18.160]  und welche eigentlich außerhalb leben und damit irgendwie woanders herkommen.
+[00:34:18.160 --> 00:34:20.160]  So, die kommen nämlich aus Bibliotheken.
+[00:34:20.160 --> 00:34:29.160]  Das wisst ihr, istigid oder auch die Objekte Cn mit ihren Methoden und Cout sind in der Standard C Bibliothek
+[00:34:29.160 --> 00:34:39.160]  im Falle von istigid und in der Standard C++ Bibliothek, im Falle eben von Cn und dem Linkshift-Operator und so weiter definiert.
+[00:34:39.160 --> 00:34:48.160]  Sondern diese Bibliotheken werden irgendwann während des Übersetzungsprozesses zu diesem Code, der hier bereits erzeugt worden ist, hinzugebunden
+[00:34:48.160 --> 00:34:58.160]  und dieses Hinzubinden sorgt dafür, dass alle nicht aufgelösten Adressen dann eben auch wirklich bestimmt werden können.
+[00:34:58.160 --> 00:35:07.160]  Sondern dann gibt es noch eine Art Initialisierungs- und später auch Finalisierungsteil, der bei diesem Schritt entsprechend auch hinzugenommen wird.
+[00:35:07.160 --> 00:35:15.160]  Also sozusagen die Laufzeitumgebung, die eben sehr minimalistisch ist in CnC++ oder beziehungsweise in übersetzten Programmen grundsätzlich.
+[00:35:15.160 --> 00:35:26.160]  Die hat meistens so einen Namen wie CRT0.0. Das Punkt O deutet schon darauf hin, dass es eben ein übersetztes Modul ist, für Object Code.
+[00:35:26.160 --> 00:35:38.160]  Sondern dieses Laufzeitsystem initialisiert unter anderem die globalen Variablen und wenn das passiert ist, dann wird von dort aus die Funktion Main angesprungen.
+[00:35:38.160 --> 00:35:50.160]  Sondern da hängt es dann natürlich eben auch von der Größe dieses Laufzeitsystems ab, wo genau sich die Mainfunktion dann in dem übersetzten Programm befindet.
+[00:35:50.160 --> 00:35:57.160]  Und an diesem Teil seht ihr auch, dieses Laufzeitsystem kann natürlich nur eine Mainfunktion anspringen.
+[00:35:57.160 --> 00:36:14.160]  Deswegen darf es in einem fertigen Programm eben nur einmal die Funktion Main geben. Ansonsten würde diese Komponente, die da für das Zusammenbinden der einzelnen Teile zuständig ist, der sogenannte Linker, dann eine Fehlermeldung liefern.
+[00:36:14.160 --> 00:36:22.160]  So, die Bibliotheken sind eben nichts anderes als voll übersetzte Module. Das heißt, man hätte es eben auch alles am Stück übersetzen können.
+[00:36:22.160 --> 00:36:29.160]  Dann bräuchte man keine Bibliotheken, aber das kostet viel Zeit. Deswegen voll übersetzte Module.
+[00:36:29.160 --> 00:36:41.160]  Und zu jedem Modul muss es eine Interface-Beschreibung geben, die sagt, auf welche Datenobjekte und welche Funktionen dieses Moduls zugegriffen werden kann.
+[00:36:41.160 --> 00:36:52.160]  Und auf diese Art kann man dann eben Dinge wiederverwenden, also Ausgabefunktionen, Funktionen, um irgendwas zu berechnen, um Zufallszahlen zu erzeugen und so weiter.
+[00:36:52.160 --> 00:36:56.160]  Und das haben wir eben damit es nicht so viel Arbeit bereitet.
+[00:36:56.160 --> 00:37:11.160]  In der Standardbibliothek C und C++, die von der Compiler Suite normalerweise automatisch hinzugebunden wird, wo man sich dann eben nicht selber drum kümmern muss, die einzelnen Komponenten wiederzufinden.
+[00:37:11.160 --> 00:37:26.160]  Bei spezielleren Mechanismen, wenn man zum Beispiel grafische Ausgaben machen möchte oder komplexe kryptografische Berechnungen, dann würde man extra Bibliotheken benennen müssen, die der Compiler dann oder letztendlich der Linker hinzufügt.
+[00:37:26.160 --> 00:37:46.160]  So, und ich zeige hier in den Folien ganz oft sogenannte Systemaufrufe, die normalerweise auch noch mal in der Standardbibliothek gekapselt sind, also Read&Write zum Beispiel, so dass man sich eben nicht um das Drum herum zum Aufrufen und Auslösendes Systemaufruf selber kümmern muss,
+[00:37:46.160 --> 00:37:57.160]  sondern es ist ein kleines bisschen bequemer hat, insbesondere dadurch, dass vielleicht ein paar Datentypen auf sichere Art umgewandelt werden und ähnliches.
+[00:37:57.160 --> 00:38:10.160]  So, und wie gesagt, irgendwie muss zum Herstellen eines Programms, müssen eben die Bibliotheksroutinen, alles was aus Bibliotheken kommt, auch hinzugebunden werden.
+[00:38:10.160 --> 00:38:27.160]  Und das macht der sogenannte Linker, der eben alle Einzelteile, die als übersetzter Maschinencode vorliegen, der kompiliert also nicht selber und assembliert auch nicht selber, sondern findet diese sogenannten Objektdateien vor.
+[00:38:27.160 --> 00:38:48.160]  Und die Aufgabe des Linkers ist eben dafür zu sorgen, dass alle Adressen, die noch nicht aufgelöst sind, wo also praktisch noch Platzhalter stehen, um beispielsweise die Bibliotheksfunktionen CN.get aufzurufen, die wir eben gesehen haben, oder auch die Funktion ist digital, dann durch eine echte Adresse zu ersetzen.
+[00:38:48.160 --> 00:39:01.160]  Und die entsteht eben erst bei diesem Prozess des Zusammenbindens, denn vorher ist ja noch gar nicht klar, das sind ja alle intern mit dem Offset 0 zu ihrem eigenen oder ab dem Offset 0 zu ihrem eigenen Modul übersetzt worden.
+[00:39:01.160 --> 00:39:19.160]  Das heißt, es gibt nur relative Adressen zu dem Modul selber, aber eben noch nicht innerhalb des Programms, wo ja im Vorfeld noch nicht klar ist, welche Module in welcher Reihenfolge da überhaupt verwendet werden.
+[00:39:19.160 --> 00:39:25.160]  So, dieses Beispielprogramm möchte ich jetzt mal in mehrere Module aufteilen, damit das ein kleines bisschen deutlicher wird.
+[00:39:25.160 --> 00:39:29.160]  Eines speichern wir in der Datei Count.cc.
+[00:39:29.160 --> 00:39:36.160]  Da ist die Funktion Count, die fürs Zählen und speichern in diesem globalen Array zuständig ist verortet.
+[00:39:36.160 --> 00:39:40.160]  Dann gibt es im Print.cc eine Funktion zum Ausgeben.
+[00:39:40.160 --> 00:39:45.160]  Und dann haben wir noch das Hauptmodul Main, das diese beiden Funktionen aufruft.
+[00:39:45.160 --> 00:40:00.160]  So, und wir müssen die Deklarationen den jeweiligen Modulen bekannt geben, die globalen Variable bzw. eben die entsprechend dort definierten Funktionen aufrufen wollen.
+[00:40:00.160 --> 00:40:12.160]  Und natürlich brauchen die Preprozessor Anweisungen zum Inkludieren aller externen Abhängigkeiten bzw. inkludieren bedeutet hier ja, dass nur die Deklarationen eingebunden wird.
+[00:40:12.160 --> 00:40:19.160]  Also IEI Stream für die eine Ausgabe Funktion aus der Standard C++ Bibliothek.
+[00:40:19.160 --> 00:40:36.160]  Und dann definieren wir einfach ein Interface für unsere Funktion und unsere globale Zugriff auf der globalen Variablen Count, in dem gesagt wird, es gibt eine Funktion Count, die bekommt keine Argumenten,
+[00:40:36.160 --> 00:40:41.160]  das ist ja einfach eben void und die arbeitet auf einem globalen Array and digit.
+[00:40:41.160 --> 00:40:49.160]  Das ist natürlich jetzt unglaublich schlechter Stil, das ist vor allen Dingen so gemacht, um diese Abhängigkeiten von Modulen etwas besser erklären zu können.
+[00:40:49.160 --> 00:40:56.160]  Sondern eben über das Schlüsselwort extern deutlich gemacht, dass hier nicht die Variable definiert wird, sondern nur deklariert.
+[00:40:56.160 --> 00:41:02.160]  Sonst gäbe es ja mehrfach, weil sie dann in jedem Modul einmal erzeugt wird vom Compiler.
+[00:41:02.160 --> 00:41:12.160]  So, das machen wir für Print entsprechend und Main.cc braucht, weil es nur die beiden Funktionen Count und Print aufruft,
+[00:41:12.160 --> 00:41:17.160]  nur die Hedder-Dateien für Count und Print einzubinden.
+[00:41:17.160 --> 00:41:28.160]  Und muss sich nicht darum sorgen, dass da noch irgendwo IEI Stream Objekte benutzt werden, weil das alles Print.cc intern, bzw. count.cc intern kapselt.
+[00:41:28.160 --> 00:41:38.160]  So, dann kann man diese einzelnen Module getrennt vom Compiler übersetzen lassen und lässt die Übersetzungskette praktisch in dem vorletzten Schritt,
+[00:41:38.160 --> 00:41:48.160]  nämlich vor dem Linken, bereits enden und lässt sich dann das Zwischenergebnis, die Objektdateien, die der Assembler erzeugt hat, ausgeben,
+[00:41:48.160 --> 00:42:03.160]  wo eben alle internen Adressreferenzen, also zum Beispiel die Sprünge, was wir vorhin gesehen haben, auf der Folie für diese, wo Schleifen und Bedingungen zu finden waren,
+[00:42:03.160 --> 00:42:11.160]  die sind schon aufgelöst und es sind nur noch die externen Abhängigkeiten da, die ja in diesem Schritt noch nicht aufgelöst werden konnten,
+[00:42:11.160 --> 00:42:19.160]  weil ja lediglich vom Hochsprachenprogramm C++ über eine Assembler-Repräsentation als Zwischenschritt,
+[00:42:19.160 --> 00:42:25.160]  typischerweise mit der Dateienmung S, wenn man sich wirklich ausgeben lässt, versehen, erzeugt wird,
+[00:42:25.160 --> 00:42:30.160]  und dann wird der Assembler des Assembler-Programms da drüber daraus dann echten Maschinencode machen.
+[00:42:30.160 --> 00:42:40.160]  Und dann haben wir eben dieses Punkt O mit nicht aufgelösten Referenzen und ohne zum Beispiel diese Laufzeitumgebung für das Initialisieren der globalen Variablen
+[00:42:40.160 --> 00:42:48.160]  und ohne Einsprungspunkt, also klar ist es, die Funktion Main wird hier in diesem Main-Module sein, aber der Kot, um sie anzuspringen,
+[00:42:48.160 --> 00:42:55.160]  der ist noch nicht hinzugebunden. Und das wird dann letztendlich der Linker machen und normalerweise,
+[00:42:55.160 --> 00:43:03.160]  wenn ihr eine Compiler Suite aufruft in der IDE oder per Hand, dann werden eben automatisch die Standardbibliotheken hinzugebunden,
+[00:43:03.160 --> 00:43:13.160]  sodass dann Funktionen wie Cout und der Link-Shift-Operator da drauf oder eben auch Print F oder ist Digit dann auch vorhanden sind.
+[00:43:13.160 --> 00:43:20.160]  So, da kommt eben diese Laufzeitumgebung hinzu und es gibt auch noch ein Stück, was am Ende aufgerufen wird,
+[00:43:20.160 --> 00:43:25.160]  um eben noch offene Dateien zu schließen und ein bisschen Aufräumarbeiten zu betreiben.
+[00:43:25.160 --> 00:43:27.160]  Das ist jetzt hier nicht extra dargestellt.
+[00:43:30.160 --> 00:43:37.160]  So, ein Problem ist jetzt natürlich, dass der Linker lösen muss, sind die Beziehungen zwischen den Modulen.
+[00:43:37.160 --> 00:43:43.160]  Also zum Beispiel irgendwo in dieser Laufzeitumgebung steht die Information,
+[00:43:43.160 --> 00:43:46.160]  ach ja, jetzt muss die Funktion Main aufgerufen werden.
+[00:43:46.160 --> 00:43:51.160]  Und das bedeutet, dass da im fertigen Maschinencode natürlich dieser Platzhalter Main,
+[00:43:51.160 --> 00:43:58.160]  der einfach über ein, also der wird jetzt normalerweise, wird Kot erzeugt.
+[00:43:58.160 --> 00:44:04.160]  Der Platzhalter hat, wo genau eine Adresse reinpasst und an anderer Stelle wird vermerkt in der sogenannten Symbol-Tabelle,
+[00:44:04.160 --> 00:44:08.160]  dass da jetzt die Adresse der Funktion Main eingesetzt werden muss.
+[00:44:08.160 --> 00:44:12.160]  Das heißt, das muss dort eingefüllt werden.
+[00:44:12.160 --> 00:44:18.160]  Dann haben wir in den verschiedenen Modulen, also zum Beispiel im Main-Modul die Funktionsaufrufe für Count und Print,
+[00:44:18.160 --> 00:44:25.160]  die ja entsprechend vorgesehen sind, wo die Platzhalter dann durch die echten Adressen ergänzt werden müssen.
+[00:44:25.160 --> 00:44:32.160]  In Count wird auf Endage zugegriffen, das wird zur Übersetzungszeit bereits gemacht, weil es im selben Modul ist.
+[00:44:32.160 --> 00:44:38.160]  Aber dann werden eben zum Beispiel von Print wird auf diese globale Variable zugegriffen,
+[00:44:38.160 --> 00:44:41.160]  das heißt, sie muss da bekannt gemacht werden.
+[00:44:41.160 --> 00:44:49.160]  Und dann gibt es eben noch die Zugriffe aus dem Modul in Count und Print auf die Standard C++ Bibliothek.
+[00:44:49.160 --> 00:44:56.160]  Und natürlich wird diese Laufzeitumgebung wahrscheinlich auch ein bisschen was aus der Standard Bibliothek benutzen.
+[00:44:56.160 --> 00:45:03.160]  Sony hat eben auch Textsegment und Datensegment, weil ja zum Beispiel Objekte C in und C out globale Variablen sind.
+[00:45:03.160 --> 00:45:08.160]  Das heißt, die liegen dort auch im Datensegment.
+[00:45:08.160 --> 00:45:14.160]  So, der Linker hat aus historischen Gründen meistens den Namen LD, weil er nämlich früher nicht nur fürs Linken,
+[00:45:14.160 --> 00:45:17.160]  sondern auch fürs Laden der Bibliotheken zuständig war.
+[00:45:17.160 --> 00:45:25.160]  Das war sozusagen ein Schritt, der beim Programmstart vorabgemacht werden musste, bevor das Programm dann wirklich loslaufen konnte.
+[00:45:25.160 --> 00:45:29.160]  Deswegen heißt er eben Linker, Loader und hat den Namen LD.
+[00:45:29.160 --> 00:45:38.160]  Das findet man dann immer in der Fehlermeldung, wenn zum Beispiel eine Mainfunktion fehlt oder zu viele Mainfunktionen da sind,
+[00:45:38.160 --> 00:45:42.160]  dann seht ihr, dass da das Programm LD jetzt eine bestimmte Meldung geliefert hat.
+[00:45:42.160 --> 00:45:46.160]  So, und die Aufgabe ist, diese Teile eben zusammenzubinden.
+[00:45:46.160 --> 00:45:52.160]  Alle Referenzen auf der vorherigen Folie, die noch nicht aufgelöst waren, wo ein Fragezeichen dran stand,
+[00:45:52.160 --> 00:46:01.160]  dann aufzulösen in ein zusammengebundenes Programm, das dann tatsächlich vom Betriebssystem auch gestartet werden kann.
+[00:46:01.160 --> 00:46:05.160]  So, und das passiert netterweise eben alles automatisch.
+[00:46:05.160 --> 00:46:10.160]  Früher musste man tatsächlich erst den Compiler, dann den Assembler und schließlich den Linker per Hand aufrufen.
+[00:46:10.160 --> 00:46:15.160]  Das macht heute normalerweise die Compiler Suite für uns, müssen wir uns nicht drum kümmern.
+[00:46:15.160 --> 00:46:26.160]  So, und die kann im Prinzip erst einmal anfangen, alle Textsegment aus den genannten Modulen zusammenzukopieren.
+[00:46:26.160 --> 00:46:30.160]  Die setzt sie hintereinander, so dass es sich ein großes Textsegment ergibt
+[00:46:30.160 --> 00:46:37.160]  und merkt sich in diesem Schritt natürlich, wie groß jedes einzelne Teisegment ist.
+[00:46:37.160 --> 00:46:43.160]  Das heißt also, wo dann die Anfangsadresse des jeweils nächsten Moduls sich befindet,
+[00:46:43.160 --> 00:46:51.160]  um die nachher aufsammeln zu können, um die relativen Adressen, den absoluten Adressen umwandeln zu können, wo das denn nötig ist.
+[00:46:51.160 --> 00:46:55.160]  So, und wenn sie die ganzen Textsegmenten aufgesammelt hat, macht sie das gleiche mit den Datensegmenten.
+[00:46:55.160 --> 00:47:01.160]  Die werden also auch hintereinander in das Abbild dieses Programms kopiert.
+[00:47:01.160 --> 00:47:11.160]  So, und mit den gemerkten Adressen kann dann zum Beispiel, wenn diese Main Funktion, die Funktion Count aufrufen soll,
+[00:47:11.160 --> 00:47:19.160]  die sich am Offset 0 unseres Moduls für, dass das ja im Count.o gespeichert ist, befindet.
+[00:47:19.160 --> 00:47:29.160]  Nehmen wir an die Laufzeitumgebung, war jetzt 2000 bytes groß, von Adresse 0 bis 1999, dann beginnt Count by 2000.
+[00:47:29.160 --> 00:47:38.160]  Und dann könnte jetzt praktisch die Main Funktion der Maschinencode, der sich dort an dieser Stelle befindet, gepatcht werden.
+[00:47:38.160 --> 00:47:44.160]  Und dort, wo der Platzhalter für die Adresse der Main Funktion stand, da wird jetzt ein 2000 reingeschrieben.
+[00:47:44.160 --> 00:47:51.160]  Also die Instruktion Call befindet sich da schon und muss jetzt lediglich noch die Adresse ergänzt werden.
+[00:47:51.160 --> 00:47:56.160]  So, und das kann man für jede dieser nicht aufgelösten Referenzen machen
+[00:47:56.160 --> 00:48:03.160]  und hat dann anschließend ein Programm, wo wirklich alle zwischen Beziehungen zwischen den Modulen aufgelöst sind.
+[00:48:03.160 --> 00:48:09.160]  Wo der Linker das nicht kann, wenn also bald also eine Referenz nicht aufgelöst werden kann,
+[00:48:09.160 --> 00:48:14.160]  würde er diesen Prozess abbrechen mit der Fehlermeldung "Andy Find Reference".
+[00:48:14.160 --> 00:48:22.160]  Wenn er so eine Funktion deklariert hat, die aber nicht in irgendeinem der Module implementiert ist, dann wird es genau diese Fehlermeldung am Ende geben.
+[00:48:22.160 --> 00:48:36.160]  Das passiert auch manchmal oder der häufigere Fall ist, wenn ihr mit Make ein Programm zusammenbaut, das mehrere Moduler hat und die dann getrennt voneinander übersetzt,
+[00:48:36.160 --> 00:48:46.160]  dann muss man Make nämlich noch explizit sagen, dass man den Linker nehmen oder den für C++ gedachten Linker oder die Einstellungen für C++ nehmen muss,
+[00:48:46.160 --> 00:48:53.160]  weil er nämlich ansonsten die Standardbibliothek nicht hinzunimmt und dann wird er sich für jedes Symbol, was aus der Standardbibliothek kommt,
+[00:48:53.160 --> 00:49:04.160]  also beispielsweise Zugriffe auf Objekte Cout oder den Link-Shift-Aparator, der auf Oststreams definiert ist, dann eben Beschweren auf diese Art.
+[00:49:04.160 --> 00:49:09.160]  Das ist euch unter Umständen schon mal passiert bei der eigenen Übung.
+[00:49:09.160 --> 00:49:20.160]  Zurück zur Adressauflösung. Wie geht das genau? Letztendlich da, wo Call Print steht oder Call Count in dem Beispiel von der Folie davor,
+[00:49:20.160 --> 00:49:24.160]  muss jetzt entsprechend eine Adresse eingesetzt werden.
+[00:49:24.160 --> 00:49:30.160]  Und das ist dann Anfang des Modules plus der jeweilige Offset innerhalb des Modules.
+[00:49:30.160 --> 00:49:36.160]  In diesem einfachen Beispiel war es immer nur eine Funktion, deswegen liegt die in dem Modul am Offset 0.
+[00:49:36.160 --> 00:49:41.160]  Aber wenn da mehr Funktionen definiert sind, dann kann natürlich nur eine am Offset 0 liegen.
+[00:49:41.160 --> 00:49:55.160]  So, wenn das an bestimmten Fällen nicht bekannt ist, es gibt zum Beispiel die sogenannten Shared Libraries,
+[00:49:55.160 --> 00:50:03.160]  die sich dadurch auszeichnen, dass der Programmcode nicht statisch in das Programm reingelingt wird und alle Adressen ausgerechnet werden,
+[00:50:03.160 --> 00:50:08.160]  sondern dass man systemweit nur eine Kopie von dieser Bibliothek haben muss.
+[00:50:08.160 --> 00:50:12.160]  Also zum Beispiel die beiden Standardbibliotheken C und C++.
+[00:50:12.160 --> 00:50:17.160]  Die werden natürlich von sehr vielen Programmen, die da gerade laufen, benutzt.
+[00:50:17.160 --> 00:50:24.160]  Und deswegen macht es natürlich Sinn in bestimmten Fällen, dass man sie nur einmal im System, einmal im Speicher haben muss.
+[00:50:24.160 --> 00:50:31.160]  Und da gibt es dann eben eine Möglichkeit, dass die tatsächliche Anfangsadresse bei dem Linker noch gar nicht bekannt ist.
+[00:50:31.160 --> 00:50:42.160]  Und dann kann man eben von dieser Loader Funktion Gebrauch machen, die sich merkt beim ersten Laden dieser geteilten Bibliothek,
+[00:50:42.160 --> 00:50:51.160]  wo liegt die eigentlich im Speicher und dann würde mit relativem Adressen gearbeitet und praktisch dieser Offset dann jedes Mal hinzuadiert werden.
+[00:50:51.160 --> 00:50:52.160]  Das geht auch.
+[00:50:52.160 --> 00:51:02.160]  Aber das ist eben eine Sache, die letztendlich der Compiler und der Linker Loader für uns lösen, wo wir uns selten Gedanken drum machen müssen.
+[00:51:02.160 --> 00:51:12.160]  Außer, dass der Programmcode so erzeugt werden muss, dass er eben wirklich an diesen Stellen, wo man externe Referenzen hat, immer auf relative Adressen setzt.
+[00:51:12.160 --> 00:51:29.160]  Und da kann man meistens bei modernen Assembler-Instruktions setzen, dann Gebrauch machen von Kommandos, die zum Beispiel relativ zum Program-Counter arbeiten oder eben sagen, relativ zu dem Inhalt eines bestimmten Registers.
+[00:51:29.160 --> 00:51:39.160]  Und dann setzt man einfach den Register-Inhalt auf die Anfangsadresse seiner Bibliothek und rechnet das immer dazu.
+[00:51:39.160 --> 00:51:49.160]  So intern für interne Sprünge haben diese Adressen, die relativ zum Program-Counter sind, noch einen weiteren Vorteil.
+[00:51:49.160 --> 00:51:58.160]  Nämlich, dass die Betrag, also die Breite der Adresse dann unter Umständen auch ein bisschen geringer ist.
+[00:51:58.160 --> 00:52:00.160]  Man kommt also mit kürzeren Adressen aus.
+[00:52:00.160 --> 00:52:14.160]  Insbesondere, wenn Module so zusammengebunden sind, weil sie was miteinander zu tun haben und wenn sie dann nicht sehr groß sind, dann braucht man vielleicht auch nicht unbedingt eine 4-byte Adresse, sondern kommt vielleicht mit 2-bytes aus.
+[00:52:14.160 --> 00:52:21.160]  Was wiederum bei 4-byte langen Instruktionen bedeutet, dass man mit einer Instruktion statt mit 2 arbeiten kann.
+[00:52:21.160 --> 00:52:36.160]  Das kennt ihr vielleicht aus Risk Five Assembly, dass wenn man mit großen Werten arbeitet, der Assembler dann eben aus Pseudo-Instruktionen, die wie eine Instruktion aussehen, dann auf einmal 2 oder 3 Instruktionen auf Maschinen-Ebene macht.
+[00:52:36.160 --> 00:52:50.160]  So, und um das zu verhindern, kann man eben Adressierungsarten benutzen, die zum Beispiel sagen, ich möchte jetzt eine Funktion, die 116 bytes vor dem aktuellen Wert des Program-Counters liegt.
+[00:52:50.160 --> 00:53:01.160]  Und wenn der eben den Wert 16 hatte und man jetzt -116 hier springt, dann beginnt man eben die Funktion, die auf Z100 ist, anzuspringen.
+[00:53:01.160 --> 00:53:16.160]  So, das funktioniert netterweise auch, wenn sich die Position dieses gesamten Moduls im Speicher ändert, weil ja der relative Sprung immer noch derselbe ist, unabhängig von den Anfangsadressen.
+[00:53:16.160 --> 00:53:26.160]  Das ist sehr nützlich und wird deswegen eben in modernen Programmen von modernen Compilern normalerweise so erzeugt, ohne dass man da jetzt viel zu tun muss.
+[00:53:26.160 --> 00:53:43.160]  Gegebenenfalls kann man da noch ein Compilerfleck sagen, der, oder setzen -f pic oder manchmal auch nur -pic, der dafür sorgt, dass sogenannte Position Independent Code, dafür steht diese Abkürzung dann erzeugt wird.
+[00:53:46.160 --> 00:54:04.160]  So, dann hatte ich gerade schon erwähnt, irgendwo muss die Information stehen, dass an einer bestimmten Adresse in einem Modul noch eine nicht aufgelöste Referenz steht und für welchen Platzhalter, also für welchen Funktionsnamen oder für welchen Bezeichner eines Datenobjekts, der eigentlich steht.
+[00:54:04.160 --> 00:54:25.160]  Und das ist eben die sogenannte Symbol-Tabelle, die einfach dazu dient, für jedes Modul aufzulisten, an welchen Adressen innerhalb dieses Moduls, also relativ zum Modul-Anfang, relativ zur Adresse 0 in diesem Fall virtuell, die bestimmten Symbole zu finden sind.
+[00:54:25.160 --> 00:54:34.160]  Also mit Symbol sind hier Bezeichner für Funktionen und für globale Variablen gemeint, die eben nach außen hinsichtbar sein sollen.
+[00:54:34.160 --> 00:54:50.160]  Und darüber hinaus steht in dieser Tabelle, welche Referenzen nach außen, die noch nicht aufgelöst sind, dieses Modul selber macht, also die undefinierten Symbole, die einfach nur genannt sind, aber wo unklar ist, wo die liegen.
+[00:54:50.160 --> 00:55:07.160]  Das kann man sich zum Beispiel mit dem Werkzeug NM ausgeben lassen und NM könnte eine Ausgabe für das Modul, was wir gerade angeschaut haben, erzeugen, das sagt im Textsegment, dafür steht das große T, gibt es einen Bezeichner-Account.
+[00:55:07.160 --> 00:55:15.160]  Und weil er im Textsegment steht, muss es der Bezeichner einer Funktion sein und die befindet sich an dem Offset 0 innerhalb dieses Moduls.
+[00:55:15.160 --> 00:55:21.160]  So kann man also wenn man eine Objektdatei untersucht, herausfinden, was da so drin ist.
+[00:55:21.160 --> 00:55:46.160]  Dann verwendet dieses Modul eine Funktion Get, das hier jetzt im Platz halter, normalerweise, weil es sich um einen Methodenaufruf für ein Objekt, das eben eine Instanz einer C++-Klasse ist, handelt, würde der Bezeichner hier ein kleines bisschen durch den Wolf gedreht aussehen, also da wird praktisch der Klassenname dann mit reinkodiert.
+[00:55:46.160 --> 00:55:59.160]  Aber das steht in diesem Beispiel für dieses C++-Kette und der ist in dem Modul nicht definiert, weil das woanders herkommt und deswegen steht das hier als Groß U.
+[00:55:59.160 --> 00:56:14.160]  Und wohlgemerkt, das ist eben eine Funktion, weil es hier um einen Methodenaufruf geht zu einer bestimmten Klasse, dass es das Objekt selber ist, spielt hier aber gerade keine Rolle.
+[00:56:14.160 --> 00:56:25.160]  Und deswegen eben Text oder undefinierte Funktion und undefinierter Bezeichner, der normalerweise eben als Funktionsaufruf irgendwo auftaucht.
+[00:56:25.160 --> 00:56:43.160]  Irgendwo muss auch die Information stehen, welches Objekt dann als Argument implizit, das erste Argument übergeben wird, das haben wir ja bei jeder objektorientierten Sprache, dass sie eigentlich implizit, jede Methode ein Argument mehr bekommt, als man eigentlich hinschreibt, nämlich den Verweis auf das Objekt, auf dem sie aufgerufen werden.
+[00:56:43.160 --> 00:56:46.160]  Und das wäre hier eben auch der Fall.
+[00:56:46.160 --> 00:56:49.160]  Das heißt also, C_in muss hier eigentlich auch noch auftauchen.
+[00:56:49.160 --> 00:56:58.160]  So, in einem eigenen Datensegment gibt es end-digit und das liegt an der Adresse E_0 gezählt vom Beginn.
+[00:56:58.160 --> 00:57:09.160]  Also der Code hier hat offensichtlich jetzt so viele bytes, dass das nächste freie byte im Datensegment E_0 ist, sondern da liegt eben das end-digit.
+[00:57:09.160 --> 00:57:17.160]  So hier nochmal anotiert mit den entsprechenden Erläuterungen.
+[00:57:17.160 --> 00:57:23.160]  So, in C++ habe ich gesagt, gibt es dieses Get-in so eigentlich gar nicht.
+[00:57:23.160 --> 00:57:48.160]  Da gab es unterschiedliche Varianten, sogenannte Application Binary Interfaces, ABI, nicht zu verwechseln mit den Programming Interfaces, ABI, die sagen, wie eigentlich aus einem C++ Funktions- oder Methodennamen ein Eintrag für die Symboltabelle generiert werden soll.
+[00:57:48.160 --> 00:58:00.160]  Das Problem ist nämlich, dass C++ ja unterschiedliche Namensräume kennt, entweder dass man sie explizit als Namensraum kennt, zeichnet wie zum Beispiel SCD für den Standardnamensraum,
+[00:58:00.160 --> 00:58:10.160]  oder eben darüber, dass sich Dinge innerhalb einer Klasse, dass Dinge innerhalb einer Klasse deklariert sind, dann spannt natürlich diese Klasse auch schon mal ein Stück Namensraum auf.
+[00:58:10.160 --> 00:58:13.160]  Und das kann wiederum beliebig tief geschachtelt sein.
+[00:58:13.160 --> 00:58:24.160]  Und deswegen muss es Regeln geben für dieses sogenannte Name-Mangling, wie man daraus einen flachen, aber eindeutigen Bezeichner in einem flachen Namensraum erzeugt.
+[00:58:24.160 --> 00:58:34.160]  Und eine etwas ältere Form findet ihr hier auf den Folien, die hat sich seitdem ein kleines bisschen geändert, in der Art, wie es dann wirklich codiert wird.
+[00:58:34.160 --> 00:58:42.160]  Hier wird einfach ein Beispiel gesagt, oben Funktions-Count ist eine Funktion, deswegen hier in Groß F.
+[00:58:42.160 --> 00:58:48.160]  Und GET ist eine Methode auf einem Klassennamen.
+[00:58:48.160 --> 00:59:01.160]  Und da jetzt beliebige Namen kommen müssen, braucht man kommen können, muss man sich überlegen, wie jetzt eigentlich gesagt wird, wo hört der Klassenname auf
+[00:59:01.160 --> 00:59:04.160]  und wo beginnt der nächste Bezeichner.
+[00:59:04.160 --> 00:59:12.160]  Und das wird hier einfach gelöst, indem per Zahlenangabe hingeschrieben wird, wie viele Zeichen jetzt folgen, die zum Klassennamen gehören.
+[00:59:12.160 --> 00:59:25.160]  Ein Klassennamen darf ja nicht mit einer Ziffer beginnen, deswegen ist das, wenn man es so macht, eindeutig, also sieben Zeichen jetzt sind der Klassenname-Eisbeam.
+[00:59:25.160 --> 00:59:40.160]  So dass da in C++ auch noch Funktionsnamen überladen werden können, das heißt, ich kann zum Beispiel eine Funktion Power haben, die auf 2 Integern definiert ist oder auf 2 Double.
+[00:59:40.160 --> 00:59:51.160]  Und deswegen muss praktisch dieser Teil der Signatur, die Reihenfolge und Anzahl und Datentyp der formalen Parameter auch noch in diesen Namen mit rein codiert werden.
+[00:59:51.160 --> 00:59:57.160]  Und weil diese Namen so oft auftauchen, gibt es dafür in den LBI's Abkürzungen.
+[00:59:57.160 --> 01:00:03.160]  Also i für Integer und d für Double und v ist ja noch genannt für Void.
+[01:00:03.160 --> 01:00:11.160]  Was ja nicht zu sehen ist, sind die Datentypen der Rückgabewerte. Die spielen für diese Symbole keine Bedeutung, keine Rolle.
+[01:00:11.160 --> 01:00:33.160]  Die müssen trotzdem stimmen, das heißt also der Compiler prüft anhand der Deklaration normalerweise, ob man die Datentypen der Funktionsrückgaben auch richtig verwendet, damit der erzeugte Programmcode keine bösen Überraschungen erzeugt oder eben vor allen Dingen nicht funktioniert oder nicht so funktioniert wie er soll.
+[01:00:33.160 --> 01:00:51.160]  Das ist allerdings dem Linker ziemlich egal. Das heißt also, wenn man eine Deklaration hinschreibt, ein Modul übersetzt, anschließend intern seine Funktionsdefinition ändert, dass sie zum Beispiel einen anderen Rückgabedatentyp hat, der zu dem Deklarierten nicht kompatibel ist.
+[01:00:51.160 --> 01:01:04.160]  Und das Modul dann für sich übersetzt, das alte nicht ändert, nicht anpasst und die beiden dann zusammenlinkt, dann hat der Linker keine Chance herauszufinden, dass jetzt eigentlich das eine Modul mit seinem Rückgabewert nicht mehr zu dem anderen passt.
+[01:01:04.160 --> 01:01:13.160]  Und es kann in dem zusammengebundenen Laufwegen Programm zu Laufzeitfehlern kommen, die man nur sehr, sehr schwer herausfinden kann.
+[01:01:13.160 --> 01:01:34.160]  Deswegen ist immer Vorsicht geboten, wenn man in einem, dem öffentlichen Interface einer Bibliothek die Rückgabedatentypen von Funktionen ändert, dann muss nämlich wirklich jedes Programm, das diese Bibliothek benutzt, also diese header-Datei inkludiert komplett neu übersetzt werden.
+[01:01:34.160 --> 01:01:49.160]  Da reicht es nicht nur die Module, oder, na gut, es reicht die Module zu benutzen, die diese header-Datei inkludieren, aber manchmal ist die Kette dieser Einbindung ein bisschen komplexer und deswegen ist es einfacher, das komplette Programm lieber neu zu übersetzen.
+[01:01:49.160 --> 01:02:10.160]  So, dann gibt es noch eine Notation für die Operatoren, die jetzt auch überladen werden können. Das ist hier ein Beispiel. Bei Datenobjekten braucht man das so gesehen eigentlich nicht, weil sie global sind, aber in dem Moment, wo Namensräume hinzukommen, da wird es dann doch gemacht.
+[01:02:10.160 --> 01:02:29.160]  Das ist hier von der Folie noch nicht erfasst. Und die weitverbreitete ABI, die von, ich glaube, auf die sich mal Intel und AMD geeinigt haben, findet ihr auch im Netz, die wird heute verwendet.
+[01:02:29.160 --> 01:02:53.160]  Die weicht ein bisschen von dem Jahr ab, funktioniert im Grundsatz, aber genauso. Da gibt es dann noch Besonderheiten für das Schachteln von Namensräumen. Da muss man noch sagen, hier beginnt ein Namensraum, dann kommt irgendwas und dann endet er, um das zu unterscheiden von Dingen, die ineinander sich immer weiter tief erschachteln oder eben von Sachen, wo ein Namensraumbezeichner aufhört und das nächste beginnt.
+[01:02:53.160 --> 01:03:08.160]  Das sind nur Details, die nicht so wahnsinnig wichtig sind. Das heißt, in unserer Symboltabelle würdet ihr eher sowas finden, was dann im Einzelfall ein bisschen schwer zu lesen ist als Mensch.
+[01:03:08.160 --> 01:03:26.160]  Das Werkzeug NM und es gibt ein anderes Werkzeug, das ehrlich funktioniert, das heißt Object Dump oder OBJ Dump. Die haben Argumente, also Parameter für die Kommandozeile, die man angeben kann, um diesen Namen zurück in C++ zu übersetzen.
+[01:03:26.160 --> 01:03:46.160]  Also NM-C würde man aufrufen, dann kriegt man hier wirklich das Ice Stream doppelpunkt doppelpunkt get mit den entsprechenden Datentypen, also hier Referenz auf dem Character ist das, Ice Stream ist die Referenz und Character ist dann der Datentyp, der in dieser Funktion übergeben wird.
+[01:03:46.160 --> 01:04:05.160]  So, das Ganze wird zusammengebunden in ein Format, das das Betriebssystem interpretieren kann, wo das Betriebssystem die Informationen findet, die es nun braucht, um das zusammengebundene Programm dann auch wirklich ausführen zu können.
+[01:04:05.160 --> 01:04:18.160]  Und, ah, so, sorry, wir sind noch bei den Objekt Dateien, aber die werden typischerweise auch in einem derartigen Format bereitgestellt.
+[01:04:18.160 --> 01:04:31.160]  Und da haben wir wie eben genannt schon das Textsegment und das Datensegment, da sind also wirklich das, was der Assembler aus dem Programmcode macht, entsprechend enthalten.
+[01:04:31.160 --> 01:04:41.160]  Und dann haben wir eben die Platzhalter, dort wo Funktionsaufrufe existieren, also hier haben wir ein Beispiel der Funktion Main, wo ja erst die Funktion Count und dann die Funktion Print aufgerufen werden.
+[01:04:41.160 --> 01:04:59.160]  Da werden es einmal Platzhalter eingefügt und dieses Format in diesem Beispiel aus historischen Gründen heißt es A-Punkt Out, also wahrscheinlich, das ist nicht so ganz klar, wo dieser Name herkommt, also wahrscheinlich eben der Assemblierte Output.
+[01:04:59.160 --> 01:05:03.160]  Das habe ich jetzt hier drin, weil das ein relativ übersichtliches Format ist.
+[01:05:03.160 --> 01:05:13.160]  Heute hat man eher so was wie Waf oder Elf, da sind ein paar mehr Angaben noch mit drin und das ist alles ein kleines bisschen flexibler, passt dann aber ein bisschen schwerer auf die Folie.
+[01:05:13.160 --> 01:05:20.160]  Und das Wesentliche steht dort auch, was wir haben, nämlich am Ende befindet sich die sogenannte Symbolterbälle.
+[01:05:20.160 --> 01:05:38.160]  Und in dieser Symbolterbälle ist hinein codiert die Information, die NM eben schon ausgegeben hat, nämlich das zum Beispiel ist im Textsegment am Offset 0 eine Funktion gibt.
+[01:05:38.160 --> 01:05:44.160]  Hier steht noch nicht drin, wie die heißt, aber es steht, dass sie definiert ist und diesen Offset hat.
+[01:05:44.160 --> 01:05:49.160]  Und dann gibt es dann noch zwei Einträge, die sagen, da ist was undefined, das sind nämlich diese beiden.
+[01:05:49.160 --> 01:05:54.160]  Und beim Zugriff, wenn es hier einen Zugriff auf Endigit gäbe, dann wäre das ein dritter Eintrag.
+[01:05:54.160 --> 01:06:08.160]  So, und um jetzt auch noch die Verknüpfung herzustellen, um welche Symbole aus der Hochsprache, aus dem eigentlichen Programm handelt es sich, gibt es einen zweiten Teil, eine zweite Tabelle, die hinter dieser Symbol-Tabelle,
+[01:06:08.160 --> 01:06:24.160]  die hinter gehängt ist, die sogenannte String-Tabelle, die jetzt einfach Einträge enthält, mit denen bekannt gemacht wird, welche Namen, welche symbolischen Bezeichner in diesem Programm vorhanden sind.
+[01:06:24.160 --> 01:06:36.160]  Und weil die eine als Codierung einfach eine nullterminierte Zeichenkette hier reinschreibt, ist der erste Eintrag jeweils eine Angabe, um welche Länge es sich eignet.
+[01:06:36.160 --> 01:06:51.160]  Und wie lang diese String-Tabelle wirklich ist, damit ein Programm das einliest, weiß, wo es aufhören kann zu lesen, weil in anderen Formaten wie der RCA-Out dann am Ende vielleicht noch andere Dinge stehen können.
+[01:06:51.160 --> 01:07:02.160]  So, da wird also aufgelistet, es gibt ein Symbol Main und dann gibt es ein Symbol Count und dann gibt es eben, also das ist die gesamte als Funktion, die eben Wold bekommt.
+[01:07:02.160 --> 01:07:10.160]  Und dann gibt es ein Print, das ist letztendlich auch das, was der Ersektzeug NM auslesen kann.
+[01:07:10.160 --> 01:07:22.160]  Und was man im Prinzip auch sehen kann, wenn ihr einen Punkt O-Datei oder auch eine Punkt Exe-Datei einfach mal im Editor öffnet, dann werdet ihr am Ende solcher Einträge finden können.
+[01:07:22.160 --> 01:07:29.160]  Es sei denn, man hat sie nach dem Linken entfernt, was man natürlich tun kann, damit das Ganze kleiner wird, weil man sie nach dem Linken nicht mehr braucht.
+[01:07:29.160 --> 01:07:41.160]  Die Verknüpfung wird jetzt durch eine dritte Tabelle hergestellt, die sogenannte Relocation Table, die eben für Text und Daten da ist und deswegen im Text Data Relocation Table halt.
+[01:07:41.160 --> 01:07:48.160]  Hier wird tatsächlich auf die erste und zweite Index in der Symbol-Tabelle verwiesen.
+[01:07:48.160 --> 01:07:59.160]  Und dort gibt es eine Annotation, die eben sagt, an welchem Byte Offset in der String-Tabelle das entsprechende Symbol steht, um das es geht.
+[01:07:59.160 --> 01:08:11.160]  Also Offset 4 direkt nach dem Längenfeld ist dann eben das Symbol Main und Offset 9, also 4, 5, 6, 7, 8, 9 geht dann Count los.
+[01:08:11.160 --> 01:08:15.160]  So, darüber wird diese Verknüpfung erzeugt.
+[01:08:15.160 --> 01:08:29.160]  So, dann kann dann eben der Linker relativ schnell sehen, welche Teile sind undifined, kann dazu die Namen rausfinden und über die Relocation Table dann eben auch finden, an welchen Stellen.
+[01:08:29.160 --> 01:08:34.160]  Im Programmkoden müssen denn jetzt eigentlich Änderungen vorgenommen werden.
+[01:08:34.160 --> 01:08:48.160]  Diese Platzhalter sind faktisch noch ein kleines bisschen anders gemacht bzw. beim Auflösen wird dann eben vermerkt, welche Einträge dort vorgenommen werden müssen.
+[01:08:48.160 --> 01:09:01.160]  Da gibt es bestimmte Konventionen bzw. bestimmtes Vokabular zum Beispiel, um zu sagen, da soll jetzt ein PC-relativer Sprung eingefügt werden,
+[01:09:01.160 --> 01:09:07.160]  der jetzt eine bestimmte Adressbreite in diesem Fall hat.
+[01:09:07.160 --> 01:09:18.160]  Das ist aber ein Detail, das uns jetzt nicht so interessieren muss. Wichtig ist, dass beim Linken, beim Auflösen der Referenz der Linker sich eben genau diese Einträge auf sein Notizbuch schreiben kann,
+[01:09:18.160 --> 01:09:33.160]  um zu sehen, dass nach dem Zusammenbau dort die entsprechenden Querverweise reingeschrieben werden müssen und dann rechnet er aus, was genau dort drinstehen muss.
+[01:09:33.160 --> 01:09:37.160]  So, und die Berechnung könnt ihr hier nachvollziehen, wenn ihr das wollt.
+[01:09:37.160 --> 01:09:48.160]  So, dann gibt es noch einen gewissen Header, der letztendlich dann, wenn das ausführbare Programm fertig ist, noch davor gesetzt wird bzw. ausgefüllt wird.
+[01:09:48.160 --> 01:10:00.160]  Hier in der Out-Variante an dem Header selber, der beginnt normalerweise mit so einer magischen Zahl, die angibt, um welche Art Format es sich handelt.
+[01:10:00.160 --> 01:10:13.160]  Da werdet ihr, wenn ihr eben so eine Elf ausführbare Elf-Datei, also Format 11, euch mal anschaut, werdet ihr eben sehen, dass da wirklich auch die ersten vier Buchstaben lesbar sind als Prozent ELF.
+[01:10:13.160 --> 01:10:19.160]  Und das sagt dem Betriebssystem dann eben, wie der Rest zu interpretieren ist und was die Dinge da drin bedeuten.
+[01:10:19.160 --> 01:10:30.160]  Der wesentliche Teil, Textsegment, Datensegment und diese drei Tabellen sind aber eben die gleichen bzw. enthalten die gleichen Inhalte.
+[01:10:30.160 --> 01:10:41.160]  Da wird natürlich noch gesagt, wie lang sind jetzt eigentlich die einzelnen Teile, damit immer klar ist, wo denn die nächste Tabelle beginnt und dann auch die Adresse des Einsprungpunkt.
+[01:10:41.160 --> 01:10:59.160]  Wo dann klar ist, hier kommt da, wenn wir das haben, die Einsprungadresse, wo wird eigentlich der Programmcode begonnen mit den Initialisierungsfunktionen, also die Laufzeitumgebung, die dann wiederum die Mainfunktion anspringt.
+[01:10:59.160 --> 01:11:17.160]  So, dann hatte ich eben noch kurz übersprungen, es gibt noch weitere Datensegmente und eines davon ist BSS. Das enthält alle nicht Initialisierten globalen Variablen und die müssen jetzt im Prinzip nur bekannt sein.
+[01:11:17.160 --> 01:11:31.160]  Und wenn das Programm startet und wenn das Betriebssystem diesen Prozess laufen lässt, dann würde die Initialisierungsfunktion dafür sorgen, dass dieses gesamte Segment mit Nullen überschrieben wird.
+[01:11:31.160 --> 01:11:38.160]  Deswegen braucht man globale Variablen nicht selber zu initialisieren und kann sich darauf verlassen, dass sie dann den Wert Null enthalten.
+[01:11:38.160 --> 01:11:47.160]  Während lokale Variablen, weil sie auf dem Stack liegen, dann ja irgendein Wert enthalten, den man nicht vorher sehen kann.
+[01:11:47.160 --> 01:12:06.160]  So, wichtig ist also, wir haben die Textsegmente, wo bevor der Linker fertig ist, nur Platzhalter drin stehen, weil eben noch nicht klar ist, wie denn eigentlich die aufgelösten Adressen sein müssen.
+[01:12:06.160 --> 01:12:11.160]  Also, bezieht sich eben jetzt auf eine Objektdatei, typischerweise mit der Endung.o.
+[01:12:11.160 --> 01:12:23.160]  Die Stringtabelle enthält alle Symbole, die exportiert werden von dem jeweiligen Modul und alle Symbole für undefinierte Objekte.
+[01:12:23.160 --> 01:12:36.160]  Und weil es eine Stringtabelle ist, deswegen hat man das auch so gemacht, würde eben so ein Objekt wie Cout dann nur einmal auftauchen und von verschiedenen Stellen aus der Relocation Table dann eben referenziert werden,
+[01:12:36.160 --> 01:12:46.160]  bzw. aus der Symboltabelle und der Relocation Table erzeugt ja die Verknüpfung zwischen der Stelle im Programmcode und diesen undefinierten Symbolen.
+[01:12:46.160 --> 01:12:54.160]  So, da haben wir eben unterschiedliche Typen für Funktionen im Text, für Datensegment und undefin, das eben sagt, das Symbol ist nicht bekannt.
+[01:12:54.160 --> 01:13:02.160]  Und aus dem Programmkontext ergibt sich dann letztendlich ja auch, ob es sich um Daten oder Funktionen handelt.
+[01:13:02.160 --> 01:13:19.160]  So, und wichtig ist eben noch zusammenfassend ja, dass diese Relocation Table letztendlich dafür sorgt, dass die Stellen im Programm gefunden werden, die verändert werden müssen und das macht der Linker dann beim Zusammenbinden.
+[01:13:19.160 --> 01:13:36.160]  Typischerweise macht der Linker noch ein bisschen mehr und zwar kann er nämlich aus den einzelnen Modulen, die jetzt zusammenkopiert worden sind, eigentlich im ersten Schritt, bevor er das Fertige zusammenkopieren hat,
+[01:13:36.160 --> 01:13:39.160]  erst mal alles rauswerfen, was gar nicht benutzt wird.
+[01:13:39.160 --> 01:13:51.160]  Ansonsten würde ja jedes Programm, das die Standard C++ Bibliothek einbindet, gleich irgendwie mehrere Megabyte groß sein, mit Programmcode, der nie verwendet wird.
+[01:13:51.160 --> 01:14:02.160]  Deswegen können ausführbare Programme deutlich kleiner sein als die Bibliotheken, die sie einbinden, weil in einer vorübersetzten Bibliothek der gesamte Code natürlich da sein muss.
+[01:14:02.160 --> 01:14:14.160]  Der Linker dann aber sieht, welcher Code wird überhaupt benutzt und alles, was nicht benutzt wird, dann eben beim Linken rauswirft.
+[01:14:14.160 --> 01:14:17.160]  Zur Linkzeit können auch noch Optimierungen vorgenommen werden.
+[01:14:17.160 --> 01:14:29.160]  Das ist bei heutigen modernen Linktime Optimizer auch ein sehr wertvolles Werkzeug, das Programmcode kleiner machen kann.
+[01:14:29.160 --> 01:14:40.160]  Und wenn einem das Ergebnis dann immer noch zu lang erscheint, dann kann man mit dem Hilfsprogramm STRIP auch noch die Symboltabelle am Ende rauswerfen,
+[01:14:40.160 --> 01:14:51.160]  weil wenn das Programm fertig übersetzt ist und alle Adressen eingefüllt sind im Textsegment, die auch angesprungen werden, dann braucht man diese drei Tabellen am Ende nicht mehr.
+[01:14:51.160 --> 01:15:06.160]  Und hat gleich auch noch das, ja, so ein bisschen versteckt, dass man bestimmte Symbolnahmen hat, so was wie hier Passwort einlesen als Funktionsname oder so, sieht man dann eben auch nicht mehr, kann das Programm dann nicht mehr ganz so leicht reverse-engineern.
+[01:15:06.160 --> 01:15:17.160]  Also das wird manchmal auch gemacht im Entwicklungsprozess nicht so oft, weil natürlich der Debagger mit diesen Informationen, die in der Symboltabelle und in der Stringtabelle stehen, natürlich sehr viel anfangen kann.
+[01:15:17.160 --> 01:15:28.160]  Und man, deswegen, während man das in dem Programm noch entwickelt, eher nicht entfernen würde. Beim Ausliefern dann schon.
+[01:15:28.160 --> 01:15:39.160]  So, also zusammengefasst, wenn Programme ausgeführt werden soll, wirklich als Maschinencode, jetzt nicht als interpretierte Programme, dann müssen sie übersetzt werden.
+[01:15:39.160 --> 01:15:58.160]  Das geht modular in Einzelteilen und wichtig ist, dass ihr ein Programm so schreiben könnt, dass ihr davon ausgeht, ihr habt den gesamten Adressraum, den der Rechner zur Verfügung stellt mit der jeweiligen Prozessor Architektur für euch zur Verfügung.
+[01:15:58.160 --> 01:16:08.160]  Grundsätzlich, also jeder Prozess hat einen virtuellen Adressraum, der ihm vorspielt, er habe den gesamten adressierbaren Speicher für sich allein.
+[01:16:08.160 --> 01:16:15.160]  Und das Betriebssystem hat nachher die Aufgabe dafür zu sorgen, das sinnvoll auf den echten physischen Hauptspeicher abzubilden.
+[01:16:15.160 --> 01:16:20.160]  Wie gesagt, Paging ist da die moderne Antwort, wie man das machen kann.
+[01:16:20.160 --> 01:16:27.160]  Sie werdet im Verlauf der nächsten paar Termine auch noch ein paar andere Möglichkeiten dafür kennenlernen.
+[01:16:27.160 --> 01:16:42.160]  Vor übersetzte Module lassen sich zu Bibliotheken zusammenfassen, da gibt es einmal die statische Variante, die eben so funktioniert, dass man praktisch alles, was gebraucht wird, dann beim Linken auch in das Programm hineinkopiert.
+[01:16:42.160 --> 01:16:49.160]  Das hat den Vorteil, dass diese Bibliothek in der Version, wie man sie zum Entwickeln benutzt hat, auch wirklich da ist.
+[01:16:49.160 --> 01:16:55.160]  Sie haben praktisch als Kopie oder der benutzte Programmcode als Kopie mit dem Programm ausgeliefert.
+[01:16:55.160 --> 01:17:07.160]  Oder eben die dynamische Variante, die sogenannten Shared Libraries oder Windows, sind das die DLLs, Dynamically Linked Libraries,
+[01:17:07.160 --> 01:17:18.160]  und haben den Vorteil, dass das eigentliche Programm kleiner wird, weil sich mehrere laufende Prozesse eine Instanz dieser Bibliothek, die einmal im Speicher sein muss, dann teilen können.
+[01:17:18.160 --> 01:17:30.160]  Die muss dann natürlich den gesamten Programmcode enthalten, weil ja beim Laden dieser Bibliothek nicht klar ist, welcher Prozess im nächsten Moment gestartet wird, der dann eben vielleicht eine andere Funktion daraus benutzen muss.
+[01:17:30.160 --> 01:17:46.160]  Aber dass sie nur einmal bzw. einmal in dieser Version im Speicher gibt, kann das natürlich für Dinge, die häufig benutzt werden, wie die Standard C++ Bibliothek, dann auch wiederum alles ein bisschen effizienter machen und ein bisschen weniger Hauptspeicher belegen.
+[01:17:46.160 --> 01:17:58.160]  Ich habe gerade schon auf Versionen hingewiesen, wenn man Bibliotheken schreibt, muss man sehr genau sich über die Versionierung Gedanken machen, weil sich eben Interfaces, also die API mal ändern kann.
+[01:17:58.160 --> 01:18:13.160]  Und deswegen wird normalerweise dort ein Versionsmechanismus in diese Shared Libraries rein definiert, der dafür sorgt, dass wenn der Linker eine Bibliothek laden muss, ihm auch klar ist, in welcher Version die Fronten sein muss.
+[01:18:13.160 --> 01:18:17.160]  Und das bedeutet natürlich auch, die muss auf dem System installiert sein.
+[01:18:17.160 --> 01:18:33.160]  Und sonst bekommt man eine Meldung, die ihr vielleicht auch schon mal gesehen habt, das im Programm startet und das Betriebssystem sagt, sorry, da fehlt mir die Bibliothek und ihr wundert euch, die ist doch da, das Paket habe ich installiert, ja, aber vielleicht in der falschen Version.
+[01:18:33.160 --> 01:19:02.160]  So, die Aufgaben des Linkers hatte ich gerade erzählt und das Werkzeug benutzt eben insbesondere die Symboltabelle jetzt als Platzhalter für diese drei Tabellen, Relocation Tables, Stringtabel und Symboltabelle, die dazu dient, die definierten und und definierten Objekte zum einen erstmal zu repräsentieren und beim Linkprozess dann eben auflösen zu können, dass keine und definierten Referenzen in einem Programm mehr existieren.
+[01:19:02.160 --> 01:19:04.160]  Danke.

@@ -1,0 +1,196 @@
+In diesem Folienstapel geht es um das Konzept der Semaphore.
+Auch dieses Themenfeld ist in mehrere Teile unterteilt.
+Schauen wir uns zunächst die wesentlichen Eigenschaften von Semaphoren an.
+Das Konzept der Semaphore stammt von Ezka Dijkstra aus 1965.
+Es handelt sich hierbei um eine Verfeinerung des Konzepts des blockierenden Wartens.
+Dabei hat Dijkstra zwei Erweiterungen vorgenommen.
+Seine Semaphoren sind fair, d.h. im Falle, dass gewartet werden muss,
+reiht sich der betreffende Prozess oder Thread in eine FIFO-Q ein.
+Diese wird dann in Ankunftsreihenfolge abgearbeitet.
+D.h. die Prozesse oder Threads durchlaufen den geschützten Bereich
+in der Reihenfolge, in der sie eingetroffen sind.
+An dieser Stelle bietet es sich an, den Begriff Semaphore kurz zu durchdringen.
+Er stammt aus der Bahntechnik.
+Es handelt sich also praktisch um ein Signal entlang eines Bahngleises.
+In jedem Gleisabschnitt kann sich zu einem Zeitpunkt nur ein einzelner Zug aufhalten.
+Gleisabschnitte stellen also quasi kritische Abschnitte dar.
+Züge können sich vor der Einfahrt in einen Gleisabschnitt nicht gegenseitig überholen.
+Hier ist die Fairness also auch im Grundsatz erst mal gegeben,
+jedenfalls, solange man keine parallelen Gleise hat.
+Allerdings werden Semaphore gerne etwas allgemeiner genutzt,
+als nur zum Schutz von kritischen Abschnitten.
+Dazu verwendet man das Konzept der Counting-Semaphore.
+In diesem Fall gibt es nicht einfach nur eine Schlossvariable,
+die auf True oder False gesetzt werden kann und damit andeutet,
+ob ein kritischer Abschnitt gerade leer oder besetzt ist.
+Sondern ein Semaphore enthält einen Zähler, der mit einem Wert N größer gleich 0
+vorinitialisiert ist, kann also Integer-Werte größer gleich 0 annehmen.
+In dieser etwas für allgemeinheiten Formen blockiert ein Semaphore erst,
+wenn sich bereits N-Prozesse in dem zu schützenden Abschnitt befinden
+und ein N-Plus-Erster möchte eintreten.
+Dieser N-Plus-Erster wird dann blockiert.
+Dies ermöglicht genau eine deutlich flexiblere Nutzung von Semaphoren gegenüber Logs.
+Wenn man nämlich das Semaphore mit 1 vorinitialisiert,
+hat man praktisch die gleiche Situation wie beim Schutz eines kritischen Abschnitts.
+Ein Prozess darf eintreten und ein zweiter würde dann blockiert werden.
+Wenn man das N mit 0 vorinitialisiert,
+hat man die gleiche Situation wie bei einer einseitigen Synchronisation,
+nämlich einen initial geschlossenen Abschnitt, der erst dann geöffnet wird,
+wenn dieser Zähler mal hochgezählt wird.
+Und wenn N größer als 1 ist, kann man auf diese Weise N gleichartige Betriebsmittel verwalten.
+Sobald aber ein Prozess daherkommt und ein N-Plus-Erster haben will,
+würde er es auch wieder blockiert werden.
+Das Ganze funktioniert natürlich nur, wenn man beim Eintritt in den geschützten Bereich
+immer diesen Zähler dekrementiert, weil er jetzt ja wieder ein weiterer Prozess
+in dem Bereich aktiv ist und bei jedem Austritt den Zähler entsprechend wieder inkrementiert.
+Und wie eben schon angedeutet, blockiert das Semaphore beim Zählerstand von 0.
+Soweit also erst einmal die Umgangssprachliche hat und weise wie ein Semaphore funktioniert,
+schauen wir nur ein bisschen genauer hin.
+Wir können das als abstrakten Datentyp oder heute würde man sagen als Klasse modellieren,
+die vielleicht SEMA heißt und folgende Bestandteile hat.
+Eine Integer-Variable mit ganz zahligen Werten größer gleich 0.
+Die aktuelle Wert dieser Variable gibt an, wie viele Prozesse nun noch eintreten dürfen.
+Bei einer Ferensemaphore zusätzlich eine Warteschlange für die blockierten Prozesse
+mit den typischen Operationen NQ und DQ zum Anhängen eines Elements in der Warteschlange
+und zur Entfernung des ersten Elements.
+Und man braucht wieder zwei Methoden vergleichbar mit Lock und Anlock,
+die als Eintritts- und Austrittsprotokoll in diesen geschützten Bereich wirken.
+Da extra als Niederländer hat diese beiden Methoden P und V genannt,
+das ist niederländisch für Passieren bzw. Freieben.
+Die Begriffe kann man auch im Sinne der Bahntechnik verstehen.
+Beim Eintreten in einen Gleisabschnitt passiert man das entsprechende Signal.
+Beim Verlassen gibt man der entsprechenden Gleisabschnitt wieder frei.
+Alternative Bezeichnungen für diese beiden Methoden sind Down und Up,
+die eher darauf abzielen, was genau in diesen Methoden passiert.
+MP bzw. Down wird der Zähler decrementiert, da jetzt ja ein weiterer Prozess eintritt.
+Falls das nicht mehr geht, weil der Zähler schon null ist, wird eben blockiert,
+also der Prozess in die Warteschlange eingeheit.
+Beim V oder Up wird der Zähler wieder incrementiert, gegebenenfalls wird ein Prozess,
+der gerade wartet, und zwar der erste, der gerade wartet, wieder aufgeweckt.
+Das soll als grobe Idee der Semantik erstmal ausreichen.
+Wir werden uns die Implementierung später noch genauer anschauen.
+P bzw. Down hat also einige gemeinsame Eigenschaften mit einem Lock.
+V bzw. Up hat gemeinsame Eigenschaften mit einem Unlock.
+Bevor wir uns anschauen, wie man Semaphore denn wirklich implementieren kann,
+gucken wir zunächst einmal, wie Semaphore in unseren verschiedenen Anwendungsszenarien eingesetzt werden kann.
+Erstes Beispiel ist unser kritischer Abschnitt, also eine einfache mehrseitige Synchronisation.
+Da ist die Lösung praktisch analog zu den Lockverfahren.
+Nehmen wir wieder an, wir haben eine klassenbasierte Implementierung,
+also können wir uns ein SEMA-Objekt S erzeugen, was initial auf 1 gesetzt wird.
+Und um den kritischen Abschnitt nun zu schützen,
+muss auf diesem Objekt S vor dem kritischen Abschnitt jeweils ein P ausgeführt werden
+und dahinter ein entsprechendes V.
+P zählt den Zähler von 1 auf 0 runter und damit würde ein zweiter Prozess dann blockieren,
+wenn er auf das P stößt, V zählt den Zähler einfach wieder hoch.
+Da wir auch das Leserschreiberproblem mit ganz normalen, einfachen Locks haben lösen können,
+auch wenn wir da zwei Locks brauchten und noch einen zusätzlichen Zähler,
+können wir in Prinzip dieselbe Lösung auch mit SEMA vorn bauen.
+Wir nehmen uns also zunächst einmal einen SEMA-Vor-Reader-Writer,
+was wir auf 1 initialisieren und was die Schreiber gegeneinander ausschließt,
+aber auch die Schreiber gegen die Lese.
+Da damit alleine dann auch die Leser gegeneinander ausgeschlossen werden,
+brauchen wir also wieder den Zähler-Account, der zählt, wie viele Leser gerade beim Lesen sind.
+Der erste Leser muss das SEMA-Vor-RW schließen, damit die Schreiber ausgeschlossen sind.
+Der letzte Leser muss wieder öffnen, also muss man mitzählen.
+Aber da nun mehrere Leser ins Lesen eintreten oder aus dem Lesen austreten könnten,
+nebenläufig könnten sich wieder falsche Werte in der Count Variable ergeben,
+beziehungsweise die Abfrage nach dem aktuellen Wert zum falschen Zeitpunkt passieren.
+Daher müssen die kritischen Abschnitte, die beim Eintreten beziehungsweise
+austreten aus diesem Zustand des Lesens, durch die Nutzung dieser Variable Count entstanden sind,
+selber nochmal wieder durch ein SEMA vorgeschützt werden.
+Das ist da davor, nennen wir S, und initialisieren es ebenfalls mit 1,
+denn auch hier geht es einfach um einen einfachen kritischen Abschnitt.
+Da sich hier praktisch um dieselbe Lösung handelt, die wir vor mit den einfachen LOX verwendet haben,
+werden auch hier die Leser gegenüber den Schreibern bevorzugt.
+Für die Lösung des Erzeuger-Verbraucherproblems benötigen wir ja nun einen etwas anderen Schutzmechanismus.
+Hier haben wir dies mit Ereignisvariablen realisiert, gegebenenfalls auch mit LOX,
+die mit einer anderen Initialisierung arbeiten, aber alternativ geht es eben auch mit SEMA vor.
+Um da den direkten Vergleich nochmal zu haben, hier auf dieser Folie nochmal die Lösung mit den Ereignisvariablen.
+Erzeuge und Verbraucher haben eine gemeinsame Ereignisvariable C.
+Nach dem Erzeugen muss die Methode Signal auf dem C ausgeführt werden.
+Es darf nicht verpuffend sein.
+Vor dem Verbrauchen muss die Methode weight aufgerufen werden.
+Durch diese Maßnahme ist sichergestellt, dass erst erzeugt wird und dann verbraucht wird.
+Die SEMA-Verlösung für das Erzeuger-Verbraucherproblem verwendet ein SEMA vor S,
+was mit 0 initialisiert ist, sich also anfühlt, wie ein kritischer Abschnitt der Initial gesperrt ist.
+Nach dem Erzeugen wird das V auf diesem SEMA vor ausgeführt und damit der Zählerwert von 0 auf 1 erhöht.
+Und vor dem Verbrauchen wird ein P auf diesem SEMA vor ausgeführt.
+Wenn der Wert also noch 0 ist, kann nicht verbraucht werden.
+Der Prozess ist also blockiert.
+Wenn zuvor schon das V ausgeführt worden ist, ist der Zähler größer als 0
+und das P kann durchlaufen und das Verbrauchen ist möglich.
+Die SEMA vor Methode V arbeitet immer nicht verpuffend, da sie ja den internen Zähler des SEMA vor auf einen neuen Wert setzt,
+der dann eben auch in dem P wieder abgefragt werden kann.
+Da der Zählerwert in jedem V um 1 erhöht wird, kann man auf diese Weise auch Erzeuger-Verbraucher-Szenarien beschreiben,
+die in einer Schleife arbeiten, also mehrere Erzeugungsvorgänge, hintereinander zulassen.
+Jeder Schleifen-Durchgang beim Erzeuger wird also den Zähler in dem V um 1 weiter erhöhen.
+Jeder Schleifen-Durchgang des Verbrauchers wird diesen Zähler wieder um 1 runterzählen.
+Diese Lösung könnte man zum Beispiel anwenden, wenn es eben mehr als einen Pufferplatz gibt,
+der die erzeugten Informationen aufnehmen kann.
+Zusammenfassend, SEMA vor ist also deutlich flexibler als Ereignisvariablen,
+weil jedes V den Zähler erhöht und jedes P den Zähler wieder runterzählt,
+der Zähler also den Füllstand eines Puffers zwischen Erzeugern und Verbrauchern modellieren kann.
+Sobald der Zähler auf 0 steht, das ist ja Initialer Fall, aber vielleicht zwischendurch eben auch mal wieder,
+muss man in dem P warten, man kann also nicht mehr verbrauchen, als erzeugt worden ist.
+Ein einzelnes SEMA vor kann allerdings keine Obergrenze des Zählers modellieren.
+Man kann beliebig viele Vs hintereinander ausführen und sofern also immer mehr Elemente auch erzeugen,
+ein beliebig großen Puffer damit füllen.
+Wenn man das verhindern will, wenn man also einen beschränkten Pufferplatz hat,
+benötigt man in dieser Lösung ein zweites SEMA vor, was dann in der Lage ist, den verbliebenen Platz zu zählen.
+Und wenn der auf 0 runtergezählt ist, dann eben auch zu stoppen.
+Diesmal wird natürlich dann der Erzeuger gestoppt und nicht der Verbraucher.
+Bleibt noch die Frage, ob SEMA-Fohren vielleicht auch geeignet sind, um unser Problem der speisenden Philosophen anzugehen.
+Dazu als Wiederholung nochmal kurz das Szenario.
+Es ist jetzt ein Fünfphilosofen an einem Tisch mit einer Schüssel Reis und hier einem Stäbchen dazwischen.
+Jeder Philosoph benötigt zum Essen die beiden neben ihm liegenden Stäbchen,
+aber es gibt insgesamt halt nur fünf, sodass nur maximal zwei Philosophen gleichzeitig essen können.
+Dieses Stäbchen kann sich entweder auf dem Tisch befinden oder in der Hand des einen oder anderen Philosophen.
+Das heißt, jedes Stäbchen ist praktisch ein kritischer Abschnitt,
+was man durch ein SEMA vor, was mit eins initialisiert ist, auch dann schützen kann.
+Allerdings sollte man verhindern, dass dabei eine Verklemmung entstehen kann,
+wenn sich alle gleichzeitig ihr linkes Stäbchen zum Beispiel nehmen.
+Eine mögliche Lösung sieht so aus, dass man einen Philosophen temporär vom Wettbewerb ausschließt,
+indem man zum Beispiel nur vier Stühle vorsieht und zusätzlich verlangt,
+dass sich die Philosophen an den Tisch hinsetzen müssen.
+Da man mit SEMA auf Hohren auch Ressourcenverwaltung betreiben kann,
+ist es also möglich, diese vier Stühle in diesem Lösungsansatz mitzumodellieren.
+Auch diese Lösung wollen wir uns schrittweißer anschauen.
+Erster Schritt.
+Wir nehmen ein Array mit fünf Elementen, die die fünf Stäbchen SEMA auf Hohen modellieren sollen.
+Diese seien jeweils mit eins vorinitialisiert.
+Die Philosophenprozesse durchlaufen nun die folgenden Schritte.
+Für immer, also in einer Endlosschleife, wechseln sich Denken und Speisen ab,
+um speisen zu können, muss man sein linkes Stäbchen und sein rechtes Stäbchen nehmen.
+Hier angedeutet, durch Aufruf der Methode P auf dem Stick-Element i,
+für den Philosophen i und i plus eins Modell 5,
+ist das gelungen, kann gespeist werden,
+und danach muss man mit dem entsprechenden V die beiden Stäbchen wieder freigiven.
+Das reicht allerdings noch nicht aus, denn jetzt könnte es ja weiterhin so sein,
+dass alle fünf Philosophen gleichzeitig sich ihr linkes Stäbchen nehmen
+und das Rechte nicht mehr bekommen und auf diese Weise eben die Verklemmung entsteht.
+Also nehmen wir noch ein weiteres SEMA vorhin zu,
+nennen es Cher und initialisieren es mit vier
+und modellierten dadurch, dass es eben vier Stühle gibt.
+Nun muss sich jeder Philosoph, bevor er sich das erste Stäbchen nehmen darf,
+erst einmal einen Stuhl nehmen, also ein P, auf diesem SEMA vor Cher ausführen.
+Da dieses aber mit vier initialisiert ist und nicht mit fünf,
+werden das nur vier Philosophen nebenläufig schaffen.
+Der fünfte Philosoph wird keinen Stuhl mehr vorfinden,
+kann sich nicht hinsetzen und damit auch kein erstes Stäbchen nehmen.
+Dieses mindestens wird also für seine Nachbarn,
+als zweites Stäbchen weiterhin verfügbar sein,
+sodass eben keine Verklemmung mehr entstehen kann.
+Nach dem Speisen und dem Wiederhinlegen der beiden Stäbchen,
+muss man natürlich auch den Stuhl wieder zurückgeben,
+also ein entsprechendes V auf dem SEMA vor Cher ausführen.
+An dieser Stelle bietet sich wieder eine kleine Aufgabe an.
+In diesem Fall geht es wieder um den Schutz eines kritischen Abschnitts
+allerdings diesmal modelliert mit zwei verschiedenen SEMA vor.
+SEMA vor S1, das mit 1 vor initialisiert,
+SEMA vor S2 ist mit 2 vor initialisiert.
+Diese beiden SEMA vor werden eingesetzt,
+wie unten in dem kleinen Kotstück angedeutet.
+Und die Frage ist, ist der kritische Abschnitt hiermit geschützt?
+Falls ja, ist diese Lösung zufriedenstellend?
+Falls nein, warum ist er nicht geschützt?
+Und hier noch die Verständnisfragen zu diesem Teil.

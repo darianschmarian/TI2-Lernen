@@ -1,0 +1,69 @@
+---
+references:
+
+- id: linux-man2-read
+  type: Manual
+  title: "read(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/read.2.html"
+
+- id: linux-man2-write
+  type: Manual
+  title: "write(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/write.2.html"
+
+- id: linux-man2-close
+  type: Manual
+  title: "close(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/close.2.html"
+
+- id: linux-man2-lseek
+  type: Manual
+  title: "lseek(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/lseek.2.html"
+
+- id: linux-man2-chmod
+  type: Manual
+  title: "chmod(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/chmod.2.html"
+
+- id: linux-man2-dup
+  type: Manual
+  title: "dup(2) – Linux Programmer’s Manual"
+  author: "Michael Kerrisk (maintainer)"
+  issued: 2024
+  URL: "https://man7.org/linux/man-pages/man2/dup.2.html"
+
+- id: tutorium7
+  type: Manual
+  title: "folien7 - tutorium"
+  author: "Köpker Joel"
+  issued: 2025
+  URL: "https://elearning.uni-bremen.de/sendfile.php?force_download=1&type=0&file_id=fe731861c6f14782b4bb68078656009b&file_name=folien7.pdf"
+
+- id: ti2_11
+  type: Vorlesung
+  title: "Technische Informatik 2 – Dateiverwaltung (2)"
+  author: "Ute Bormann, Olaf Bergmann"
+  issued: 2025
+  publisher: "Universität Bremen"
+  URL: "https://elearning.uni-bremen.de/sendfile.php?force_download=1&type=0&file_id=f4fc0b111c3d78ef647592a0faba919e&file_name=ti2-11.pdf"
+
+- id: ti2_09
+  type: Vorlesung
+  title: "Technische Informatik 2 – Speicherverwaltung (2)"
+  author: "Ute Bormann, Olaf Bergmann"
+  issued: 2025
+  publisher: "Universität Bremen"
+  URL: "https://elearning.uni-bremen.de/sendfile.php?force_download=1&type=0&file_id=4d75b2aec881523ed3ee34607f77cb11&file_name=ti2-09.pdf"
+
+---

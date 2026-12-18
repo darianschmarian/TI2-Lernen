@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 18: Monitore (Stapel 19)</h1><h3>Einordnung: Rückblick auf alle Synchronisationsmittel</h3>
+<table>
+<thead>
+<tr>
+<th>Szenario</th>
+<th>Art</th>
+<th>Mittel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>kritischer Abschnitt, Leser/Schreiber</td>
+<td><strong>mehrseitig</strong></td>
+<td>implizit über Nicht-Preemption (Einprozessor-Kern), <strong>Spinlocks</strong> (Interrupt-Ausschluss, Test-and-Set, Peterson-artige Algorithmen ohne Spezialbefehl), <strong>blockierende Locks</strong> (fair mit FIFO oder unfair mit sleep/wakeup, intern Spinlock + sleepl)</td>
+</tr>
+<tr>
+<td>Erzeuger/Verbraucher</td>
+<td><strong>einseitig</strong></td>
+<td><strong>Ereignisvariablen</strong> (wait/signal): Initialzustand <em>geschlossen</em>, <strong>asymmetrisch</strong> benutzt (Erzeuger nur signal, Verbraucher nur wait)</td>
+</tr>
+<tr>
+<td>Betriebsmittelverwaltung</td>
+<td>N Exemplare</td>
+<td><strong>Semaphore</strong>: Zähler mit Initialwert 1 (mehrseitig), 0 (einseitig) oder N (Verwaltung)</td>
+</tr>
+</tbody>
+</table>
+<p>Zusammenhänge: Mehrseitige Synchronisation ist Ressourcenverwaltung mit <em>einer</em> Ressource. Einseitige Synchronisation lässt sich mit den Mitteln der mehrseitigen nachbilden, wenn der Anfangszustand „geschlossen“ ist.</p>
+<h3>Idee der Monitore</h3>
+<p><strong>Problem:</strong> <code>lock</code>/<code>unlock</code> bzw. P/V stehen <strong>verstreut im ganzen Programm</strong> und werden leicht <strong>vergessen</strong>.</p>
+<p><strong>Lösungsschritte:</strong></p>
+<ol>
+<li>Objektorientierung: Gemeinsame Daten werden in einer <strong>Klasse</strong> gekapselt (damals „abstrakter Datentyp“). Der Zugriff geht nur über Methoden, und die Locks stecken in den Methoden.</li>
+<li><strong>Monitore</strong> (Brinch Hansen und Hoare, Mitte der 70er) gehen weiter: <strong>Alle Methoden eines Monitors sind implizit gegenseitig ausgeschlossen.</strong> Nie laufen zwei Methoden desselben Monitors gleichzeitig. Man schreibt <strong>gar keine Locks</strong> mehr. Einen Monitor zu deklarieren reicht, den Rest erledigt der Compiler.</li>
+</ol>
+<p>Für <strong>einseitige</strong> Synchronisation haben Monitore <strong>Ereignisvariablen</strong> (<em>condition variables</em>) mit <code>wait</code> und <code>signal</code>. Wichtig: <strong><code>signal</code> verpufft</strong>, wenn niemand wartet (anders als V). Deshalb braucht man eine <strong>zusätzliche Abfrage</strong> (z. B. <code>bool voll</code>).</p>
+<p><strong>Beispiele (Freistil-Syntax „monitor“ in C++):</strong></p>
+<ul>
+<li><strong>Zähler-Monitor:</strong> <code>inc</code> macht <code>z++</code>, <code>dec</code> macht <code>z--</code>, <code>wert</code> macht <code>return z</code>. Ohne jeden expliziten Schutz ist das korrekt, weil die Methoden implizit ausgeschlossen sind. Als C++-Simulation muss man in jede Methode lock/unlock einfügen. Bei <code>wert</code> geht <code>return</code> innerhalb des Locks nicht, also: <code>lock; i = z; unlock; return i;</code>.</li>
+<li>
+<p><strong>Integer-Mailbox (ohne Überlaufschutz):</strong>
+  <code>rein(w): wert = w; voll = true; gefuellt.signal();
+  raus():  if (!voll) gefuellt.wait(); voll = false; return wert;</code>
+  Der implizite Lock verhindert hier den <strong>Lost Wakeup</strong>. Wird der Verbraucher nach „leer“ unterbrochen, hängt der Erzeuger am Monitoreingang. Dafür muss <strong><code>wait</code> den Monitor verlassen</strong> (wie <strong>sleepl</strong>), sonst entsteht ein Deadlock.</p>
+</li>
+<li>
+<p>Zum Vergleich mit Semaphor: Initialwert 0. V verpufft nicht, also braucht man <strong>keine Zusatzabfrage</strong>, und es können sogar mehrere Werte gepuffert werden.</p>
+</li>
+</ul>
+<h3>Faire (originale) vs. unfaire Monitore</h3>
+<p><strong>Original (total fair):</strong></p>
+<ul>
+<li><code>wait</code> verlässt den Monitor. Man wartet immer nur auf <em>ein</em> Ereignis. Signale werden nicht gespeichert.</li>
+<li>Weckt <code>signal</code> einen Wartenden, <strong>blockiert der Signalisierer selbst</strong> und lässt den Geweckten vor, weil der „schon länger da“ war. Daraus ergeben sich zusätzliche Ein- und Ausgänge und faire Warteschlangen. Der Signalisierer kommt vor Neuankömmlingen wieder dran.</li>
+<li><strong>Leser/Schreiber mit Monitor:</strong> Das Lesen selbst darf nicht im Monitor stattfinden, sonst gäbe es keine parallelen Leser. Deshalb gibt es drei Operationen: <code>lesen_ein</code> (<code>leser++</code>), <code>lesen_aus</code> (<code>leser--</code>, bei 0 <code>schreibbar.signal()</code>) und <code>schreiben</code> (<code>if (leser &gt; 0) schreibbar.wait(); …schreiben…; schreibbar.signal()</code>).</li>
+<li>Leser haben weiter Vorrang, die Lösung ist also nicht fair gegenüber Schreibern.</li>
+<li>Mit total fairen Monitoren entsteht eine <strong>absurde Kette</strong>: Der letzte Leser bleibt in <code>lesen_aus</code> hängen, weil er Schreiber 3 vorlässt, der lässt Schreiber 2 vor, und so weiter. Erst am Ende verlassen alle nacheinander den Monitor. <strong>Deshalb sind heutige Monitore unfair.</strong></li>
+<li><strong>Unfaire Monitore:</strong> nur zwei Eingänge und zwei Ausgänge. Ein Geweckter betritt den Monitor wieder, sobald der Signalisierer ihn verlassen hat. Es gibt keine FIFO-Warteschlangen, Warten wird direkt auf <strong>sleepl/wakeup</strong> abgebildet. Konsequenz: <strong>Aus <code>if (…) wait</code> wird <code>while (…) wait</code></strong>, weil ein anderer schneller gewesen sein kann.</li>
+</ul>
+<p><em>Übungsaufgabe:</em> Philosophen mit dem Monitor <code>essenswunsch(i)</code> / <code>essen_fertig(i)</code>, die beide Stäbchen setzen bzw. freigeben. Funktioniert das? Man muss begründen können, ob gewartet wird, wenn ein Stäbchen belegt ist, und ob das Verhungern oder Deadlocks erzeugt.</p>
+<h3>Monitore implementieren bzw. simulieren (19.2)</h3>
+<ul>
+<li><strong>Im Compiler</strong>, wenn die Sprache Monitore kennt.</li>
+<li><strong>Mit Semaphoren:</strong> ein gemeinsamer Semaphor mit <strong>Initialwert 1</strong> um <em>jede</em> Monitoroperation (P am Anfang, V am Ende), dazu <strong>pro Ereignisvariable ein Semaphor mit Initialwert 0</strong> (wait wird P, signal wird V).</li>
+<li>Unterschiede zur echten Monitor-Semantik:<ol>
+<li>Ein signal ohne Wartenden muss <strong>verpuffen</strong>.</li>
+<li>Beim fairen Monitor blockiert signal, wenn jemand wartet.</li>
+<li>Die Signal-Warteschlange hat Vorrang vor Neueintritten.</li>
+</ol>
+</li>
+<li>Punkte 2 und 3 lässt man bei unfairen Monitoren weg. Für Punkt 1 braucht man eine <strong>Zusatzabfrage</strong>: V nur, wenn jemand wartet, P nur, wenn nichts da ist.</li>
+<li><strong>Mit Pthreads:</strong> <code>pthread_mutex_t</code> sowie <strong><code>pthread_cond_t</code> mit <code>pthread_cond_wait(&amp;cond, &amp;mutex)</code></strong> und <code>pthread_cond_signal</code>. <strong>Wait bekommt den Mutex als Parameter</strong>, um ihn beim Schlafen freizugeben (das sleepl-Prinzip). In der C++-Hülle heißt das <code>Condition::wait(Mutex&amp;)</code>.</li>
+<li><strong>Mailbox als Simulation:</strong> explizit <code>schutz.lock()</code>/<code>unlock()</code>, <strong><code>while (!voll) gefuellt.wait(schutz)</code></strong> (weil wakeup alle weckt), und <strong>den Wert noch innerhalb des Locks in eine lokale Variable</strong> lesen und erst danach zurückgeben. Sonst könnte nach dem unlock ein anderer den Wert schon geändert oder verbraucht haben.</li>
+<li><strong>Java:</strong></li>
+<li><code>synchronized(obj) { … }</code> ist ein kritischer Abschnitt mit <code>obj</code> als Schlossvariable. Er schützt nur gegen andere Abschnitte, die über <em>dasselbe</em> Objekt synchronisieren.</li>
+<li>Innerhalb davon gibt es <code>obj.wait()</code> (gibt das Schloss ab, wie sleepl), <code>notify()</code> (weckt <em>einen</em> beliebigen Thread) und <code>notifyAll()</code> (weckt alle, wie wakeup).</li>
+<li><strong><code>synchronized</code> an Methoden</strong> macht die Klasse zum <strong>Monitor</strong>.</li>
+<li><strong>C++11:</strong> <code>std::mutex</code>, <code>std::unique_lock&lt;std::mutex&gt; lck(m)</code> am Methodenanfang (wie ein Monitor) und <code>std::condition_variable</code> mit <code>wait(lck)</code> und <code>notify_one</code>. Intern steckt Pthreads dahinter.</li>
+</ul>
+<h3>Prüferfragen</h3>
+<ul>
+<li><strong>„Was ist ein Monitor, und welchen Vorteil hat er gegenüber Semaphoren?“</strong> Ein Monitor ist eine Klasse, deren Methoden implizit gegenseitig ausgeschlossen sind, ergänzt um Ereignisvariablen für einseitige Synchronisation. Man kann das Sperren nicht vergessen oder falsch paaren, weil es der Compiler erledigt.</li>
+<li><strong>„Warum steht bei Condition Variables <code>while</code> statt <code>if</code>?“</strong> Weil unfaire Monitore bzw. Pthreads alle Wartenden wecken und ein anderer Thread zwischen dem signal und dem Wiedereintritt schneller sein kann. Die Bedingung muss deshalb neu geprüft werden.</li>
+<li><strong>„Was ist der Unterschied zwischen signal und V?“</strong> signal verpufft, wenn niemand wartet. V merkt sich das Ereignis im Zähler.</li>
+</ul>
+<hr /></html>

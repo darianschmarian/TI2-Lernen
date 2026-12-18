@@ -1,0 +1,1246 @@
+﻿[00:00:00.000 --> 00:00:04.160]  Nebenläufigkeit und da möchte ich jetzt auch ansetzen.
+[00:00:04.160 --> 00:00:11.520]  Und zwar finden wir Nebenläufigkeit natürlich einmal System intern zwischen
+[00:00:11.520 --> 00:00:15.880]  unterschiedlichen Prozessen oder auch nur FEDs innerhalb eines Prozesses,
+[00:00:15.880 --> 00:00:21.600]  aber eben auch System übergreifend beziehungsweise Unix System.
+[00:00:21.600 --> 00:00:25.760]  Wenn wir über Prozesse reden, dann kann das auch durchaus der Fall sein,
+[00:00:26.320 --> 00:00:33.320]  indem wir Nachrichten austauschen zwischen Prozessen auf demselben oder unterschiedlichen System.
+[00:00:33.320 --> 00:00:41.320]  Die Grundprinzipien sollten euch geläufig sein, da werde ich gleich noch ein paar Begriffe einführen
+[00:00:41.320 --> 00:00:48.360]  und dann ein bisschen darüber erzählen, wie man klassischerweise
+[00:00:48.360 --> 00:00:54.080]  nebenläufige Vorgänge beschrieben hat in der Literatur.
+[00:00:54.080 --> 00:00:59.320]  Also das Beispiel hier ist CSP von HOR als Notation.
+[00:00:59.320 --> 00:01:04.000]  Das finden wir aber heute auch tatsächlich in ausführbaren Systemen.
+[00:01:04.000 --> 00:01:08.920]  Und werden uns dann in der nächsten Woche,
+[00:01:08.920 --> 00:01:11.160]  beziehungsweise am nächsten Termin wahrscheinlich Donnerstag,
+[00:01:11.160 --> 00:01:16.680]  dann eben auch nochmal ein bisschen mit konkreten Beispielen unter Unix für den Nachrichten austauscht befassen.
+[00:01:19.400 --> 00:01:26.000]  Das Bild, mit dem ich die letzten Vorlesungen dann geendet habe,
+[00:01:26.000 --> 00:01:32.720]  sah so aus zur Zusammenfassung nochmal und kurz den Fokus nochmal wieder zu finden.
+[00:01:32.720 --> 00:01:40.240]  Wir können im Prinzip drei Klassen von Nebenläufigkeitsproblemen oder Aufgaben unterscheiden.
+[00:01:40.240 --> 00:01:44.000]  Das eine ist, dass wir Ressourcen verwalten.
+[00:01:44.000 --> 00:01:46.760]  Das heißt, wir haben einfach eine begrenzte Anzahl von Ressourcen
+[00:01:47.400 --> 00:01:51.600]  und wollen jetzt Prozessen erlauben, die zu verwenden
+[00:01:51.600 --> 00:01:56.600]  und müssen dann eben ein Auge darauf halten, dass die maximale Anzahl nicht überschritten wird.
+[00:01:56.600 --> 00:02:03.040]  Dann haben wir die Situation, dass wir Prozesse untereinander synchronisieren müssen,
+[00:02:03.040 --> 00:02:08.360]  sich gegenseitig zum Beispiel um in einen kritischen Abschnitt zu gelangen.
+[00:02:08.360 --> 00:02:12.880]  Der dadurch definiert ist, dass eben nur genau ein Prozess oder ein Fett
+[00:02:12.880 --> 00:02:16.280]  diesen kritischen Abschnitt zur Zeit betreten darf.
+[00:02:16.960 --> 00:02:21.160]  Und dann haben wir Situationen mit zum Beispiel das Erzeuger-Verbraucher-Szenario,
+[00:02:21.160 --> 00:02:27.960]  wo ein Prozess davon abhängig ist, dass der andere zuerst irgendwas getan hat,
+[00:02:27.960 --> 00:02:32.880]  also typischerweise ein Datum oder ein Produkt produziert
+[00:02:32.880 --> 00:02:38.120]  und der Verbraucher würde dann eben abwarten, bis das produziert worden ist.
+[00:02:38.120 --> 00:02:45.720]  Diese verschiedenen Synchronisationsaufgaben haben wir beim letzten Termin vor Weihnachten
+[00:02:45.720 --> 00:02:47.520]  mit Petrinetzen beschrieben.
+[00:02:47.520 --> 00:02:55.280]  Das war eine grafische Sichtweise auf das Problem, gleich dann eben die textuelle Sichtweise.
+[00:02:55.280 --> 00:03:01.160]  Und darunter liegend in Blau sind die verschiedenen Mechanismen,
+[00:03:01.160 --> 00:03:07.800]  die uns die Betriebssysteme liefern, um Synchronisationsaufgaben zu übernehmen.
+[00:03:08.600 --> 00:03:17.800]  Also zum Beispiel die Locks, blockierende Locks, helfen so ein bisschen dafür zu sorgen,
+[00:03:17.800 --> 00:03:22.760]  dass nicht unnötig Rechenzeit insbesondere auf Einprozessorsystemen verbraucht wird,
+[00:03:22.760 --> 00:03:26.320]  weil dann eben ein Thread oder ein Prozess, der auf etwas warten muss,
+[00:03:26.320 --> 00:03:30.320]  einfach in die Sleep Queue eingereit wird und geweckt wird,
+[00:03:30.320 --> 00:03:34.440]  wenn das Ereignis eingetreten ist und bei Locks ist das Ereignis dann eben,
+[00:03:34.840 --> 00:03:39.920]  der die Lockvariable ist freigegeben, sodass dann der darauf wartende Prozess
+[00:03:39.920 --> 00:03:44.840]  dann auch in den typischerweise kritischen Abschnitt eintreten kann.
+[00:03:44.840 --> 00:03:52.360]  Und ein flexibleren Mechanismus von Dykstra ursprünglich mal,
+[00:03:52.360 --> 00:03:56.560]  zumindest unter anderem von Dykstra definiert, sind die Simmerfore,
+[00:03:56.560 --> 00:04:00.360]  wo wir noch einen eingebauten Zähler haben,
+[00:04:00.880 --> 00:04:04.160]  der mit, je nachdem, wie man ihn initialisiert,
+[00:04:04.160 --> 00:04:07.480]  unterschiedliche für unterschiedliche Aufgaben eingesetzt werden kann.
+[00:04:07.480 --> 00:04:13.800]  Also das klassische Lock würde eine Initialisierung mit dem Wert 1 bedeuten.
+[00:04:13.800 --> 00:04:18.440]  Es funktioniert ja so, dass es eine Methode P gibt
+[00:04:18.440 --> 00:04:21.160]  oder in vielen Programmiersprachen aquire genannt,
+[00:04:21.160 --> 00:04:25.800]  die dann blockiert, wenn der interne Zähler 0 ist
+[00:04:25.800 --> 00:04:30.880]  und dann würde, weil nämlich Simmerfore, typischerweise auf blockierenden Locks aufsetzen,
+[00:04:30.880 --> 00:04:34.800]  der wartende Thread, der jetzt an diesem P nicht vorbeikommt,
+[00:04:34.800 --> 00:04:38.200]  solange bis der Zähler einen Wert größer als 0 einnimmt,
+[00:04:38.200 --> 00:04:43.120]  dann eben in die Sleep Cure eingereit.
+[00:04:43.120 --> 00:04:47.800]  Und da gibt es in der Literatur eben einmal die fairen Simmerfore,
+[00:04:47.800 --> 00:04:52.800]  wo praktisch die Aufwegrinfolge gleich der Rheinfolge ist,
+[00:04:52.800 --> 00:04:55.400]  in der die Threads an diesem P blockiert haben.
+[00:04:55.720 --> 00:04:58.840]  Oder Unfähre sind wir vorhin, wo einfach alle Threads gereckt werden.
+[00:04:58.840 --> 00:05:04.840]  Würden wir den eingebauten Zähler von vornherein mit 0 initialisieren,
+[00:05:04.840 --> 00:05:10.680]  dann würde natürlich jeder Thread sofort blockieren, wenn er das P aufruft.
+[00:05:10.680 --> 00:05:15.880]  Und die Semantik hier ist, dass wir damit zum Beispiel
+[00:05:15.880 --> 00:05:18.880]  das Erzeuger-Verbraucherszenario realisieren können,
+[00:05:18.880 --> 00:05:24.560]  weil dann der Erzeuger immer, wenn er die Methode V aufruft oder Release,
+[00:05:25.040 --> 00:05:27.320]  diesen eingebauten Zähler um 1 erhöht
+[00:05:27.320 --> 00:05:31.840]  und gleichzeitig den einen oder alle wartenden Threads
+[00:05:31.840 --> 00:05:36.200]  je nachdem, welche Variante Simmerfore wir haben, dann aufwecken würde.
+[00:05:36.200 --> 00:05:40.280]  Das geschieht über die rechtsgezeigten Ereignisvariablen,
+[00:05:40.280 --> 00:05:43.320]  die wir eben auch in dem Simmerfore eingebaut haben.
+[00:05:43.320 --> 00:05:47.880]  Und damit könnte man dann eben sehr schön Erzeuger-Verbraucher modelieren,
+[00:05:47.880 --> 00:05:53.120]  also Initialisierungswert 0 oder ganz generisch haben wir hier noch die Variante
+[00:05:53.600 --> 00:05:58.600]  Initialisierung mit einem N, das größer 0 und in diesem Fall sinnvollerweise
+[00:05:58.600 --> 00:06:04.680]  auch größer 1 ist, wo wir einfach die Anzahl der zur Verfügung stehenden Ressourcen angeben.
+[00:06:04.680 --> 00:06:08.240]  Und da seht ihr auch, 1 ist ein Sonderfall kritischer Abschnitt,
+[00:06:08.240 --> 00:06:12.000]  da darf genau ein Thread rein, haben wir eine größere Anzahl.
+[00:06:12.000 --> 00:06:15.560]  Dann können wir damit zum Beispiel für das Erzeuger-Verbraucherszenario
+[00:06:15.560 --> 00:06:20.080]  eine Anzahl verfügbarer Lagerplätze realisieren oder modelieren
+[00:06:20.640 --> 00:06:25.960]  und dann eben sagen wir haben N-Plätze und immer wenn einer belegt werden soll,
+[00:06:25.960 --> 00:06:29.960]  müsste der Erzeuger erst einmal P auf diesem Simmerfore aufrufen,
+[00:06:29.960 --> 00:06:33.520]  um dieses Ändern entsprechend zu reduzieren,
+[00:06:33.520 --> 00:06:35.800]  solange bis kein Lagerplatz mehr verfügbar ist.
+[00:06:35.800 --> 00:06:42.440]  So, das ist der generische Mechanismus, den wir typischerweise zur Verfügung haben,
+[00:06:42.440 --> 00:06:49.120]  neben blockierenden Logs, Mutex, Spin-Logs, also den Aktiven für die aktive Warten
+[00:06:50.120 --> 00:06:57.600]  und die haben eben unterschiedliche Realisierungen auf Betriebssystemebene
+[00:06:57.600 --> 00:07:04.000]  bei bestimmten Aufgaben, insbesondere wenn wir I/O haben, also Input/Output,
+[00:07:04.000 --> 00:07:07.440]  dann können wir uns auf Nicht-Prävention verlassen,
+[00:07:07.440 --> 00:07:10.480]  wenn wir ein Prozessor Junix mit genau einem Kern haben.
+[00:07:10.480 --> 00:07:14.360]  Das mag bei vielen einfachen Geräten,
+[00:07:14.360 --> 00:07:17.040]  man wegen dem Mikroprozessor in einer Kaffeemaschine
+[00:07:17.040 --> 00:07:21.800]  oder so durchaus ausreichen, um sicherzustellen,
+[00:07:21.800 --> 00:07:24.960]  dass gerade nicht mehrere Fets in dem kritischen Abschnitt sein können.
+[00:07:24.960 --> 00:07:32.880]  In allgemeinen Multi-User-Multitasking-Systemen haben wir natürlich auch mehr Aufgaben,
+[00:07:32.880 --> 00:07:37.720]  mehr Synchronisierungsaufgaben von Betriebssystemenkern zu realisieren
+[00:07:37.720 --> 00:07:44.200]  und da hätten wir dann eben zum einen die unteilbaren Operationen auf Maschinen-Ebene,
+[00:07:44.200 --> 00:07:47.360]  das heißt die Prozessor-Architektur hilft dabei,
+[00:07:47.360 --> 00:07:53.200]  zum Beispiel oder insbesondere Spin-Logs zu realisieren werden,
+[00:07:53.200 --> 00:07:57.040]  das bei Atomics kennengelernt, also eine Möglichkeit,
+[00:07:57.040 --> 00:08:02.800]  wie man zum Beispiel einen neuen Wert in eine Variable im Hauptspeicher,
+[00:08:02.800 --> 00:08:05.640]  also an einer Speicherstelle im Hauptspeicher schreiben kann
+[00:08:05.640 --> 00:08:11.280]  und ohne dass irgendeine andere Komponente im System
+[00:08:11.720 --> 00:08:13.720]  diese Operation unterbrechen kann,
+[00:08:13.720 --> 00:08:19.720]  den alten Wert, der da drin stand, an den aufrufenden Prozess zurückgeliefert bekommen
+[00:08:19.720 --> 00:08:22.120]  in einer Operation und das ist das Wichtige
+[00:08:22.120 --> 00:08:28.440]  und diese Schreiboperation darf eben auch nicht im Cash sozusagen aufgehalten werden,
+[00:08:28.440 --> 00:08:33.240]  also nicht zwischengespeichert werden und dann irgendwann mal in den Hauptspeicher übertragen,
+[00:08:33.240 --> 00:08:37.200]  sondern da ist wichtig, dass wirklich der Right Through
+[00:08:37.200 --> 00:08:41.440]  durch diese verschiedenen Stufen von Cash ist, die wir haben, stattfindet,
+[00:08:41.760 --> 00:08:44.680]  damit es wirklich eine unteilbar Operation ist,
+[00:08:44.680 --> 00:08:48.440]  die uns zum Beispiel hilft, dieses Spin-Logs zu realisieren,
+[00:08:48.440 --> 00:08:51.200]  also die Implementierung deutlich vereinfacht.
+[00:08:51.200 --> 00:08:58.560]  In manchen Fällen hilft auch insbesondere für Aufgaben im Betriebssystem Kern
+[00:08:58.560 --> 00:09:04.000]  einfach die Interrupts abzuschalten, was eben nur im Betriebssystem Kern erlaubt ist,
+[00:09:04.000 --> 00:09:07.920]  also Junix bzw. alle modernen Betriebssysteme sorgen dafür,
+[00:09:07.920 --> 00:09:13.240]  dass nicht einfach ein Anwendungsprogramm einfach mal das Scheduling abschaltet
+[00:09:13.240 --> 00:09:20.160]  und dann die ganze Zeit die CPU für sich hat und alle anderen Operationen finden nicht mehr statt.
+[00:09:20.160 --> 00:09:23.320]  Das geht also wirklich deswegen nur im Betriebssystem Kern
+[00:09:23.320 --> 00:09:28.240]  und macht eben auch nur Sinn auf einem einzelnen Prozessor.
+[00:09:28.240 --> 00:09:32.680]  Wenn wir mehrere Prozessoren haben, dann haben die ihre eigenen Interrupt Controller
+[00:09:32.680 --> 00:09:36.920]  und dann würden wir typischerweise dort die Unterbrechungen nicht ausschalten können.
+[00:09:36.920 --> 00:09:40.920]  Sondern gibt es eben in der Literatur eine Menge Algorithmen,
+[00:09:40.920 --> 00:09:45.600]  die sagen, wie man insbesondere unter Verwendung unter aber Operationen
+[00:09:45.600 --> 00:09:48.680]  dann diese Logs realisieren kann.
+[00:09:48.680 --> 00:09:54.360]  So, und wir benutzen die unterschiedlichen Mechanismen,
+[00:09:54.360 --> 00:09:57.960]  wie insbesondere es liebt Q und eine besondere Variante von Sleeb,
+[00:09:57.960 --> 00:10:03.720]  Sleeb L ist hier genannt, weil wir je nach Algorithmus unter Umständen dafür sorgen müssen,
+[00:10:03.720 --> 00:10:12.000]  dass wenn der aufrufende Thread der Log Funktion jetzt für ein blockierendes Log in die Sleeb Q eingereit werden soll,
+[00:10:12.000 --> 00:10:19.840]  dann muss der Log, der, also der, der, der Spin-Log,
+[00:10:19.840 --> 00:10:24.520]  das dafür sorgt, dass die Manipulation auf der Sleeb Q funktioniert,
+[00:10:24.520 --> 00:10:29.520]  dann auch freigegeben werden und deswegen geben diese Variante Sleeb L dafür sorgt.
+[00:10:29.520 --> 00:10:35.960]  So, das ist also der ganz kurze Überblick. In der Literatur finden sich eben noch die sogenannten Monitore,
+[00:10:35.960 --> 00:10:44.160]  die in der klassischen Reinform, wie sie die Literatur beschreibt, so eigentlich nicht zu finden sind,
+[00:10:44.160 --> 00:10:50.880]  aber Programmiersprachmechanismen, wie zum Beispiel das Schlüsselwort synchronized in Java,
+[00:10:50.880 --> 00:10:58.040]  haben Aspekt oder implementieren Aspekte, nämlich die, die sich als besonders nützlich herausgestellt haben,
+[00:10:58.040 --> 00:11:06.560]  für diese Monitore. Also in der Literatur ist zum Beispiel vorgesehen, dass wenn eine Monitor-Methode betreten wird
+[00:11:06.560 --> 00:11:12.920]  und da aber bereits ein anderer Prozess diesen Monitor betreten hat, dann muss,
+[00:11:12.920 --> 00:11:18.960]  weil wir das alles als kritischen Abschnitt auffassen, die aufrufende Funktion warten
+[00:11:18.960 --> 00:11:25.120]  und würde dann aber in diesen Monitor, in der Reihenfolge, in der diese Methoden aufgerufen worden sind,
+[00:11:25.120 --> 00:11:31.120]  hineingelassen. Und das finden wir typischerweise nicht, also wie das synchronized in Java noch andere
+[00:11:31.120 --> 00:11:41.720]  Mechanismen so implementiert, dass sie das ermöglichen würden, weil man dann ja weitere Warteschlangen noch mitführen müsste
+[00:11:41.720 --> 00:11:47.720]  und das ist meistens aufwendiger, als es eigentlich nutzen bringt.
+[00:11:47.720 --> 00:11:56.320]  So, jetzt wollen wir auf der Ebene der bekannten Sprachmittel uns Nachrichtenaustausch vor dem Hintergrund
+[00:11:56.320 --> 00:12:03.320]  nebenläufiger Operationen oder mit mehrläufiger Aufgaben anschauen, wie wir sie oben sehen.
+[00:12:03.320 --> 00:12:10.320]  Also wir hatten die Synchronisation zwischen einzelnen Fets innerhalb eines Prozesses
+[00:12:10.320 --> 00:12:19.920]  oder wenn wir Scherd Memory betrachten, dann eben auch mehrere Prozesse, die über Betriebssystemmechanismen
+[00:12:19.920 --> 00:12:26.920]  an dieselbe Stelle im Speicher schreiben können und damit gemeinsame Variablen auch prozessübergreifend haben.
+[00:12:26.920 --> 00:12:34.320]  Zur Erinnerung, wir würden das typischerweise mit der Systemfunktion M-Map realisieren,
+[00:12:34.320 --> 00:12:41.320]  wo man praktisch dafür sorgen kann, dass sich die Prozesse darüber verständigen,
+[00:12:41.320 --> 00:12:50.320]  welche einzelne Page im Hauptspeicher aus mehreren Adressräumen, also von mehreren Prozessen benutzt werden soll.
+[00:12:50.320 --> 00:13:01.320]  So, das haben wir Systemintern, denn ansonsten, wenn wir keine Scherd Memory oder eben auch nicht Multifelting hätten,
+[00:13:01.320 --> 00:13:07.320]  wären die Prozesse zumindest in Unix komplett voneinander abgeschottet, weil sie ja einen eigenen Adressraum haben
+[00:13:07.320 --> 00:13:14.320]  und nur das Paging überhaupt, das für den Prozess vollkommen transparent ist, davon merkt er nichts,
+[00:13:14.320 --> 00:13:20.320]  das Paging dafür sorgt, dass das Betriebssystem zu einer virtuellen Adresse, die also der Prozessraum
+[00:13:20.320 --> 00:13:27.320]  oder der Prozess selber zu haben, glaubt, eine Abbildung über diese Page-Stabilischaft
+[00:13:27.320 --> 00:13:30.320]  auf die eigentliche physische Adresse im Hauptspeicher.
+[00:13:30.320 --> 00:13:33.320]  Das ist ja das Einzige, was wir greifbar haben.
+[00:13:33.320 --> 00:13:44.320]  Der Rest ist ja nur Gedankenmodell für den Prozess, also für die Anwendungssoftware, die in diesem Prozess läuft.
+[00:13:44.320 --> 00:13:48.320]  So, wenn wir keine Scherdmemorie haben oder benutzen wollen,
+[00:13:48.320 --> 00:13:53.320]  dann können Prozesse in einem System trotzdem miteinander kommunizieren
+[00:13:53.320 --> 00:13:58.320]  und dafür stellt das Betriebssystem mehrere Mechanismen zur Verfügung.
+[00:13:58.320 --> 00:14:02.320]  Ein sehr einfachen Mechanismus habt ihr ja auch schon kennengelernt, die Signale.
+[00:14:02.320 --> 00:14:05.320]  Die sind allerdings nicht besonders ausdrucksmächtig.
+[00:14:05.320 --> 00:14:12.320]  Da ist die einzige Information, die zusätzlich zu einem Signal, außerdem Zeitpunkt,
+[00:14:12.320 --> 00:14:22.320]  dass ein Signal auftritt, mitgeteilt wird, ist ja die Nummer, also der Wert, den sozusagen diese Signalenummer hat.
+[00:14:22.320 --> 00:14:24.320]  Und das ist auch schon alles.
+[00:14:24.320 --> 00:14:29.320]  Und wir möchten natürlich komplexere Nachrichten mit mehr Daten verschicken können.
+[00:14:29.320 --> 00:14:37.320]  Und das können wir auch in UNIX-Prozessen ganz zu Anfang in einer der ersten Termine.
+[00:14:37.320 --> 00:14:41.320]  Habt ihr da auch schon mal ein Mechanismus, nämlich die Pipes kennengelernt,
+[00:14:41.320 --> 00:14:44.320]  das heißt also eine Datenstruktur im Betriebssystem kehren,
+[00:14:44.320 --> 00:14:48.320]  in die ein Prozess fiefomäßig was reinschreiben kann
+[00:14:48.320 --> 00:14:51.320]  und der andere liest in der Reihenfolge was aus.
+[00:14:51.320 --> 00:14:57.320]  Das war ein Mechanismus, wie wir Nachrichtenaustausch zwischen Prozessen realisieren können.
+[00:14:57.320 --> 00:15:03.320]  Und dann haben wir natürlich überhaupt die verteilten Systeme und insbesondere auch die Rechnernetze,
+[00:15:03.320 --> 00:15:09.320]  in denen wir ja auch täglich Prozesse miteinander Daten austauschen lassen.
+[00:15:09.320 --> 00:15:18.320]  So, auf der abstrakten Ebene kann man unterschiedliche Mechanismen sich überlegen, wie das gehen kann.
+[00:15:18.320 --> 00:15:25.320]  Also zum Beispiel eine Funktion Cent, die sagt, welcher Prozess adressiert werden soll
+[00:15:25.320 --> 00:15:30.320]  auf dem lokalen System oder auf einem anderen System, irgendwo anders.
+[00:15:30.320 --> 00:15:38.320]  Und dann typischerweise die Daten, die zu verschicken sind, in der Rechnernetzewelt typischerweise Nachricht genannt.
+[00:15:38.320 --> 00:15:41.320]  Sondern hätten wir die Situation, die hier rechts dargestellt ist,
+[00:15:41.320 --> 00:15:44.320]  wir haben zwei Prozesse, Prozess 1 ruft dieses Cent auf.
+[00:15:44.320 --> 00:15:47.320]  Es muss einen Kommunikationskanal geben.
+[00:15:47.320 --> 00:15:53.320]  Also ein Beispiel war jetzt der Zugriff auf die Pipe, aber übers Netz hinweg
+[00:15:53.320 --> 00:15:58.320]  kann der Kommunikationskanal natürlich auch deutlich komplexer sein.
+[00:15:58.320 --> 00:16:07.320]  Bis hin zu eigenen Netzen oder eigenen Netzkomponenten, die wir nur zum Nachrichten weiterleiten aufsetzen.
+[00:16:07.320 --> 00:16:11.320]  Also zum Beispiel im Internet würden wir anfangen, wenn wir von einem Laptop
+[00:16:11.320 --> 00:16:15.320]  jetzt hier im Hörsaal eine Nachricht verschicken würde, der Kommunikationskanal
+[00:16:15.320 --> 00:16:21.320]  erst einmal über die Luftschnittstelle, über elektromagnetische Strahlung
+[00:16:21.320 --> 00:16:27.320]  mit einem sogenannten Access Point kommunizieren, der eben eine Antenne hat
+[00:16:27.320 --> 00:16:31.320]  und die Nachrichten aufnimmt. Meistens sich gar nicht für deren Inhalt interessiert,
+[00:16:31.320 --> 00:16:36.320]  außer für die Information, wohin die Nachricht geschickt oder weitergeleitet werden soll.
+[00:16:36.320 --> 00:16:40.320]  Und so könnten wir Schritt für Schritt über verschiedene Medien bis zu dem
+[00:16:40.320 --> 00:16:44.320]  entsprechenden adressierten Zielsystem kommen.
+[00:16:44.320 --> 00:16:51.320]  Und dieses Zielsystem müsste seine Empfangsbereitschaft signalisieren
+[00:16:51.320 --> 00:16:55.320]  und da gibt es dann typischerweise eine Funktion Receive oder irgendwas Ähnliches.
+[00:16:55.320 --> 00:17:04.320]  Und entweder sagt so ein Prozess, dass er Nachrichten von beliebigen Quellen annimmt.
+[00:17:04.320 --> 00:17:10.320]  Das wäre jetzt zum Beispiel ein Web Server, der ja vorher nicht weiß, wer mit ihm reden will.
+[00:17:10.320 --> 00:17:14.320]  Er würde vielleicht sagen, irgendein Prozess kann mir was schicken,
+[00:17:14.320 --> 00:17:21.320]  aber wir haben auch Situationen wie hier angegeben, dass dieser Receive oder der Prozess 2,
+[00:17:21.320 --> 00:17:27.320]  der Receive aufruft, genau weiß, dass er Daten von Prozess 1 bekommen möchte.
+[00:17:27.320 --> 00:17:33.320]  Und dann typischerweise ein Pufferplatz, ein String, irgendetwas angeben muss
+[00:17:33.320 --> 00:17:37.320]  um den Betriebssystem zu sagen, wenn du Daten empfängst, schreibt das bitte mal
+[00:17:37.320 --> 00:17:40.320]  in meinen Adressraum an diese Stelle.
+[00:17:40.320 --> 00:17:45.320]  Weil natürlich wichtig ist, dass der Prozess dann anschließend an die Daten auch rankommt.
+[00:17:45.320 --> 00:17:50.320]  Das haben wir bei Read und Write-Operationen ja schon gesehen,
+[00:17:50.320 --> 00:17:53.320]  als es um Betriebssystem-Funktionalitäten ging.
+[00:17:53.320 --> 00:17:57.320]  Und Send und Receive sind im Prinzip genauso aufgebaut.
+[00:17:57.320 --> 00:18:01.320]  Also Send funktioniert wie Write und Receive, wie das Read.
+[00:18:01.320 --> 00:18:08.320]  Implizit, also wir haben offensichtlich Nebenläufigkeit,
+[00:18:08.320 --> 00:18:11.320]  weil die beiden Prozesse völlig unabhängig voneinander agieren
+[00:18:11.320 --> 00:18:19.320]  und über irgendwie ein gemeinsames Speicher, ein gemeinsames Medium miteinander kommunizieren.
+[00:18:19.320 --> 00:18:23.320]  Und das bedeutet, Implizit wird hier auch, werden hier auch,
+[00:18:23.320 --> 00:18:26.320]  werden hier auch Synchronisationsaufgaben übernommen.
+[00:18:26.320 --> 00:18:31.320]  Also zum Beispiel, rein physisch muss eine Nachricht abgeschickt worden sein,
+[00:18:31.320 --> 00:18:34.320]  bevor der Empfänger sie auch lesen kann.
+[00:18:34.320 --> 00:18:39.320]  Ziemlich logisch, aber bedeutet natürlich, da findet einseitige Synchronisation,
+[00:18:39.320 --> 00:18:42.320]  wie im Erzeuger-Verbraucher-Szenario statt.
+[00:18:42.320 --> 00:18:52.320]  Und wenn wir gemeinsame Kanäle haben, auf die mindestens zwei Prozesse zugreifen können,
+[00:18:52.320 --> 00:18:56.320]  in diesem Fall Sender und Empfänger, bei so etwas wie dem Funktnetz,
+[00:18:56.320 --> 00:19:01.320]  das wir hier haben, könnten ja sogar mehrere sendende Prozesse
+[00:19:01.320 --> 00:19:04.320]  und auch lauschende Prozesse gleichzeitig darauf zugreifen.
+[00:19:04.320 --> 00:19:07.320]  Das heißt also, da muss sichergestellt sein,
+[00:19:07.320 --> 00:19:10.320]  dass gegenseitiger Ausschluss gewährleistet ist.
+[00:19:10.320 --> 00:19:13.320]  Beispiel wieder das WLAN, das wir hier haben.
+[00:19:13.320 --> 00:19:21.320]  Da ist das Zugangsprotokoll für das, jedes unserer Laptops mit seiner WLAN,
+[00:19:21.320 --> 00:19:25.320]  die da eingebaut ist, das dann auch realisiert.
+[00:19:25.320 --> 00:19:31.320]  Schaut erstmal, gibt es eigentlich hier sinnvollen Datenverkehr von anderen Stationen,
+[00:19:31.320 --> 00:19:33.320]  dann sende ich erstmal nichts.
+[00:19:33.320 --> 00:19:40.320]  Und erst wenn stille ist auf dem Funktmedium, würde entsprechend eine Station anfangen zu senden,
+[00:19:40.320 --> 00:19:42.320]  die jetzt Daten loswerden will.
+[00:19:42.320 --> 00:19:44.320]  Und dann gibt es noch ein Auflösungsprotokoll,
+[00:19:44.320 --> 00:19:50.320]  wenn mehrere WLAN-Karten von gewischerweise unterschiedlichen Laptops
+[00:19:50.320 --> 00:19:52.320]  gleichzeitig versuchen zu senden.
+[00:19:52.320 --> 00:19:58.320]  Das geht meistens darüber, dass eben eine explizite Senderechtsvergabe
+[00:19:58.320 --> 00:20:01.320]  durch den Accesspoint realisiert wird.
+[00:20:01.320 --> 00:20:06.320]  Das heißt also, da ist dann sichergestellt, dass auf dem Datenteil des Mediums,
+[00:20:06.320 --> 00:20:12.320]  das was als Datentransfer in diesen WLAN bereitgestellt wird,
+[00:20:12.320 --> 00:20:15.320]  gegenseitiger Ausschluss gewährleistet ist.
+[00:20:15.320 --> 00:20:21.320]  Und das haben wir ganz typischerweise auf allen diesen unterschiedlichen Netzprotokollen,
+[00:20:21.320 --> 00:20:27.320]  die dafür sorgen, dass verteilte Systeme miteinander kommunizieren können.
+[00:20:27.320 --> 00:20:36.320]  So wenn wir das modellieren wollen, können wir das auch auf unsere bisher realisierte Version
+[00:20:36.320 --> 00:20:40.320]  mit gemeinsamen Variablen, also zum Beispiel, Sie machen vorhin,
+[00:20:40.320 --> 00:20:44.320]  werden wir gleich sehen, simulieren und dann könnten wir sagen,
+[00:20:44.320 --> 00:20:49.320]  wir haben einen gemeinsamen Speicherbereich, der den Kommunikationskanal darstellt,
+[00:20:49.320 --> 00:20:54.320]  also meinetwegen ein Array, in das unsere Bytes nacheinander reingeschrieben werden,
+[00:20:54.320 --> 00:20:56.320]  irgendeine Art von Puffer.
+[00:20:56.320 --> 00:21:02.320]  Und das senden würde dann eben durchschreiben und das Empfangen durchlesen, symbolisiert werden.
+[00:21:02.320 --> 00:21:07.320]  Also genauso, wie wir die Dualität zwischen Send und Receive und Write und Read
+[00:21:07.320 --> 00:21:09.320]  eben schon angesprochen haben.
+[00:21:09.320 --> 00:21:14.320]  Und wenn man das so machen würde, ist natürlich klar, unser modellierter Kommunikationskanal
+[00:21:14.320 --> 00:21:19.320]  muss wieder als kritischer Abschnitt betrachtet und entsprechend geschützt werden,
+[00:21:19.320 --> 00:21:26.320]  entweder explizit, indem wir Logs verwenden, also einen Mutex-Objekt anlegen
+[00:21:26.320 --> 00:21:34.320]  und dann müssten beide, also Lesender und Senden da Fett, dann eben Log aufrufen.
+[00:21:34.320 --> 00:21:38.320]  Oder wir machen das über ein Semmer vor.
+[00:21:38.320 --> 00:21:44.320]  So, was wir in Ränernetzen typischerweise auch noch machen müssten,
+[00:21:44.320 --> 00:21:50.320]  ist uns darüber nach Gedanken machen, wie man jetzt an diese Kommunikationskanäle kommt.
+[00:21:50.320 --> 00:21:56.320]  Also ein Beispiel war eben schon das WLAN und die Abverabredungen darüber,
+[00:21:56.320 --> 00:22:02.320]  wann eine Station im WLAN senden darf und überhaupt, wie eigentlich die Nullen
+[00:22:02.320 --> 00:22:07.320]  und die Einzelne als elektromagnetische Wellen kodiert werden sollen.
+[00:22:07.320 --> 00:22:12.320]  Das sind alles die Formate, die wir berücksichtigen müssten bei Ränernetzen.
+[00:22:12.320 --> 00:22:16.320]  Und sobald wir Nullen und Einzelnen überhaupt übertragen können,
+[00:22:16.320 --> 00:22:21.320]  muss man sich dann natürlich auch Gedanken machen und letztendlich verabreden
+[00:22:21.320 --> 00:22:26.320]  in typischer Weise Standards, was denn diese Bits bedeuten sollen.
+[00:22:26.320 --> 00:22:32.320]  Also zum Beispiel an welcher Stelle in so einer Nachricht der Empfängerprozess
+[00:22:32.320 --> 00:22:36.320]  oder die Adresse des Empfängers genannt ist, wo die Nutzdaten stehen,
+[00:22:36.320 --> 00:22:40.320]  vielleicht noch irgendwelche Prüfsummen über die Daten, um festzustellen,
+[00:22:40.320 --> 00:22:43.320]  ob jetzt dadurch eine andere Station trotzdem mal gesendet hat
+[00:22:43.320 --> 00:22:50.320]  oder vielleicht eine schlecht abgeschirmte Mikrowelle in der Nähe unserer Kommunikation
+[00:22:50.320 --> 00:22:55.320]  Störungen verursacht hat, weil die im ungefähr gleichen Frequenzbereich arbeiten.
+[00:22:55.320 --> 00:22:59.320]  Und dann müsste man über eine Prüfsumme beim Empfänger herausfinden,
+[00:22:59.320 --> 00:23:02.320]  ob jetzt eigentlich die Bits korrekt übertragen worden sind
+[00:23:02.320 --> 00:23:06.320]  oder ob der irgendwas für Nullen und Einzelnen interpretiert hat,
+[00:23:06.320 --> 00:23:09.320]  was der Sender so gar nicht gesendet hat.
+[00:23:09.320 --> 00:23:17.320]  So, bei Ränernetzen unterscheiden wir dann auch zwischen Synchroner und Asynchronerkommunikation.
+[00:23:17.320 --> 00:23:23.320]  Ich nehme mal vorweg, bei Ränernetzen verteilte Systeme ist die Kommunikation immer asynchron.
+[00:23:23.320 --> 00:23:25.320]  Es geht nämlich gar nicht anders.
+[00:23:25.320 --> 00:23:31.320]  Wir können aber auf der Modellebene durchaus synchronen Kommunikation
+[00:23:31.320 --> 00:23:34.320]  von der Asynchronenkommunikation unterscheiden.
+[00:23:34.320 --> 00:23:41.320]  Und die funktioniert im Prinzip so, dass Send und Receive immer aufeinander warten.
+[00:23:41.320 --> 00:23:51.320]  Ihr seid das gewohnt, wenn man von seinem Rechner aus eine Nachricht verschickt,
+[00:23:51.320 --> 00:23:56.320]  dann muss auf der anderen Seite irgendwie ein Empfängerprozess bereits sein Receive aufgerufen haben
+[00:23:56.320 --> 00:23:58.320]  und einfach warten, dass er was kriegt.
+[00:23:58.320 --> 00:24:04.320]  Synchronen kann man sich jetzt vorstellen als zwei Leute, die sich gegeneinander gegenüber stehen,
+[00:24:04.320 --> 00:24:07.320]  um sich einen oder der eine in dem anderen einen Ball zu wirft.
+[00:24:07.320 --> 00:24:10.320]  Und vorher wird Blickkontakt aufgenommen, um sicherzustellen,
+[00:24:10.320 --> 00:24:13.320]  dass eben gegenüber auch empfangsbereit ist.
+[00:24:13.320 --> 00:24:19.320]  Und andersherum, der Mensch, der gerade empfangen will, würde vielleicht dann auch gucken,
+[00:24:19.320 --> 00:24:22.320]  ist mein Sender überhaupt da, sonst macht es keinen Sinn, hier rumzustehen.
+[00:24:22.320 --> 00:24:29.320]  Das ist das Synchrone, oder eben das ist unsere Synchrone-Kommunikation,
+[00:24:29.320 --> 00:24:38.320]  würde also bedeuten, in dem Szenario A, ein Empfänger ruft Receive auf
+[00:24:38.320 --> 00:24:40.320]  und dieses Receive blockiert.
+[00:24:40.320 --> 00:24:44.320]  Das heißt, es kehrt nicht zurück, so lange, bis die Daten auch empfangen worden sind.
+[00:24:44.320 --> 00:24:50.320]  Und der Sender sendet Sachen und in dieser Skizze seht ihr auch eine ganz typische Eigenschaft.
+[00:24:50.320 --> 00:24:57.320]  Immer wenn wir über Rechnernetze oder generell über verteilte Kommunikation reden,
+[00:24:57.320 --> 00:25:00.320]  dann müssen wir die Zeitkomponente berücksichtigen und die Zeit läuft,
+[00:25:00.320 --> 00:25:04.320]  damit mehr auf eine Seite passt, typischerweise von oben nach unten.
+[00:25:04.320 --> 00:25:07.320]  Das ist hier ganz rechts angedeutet als Zeitstrahl.
+[00:25:07.320 --> 00:25:12.320]  Und das bedeutet, wenn der Sender eine Nachricht verschickt,
+[00:25:12.320 --> 00:25:16.320]  dann bis die beim Empfänger angekommen ist, vergeht Zeit.
+[00:25:16.320 --> 00:25:20.320]  Das kann auf dem lokalen System sehr kurze Zeit sein.
+[00:25:20.320 --> 00:25:22.320]  Aber wenn wir über das Internet Daten schicken,
+[00:25:22.320 --> 00:25:28.320]  dann gerade, wenn es vielleicht auch mal eine etwas langsammere Kommunikationsverbindung ist,
+[00:25:28.320 --> 00:25:35.320]  dann kann natürlich da auch relativ viel Zeit gesprochen im Programmdimensionen vergehen.
+[00:25:35.320 --> 00:25:41.320]  So, und wichtig ist bei der Synchrone-Kommunikation, ihr seht da dieses Send
+[00:25:41.320 --> 00:25:47.320]  und dann eine angedeutete Lila-Markierung, die sagt,
+[00:25:47.320 --> 00:25:52.320]  das Send blockiert so lange, bis der Empfänger die Daten,
+[00:25:52.320 --> 00:25:56.320]  also die verschickte Nachricht auch wirklich empfangen hat.
+[00:25:56.320 --> 00:25:58.320]  So, und das kann natürlich auch andersrum sein,
+[00:25:58.320 --> 00:26:03.320]  dass das Send aufgerufen wird, bevor der Empfänger das Receive aufruft.
+[00:26:03.320 --> 00:26:05.320]  Das ist das Szenario B.
+[00:26:05.320 --> 00:26:08.320]  Und das würde bedeuten, Send blockiert, blockiert, blockiert.
+[00:26:08.320 --> 00:26:12.320]  Und erst, wenn bekannt ist, dass der Empfänger da ist.
+[00:26:12.320 --> 00:26:15.320]  Das Beispiel mit dem Ball werfen war, der Blickkontakt war da.
+[00:26:15.320 --> 00:26:20.320]  Und Receive wird jetzt eben dann dazu führen,
+[00:26:20.320 --> 00:26:24.320]  dass die Nachrichten, die, wenn der Empfänger da ist, auch verschickt werden,
+[00:26:24.320 --> 00:26:26.320]  dann empfangen wird.
+[00:26:26.320 --> 00:26:29.320]  Und wir sprechen in diesem Fall von dieser Zeit,
+[00:26:29.320 --> 00:26:33.320]  wo die beiden sich synchronisieren von Rendezvous.
+[00:26:33.320 --> 00:26:38.320]  Also da sind beide Synchronen in einem synchronen Zustand,
+[00:26:38.320 --> 00:26:42.320]  wo wir wissen, dass wir das natürlich da immer einen gewissen zeitlichen Versatz haben.
+[00:26:42.320 --> 00:26:48.320]  So, und wenn man jetzt ganz genau hinschaut,
+[00:26:48.320 --> 00:26:52.320]  mein Beispiel mit dem Blickkontakt hinkt natürlich ein bisschen,
+[00:26:52.320 --> 00:26:54.320]  weil das ja auch Kommunikation ist.
+[00:26:54.320 --> 00:26:59.320]  Und wir wissen auch die Ausbreitung des Lichts,
+[00:26:59.320 --> 00:27:03.320]  das heißt, das Sehen, mein Gegenüber ist da,
+[00:27:03.320 --> 00:27:05.320]  dauert endlich Zeit.
+[00:27:05.320 --> 00:27:10.320]  Also insofern haben wir eigentlich in echten Systemen immer die Situation,
+[00:27:10.320 --> 00:27:17.320]  dass Zeit vergeht, bis der Empfänger an die gesendeten Daten kommen.
+[00:27:17.320 --> 00:27:22.320]  Und wir sind also bei verteilten Systemen selten in der Situation,
+[00:27:22.320 --> 00:27:27.320]  dass wir wirklich auf der technischen Ebene synchron kommunizieren können.
+[00:27:27.320 --> 00:27:31.320]  Und auf der Anwendungsebene können wir, wie wir gleich sehen werden,
+[00:27:31.320 --> 00:27:34.320]  mit asynchronen Nachrichten ähnlich wie das Beispiel,
+[00:27:34.320 --> 00:27:36.320]  was ich gerade gegeben habe,
+[00:27:36.320 --> 00:27:40.320]  synchrone Kommunikation modellieren oder zumindest soweit nachbilden,
+[00:27:40.320 --> 00:27:43.320]  dass Sender und Empfänger sich darüber verständigt haben,
+[00:27:43.320 --> 00:27:47.320]  dass die Daten, die der Sender gesendet hat, auch beim Empfänger angekommen sind.
+[00:27:47.320 --> 00:27:52.320]  So funktionieren eigentlich alle zuverlässigen Übertragungsprotokolle
+[00:27:52.320 --> 00:27:53.320]  in Rechnernetzen,
+[00:27:53.320 --> 00:27:56.320]  dass da eine Bestätigung in irgendeiner Form zurückkommt,
+[00:27:56.320 --> 00:28:02.320]  um zu sagen, ja, Daten sind angekommen und typischerweise auch verstanden worden.
+[00:28:02.320 --> 00:28:06.320]  So, wenn man jetzt auf der Modellebene bleibt,
+[00:28:06.320 --> 00:28:11.320]  können wir offensichtlich nur mehr Prozessor oder zumindest mehr Kernsysteme
+[00:28:11.320 --> 00:28:15.320]  in Merke-Kernsystemen synchron kommunizieren.
+[00:28:15.320 --> 00:28:21.320]  Denn in dem Moment, wo nur ein Prozess zur Zeit aktiv sein kann
+[00:28:21.320 --> 00:28:25.320]  und am Einprozessor-System könnte ja dieses Rendezvous gar nicht stattfinden,
+[00:28:25.320 --> 00:28:28.320]  weil ja die andere Seite gar nicht reagiert haben kann
+[00:28:28.320 --> 00:28:33.320]  und im selben Moment aktiv zuhören oder aktiv senden kann.
+[00:28:33.320 --> 00:28:39.320]  Das heißt also auch da haben wir wieder ein reines Gedankenmodell.
+[00:28:39.320 --> 00:28:45.320]  So, natürlich, wenn nicht beide Parteien sich im Klaren sind,
+[00:28:45.320 --> 00:28:48.320]  dass der eine senden und die andere empfangen will,
+[00:28:48.320 --> 00:28:52.320]  dann können wir natürlich sehr schnell in eine Verklemmung,
+[00:28:52.320 --> 00:28:54.320]  also eine Deadlock-Situation geraten,
+[00:28:54.320 --> 00:28:58.320]  weil nämlich einer zum Beispiel send blockiert
+[00:28:58.320 --> 00:29:02.320]  und der Empfänger empfängt aber nie, weil er nie empfangsbereit wird.
+[00:29:02.320 --> 00:29:06.320]  Also das ist natürlich auch noch eine Situation,
+[00:29:06.320 --> 00:29:09.320]  mit der man in verteilten Systemen umgehen muss.
+[00:29:09.320 --> 00:29:14.320]  Bei asynchroner Kommunikation ist es typischerweise so,
+[00:29:14.320 --> 00:29:18.320]  dass der sendende Prozess seine Daten einfach wegsendet
+[00:29:18.320 --> 00:29:22.320]  und sich darauf verlässt entweder bekommt der Empfänger das oder nicht.
+[00:29:22.320 --> 00:29:27.320]  Bei zum Beispiel den Pipes war es ja so
+[00:29:27.320 --> 00:29:31.320]  und typischerweise haben wir das auch in anderen Formen von Rechnernetzen,
+[00:29:31.320 --> 00:29:35.320]  dass es irgendeine Form von Datenpuffer dazwischen drin gibt,
+[00:29:35.320 --> 00:29:40.320]  wo die Daten erst mal zwischengespeichert werden
+[00:29:40.320 --> 00:29:43.320]  und dann weiter geschickt werden an den Empfänger
+[00:29:43.320 --> 00:29:46.320]  und abhängig davon, wann der eigentlich mit seinem Receive beginnt.
+[00:29:46.320 --> 00:29:49.320]  Also dieses Szenario ist ganz typisch.
+[00:29:49.320 --> 00:29:54.320]  Die Unix-Pipe, die ihr seht, aber haben wir auch bei Chatsystemen,
+[00:29:54.320 --> 00:29:57.320]  bei E-Mail und so weiter, Sender schickt weg
+[00:29:57.320 --> 00:30:00.320]  und ist damit erst mal so weit,
+[00:30:00.320 --> 00:30:05.320]  dass er mit allem, was er zu tun hat, weiter machen kann
+[00:30:05.320 --> 00:30:11.320]  und zeitversetzt werden dann irgendwann die Daten vom Receiver abgeholt.
+[00:30:11.320 --> 00:30:18.320]  Und der Empfänger hat ganz typischerweise eine blockierende Receive-Funktion,
+[00:30:18.320 --> 00:30:26.320]  weil nämlich er sagt, ich bin jetzt empfangsbereit,
+[00:30:26.320 --> 00:30:28.320]  aber ja noch nicht weiß, ob Daten da sind.
+[00:30:28.320 --> 00:30:31.320]  Da haben wir wieder unser Erzeuger-Verbraucherszenario.
+[00:30:31.320 --> 00:30:34.320]  Deswegen ist Receive ganz oft so implementiert,
+[00:30:34.320 --> 00:30:38.320]  dass der Prozess dann erst zurückkehrt aus diesem Systemaufruf,
+[00:30:38.320 --> 00:30:40.320]  wenn wirklich Daten empfangen worden sind.
+[00:30:40.320 --> 00:30:42.320]  Beim Scent ist es zumindest so,
+[00:30:42.320 --> 00:30:45.320]  dass wenn der Puffer noch nicht bereit war,
+[00:30:45.320 --> 00:30:47.320]  weil er zum Beispiel voll war,
+[00:30:47.320 --> 00:30:49.320]  oder wenn wir dann einen Pufferprozess haben,
+[00:30:49.320 --> 00:30:51.320]  der vielleicht noch nicht gestartet ist oder so,
+[00:30:51.320 --> 00:30:56.320]  dann kann die Scent-Implementierung durchaus auch blockieren.
+[00:30:56.320 --> 00:31:01.320]  Aber das ist normalerweise eher der Ausnahmefall.
+[00:31:01.320 --> 00:31:05.320]  Und über diesen Asynchronenmechanismus
+[00:31:05.320 --> 00:31:10.320]  haben wir die Möglichkeit, Prozesse auch im Einprozessor-System
+[00:31:10.320 --> 00:31:12.320]  sehr lose miteinander zu koppeln.
+[00:31:12.320 --> 00:31:14.320]  Deswegen auch das Beispiel der Pipes.
+[00:31:14.320 --> 00:31:19.320]  Da ist es nämlich dem sendenden Prozess relativ egal,
+[00:31:19.320 --> 00:31:22.320]  ob ein empfangender Prozess aus der Pip liest oder nicht.
+[00:31:22.320 --> 00:31:26.320]  Beziehungsweise kann der das in seiner Geschwindigkeit tun.
+[00:31:26.320 --> 00:31:29.320]  Die müssen nicht beidweise sich synchronisieren,
+[00:31:29.320 --> 00:31:32.320]  sondern der Sender schiebt einfach Daten in die Pip.
+[00:31:32.320 --> 00:31:36.320]  Das Betriebssystem sorgt dafür, dass sie zwischengespeichert werden.
+[00:31:36.320 --> 00:31:40.320]  Und der empfangende Prozess kann sie dann Stück für Stück auslesen
+[00:31:40.320 --> 00:31:44.320]  und damit dann eben eine Kommunikation haben,
+[00:31:44.320 --> 00:31:48.320]  wo wir diese enge Synchronisierung nicht benötigen,
+[00:31:48.320 --> 00:31:50.320]  die wir ansonsten hätten,
+[00:31:50.320 --> 00:31:53.320]  wenn sie direkt miteinander reden würden.
+[00:31:53.320 --> 00:31:55.320]  So, und hier haben wir eben die Situation,
+[00:31:55.320 --> 00:32:00.320]  dass das Betriebssystem nur einen begrenzten Pufferplatz zur Verfügung
+[00:32:00.320 --> 00:32:03.320]  stellen, allein schon, weil natürlich der Hauptspeicher auch begrenzt ist.
+[00:32:03.320 --> 00:32:10.320]  Und würde da jetzt das Betriebssystem nichts mehr reinschreiben können,
+[00:32:10.320 --> 00:32:14.320]  weil sonst Daten verloren gehen, dann wird das send tatsächlich blockieren.
+[00:32:14.320 --> 00:32:20.320]  Und in modernen Systemen, je nachdem wie das Multiplexing,
+[00:32:20.320 --> 00:32:25.320]  also das Kombinieren von unterschiedlichen Ein-Ausgabe-Operationen
+[00:32:25.320 --> 00:32:28.320]  innerhalb eines Prozesses realisiert werden soll,
+[00:32:28.320 --> 00:32:32.320]  gibt es bei den Systemaufrufen send and receive,
+[00:32:32.320 --> 00:32:35.320]  aber zum Beispiel auch bei read and write,
+[00:32:35.320 --> 00:32:39.320]  die Möglichkeit, das Betriebssystem anzuweisen,
+[00:32:39.320 --> 00:32:43.320]  dass die jeweilige Operation nicht blockieren soll.
+[00:32:43.320 --> 00:32:47.320]  Und in dem Fall, wenn also send nicht senden kann,
+[00:32:47.320 --> 00:32:52.320]  wenn der Puffer voll ist, würde das send einfach mit einer Fehlermeldung zurückkehren,
+[00:32:52.320 --> 00:32:55.320]  wenn es also das non-blocking I/O macht,
+[00:32:55.320 --> 00:32:58.320]  und sagen, sorry, ich konnte nicht in den Puffer schreiben,
+[00:32:58.320 --> 00:33:01.320]  und das bedeutet, dass die Daten, die dem send übergeben worden sind,
+[00:33:01.320 --> 00:33:03.320]  eben noch nicht geschickt worden sind.
+[00:33:03.320 --> 00:33:11.320]  Das müsste das Anwendungsprogramm in diesem Prozess dann anschließend nochmal versuchen.
+[00:33:11.320 --> 00:33:15.320]  Und bei receive würde man in die Situation haben,
+[00:33:15.320 --> 00:33:18.320]  hier oben in der Grafik receive aufgerufen wird,
+[00:33:18.320 --> 00:33:21.320]  aber der Sender hat noch nichts in den Puffer geschrieben,
+[00:33:21.320 --> 00:33:25.320]  bzw. es wurde alles in dem vorherigen receive schon ausgelesen,
+[00:33:25.320 --> 00:33:28.320]  dann würde das receive nicht blockieren,
+[00:33:28.320 --> 00:33:33.320]  sondern in dieser non-blocking Variante mit einer Fehlermeldung zurückkehren,
+[00:33:33.320 --> 00:33:35.320]  und dann weiß der aufrufende Prozess,
+[00:33:35.320 --> 00:33:38.320]  dass gerade keine Daten für das receive anstanden.
+[00:33:38.320 --> 00:33:46.320]  So, und ich hatte gesagt, synchron kommunizieren auf technischer Ebene
+[00:33:46.320 --> 00:33:50.320]  ist aufgrund endlicher Signalaufzeiten nicht möglich.
+[00:33:50.320 --> 00:33:56.320]  Das heißt, wir haben inherent immer eigentlich immer synchronen Operationen,
+[00:33:56.320 --> 00:34:03.320]  aber in vielen Protokollen, in vielen Mechanismen wird eben die synchronen Kommunikation
+[00:34:03.320 --> 00:34:06.320]  als Zustandssynchronisierung nachgebildet.
+[00:34:06.320 --> 00:34:11.320]  Und wenn man synchron arbeitet und was jetzt hinzukommt,
+[00:34:11.320 --> 00:34:15.320]  ist es der Sender, nachdem er gesendet hat,
+[00:34:15.320 --> 00:34:23.320]  selber receive aufruft, um vom Empfänger nach dem Empfang der ursprünglich gesendeten Daten
+[00:34:23.320 --> 00:34:25.320]  noch eine Bestätigung zu empfangen.
+[00:34:25.320 --> 00:34:31.320]  Natürlich wieder mit dem Problem, dass wir mehr Zeit haben, die hier vergeht.
+[00:34:31.320 --> 00:34:34.320]  Hier kann durchaus auch noch eine Art Puffer dazwischen sein,
+[00:34:34.320 --> 00:34:39.320]  also entweder unser Kommunikationsmedium oder ein Pipe in die andere Richtung,
+[00:34:39.320 --> 00:34:41.320]  das ist hier jetzt mal wegoptimiert worden.
+[00:34:41.320 --> 00:34:49.320]  Und das ist eben auch das, was wir aus vielen Protokollen im Internet kennen,
+[00:34:49.320 --> 00:34:53.320]  also zum Beispiel die Web-Protokolle, HTTP arbeiten so.
+[00:34:53.320 --> 00:34:59.320]  Es wird eine Anfrage verschickt und erwartet, dass eine Antwort zurück kommt,
+[00:34:59.320 --> 00:35:02.320]  um zu wissen, was jetzt passieren soll.
+[00:35:02.320 --> 00:35:05.320]  Darunter gibt es ein Protokoll namens TCP,
+[00:35:05.320 --> 00:35:15.320]  das für zuverlässige Datenkommunikation zwischen zwei Prozessen als Beidstrom fungiert.
+[00:35:15.320 --> 00:35:19.320]  Und das arbeitet auch so, dass eine Nachricht geschickt wird.
+[00:35:19.320 --> 00:35:24.320]  Und dann kommt bei erfolgreichen Empfangen dieser Nachricht ein Acknowledgement zurück.
+[00:35:24.320 --> 00:35:27.320]  Das sagt, ich habe die Daten bis dahin bekommen
+[00:35:27.320 --> 00:35:29.320]  und entweder ganz von mir neu geschicken
+[00:35:29.320 --> 00:35:32.320]  oder wir sind fertig mit der Kommunikation.
+[00:35:32.320 --> 00:35:40.320]  Andersrum, wenn wir synchrone Operationen zur Verfügung haben,
+[00:35:40.320 --> 00:35:42.320]  mindestens auf der Modellebene,
+[00:35:42.320 --> 00:35:47.320]  und wollen aber als synchrone Kommunikation realisieren,
+[00:35:47.320 --> 00:35:52.320]  dann brauchen wir zwingend einen zwischengeschalteten Pufferprozess,
+[00:35:52.320 --> 00:35:58.320]  der eben für das Rendezvous einmal mit dem Sender sorgt, hier oben eingezeichnet.
+[00:35:58.320 --> 00:36:01.320]  Daten von dort empfangen können.
+[00:36:01.320 --> 00:36:07.320]  Und diese dann eben an den eigentlichen Empfänger weiter gibt
+[00:36:07.320 --> 00:36:12.320]  und dann eben auch Synchronen dieses Rendezvous mit diesem Empfängersystem haben muss.
+[00:36:12.320 --> 00:36:16.320]  Also ein zusätzlicher Prozess kann auch da helfen.
+[00:36:16.320 --> 00:36:20.320]  Und dann würden zumindest auf der einen Seite der Sender
+[00:36:20.320 --> 00:36:24.320]  und auf der anderen Seite der Empfänger Asynchron kommunizieren,
+[00:36:24.320 --> 00:36:30.320]  weil sie durch diesen mittleren Pufferprozess voneinander entkoppelt werden.
+[00:36:30.320 --> 00:36:37.320]  So, modellieren können wir das auf viele unterschiedliche Arten.
+[00:36:37.320 --> 00:36:40.320]  Ein Mechanismus dafür sind SEMA-Fo,
+[00:36:40.320 --> 00:36:45.320]  wo wir praktisch die Erzeugerverbraucherseemantik verwenden.
+[00:36:45.320 --> 00:36:50.320]  Also wir haben für den Asynchronen Fall, haben wir das SEND,
+[00:36:50.320 --> 00:36:52.320]  das ist irgendwie diese Nachricht vorbereitet,
+[00:36:52.320 --> 00:36:57.320]  und um dem Prozess, dem Empfängerprozess, hier Prozess 2 zu signalisieren,
+[00:36:57.320 --> 00:37:01.320]  dass jetzt was gesendet worden ist,
+[00:37:01.320 --> 00:37:05.320]  würden wir dann dort die Methode P auf diesem Zimmer vor aufrufen.
+[00:37:05.320 --> 00:37:08.320]  Also v signalisiert, da ist jetzt was passiert.
+[00:37:08.320 --> 00:37:11.320]  Praktisch über die eingebauten Ereignisvariable.
+[00:37:11.320 --> 00:37:16.320]  Empfängerprozess wird aufgeweckt, kann seinen Receive aufrufen und die Nachricht empfangen.
+[00:37:16.320 --> 00:37:20.320]  Das ist relativ einfach, hatten wir bisher schon gesehen.
+[00:37:20.320 --> 00:37:23.320]  Bei Synchronerkommunikation wird es ein bisschen schwierig
+[00:37:23.320 --> 00:37:32.320]  und deswegen auch nur so halbgar zusätzlich zu dem V auf einem Zimmer vor
+[00:37:32.320 --> 00:37:36.320]  für das Senden, was dem Empfänger signalisiert, jetzt kommt,
+[00:37:36.320 --> 00:37:43.320]  oder jetzt ist eine Nachricht da, in der, in dem geteilten Pufferplatz,
+[00:37:43.320 --> 00:37:46.320]  würden wir am zweiten Zimmer vor, das mit Null initialisiert worden,
+[00:37:46.320 --> 00:37:54.320]  ist jetzt ein P aufrufen, um sozusagen die Rückantwort hier eben Asynchronen modelliert zu bekommen.
+[00:37:54.320 --> 00:37:59.320]  Und die würde dieser Empfängerprozess nach dem Empfangen der Nachricht aufrufen.
+[00:37:59.320 --> 00:38:05.320]  Also ist eben dadurch ein bisschen falsch abgebildet,
+[00:38:05.320 --> 00:38:11.320]  weil beim Senden der Senderprozess eben noch nicht weiß,
+[00:38:11.320 --> 00:38:14.320]  dass der Empfänger wirklich empfangsbereit ist.
+[00:38:14.320 --> 00:38:23.320]  Das ist hier leider nur auf dieser Art so halb modellierbar.
+[00:38:23.320 --> 00:38:28.320]  So als kleine Aufgabe könnt ihr dann mal im Tutorium euch überlegen,
+[00:38:28.320 --> 00:38:33.320]  wie das denn eigentlich Straßenbahnen, die sich im Hauptbahnhof treffen,
+[00:38:33.320 --> 00:38:37.320]  ob da Mal-Synchronen zu anderen Zeitpunkten,
+[00:38:37.320 --> 00:38:43.320]  vielleicht Asynchronekommunikation, Asynchronepoperationen stattfinden.
+[00:38:43.320 --> 00:38:48.320]  So, in den meisten Fällen habe ich gerade darüber geredet,
+[00:38:48.320 --> 00:38:53.320]  dass ein Prozess mit genau einem anderen Prozess sprechen will,
+[00:38:53.320 --> 00:38:58.320]  wir nennen das dann Unicast, also eine Eins-Zur-Eins-Beziehung.
+[00:38:58.320 --> 00:39:06.320]  Wir hatten schon kurz angesprochen, im WLAN hören potenziell ganz viele Stationen zu,
+[00:39:06.320 --> 00:39:10.320]  also typischerweise können die mit den Nachrichten nichts anfangen,
+[00:39:10.320 --> 00:39:16.320]  aber die elektromagnetischen Schwingungen breiten sich natürlich im gesamten Raum aus.
+[00:39:16.320 --> 00:39:19.320]  Wir haben aber auch in rechnernetzten Situationen,
+[00:39:19.320 --> 00:39:24.320]  wo man eben wirklich gewollt an alle angeschlossenen Stationen
+[00:39:24.320 --> 00:39:30.320]  eine Nachricht schicken kann, ein Broadcast, haben wir zum Beispiel hier ja auch gerade,
+[00:39:30.320 --> 00:39:35.320]  dass alle Anwesenden dann eben mitkriegen, was ich gerade erzähle.
+[00:39:35.320 --> 00:39:41.320]  In bestimmten Fällen möchte man die teilnehmenden Gruppe ein bisschen einschränken,
+[00:39:41.320 --> 00:39:45.320]  weil zum Beispiel nicht alle sich für alles gleichzeitig interessieren.
+[00:39:45.320 --> 00:39:55.320]  Haben wir in rechnernetzten auch oft zum Beispiel, wenn die Router dafür sorgen,
+[00:39:55.320 --> 00:39:59.320]  dass unsere Nachrichten von unserem Sender-System
+[00:39:59.320 --> 00:40:02.320]  und einem Empfängersystem irgendwo auf der Welt ankommen,
+[00:40:02.320 --> 00:40:09.320]  da gibt es im Netz eben Geräte, die wissen, wie man diesen Weg findet
+[00:40:09.320 --> 00:40:12.320]  und dann die Nachrichten weiterleiten, die sogenannten Router,
+[00:40:12.320 --> 00:40:16.320]  und die müssen natürlich untereinander Informationen austauschen,
+[00:40:16.320 --> 00:40:21.320]  um genau diese Wege einander bekannt zu geben, die es im Internet gibt.
+[00:40:21.320 --> 00:40:24.320]  Und das machen sie typischerweise über ein Protokoll,
+[00:40:24.320 --> 00:40:29.320]  dem eben nur die Router zu hören, über sogenannte Multicast-Kommunikation.
+[00:40:29.320 --> 00:40:34.320]  Es gibt dann eine Gruppenadresse, die sagt, alle Router,
+[00:40:34.320 --> 00:40:38.320]  die sich dafür interessieren, die sind jetzt angesprochen.
+[00:40:38.320 --> 00:40:42.320]  Dann kannst du natürlich auch sein, N zu 1 Beziehungen.
+[00:40:42.320 --> 00:40:46.320]  Also viele Systeme wollen mit genau einem System reden.
+[00:40:46.320 --> 00:40:48.320]  Web-Server könnte hier rechts stehen
+[00:40:48.320 --> 00:40:51.320]  und dann ganz viele Web-Browser auf der linken Seite.
+[00:40:51.320 --> 00:40:54.320]  Und der allgemeine Fall ist natürlich,
+[00:40:54.320 --> 00:41:04.320]  dass sich mit irgendeiner Anzahl Sender, sprich mit irgendeiner Anzahl, empfängern in zu M-Beziehungen.
+[00:41:04.320 --> 00:41:10.320]  So, dieses Cent und letztendlich auch das Receive war ja so definiert,
+[00:41:10.320 --> 00:41:16.320]  dass klar ist, an wen eigentlich die Kommunikation sich richtet.
+[00:41:16.320 --> 00:41:22.320]  Also zum Beispiel, die Situation, ein sendender Prozess A sagt,
+[00:41:22.320 --> 00:41:24.320]  ich schicke an Prozess B.
+[00:41:24.320 --> 00:41:27.320]  Oder wenn wir viele potenzielle Empfänger haben,
+[00:41:27.320 --> 00:41:32.320]  dann müssten da auch diese Empfängerprozesse alle aufgelistet werden.
+[00:41:32.320 --> 00:41:38.320]  Und das ist natürlich allein schon, wenn man System übergreifend kommunizieren will,
+[00:41:38.320 --> 00:41:39.320]  ein kleines Problem.
+[00:41:39.320 --> 00:41:42.320]  Denn ich weiß ja nicht auf meinem System,
+[00:41:42.320 --> 00:41:48.320]  welche Prozess-ID ein Web-Server von, meinetwegen, der Uni Bremen von Stutt-IP hat.
+[00:41:48.320 --> 00:41:56.320]  Das heißt also, rein praktisch haben wir bei Rechternetzen eher selten Prozessbezeichner.
+[00:41:56.320 --> 00:42:01.320]  Was wir haben könnten, sind Kanal-Bezeichner, das also gar nicht gesagt wird,
+[00:42:01.320 --> 00:42:06.320]  an wen sich die Nachricht richtet, sondern es wird beim send,
+[00:42:06.320 --> 00:42:10.320]  dem Betriebssystem nur gesagt, schick das mal über Kanal X.
+[00:42:10.320 --> 00:42:14.320]  So, das könnte man durchaus machen.
+[00:42:14.320 --> 00:42:17.320]  Und dann kann man eben verschiedene Kanäle unterscheiden,
+[00:42:17.320 --> 00:42:22.320]  den einen für den Web-Traffic, einen für E-Mail, einen für Chat.
+[00:42:22.320 --> 00:42:28.320]  Und hat natürlich den Vorteil, dass zum einen rein technisch der Sender nicht die,
+[00:42:28.320 --> 00:42:33.320]  zum Beispiel die Prozess-ID oder sonstige eindeutige Bezeichner auf dem Empfangssystem
+[00:42:33.320 --> 00:42:39.320]  kennen muss und noch darüber hinaus auch gar nicht,
+[00:42:39.320 --> 00:42:42.320]  vielleicht manchmal gar nicht kennen soll.
+[00:42:42.320 --> 00:42:47.320]  Also, die empfangende Station ist damit komplett anonym.
+[00:42:47.320 --> 00:42:51.320]  Der Sender weiß nicht mal, wer aus diesem Kanal liest,
+[00:42:51.320 --> 00:42:55.320]  wäre also so eine Art anonyme Mailbox und irgendwann kommt jemand und lehrt die.
+[00:42:55.320 --> 00:42:58.320]  Das wäre eine Möglichkeit.
+[00:42:58.320 --> 00:43:05.320]  Und wenn wir Kanäle haben, wo wir wirklich eine 1 zu 1 Beziehung haben
+[00:43:05.320 --> 00:43:12.320]  und wenn man es genau nimmt, können wir auch die 1 zu M und 1 zu K Beziehung damit auch abbeden,
+[00:43:12.320 --> 00:43:16.320]  dass wir die Endpunkte mit einem Bezeichner versehen.
+[00:43:16.320 --> 00:43:21.320]  Also, deswegen sind hier so kleine schwarze Kreise gemalt
+[00:43:21.320 --> 00:43:25.320]  und wir haben dort auf der Senderseite einen Bezeichner A
+[00:43:25.320 --> 00:43:28.320]  und auf der Empfängerseite einen Bezeichner B.
+[00:43:28.320 --> 00:43:34.320]  Dann muss auf dem Empfangssystem einfach nur sichergestellt sein,
+[00:43:34.320 --> 00:43:38.320]  dass irgendein Prozess, der sagt, ich möchte bitte alles,
+[00:43:38.320 --> 00:43:42.320]  was an diesem Socket, also an dieser Schnittstelle B ankommt,
+[00:43:42.320 --> 00:43:47.320]  kann dann eben ein beliebiger Prozess sein.
+[00:43:47.320 --> 00:43:50.320]  Wenn der crashed, kann man hier vielleicht auch neu starten und so weiter.
+[00:43:50.320 --> 00:43:52.320]  Und die andere Seite muss einfach nur wissen,
+[00:43:52.320 --> 00:43:58.320]  dass sie an diesem Endpunkt B schicken muss.
+[00:43:58.320 --> 00:44:02.320]  Und das ist auch das, was wir typischerweise bei Internetprotokollen haben.
+[00:44:02.320 --> 00:44:07.320]  Da setzt sich dieses B einmal aus der Adresse des Zielsystems
+[00:44:07.320 --> 00:44:10.320]  und dann einem sogenannten Port zusammen,
+[00:44:10.320 --> 00:44:15.320]  einer Zahl, wo ein hier laufender Prozess,
+[00:44:15.320 --> 00:44:19.320]  also auf dem Zielsystem laufender Prozess, den Betriebssystem gesagt hat,
+[00:44:19.320 --> 00:44:23.320]  alles, was an Port 443 ankommt, bitte zu mir.
+[00:44:23.320 --> 00:44:27.320]  Und dann würde dieser Prozess eben den gesamten Web-Traffic bekommen,
+[00:44:27.320 --> 00:44:30.320]  weil der jedenfalls, wenn er verschlüsselt ist,
+[00:44:30.320 --> 00:44:34.320]  typischerweise auf Port 443 geschickt wird.
+[00:44:34.320 --> 00:44:46.320]  So, wir hatten schon gesprochen hier nur nochmal zur Visualisierung,
+[00:44:46.320 --> 00:44:51.320]  wo eigentlich sich bei diesem Szenario der Puffer befindet,
+[00:44:51.320 --> 00:44:57.320]  also in die UNIX Pipes im Betriebssystem Kern,
+[00:44:57.320 --> 00:45:00.320]  sind tatsächlich Kanalbezeichner.
+[00:45:00.320 --> 00:45:02.320]  Pipeselber ist eigentlich anonym.
+[00:45:02.320 --> 00:45:07.320]  Wenn ihr diesen vertikalen Strich auf der Kommandozeile angebt,
+[00:45:07.320 --> 00:45:11.320]  um von einem Prozess die Standardausgabe umzuleiten
+[00:45:11.320 --> 00:45:13.320]  auf die Standardeingabe eines anderen Prozesses,
+[00:45:13.320 --> 00:45:17.320]  dann ist das eben eine anonyme Pip,
+[00:45:17.320 --> 00:45:20.320]  der wir keinen Namen gegeben haben,
+[00:45:20.320 --> 00:45:27.320]  aber die beiden Prozesse kennen ja über ihre Deskriptortabelle.
+[00:45:27.320 --> 00:45:29.320]  Aber wir haben auch named Pipes,
+[00:45:29.320 --> 00:45:33.320]  und da würde man dann wirklich im Datei-System eine Datei
+[00:45:33.320 --> 00:45:37.320]  mit einem Namen anlegen, aber dem Typ Pip,
+[00:45:37.320 --> 00:45:40.320]  die dann eben erlaubt, da reinzuschreiben
+[00:45:40.320 --> 00:45:45.320]  und einem lesenden Prozess unter Angabe dieses Namens daraus zu lesen.
+[00:45:45.320 --> 00:45:47.320]  Das wäre die ganz anonyme Situation,
+[00:45:47.320 --> 00:45:52.320]  wo wir den klassischen Namen für einen Kanal haben,
+[00:45:52.320 --> 00:45:54.320]  named Pipes in UNIX,
+[00:45:54.320 --> 00:46:00.320]  dann eben eine Mailbox oder ein Postfach oder ähnliches Sender,
+[00:46:00.320 --> 00:46:03.320]  wirft die Daten da ab.
+[00:46:03.320 --> 00:46:07.320]  Im Betriebssystem ist das dann eben einfach irgendein Speicherbereich
+[00:46:07.320 --> 00:46:11.320]  und das Empfangssystem holt sie dann selbstständig ab,
+[00:46:11.320 --> 00:46:14.320]  also lehrt irgendwann diese Mailbox.
+[00:46:14.320 --> 00:46:19.320]  Und wenn wir das umdrehen, wenn praktisch der Sender
+[00:46:19.320 --> 00:46:22.320]  einen Ausgangskorb hat auf seinem Schreibtisch,
+[00:46:22.320 --> 00:46:24.320]  dann legt er die Daten da einfach nur ab
+[00:46:24.320 --> 00:46:28.320]  und irgendwann kommt dann der Postabholprozess vorbei,
+[00:46:28.320 --> 00:46:33.320]  lehrt diese Outbox, also letztendlich ist das dann der Empfänger
+[00:46:33.320 --> 00:46:36.320]  in dieser Situation.
+[00:46:36.320 --> 00:46:40.320]  Also die Situation, wo Daten zwischengespeichert werden
+[00:46:40.320 --> 00:46:46.320]  und typischerweise haben wir in verteilten Systemen
+[00:46:46.320 --> 00:46:50.320]  eine Kombination mindestens aus den unteren beiden.
+[00:46:50.320 --> 00:46:54.320]  Der sendende Prozess übergibt dem Betriebssystem
+[00:46:54.320 --> 00:46:58.320]  die Nachricht, die zu senden ist, das Betriebssystem speichert die zwischen
+[00:46:58.320 --> 00:47:01.320]  und schickt sie dann weg.
+[00:47:01.320 --> 00:47:04.320]  Das hatten wir ähnlich schon bei Plattenoperationen gesehen,
+[00:47:04.320 --> 00:47:07.320]  wenn das Write erstmal in den Buffercash,
+[00:47:07.320 --> 00:47:11.320]  vom Buffer aus dem Adressraum des Prozesses der Write aufruft,
+[00:47:11.320 --> 00:47:14.320]  in den Buffercash geschrieben wird,
+[00:47:14.320 --> 00:47:17.320]  um dann erst auf die Festplatte zu übertragen zu werden.
+[00:47:17.320 --> 00:47:20.320]  Ähnliche Situation haben wir hier.
+[00:47:20.320 --> 00:47:23.320]  Wenn Nachrichten übers Netz geschickt werden sollen,
+[00:47:23.320 --> 00:47:27.320]  speichert das Betriebssystem typischerweise zwischen,
+[00:47:27.320 --> 00:47:30.320]  bis sie wirklich über das Netz verschickt werden konnten.
+[00:47:30.320 --> 00:47:33.320]  Ich hatte gerade gesagt, wir können die Situation haben,
+[00:47:33.320 --> 00:47:36.320]  zum Beispiel im WLAN, das eine andere Station gerade sendet,
+[00:47:36.320 --> 00:47:39.320]  das Medium ist also nicht frei.
+[00:47:39.320 --> 00:47:42.320]  Und damit der Anwendungsprozess auf der anderen Seite schon
+[00:47:42.320 --> 00:47:45.320]  mit seinen Operationen, seinen Aufgaben weitermachen kann,
+[00:47:45.320 --> 00:47:49.320]  bleibt eben entweder ein Betriebssystem kern selber
+[00:47:49.320 --> 00:47:53.320]  oder sogar in einem Cash auf der WLAN-Karte die Nachricht zum
+[00:47:53.320 --> 00:47:56.320]  Raussenden erstmal zwischen gespeichert.
+[00:47:56.320 --> 00:48:01.320]  So und auf der Empfänger-Seite haben wir es im Prinzip analog dazu.
+[00:48:01.320 --> 00:48:05.320]  Das Betriebssystem kriegt Daten über die WLAN-Karte
+[00:48:05.320 --> 00:48:09.320]  und muss erstmal den Prozess der Potenziell darauf wartet,
+[00:48:09.320 --> 00:48:13.320]  aufwecken und bis der dann bereit ist und sein Reitaufruf
+[00:48:13.320 --> 00:48:17.320]  oder das Receiveaufruf legen die Daten dann eben noch
+[00:48:17.320 --> 00:48:19.320]  in dem Eingangskorb.
+[00:48:19.320 --> 00:48:23.320]  Das heißt also bei echten Systemen finden wir beide Situationen
+[00:48:23.320 --> 00:48:25.320]  hier wieder.
+[00:48:25.320 --> 00:48:34.320]  So ein ganz konkretes Beispiel, wie man jetzt
+[00:48:34.320 --> 00:48:38.320]  solche verteilten Systeme modellieren kann,
+[00:48:38.320 --> 00:48:42.320]  habe ich einmal mitgebracht, als Beispiel von CSP,
+[00:48:42.320 --> 00:48:47.320]  Communicating Sequential Processes, von Tony Hau entwickelt
+[00:48:47.320 --> 00:48:55.320]  und eben als formalistische Methode, wie man Algorithmen,
+[00:48:55.320 --> 00:48:58.320]  die nebenläufig operieren, aufschreiben kann,
+[00:48:58.320 --> 00:49:02.320]  bei denen eben auch Nachrichten aus Zauber stattfinden soll
+[00:49:02.320 --> 00:49:08.320]  und das wurde erstmal als ein Kalkül definiert
+[00:49:08.320 --> 00:49:11.320]  mit Bleistift und Papier, also noch nicht wirklich als
+[00:49:11.320 --> 00:49:17.320]  ausführbares Programm nutzbar, wurde aber später ergänzt.
+[00:49:17.320 --> 00:49:20.320]  Es gab dann Programmiersprachen wie Ockham
+[00:49:20.320 --> 00:49:26.320]  für verteilte Systeme, die sich in der Zeit entwickelt worden ist,
+[00:49:26.320 --> 00:49:32.320]  aber auch heute gibt es mindestens Beweisersysteme,
+[00:49:32.320 --> 00:49:38.320]  also Modelchecker, die CSP-Syntags lesen können
+[00:49:38.320 --> 00:49:41.320]  und die dann eben zum Beispiel Aussagen darüber treffen,
+[00:49:41.320 --> 00:49:44.320]  ob ein System das so spezifiziert worden ist,
+[00:49:44.320 --> 00:49:46.320]  auch verklemmungsfrei arbeitet.
+[00:49:46.320 --> 00:49:51.320]  Das ist eine ganz wichtige Aufgabe von solchen Modelcheckern,
+[00:49:51.320 --> 00:49:56.320]  um bei sicherheitsrelevanten Systemen, also Sicherheit für Leib und Leben
+[00:49:56.320 --> 00:50:00.320]  bei solchen Systemen gewährleisten zu können,
+[00:50:00.320 --> 00:50:04.320]  dass man zum Beispiel keine Verklemmung zwischen den Prozessen hat,
+[00:50:04.320 --> 00:50:10.320]  meintwegen in einem Flugzeug, der Prozess, der für die Treibstoffzufuhr zuständig ist
+[00:50:10.320 --> 00:50:13.320]  und dann vielleicht irgendwelche anderen Prozesse,
+[00:50:13.320 --> 00:50:17.320]  die sich darauf verlassen, dass die Triebwerke mit Treibstoff versehen,
+[00:50:17.320 --> 00:50:22.320]  wirklich versehen werden, damit sie auch laufen.
+[00:50:22.320 --> 00:50:27.320]  Da möchte man, dass diese Systeme gut ineinandergreifen,
+[00:50:27.320 --> 00:50:30.320]  damit nicht mitten in der Luft irgendwann der Treibstoff ausgeht
+[00:50:30.320 --> 00:50:35.320]  und deswegen wird bei solchen Systemen typischerweise
+[00:50:35.320 --> 00:50:40.320]  eine CSP-Spezifikation oder etwas in der Art aufgeschrieben,
+[00:50:40.320 --> 00:50:45.320]  dass möglichst konkret die implementierte Software abbilden soll
+[00:50:45.320 --> 00:50:49.320]  oder die Software wird anschließend daraus überhaupt erst generiert
+[00:50:49.320 --> 00:50:54.320]  oder manuell geschrieben
+[00:50:54.320 --> 00:50:58.320]  und dann eben die Eigenschaften dieses komplexen Systems
+[00:50:58.320 --> 00:51:04.320]  per Modelchecker einmal überprüft, bevor man so ein System dann fertig entwickelt
+[00:51:04.320 --> 00:51:07.320]  und in die Luft schickt.
+[00:51:07.320 --> 00:51:13.320]  In anderen Systemen haben wir das auch, also zum Beispiel die Programmiensprache Erlang,
+[00:51:13.320 --> 00:51:16.320]  die von Ericsson entwickelt worden ist,
+[00:51:16.320 --> 00:51:23.320]  für die Netzkomponenten, die Ericsson als ehemals großer Mobilfunkanbieter,
+[00:51:23.320 --> 00:51:27.320]  also Mobilfunk-Hardware-Anbieter heute auch sehr stark
+[00:51:27.320 --> 00:51:31.320]  im sonstigen Rechnernetzebereich aktiv,
+[00:51:31.320 --> 00:51:35.320]  wo man eben auch in Herent nebenläufige Systeme hat
+[00:51:35.320 --> 00:51:37.320]  und Software dafür schreiben möchte.
+[00:51:37.320 --> 00:51:39.320]  Wenn ihr jemals in dem Bereich arbeitet,
+[00:51:39.320 --> 00:51:42.320]  werdet ihr möglicherweise mit Erlang in Kontakt kommen.
+[00:51:42.320 --> 00:51:49.320]  Und inzwischen haben wir einige dieser Aspekte
+[00:51:49.320 --> 00:51:52.320]  in vielen anderen Programmiersprachen auch,
+[00:51:52.320 --> 00:51:57.320]  insbesondere da, wo es sich mit wenig Zusatzaufwand umsetzen lässt.
+[00:51:57.320 --> 00:52:03.320]  Die wichtigste Notationen, die wir haben in CSP,
+[00:52:03.320 --> 00:52:07.320]  sind die Ausgabeanweisung und die Eingabeanweisung
+[00:52:07.320 --> 00:52:09.320]  und die Arbeiten synchron.
+[00:52:09.320 --> 00:52:14.320]  Bei der Ausgabe wird jetzt das SEND symbolisiert,
+[00:52:14.320 --> 00:52:16.320]  dadurch, dass man ein Ausrufezeichen hat
+[00:52:16.320 --> 00:52:22.320]  und vor dem Ausrufezeichen wird der Empfängerprozess spezifiziert.
+[00:52:22.320 --> 00:52:24.320]  Und dann kommt einfach die Nachricht,
+[00:52:24.320 --> 00:52:28.320]  die an diesen Prozess zu schicken sind, zu schicken ist
+[00:52:28.320 --> 00:52:32.320]  und wir haben das Synchron stattfindet,
+[00:52:32.320 --> 00:52:35.320]  die Gewissheit, dass diese Nachricht auch in Nullzeit
+[00:52:35.320 --> 00:52:37.320]  beim Empfängerprozess ankommt.
+[00:52:37.320 --> 00:52:43.320]  In realen Systemen, ich hatte Flugzeugbau schon als Beispiel angesetzt,
+[00:52:43.320 --> 00:52:48.320]  würde man zeitliche Verzögerungen entweder über Erweiterung
+[00:52:48.320 --> 00:52:51.320]  dieser Ursprungs-CSP Sprache einsetzen
+[00:52:51.320 --> 00:52:55.320]  oder eben Prozesse modellieren, die eine Verzögerung darstellen.
+[00:52:55.320 --> 00:52:57.320]  Das kann man natürlich auch hinbekommen.
+[00:52:57.320 --> 00:53:05.320]  Also wichtig ist, hier wird der Empfangsprozess direkt adressiert
+[00:53:05.320 --> 00:53:10.320]  und um auf der Empfängerseite des Receives zu realisieren,
+[00:53:10.320 --> 00:53:15.320]  wird auch klar gesagt, wenn von diesem Senderprozess etwas kommt
+[00:53:15.320 --> 00:53:19.320]  und das Receives durch das Fragezeichen symbolisiert,
+[00:53:19.320 --> 00:53:25.320]  dann wird die geschickte Nachricht eben als diese Variable repräsentiert.
+[00:53:25.320 --> 00:53:29.320]  Das ist sozusagen unser Pufferspeicher, der da zur Verfügung steht.
+[00:53:29.320 --> 00:53:33.320]  Hier unten ist ein Beispiel gezeigt,
+[00:53:33.320 --> 00:53:36.320]  da es jetzt schon echtes CSP zu finden.
+[00:53:36.320 --> 00:53:42.320]  Lokal definiert in einem Statement, hier durch ein Semikolon beendet,
+[00:53:42.320 --> 00:53:45.320]  der Prozess A eine Variable X,
+[00:53:45.320 --> 00:53:50.320]  weist der mit dieser Notation doppelpunkt gleich den Wert 1 zu
+[00:53:50.320 --> 00:53:55.320]  und sendet den Inhalt von X an den Prozess B.
+[00:53:55.320 --> 00:53:56.320]  Das seht ihr hier.
+[00:53:56.320 --> 00:54:02.320]  Dann vergeht Zeit über dieses Sendemedium, was auch immer das ist.
+[00:54:02.320 --> 00:54:04.320]  Das ist in CSP nicht weiter spezifiziert.
+[00:54:04.320 --> 00:54:09.320]  Es kann ein Rechnernetz sein, das kann eine Pipe sein, alles ist da möglich.
+[00:54:09.320 --> 00:54:16.320]  Würde der Prozess B, der gesagt hat von Prozess A,
+[00:54:16.320 --> 00:54:23.320]  möchte ich einen Wert lesen und der Wert soll bei mir lokal als Variable Y repräsentiert werden.
+[00:54:23.320 --> 00:54:28.320]  Blockiert dieses Receive so lange bis A was geschickt hat
+[00:54:28.320 --> 00:54:32.320]  und dann hätte Y den Wert 1 und wenn wir jetzt sagen,
+[00:54:32.320 --> 00:54:37.320]  wir schicken an den Prozess A als Bestätigung Y + 5 zurück,
+[00:54:37.320 --> 00:54:49.320]  dann wird eben der Wert 5 von Prozess A gelesen,
+[00:54:49.320 --> 00:54:53.320]  wieder unter der Voraussetzung, dass Prozess A jetzt gesagt hat,
+[00:54:53.320 --> 00:54:55.320]  ich möchte Daten von B empfangen
+[00:54:55.320 --> 00:55:00.320]  und in diesem Beispiel wird auch gleich der aktuelle Wert von X überschrieben durch den neuen Wert.
+[00:55:00.320 --> 00:55:04.320]  Wir haben also jetzt sozusagen ein Prozedurferneraufruf,
+[00:55:04.320 --> 00:55:07.320]  Prozess B soll für A eine Berechnung machen.
+[00:55:07.320 --> 00:55:12.320]  So und weil diese Operationen synchron stattfinden,
+[00:55:12.320 --> 00:55:17.320]  haben wir dann für beide Send-Operationen oder Kombinationen aus Send und Receive
+[00:55:17.320 --> 00:55:21.320]  dann natürlich jeweils ein Ronivu zwischen diesen beiden Prozessen.
+[00:55:21.320 --> 00:55:28.320]  So, für ernsthafte Anwendungen lassen sich strukturierte Daten übergeben,
+[00:55:28.320 --> 00:55:33.320]  zum Beispiel als Tupel, dieses Tupel hat auch noch einen Namen bekommen.
+[00:55:33.320 --> 00:55:36.320]  Wenn es nur darum geht, ein Ereignis zu signalisieren,
+[00:55:36.320 --> 00:55:39.320]  dann kann dieses Tupel auch einfach leer sein,
+[00:55:39.320 --> 00:55:42.320]  dann haben wir, schicken wir die leere Menge, aber haben eben immer noch gesagt,
+[00:55:42.320 --> 00:55:44.320]  es ist ein Signal, das wir verschickt haben.
+[00:55:44.320 --> 00:55:48.320]  Also das ist jetzt wirklich frei für uns Entwicklerinnen,
+[00:55:48.320 --> 00:55:51.320]  wie wir das modellieren wollen.
+[00:55:51.320 --> 00:55:57.320]  Und zum Beispiel könnte man damit jetzt so etwas wie Ereignisvariablen
+[00:55:57.320 --> 00:55:59.320]  mehr oder weniger gut abbilden,
+[00:55:59.320 --> 00:56:02.320]  nur dass wir auf der rechten Seite keinen Weight haben,
+[00:56:02.320 --> 00:56:06.320]  sondern das Receive für Signal.
+[00:56:06.320 --> 00:56:14.320]  So, was besonders wichtig ist und was eben CSP als Programmiersprache
+[00:56:14.320 --> 00:56:17.320]  mehr oder weniger einmalig macht,
+[00:56:17.320 --> 00:56:20.320]  wenn man jetzt von speziellen Sprachen wie Occam oder Erlang,
+[00:56:20.320 --> 00:56:25.320]  die sich praktisch aus dieser Denkweise ableiten, absieht.
+[00:56:25.320 --> 00:56:30.320]  Wir haben ja ganz oft in einem Prozess, hier in einem Empfängerprozess,
+[00:56:30.320 --> 00:56:38.320]  die Situation, dass N unterschiedliche sendende Prozesse zu einem Zeitpunkt verschicken können.
+[00:56:38.320 --> 00:56:40.320]  Wir wissen aber nicht, in welcher Reihenfolge,
+[00:56:40.320 --> 00:56:46.320]  dass wenn ich dann über Nachrichten austausche oder beziehungsweise über das,
+[00:56:46.320 --> 00:56:50.320]  dass die Soccer-Kommunikation in UNIX reden werde,
+[00:56:50.320 --> 00:56:54.320]  werdet ihr sehen, dafür gibt es eine eigene Anweisung,
+[00:56:54.320 --> 00:57:00.320]  die praktisch sagt, prüf mal immer meine verschiedenen Feldescriptoren ab.
+[00:57:00.320 --> 00:57:04.320]  In CSP ist das eingebaut und gesagt wird,
+[00:57:04.320 --> 00:57:10.320]  wir können nicht deterministisch von P1, P2 oder P3 Dinge empfangen,
+[00:57:10.320 --> 00:57:14.320]  also an P4, und wenn das der Fall ist,
+[00:57:14.320 --> 00:57:16.320]  dann sollen folgende Sachen geschehen.
+[00:57:16.320 --> 00:57:20.320]  Dafür hat Dijkstra die sogenannten Guarded-Komans
+[00:57:20.320 --> 00:57:23.320]  sogar schon vor CSP eingeführt,
+[00:57:23.320 --> 00:57:29.320]  mit der Notation, dass wir eine eckige Öffnung,
+[00:57:29.320 --> 00:57:33.320]  eine eckige Klammer haben, dann kommt eine Liste dieser Guarded-Komans
+[00:57:33.320 --> 00:57:38.320]  und dann schließt sich dieser Block mit einer eckigen Klammer.
+[00:57:38.320 --> 00:57:43.320]  Und das Symbol war so ein kleines Rechteck,
+[00:57:43.320 --> 00:57:48.320]  was dafür verwendet worden ist, wo nicht deterministisch gesagt wird,
+[00:57:48.320 --> 00:57:51.320]  wenn die Bedingung Guard 1 zutrifft,
+[00:57:51.320 --> 00:57:55.320]  dann soll Anweisung 1 oder eine Folge von Anweisungen,
+[00:57:55.320 --> 00:57:59.320]  die hier als Anweisung 1 abgekürzt worden ist, passieren.
+[00:57:59.320 --> 00:58:02.320]  Wenn die zweite Bedingung Guard 2 zutrifft,
+[00:58:02.320 --> 00:58:05.320]  dann Anweisung 2 und so weiter.
+[00:58:05.320 --> 00:58:08.320]  Das wird in CSP direkt verwendet
+[00:58:08.320 --> 00:58:12.320]  und so könnten wir in P4, dem empfangenen Prozess, sagen,
+[00:58:12.320 --> 00:58:17.320]  wenn P1 was sendet, passieren Dinge P2, P3 und so weiter.
+[00:58:17.320 --> 00:58:21.320]  Also genau die Umsetzung dieser Guarded-Komans.
+[00:58:21.320 --> 00:58:26.320]  Und Bedingung bedeutet immer, die Nachricht ist empfangen worden
+[00:58:26.320 --> 00:58:29.320]  und es gibt den sendenden Prozess überhaupt noch.
+[00:58:29.320 --> 00:58:32.320]  Also wenn es in dieser Prozesse gar nicht gibt,
+[00:58:32.320 --> 00:58:35.320]  dann fällt sozusagen diese Bedingung komplett weg,
+[00:58:35.320 --> 00:58:37.320]  weil sie nicht mehr erfüllbar ist.
+[00:58:37.320 --> 00:58:43.320]  Das ist auch ein interessanter Fall.
+[00:58:43.320 --> 00:58:48.320]  Sollten jetzt zwei Prozesse genau gleichzeitig senden,
+[00:58:48.320 --> 00:58:50.320]  also Bedingungen gleichzeitig zutreffen,
+[00:58:50.320 --> 00:58:53.320]  dann wird einfach eine nicht deterministisch,
+[00:58:53.320 --> 00:58:57.320]  oder dann haben wir eine nicht deterministische Reihenfolge.
+[00:58:57.320 --> 00:59:01.320]  Und was wir noch haben können, wenn sich Bedingungen überschneiden,
+[00:59:01.320 --> 00:59:04.320]  hier nicht der Fall, aber wir könnten zum Beispiel sagen,
+[00:59:04.320 --> 00:59:12.320]  dass P1 hier nochmal auftaucht und vielleicht eben auch etwas senden kann,
+[00:59:12.320 --> 00:59:18.320]  dann würde die Auswahl zwischen den beiden auch nicht deterministisch passieren.
+[00:59:18.320 --> 00:59:23.320]  Und das kann man sich natürlich bei vielen Anwendungen ganz gut zu Nutze machen.
+[00:59:23.320 --> 00:59:27.320]  Da muss man nicht so genau darüber nachdenken, das jungte Fälle zu erzeugen.
+[00:59:27.320 --> 00:59:31.320]  Also A kleiner gleich B und A größer gleich B,
+[00:59:31.320 --> 00:59:34.320]  da gibt es natürlich den Fall A gleich B
+[00:59:34.320 --> 00:59:42.320]  und dann würde eine dieser beiden Bedingungen einfach zufällig ausgewählt.
+[00:59:42.320 --> 00:59:45.320]  Für die Maximumfunktion ist das kein Problem,
+[00:59:45.320 --> 00:59:48.320]  weil A gleich B, das heißt also, das Ergebnis wäre nie gleich.
+[00:59:48.320 --> 00:59:52.320]  Beim Absolutwert kann man das im Prinzip für den Fall Null auch so machen,
+[00:59:52.320 --> 00:59:57.320]  hier ist noch ein neues Sprachmittel eingeführt worden,
+[00:59:57.320 --> 01:00:01.320]  Skip sagt eben, das ist einfach no-op, da passiert einfach nichts.
+[01:00:01.320 --> 01:00:05.320]  Aber wir haben zumindest alle Bedingungen abgedeckt
+[01:00:05.320 --> 01:00:10.320]  und das war hier wichtig, um hinzuschreiben,
+[01:00:10.320 --> 01:00:15.320]  dass das eben auch Werte größer gleich Null geschickt werden können.
+[01:00:15.320 --> 01:00:19.320]  So ein bisschen abkürzende Schreibweise,
+[01:00:19.320 --> 01:00:22.320]  weil sie gleich in einem kleinen Beispiel noch mal auftaucht,
+[01:00:22.320 --> 01:00:30.320]  wenn wir wie in den oberen Beispielen irgendwelche Funktionen haben,
+[01:00:30.320 --> 01:00:36.320]  die eigentlich das Gleiche tun, nur in unterschiedlichen Instanzen.
+[01:00:36.320 --> 01:00:42.320]  Beispiel, wir gucken gleich auf dieses Problem mit den Speisen in Philosophen,
+[01:00:42.320 --> 01:00:46.320]  das natürlich wie gemacht ist für CSP und Model Checker,
+[01:00:46.320 --> 01:00:49.320]  weil Model Checker dann herausfinden kann,
+[01:00:49.320 --> 01:00:53.320]  ob dieses System verklemmungsfrei ist oder nicht,
+[01:00:53.320 --> 01:00:57.320]  weil es einfach alle Möglichkeiten durchprobieren kann.
+[01:00:57.320 --> 01:01:02.320]  Und da würden wir dann eben sagen, wir haben eine Anzahl Philosophen,
+[01:01:02.320 --> 01:01:05.320]  meintwegen 1 bis 5, Orn könnten dann eben sagen,
+[01:01:05.320 --> 01:01:09.320]  i doppel.1 und in dem Fall dann bis 5,
+[01:01:09.320 --> 01:01:13.320]  Orn sagen dann, Philosoph macht irgendwas
+[01:01:13.320 --> 01:01:15.320]  und dann soll irgendeine Anweisung passieren.
+[01:01:15.320 --> 01:01:20.320]  Also das, was wir als Parameter in anderen Programmiersprachen kennen
+[01:01:20.320 --> 01:01:24.320]  oder in der Mathematik, das wir in kleinen Index unten ran schreiben,
+[01:01:24.320 --> 01:01:26.320]  können wir hier auch machen.
+[01:01:26.320 --> 01:01:31.320]  Und um ein bisschen Algorithmen spezifizieren zu können,
+[01:01:31.320 --> 01:01:34.320]  gibt es auch eine Weihschleife,
+[01:01:34.320 --> 01:01:40.320]  wo wir mit vor dem Block einfach ein Sternchen schreiben
+[01:01:40.320 --> 01:01:42.320]  und sagen, es gibt eine Wiederholung
+[01:01:42.320 --> 01:01:45.320]  und hier ist die Abbruchbedingungen sozusagen,
+[01:01:45.320 --> 01:01:52.320]  dass P1 existiert, denn dann können wir Nachrichten von P1 empfangen
+[01:01:52.320 --> 01:01:57.320]  und immer, wenn wir das tun, wird diese Nachricht in diesem Fall an P2 weitergeschickt.
+[01:01:57.320 --> 01:02:00.320]  Das ist also so ein Pufferprozess, der auf der einen Seite was empfängt
+[01:02:00.320 --> 01:02:02.320]  und auf der anderen Seite weiter schickt.
+[01:02:02.320 --> 01:02:05.320]  Das haben wir vorhin mal gesehen,
+[01:02:05.320 --> 01:02:08.320]  wenn man nur Symkrone Primitiven zur Verfügung hat,
+[01:02:08.320 --> 01:02:11.320]  wie wir das hier haben, dann könnte man Asymkronen,
+[01:02:11.320 --> 01:02:15.320]  also P1 und P2, voneinander entkoppeln,
+[01:02:15.320 --> 01:02:20.320]  indem man diesen Pufferprozess als Weihschleife dazwischen setzt.
+[01:02:20.320 --> 01:02:27.320]  So, und Prozesse sind eigentlich genau diese nebenläufigen Blöcke,
+[01:02:27.320 --> 01:02:30.320]  oder Blöcke, wie wir sie bisher haben.
+[01:02:30.320 --> 01:02:35.320]  Eben hatten wir so ein kleines Rechteck,
+[01:02:35.320 --> 01:02:39.320]  um zu zeigen, das sind GARDED-Komans für unsere Alternativanweisung
+[01:02:39.320 --> 01:02:41.320]  für die nebenläufigen Prozesse.
+[01:02:41.320 --> 01:02:44.320]  Gibt es jetzt einfach zwei senkrechte Striche,
+[01:02:44.320 --> 01:02:47.320]  Anzeichen von Parallelität.
+[01:02:47.320 --> 01:02:50.320]  Und hier hätten wir einen Prozess-Druckserver,
+[01:02:50.320 --> 01:02:55.320]  der spezifiziert als eine Folge von Anweisungen,
+[01:02:55.320 --> 01:02:58.320]  wo jetzt nicht genau gesagt ist, was das gerade sein soll.
+[01:02:58.320 --> 01:03:05.320]  Und dann N-Druck-Client, hier eben über diesen Index,
+[01:03:05.320 --> 01:03:07.320]  die auch irgendwas machen.
+[01:03:07.320 --> 01:03:12.320]  Also hier hätten wir jetzt auf einmal N+1-Prozesse spezifiziert,
+[01:03:12.320 --> 01:03:15.320]  die parallel zueinander ablaufen.
+[01:03:15.320 --> 01:03:19.320]  So erstmal nichts miteinander zu tun haben.
+[01:03:19.320 --> 01:03:22.320]  Bei der Implementierung würde man natürlich dann sagen,
+[01:03:22.320 --> 01:03:26.320]  Druckserver hat GARDED-Komans, die sagen,
+[01:03:26.320 --> 01:03:28.320]  von Druck-Client-I wird irgendwas empfangen
+[01:03:28.320 --> 01:03:34.320]  und dann auf dem Ausgabe-Medium ausgegeben.
+[01:03:34.320 --> 01:03:37.320]  So, wenn wir keine Schleife einbauen,
+[01:03:37.320 --> 01:03:40.320]  oder wir können theoretisch auch Rekursionen einbauen,
+[01:03:40.320 --> 01:03:43.320]  wenn wir sagen, ein Folgezustand eines Prozesses
+[01:03:43.320 --> 01:03:45.320]  ist wieder sein Anfangszustand,
+[01:03:45.320 --> 01:03:52.320]  dann haben wir Rekursionen mit spezifiziert.
+[01:03:52.320 --> 01:03:55.320]  Wenn wir das nicht haben, dann können wir einfach
+[01:03:55.320 --> 01:03:57.320]  eine Folge von Anweisungen abarbeiten
+[01:03:57.320 --> 01:04:01.320]  und dann ist der Prozess zu Ende.
+[01:04:01.320 --> 01:04:04.320]  Andere ist ein Prozess terminiert,
+[01:04:04.320 --> 01:04:08.320]  wenn es kein Partnerprozess mehr gibt,
+[01:04:08.320 --> 01:04:10.320]  mit dem ein Rendezvous,
+[01:04:10.320 --> 01:04:13.320]  also ein Nachrichtenaustausch stattfinden könnte.
+[01:04:13.320 --> 01:04:16.320]  Denn dann ist passiert in dem System so recht nichts mehr
+[01:04:16.320 --> 01:04:18.320]  und natürlich nur für den Fall,
+[01:04:18.320 --> 01:04:23.320]  dass da auch wirklich Sende- und Empfangsoperationen stattfinden.
+[01:04:23.320 --> 01:04:27.320]  So und bei den GARDED-Komans oder unserer Weilschleife
+[01:04:27.320 --> 01:04:30.320]  ist es eben auch so, dass die abgebrochen werden,
+[01:04:30.320 --> 01:04:35.320]  wenn die jeweilige Bedingung nicht mehr erfüllt sein kann.
+[01:04:35.320 --> 01:04:39.320]  So kommen wir noch schnell zu den speisenden Philosophen.
+[01:04:39.320 --> 01:04:42.320]  Die würden wir jetzt einfach so spezifizieren,
+[01:04:42.320 --> 01:04:47.320]  dass wir die Prozesse Philosophen 0 bis 4 haben.
+[01:04:47.320 --> 01:04:51.320]  Zur Erinnerung, das ist jetzt als Block in eckigen Klammern,
+[01:04:51.320 --> 01:04:54.320]  die abkürzende Schreibweise für die Parallelität,
+[01:04:54.320 --> 01:04:57.320]  Philosoph 0, Philosoph 1 und so weiter.
+[01:04:57.320 --> 01:05:02.320]  Und was die tun, beschreiben wir als Block, der hier "Phil" genannt ist.
+[01:05:02.320 --> 01:05:06.320]  Und zur Wiederholung nochmal implementiert mit Simmerfohren war das so,
+[01:05:06.320 --> 01:05:11.320]  dass wir die S-Stäbchen mit Simmerfohren,
+[01:05:11.320 --> 01:05:15.320]  die mit 1 initialisiert sind, realisieren
+[01:05:15.320 --> 01:05:19.320]  und an die Plätze 0 bis 4 verteilen.
+[01:05:19.320 --> 01:05:23.320]  Deswegen eben ein Array mit 5 Elementen.
+[01:05:23.320 --> 01:05:29.320]  Und um die Anzahl der Philosophen, die gleichzeitig am Tisch sitzen
+[01:05:29.320 --> 01:05:33.320]  und deswegen gleichzeitig erst ein Stäbchen nehmen
+[01:05:33.320 --> 01:05:36.320]  und dann das zweite, das seht ihr hier unten,
+[01:05:36.320 --> 01:05:40.320]  den Aufruf der Methoden P auf Stickplatznummer
+[01:05:40.320 --> 01:05:44.320]  und Stickplatznummer i+1 beziehungsweise für die letzte 4,
+[01:05:44.320 --> 01:05:48.320]  würden wir dann eben, ne, 5, würde praktisch auf 0 dann
+[01:05:48.320 --> 01:05:51.320]  über diese Modularoperation abgebildet werden,
+[01:05:51.320 --> 01:05:53.320]  Runden-Tisch haben.
+[01:05:53.320 --> 01:05:59.320]  Diesen Bereich schützen wir dadurch, dass einer von 4 Stühlen
+[01:05:59.320 --> 01:06:02.320]  eingenommen wird und damit ist sichergestellt,
+[01:06:02.320 --> 01:06:06.320]  dass mindestens ein Philosoph 2 S-Stäbchen aufnehmen kann.
+[01:06:06.320 --> 01:06:12.320]  Der würde dann damit speisen und anschließend beide wieder freigeben.
+[01:06:12.320 --> 01:06:18.320]  Das war die Simmerfohreimplementierung angelehnt an C++
+[01:06:18.320 --> 01:06:22.320]  und das bauen wir jetzt in CSP nach.
+[01:06:22.320 --> 01:06:30.320]  Also unsere Hilfsprozesse sind 5 S-Stäbchen, 0 bis 4
+[01:06:30.320 --> 01:06:36.320]  und der Tisch, der nämlich eben dann auch eingeschränkt werden soll,
+[01:06:36.320 --> 01:06:39.320]  weil es nur einen gibt, haben wir hier keine Indizierung
+[01:06:39.320 --> 01:06:44.320]  und weil es eben 11 unterschiedliche Prozesse sind,
+[01:06:44.320 --> 01:06:47.320]  haben wir hier dann mal dieses Parallelzeichen,
+[01:06:47.320 --> 01:06:52.320]  um die, die unterschiedlich sind, dann auch deutlich zu kennzeichnen.
+[01:06:52.320 --> 01:06:58.320]  Unser Prozess "Fil", hier oben als Block einfach benannt,
+[01:06:58.320 --> 01:07:01.320]  würde so aussehen, dass wir eine Weihschleife haben,
+[01:07:01.320 --> 01:07:05.320]  deren Ausgangsbedingungen immer erfüllt ist,
+[01:07:05.320 --> 01:07:09.320]  also eine Endloschleife, weil das für unser System am meisten Sinn ergibt
+[01:07:09.320 --> 01:07:16.320]  und da wir synchronen Nachrichten austausch haben,
+[01:07:16.320 --> 01:07:22.320]  blockieren dieses Senden und, na hier haben wir nun Senden,
+[01:07:22.320 --> 01:07:24.320]  aber auf der Gegenseite dann das Empfangen,
+[01:07:24.320 --> 01:07:30.320]  die jeweiligen Prozesse so lange, bis diese Aktion wirklich passiert ist.
+[01:07:30.320 --> 01:07:35.320]  Also wir sagen am Tisch, also dem Prozess "Table"
+[01:07:35.320 --> 01:07:40.320]  schicken wir eine Nachricht setzen, sieht hier aus wie ein Funktionsaufruf
+[01:07:40.320 --> 01:07:43.320]  und wirklich schicken wir einfach eine Ereignis,
+[01:07:43.320 --> 01:07:46.320]  eine Nachricht, die so definiert ist,
+[01:07:46.320 --> 01:07:50.320]  dass sie für uns das Ereignis philosophisch hin realisiert.
+[01:07:50.320 --> 01:07:55.320]  Und die Modellierung ist eben so gedacht, dass es nur funktioniert,
+[01:07:55.320 --> 01:07:58.320]  also der Table-Prozess nur empfangsbereit ist,
+[01:07:58.320 --> 01:08:01.320]  wenn noch nicht alle vier Plätze belegt sind.
+[01:08:01.320 --> 01:08:08.320]  So ähnlich bei den S-Stäbchen, Stick i und Stick i+1 Modulo 5,
+[01:08:08.320 --> 01:08:13.320]  da sorgen wir eben auch darüber dafür,
+[01:08:13.320 --> 01:08:16.320]  dass dieses Stäbchen nur dann aufgenommen wird,
+[01:08:16.320 --> 01:08:21.320]  wenn kein anderer Philosoph ist im Moment in der Hand hält.
+[01:08:21.320 --> 01:08:26.320]  So, und gegen ein Stück ist dann Stäbchen wieder ablegen
+[01:08:26.320 --> 01:08:28.320]  und vom Tisch aufstehen.
+[01:08:28.320 --> 01:08:36.320]  So, damit das funktioniert, haben wir zum einen diese Stäbchenprozesse Stick.
+[01:08:36.320 --> 01:08:41.320]  Die sind ja indiziert, hier oben seht ihr es nochmal über ihr i,
+[01:08:41.320 --> 01:08:47.320]  die im Prinzip mit den Sitzplatznummern korrespondiert.
+[01:08:47.320 --> 01:08:50.320]  Das heißt, wir haben eine Endloschleife,
+[01:08:50.320 --> 01:08:55.320]  wo Philosoph i dieses Stäbchen aufnehmen kann.
+[01:08:55.320 --> 01:09:00.320]  Und wenn das passiert ist, dann würde dieser Prozess
+[01:09:00.320 --> 01:09:02.320]  im nächsten Schritt so lange blockieren,
+[01:09:02.320 --> 01:09:08.320]  bis das niederlegen Event von demselben Philosoph empfangen worden ist.
+[01:09:08.320 --> 01:09:14.320]  Also das bedeutet hier praktisch dieses Stäbchen aufnehmen
+[01:09:14.320 --> 01:09:17.320]  und dann ist das Stäbchen so lange nicht verfügbar für andere,
+[01:09:17.320 --> 01:09:21.320]  bis es wieder abgelegt worden ist,
+[01:09:21.320 --> 01:09:25.320]  weil wenn der Prozess in diesem Zustand ist,
+[01:09:25.320 --> 01:09:28.320]  ja gerade diese Bedingungen, diese Vorbedingungen nicht erfüllt werden,
+[01:09:28.320 --> 01:09:31.320]  kann durch einen anderen Philosophen,
+[01:09:31.320 --> 01:09:37.320]  weil der ja so lange blockiert, bis dieser Stäbchenprozess da gelandet ist.
+[01:09:37.320 --> 01:09:44.320]  So, das haben wir für zwei Stäbchen simultan zueinander.
+[01:09:44.320 --> 01:09:49.320]  Also auch hier ist es eben, Philosoph nimmt Stäbchen auf
+[01:09:49.320 --> 01:09:53.320]  und würde es entsprechend wieder ablegen.
+[01:09:53.320 --> 01:09:58.320]  So einfach um deutlich zu machen, dass es eins von beiden sein kann.
+[01:09:58.320 --> 01:10:02.320]  Könnte man im Prinzip, glaube ich, auch wegoptimieren,
+[01:10:02.320 --> 01:10:04.320]  wenn man es nicht hinschreiben will,
+[01:10:04.320 --> 01:10:07.320]  aber dann wird dieses, ne, geht gar nicht,
+[01:10:07.320 --> 01:10:10.320]  sondern wir brauchen es tatsächlich,
+[01:10:10.320 --> 01:10:12.320]  weil dieser Prozess dann ja gerade nicht mehr
+[01:10:12.320 --> 01:10:15.320]  in dem entsprechend anderen Zustand ist.
+[01:10:15.320 --> 01:10:18.320]  Also immer zwei Stäbchen werden hier
+[01:10:18.320 --> 01:10:21.320]  einem Philosophen zugeordnet.
+[01:10:21.320 --> 01:10:27.320]  Der Tableprozess sieht im Prinzip ähnlich aus,
+[01:10:27.320 --> 01:10:30.320]  nur dass wir hier eine lokale variabile Gäste haben,
+[01:10:30.320 --> 01:10:36.320]  um mit zu zählen, wie viele Stühle gerade schon besetzt sind,
+[01:10:36.320 --> 01:10:39.320]  wenn wir es auf Null initialisiert,
+[01:10:39.320 --> 01:10:44.320]  und sagen jetzt im Prinzip, wir haben fünf Prozesse
+[01:10:44.320 --> 01:10:47.320]  und solange Gäste kleiner vier ist,
+[01:10:47.320 --> 01:10:51.320]  können wir noch ein weiterer Stuhl belegt werden
+[01:10:51.320 --> 01:10:54.320]  und egal von welchem dieser fünf Prozesse,
+[01:10:54.320 --> 01:10:58.320]  deswegen haben wir hier fünf Varianten davon.
+[01:10:58.320 --> 01:11:01.320]  Und dieses "i" taucht bei dem jeweiligen Philosophen auf.
+[01:11:01.320 --> 01:11:04.320]  Also irgendein Philosoph kann sich setzen
+[01:11:04.320 --> 01:11:08.320]  und wenn das so ist, dann wird die lokale Variable um eins erhöht.
+[01:11:08.320 --> 01:11:11.320]  Solange bis irgendwann die Zahl vier erreicht ist
+[01:11:11.320 --> 01:11:13.320]  und dann ist diese grüne Vorbedingung
+[01:11:13.320 --> 01:11:16.320]  "Gäste kleiner vier nicht mehr erfüllt".
+[01:11:16.320 --> 01:11:19.320]  Und das Freigeben geht eben darüber,
+[01:11:19.320 --> 01:11:25.320]  dass ein Philosoph "i" vom Platz, den er gerade einnimmt, aufsteht.
+[01:11:25.320 --> 01:11:29.320]  Und wenn das der Fall ist, können wir die Gästeanzahl reduzieren
+[01:11:29.320 --> 01:11:31.320]  und wir wissen, dass sie nicht Null sein kann,
+[01:11:31.320 --> 01:11:33.320]  weil sonst kein Philosoph aufstehen würde.
+[01:11:33.320 --> 01:11:38.320]  So haben wir ja den Philosophenprozess realisiert.
+[01:11:38.320 --> 01:11:43.320]  So, das ist eine Möglichkeit,
+[01:11:43.320 --> 01:11:45.320]  wie man mit "Gadet Comance"
+[01:11:45.320 --> 01:11:49.320]  dieses speisende Philosophenproblem realisieren kann.
+[01:11:49.320 --> 01:11:55.320]  Und um jetzt noch ein anderes Beispiel zu bringen,
+[01:11:55.320 --> 01:11:58.320]  das für verteilte Systeme
+[01:11:58.320 --> 01:12:01.320]  ein sehr hervorragendes Beispiel ist,
+[01:12:01.320 --> 01:12:03.320]  um nachzuweisen,
+[01:12:03.320 --> 01:12:07.320]  dass verteilte Systeme wirklich Vorteile bringen können
+[01:12:07.320 --> 01:12:10.320]  oder nebenläufig zueinander arbeiten,
+[01:12:10.320 --> 01:12:13.320]  ist das Primzahl sieb des Eratosthenes.
+[01:12:13.320 --> 01:12:15.320]  Da geht es ja darum,
+[01:12:15.320 --> 01:12:19.320]  dass man einen einfachen Algorithmus haben möchte,
+[01:12:19.320 --> 01:12:22.320]  um zumindest kleine Primzahlen
+[01:12:22.320 --> 01:12:25.320]  sehr schnell identifizieren zu können.
+[01:12:25.320 --> 01:12:29.320]  Und Primzahlen zeichnen sich ja dadurch aus,
+[01:12:29.320 --> 01:12:34.320]  dass sie durch keine Teile haben, außer eins,
+[01:12:34.320 --> 01:12:37.320]  die sich selber, das sind ja die beiden Teile,
+[01:12:37.320 --> 01:12:40.320]  die jede Zahl hat, aber eine Primzahl hat eben keine anderen.
+[01:12:40.320 --> 01:12:46.320]  Und das bedeutet, eins und zwei sind offensichtlich Primzahlen.
+[01:12:46.320 --> 01:12:48.320]  Eins haben wir hier ausgenommen,
+[01:12:48.320 --> 01:12:54.320]  weil da gibt es immer ein bisschen Definitionsdiskussionen darüber.
+[01:12:54.320 --> 01:12:57.320]  Eine Primzahl hat genau zwei Teile,
+[01:12:57.320 --> 01:13:00.320]  dann fällt die eins plötzlich raus aus dem System.
+[01:13:00.320 --> 01:13:03.320]  Deswegen fangen wir einfach mal bei zwei an.
+[01:13:03.320 --> 01:13:07.320]  Offensichtlich können wir alle Gradenzahlen außer der zwei,
+[01:13:07.320 --> 01:13:11.320]  die ja tatsächlich die Definition der Primzahl perfekt erfüllt.
+[01:13:11.320 --> 01:13:15.320]  Alle größeren Gradenzahlen können wir von vornherein ausschließen,
+[01:13:15.320 --> 01:13:18.320]  weil wir wissen, dass die den Teiler zwei haben.
+[01:13:18.320 --> 01:13:25.320]  Für die anderen arbeitet das siebtes Eratosthenes so,
+[01:13:25.320 --> 01:13:29.320]  dass wir, wenn wir eine Primzahl schon gefunden haben,
+[01:13:29.320 --> 01:13:34.320]  zum Beispiel die drei als kleinste, nicht besondere Primzahl,
+[01:13:34.320 --> 01:13:39.320]  bei ihrem Quadrat, also dann sagen wir, das ist eine Primzahl,
+[01:13:39.320 --> 01:13:42.320]  die hat eben nur diese bekannten Teile.
+[01:13:42.320 --> 01:13:50.320]  Und dann würden wir bei ihrem Quadrat anfangen, weiter zu sieben,
+[01:13:50.320 --> 01:13:55.320]  indem wir von dort beginnen, alle Vielfacher aussieben.
+[01:13:55.320 --> 01:13:57.320]  Warum bei dem Quadrat?
+[01:13:57.320 --> 01:14:01.320]  Weil diese Primzahl selber keine niedrigeren Teile haben kann,
+[01:14:01.320 --> 01:14:03.320]  sonst wären es keine Primzahlen.
+[01:14:03.320 --> 01:14:06.320]  Und die anderen, die wir dort noch haben,
+[01:14:06.320 --> 01:14:08.320]  werden in den nächsten Schritten gefunden.
+[01:14:08.320 --> 01:14:13.320]  Deswegen kann man das da ein bisschen auf diese Art optimieren.
+[01:14:13.320 --> 01:14:16.320]  Also nur die Gradenzahlen werden untersucht,
+[01:14:16.320 --> 01:14:19.320]  und dann fangen wir an, wenn wir die drei gefunden haben,
+[01:14:19.320 --> 01:14:27.320]  streichen wir die neun weg, die, ja, kann man überlegen,
+[01:14:27.320 --> 01:14:32.320]  die zwölf würden wir auf anderem Weg, nämlich bei den Gradenzahlen,
+[01:14:32.320 --> 01:14:34.320]  sowieso finden.
+[01:14:34.320 --> 01:14:40.320]  Dann hätten wir 12 plus 3, die 15 würde weggestrichen und so weiter.
+[01:14:40.320 --> 01:14:46.320]  Und im Prinzip kann man das jetzt bis zu einer maximalen Zahl,
+[01:14:46.320 --> 01:14:48.320]  die man sich gesetzt hat, machen.
+[01:14:48.320 --> 01:14:52.320]  Und dann mit der nächsten Zahl, die noch nicht weggestrichen ist,
+[01:14:52.320 --> 01:14:55.320]  die dann eine Primzahl sein muss, weitermachen.
+[01:14:55.320 --> 01:14:59.320]  Das wäre in diesem Fall die fünf und macht dasselbe dann noch mal.
+[01:14:59.320 --> 01:15:02.320]  Und es ist natürlich jetzt naheliegend zu sagen,
+[01:15:02.320 --> 01:15:05.320]  während wir mit einer Primzahl dieses Wegstreichen machen,
+[01:15:05.320 --> 01:15:09.320]  kann ein anderer Prozess ja schon mit der nächsten beginnen
+[01:15:09.320 --> 01:15:11.320]  und das auch noch machen.
+[01:15:11.320 --> 01:15:16.320]  Darüber lässt sich dieses Primzahl sieb relativ leicht parallelisieren.
+[01:15:16.320 --> 01:15:20.320]  Und dann brauchen wir noch irgendein Endekriterium,
+[01:15:20.320 --> 01:15:22.320]  wenn man es jetzt wirklich implementieren möchte.
+[01:15:22.320 --> 01:15:27.320]  Und würde eben sagen, bis zu der Wurzel aus der größten Zahl,
+[01:15:27.320 --> 01:15:30.320]  die wir zum Beispiel darstellen können in unserem System,
+[01:15:30.320 --> 01:15:35.320]  würden wir jetzt vorgehen, weil wir ja bei p² beginnen,
+[01:15:35.320 --> 01:15:40.320]  würden wir dann automatisch im Idealfall bei Max-Num-Landen
+[01:15:40.320 --> 01:15:42.320]  und nicht darüber hinausgehen.
+[01:15:42.320 --> 01:15:50.320]  So, in c++ würde man das jetzt ohne große Optimierung,
+[01:15:50.320 --> 01:15:51.320]  ihr werdet sofort sehen,
+[01:15:51.320 --> 01:15:56.320]  dass das kann man optimieren in etwa so machen, wie hier gezeigt,
+[01:15:56.320 --> 01:15:59.320]  passt zwar auf eine Folie, ist aber schwer zu erkennen,
+[01:15:59.320 --> 01:16:02.320]  deswegen greif ich mal eben die interessanten Dinge heraus.
+[01:16:02.320 --> 01:16:06.320]  Wir initialisieren, indem wir einmal durch unser Array,
+[01:16:06.320 --> 01:16:10.320]  einfach diese Zahlen, die wir eben hatten zum Wegstreichen,
+[01:16:10.320 --> 01:16:14.320]  als Flags, als bultsche Werte repräsentiert,
+[01:16:14.320 --> 01:16:18.320]  false soll sagen, ist keine Primzahl, true soll sagen,
+[01:16:18.320 --> 01:16:20.320]  könnte eine Primzahl sein.
+[01:16:20.320 --> 01:16:22.320]  Und wenn wir einmal durch sind,
+[01:16:22.320 --> 01:16:25.320]  sind nur noch die Felder auf true gesetzt,
+[01:16:25.320 --> 01:16:28.320]  deren Index wirklich eine, also deren Laufnummer,
+[01:16:28.320 --> 01:16:30.320]  wirklich eine Primzahl ist.
+[01:16:30.320 --> 01:16:34.320]  Und daran seht ihr auch, wenn wir dieses Array definieren
+[01:16:34.320 --> 01:16:37.320]  und dann erstmal bei der Initialisierung,
+[01:16:37.320 --> 01:16:41.320]  außer der zwei alle geraden Zahlen sofort wegstreichen,
+[01:16:41.320 --> 01:16:45.320]  dann hätte man natürlich auch die Arraygröße halbieren können,
+[01:16:45.320 --> 01:16:47.320]  zwei als Sonderfall rausnehmen
+[01:16:47.320 --> 01:16:50.320]  und dann mit dem halben Speicherplatz arbeiten.
+[01:16:50.320 --> 01:16:53.320]  Das ist also einigermaßen ineffizient hier gelöst,
+[01:16:53.320 --> 01:16:58.320]  aber das macht das Berechnen der Index-Werte ein bisschen einfacher.
+[01:16:58.320 --> 01:17:00.320]  Also hier setzen wir,
+[01:17:00.320 --> 01:17:07.320]  sieb i soll immer dann auf true gesetzt werden,
+[01:17:07.320 --> 01:17:15.320]  wenn das unterste Bit, also wir haben ja als Kaufmanns- und als Bitweise-Verundung
+[01:17:15.320 --> 01:17:19.320]  mit dem Wert eins, die rechts nochmal gezeigt,
+[01:17:19.320 --> 01:17:25.320]  eine gerade Zahl hätte dort als unterstes Bit immer die null.
+[01:17:25.320 --> 01:17:29.320]  Und deswegen können wir gerade Zahlen relativ leicht aussortieren,
+[01:17:29.320 --> 01:17:34.320]  wenn wir mit eins verunden und es bleibt eine null übrig,
+[01:17:34.320 --> 01:17:37.320]  dann wissen wir, das war eine gerade Zahl
+[01:17:37.320 --> 01:17:42.320]  und bei einer ungraden Zahl würde eben das letzte Bit erhalten bleiben
+[01:17:42.320 --> 01:17:47.320]  und dann wissen wir, das ist potenziell eine Primzahl,
+[01:17:47.320 --> 01:17:49.320]  also wir wissen zumindest, es ist eine ungrade Zahl
+[01:17:49.320 --> 01:17:52.320]  und streichen dann nur noch die Werte raus,
+[01:17:52.320 --> 01:17:55.320]  die Vielfacher von bereits gefundenen Primzahlen sind.
+[01:17:55.320 --> 01:18:01.320]  Und das würde dieses Aus-7 in einer geschachtelten Vorschleife machen.
+[01:18:01.320 --> 01:18:06.320]  Wir beginnen also bei 3, weil wir wissen, also null benutzen wir nicht
+[01:18:06.320 --> 01:18:09.320]  und 1 und 2 haben wir vor vorne sein rausgenommen
+[01:18:09.320 --> 01:18:12.320]  und beginnen deswegen beim Index 3
+[01:18:12.320 --> 01:18:19.320]  und sagen, der Endekriterium ist das Maximum,
+[01:18:19.320 --> 01:18:26.320]  also die Wurzel aus der höchsten Zahl, die wir überhaupt anschauen wollen.
+[01:18:26.320 --> 01:18:29.320]  Das ist da oben mal definiert worden als Konstante,
+[01:18:29.320 --> 01:18:35.320]  wo man gesagt hat, unser Zahlenraum soll in diesem Fall mal bis 10.000 gehen,
+[01:18:35.320 --> 01:18:40.320]  also 100 ist die Wurzel daraus, die positive Quadratwurzel
+[01:18:40.320 --> 01:18:45.320]  und die haben wir hier als Max-Wurzel gespeichert.
+[01:18:45.320 --> 01:18:48.320]  Und weil wir ja nur gerade Zahlen betrachten,
+[01:18:48.320 --> 01:18:52.320]  können wir immer unseren Index um 2 weiterschalten,
+[01:18:52.320 --> 01:18:57.320]  denn wir wissen, alle Indizes für gerade Zahlen sind eh schon auf FALZ gesetzt,
+[01:18:57.320 --> 01:19:00.320]  das ist eine Mini-Optimierung, die hier gemacht worden ist.
+[01:19:00.320 --> 01:19:05.320]  Und gleichzeitig müssen wir aber ja das, was in diesem Feld steht,
+[01:19:05.320 --> 01:19:11.320]  eh schon überprüfen ist, falls wir mal parallelisieren,
+[01:19:11.320 --> 01:19:15.320]  falls andere Prozesse dann vielfacher schon rausgestrichen haben,
+[01:19:15.320 --> 01:19:18.320]  können ja vielfacher kleinerer Zahlen sein,
+[01:19:18.320 --> 01:19:20.320]  da müssen wir nicht mehr angucken.
+[01:19:20.320 --> 01:19:23.320]  So die eigentliche Arbeit passiert in dieser inneren Schleife,
+[01:19:23.320 --> 01:19:29.320]  da beginnen wir beim Quadrat der gerade betrachteten Zahl
+[01:19:29.320 --> 01:19:34.320]  und gehen natürlich auch nur bis zur Wurzel
+[01:19:34.320 --> 01:19:40.320]  und erhöhen bei jedem Schleifen-Durchlauf
+[01:19:42.320 --> 01:19:46.320]  und gucken, um 2-mal diese Zahl.
+[01:19:46.320 --> 01:19:50.320]  Das liegt daran, dass wir wissen, dass die nächste Zahl sowieso
+[01:19:50.320 --> 01:19:53.320]  gerade sein muss, weil eine Prim-Zahl kann ja nicht gerade sein,
+[01:19:53.320 --> 01:19:58.320]  das heißt also bei den Vielfachen können wir 2-mal-P-Schon-Mal-Drauf-Rechnen
+[01:19:58.320 --> 01:20:05.320]  und damit wirklich nur die ungraden Vielfachen auch betrachten.
+[01:20:05.320 --> 01:20:11.320]  So, und wir wissen per Berechnung, das sind Vielfahre von unserem MP,
+[01:20:11.320 --> 01:20:14.320]  und setzen deswegen den Wert auf fort.
+[01:20:14.320 --> 01:20:18.320]  Das ist das Aus-7, und schließlich müssen wir nur noch ausgeben,
+[01:20:18.320 --> 01:20:23.320]  indem wir alle Indizes zu den Feldern, wo die noch auf "true" stehen,
+[01:20:23.320 --> 01:20:26.320]  wenn wir einmal komplett durchgelaufen sind,
+[01:20:26.320 --> 01:20:29.320]  dann eben hier auf "cout" rausschreiben.
+[01:20:29.320 --> 01:20:35.320]  So, das wäre eine relativ einfache C++-Implementierung
+[01:20:35.320 --> 01:20:40.320]  und die hat eben keinerlei Nebenläufigkeit
+[01:20:40.320 --> 01:20:46.320]  und CSP ist ganz gut darin, Nebenläufigkeit einfach hinzuschreiben
+[01:20:46.320 --> 01:20:50.320]  und das machen wir, indem wir für jede gefundene Prim-Zahl
+[01:20:50.320 --> 01:20:56.320]  ein neues Sieb, also einen eigenen Prozess definieren
+[01:20:56.320 --> 01:21:00.320]  und dieser Prozess dann einfach nur die Vielfachen
+[01:21:00.320 --> 01:21:03.320]  für diese jeweilige Prim-Zahl rausstreichen.
+[01:21:03.320 --> 01:21:08.320]  Also das, was eben die innaste Schleife beim Aus-7 gemacht hat.
+[01:21:08.320 --> 01:21:13.320]  Wir brauchen also einen Prozess, der diese Siebe befüttert mit Zahlen
+[01:21:13.320 --> 01:21:16.320]  und dann einfach nur noch die Siebe selber.
+[01:21:16.320 --> 01:21:23.320]  Das ist die Grundidee dabei, und dieses Rein-Füttern der Zahlen,
+[01:21:23.320 --> 01:21:26.320]  das geht über diesen synchronen Nachrichten-Austausch,
+[01:21:26.320 --> 01:21:29.320]  den wir gerade angeschaut haben.
+[01:21:29.320 --> 01:21:34.320]  So, Grundmechanismus soll deswegen ungefähr so sein.
+[01:21:34.320 --> 01:21:38.320]  Wir haben ein 7.0, das erstmal für die Vielfachen von 2 steht,
+[01:21:38.320 --> 01:21:40.320]  das heißt wir sagen 2 ist eine Prim-Zahl
+[01:21:40.320 --> 01:21:45.320]  und ab da werden die folgenden Zahlen einfach ans nächste Sieb übergeben.
+[01:21:45.320 --> 01:21:51.320]  So, und 7.1 ist für die Vielfachen von 3 zuständig,
+[01:21:51.320 --> 01:21:56.320]  7.2 wäre dann entsprechend für die Vielfachen von 5 zuständig und so weiter.
+[01:21:56.320 --> 01:22:05.320]  Und wenn immer ein Prim-Zahlprozess auf eine Zahl stößt,
+[01:22:05.320 --> 01:22:08.320]  die kleiner ist als das Quadrat der Prim-Zahl,
+[01:22:08.320 --> 01:22:11.320]  für die dieser Prozess diese Sieb zuständig ist,
+[01:22:11.320 --> 01:22:14.320]  dann werden die einfach an die nächsten weitergereicht.
+[01:22:14.320 --> 01:22:17.320]  So, der macht das dann im Prinzip auch weiter.
+[01:22:17.320 --> 01:22:22.320]  Also beim Neuinstanziieren ist es eben eine Neuge von der Prim-Zahl,
+[01:22:22.320 --> 01:22:23.320]  die wird ausgegeben.
+[01:22:23.320 --> 01:22:28.320]  Und danach werden im Prinzip die Vielfachen rausgestrichen
+[01:22:28.320 --> 01:22:31.320]  und Zahlen, die kleiner als das Quadrat sind,
+[01:22:31.320 --> 01:22:34.320]  wiederum an den darauf folgenden Prozess weitergegeben.
+[01:22:34.320 --> 01:22:38.320]  Das seht ihr hier für die 7.0 am Beispiel.
+[01:22:38.320 --> 01:22:45.320]  Und kommen wir jetzt auf ein Vielfaches einer Prim-Zahl, 7.1 hier.
+[01:22:45.320 --> 01:22:50.320]  Neun ist dem Quadrat, das wir haben, dann wird es rausgesiebt.
+[01:22:50.320 --> 01:22:56.320]  Und für die größeren Zahlen größer als das Quadrat,
+[01:22:56.320 --> 01:22:59.320]  fangen wir jetzt wirklich an,
+[01:22:59.320 --> 01:23:03.320]  unsere, eine wiederholende Schleife,
+[01:23:03.320 --> 01:23:07.320]  die eben dieses MP, was wir in der iterativen Lösung
+[01:23:07.320 --> 01:23:10.320]  in C++ eben gesehen haben, dann weiterzuführen,
+[01:23:10.320 --> 01:23:15.320]  um die Vielfachen dieser Prim-Zahl, also Neuin war ja das Quadrat,
+[01:23:15.320 --> 01:23:20.320]  unser Prim-Zahl P, 3 mal 3, mit dann den weiteren Schritten
+[01:23:20.320 --> 01:23:24.320]  zweimal der jeweiligen Prim-Zahl dann zu befürtern.
+[01:23:24.320 --> 01:23:26.320]  So, das ist die Grundidee.
+[01:23:26.320 --> 01:23:30.320]  Und sowohl würde das dann eben entsprechend immer weitergehen.
+[01:23:30.320 --> 01:23:35.320]  Und das kriegt man auch tatsächlich relativ gut auf eine Folie.
+[01:23:35.320 --> 01:23:41.320]  Wir haben im ersten Schritt diesen Prozess 7.0,
+[01:23:41.320 --> 01:23:45.320]  der einfach integer Zahlen N erzeugt.
+[01:23:45.320 --> 01:23:48.320]  Zwei haben wir per Definition rausgenommen
+[01:23:48.320 --> 01:23:52.320]  und wir beginnen jetzt ab einem Wert von drei und sagen,
+[01:23:52.320 --> 01:23:58.320]  Abbruchbedingungen ist N würde 100 mal 100 gleich 10.000 erreichen,
+[01:23:58.320 --> 01:24:00.320]  dann ist diese Weilschleife zu Ende
+[01:24:00.320 --> 01:24:03.320]  und für alle N, die da drunter liegen,
+[01:24:03.320 --> 01:24:07.320]  wird 7.1 mit diesem Wert befürtert.
+[01:24:07.320 --> 01:24:10.320]  Und auch hier werden die Gradenzahlen von vornherein übersprungen,
+[01:24:10.320 --> 01:24:14.320]  das heißt also wir erhöhen das N immer um zwei.
+[01:24:14.320 --> 01:24:21.320]  So, 7.1 bis 49 sind die Prim-Zahlen,
+[01:24:21.320 --> 01:24:26.320]  wir haben vorher abgeschätzt, dass wir bis zu 50 kommen,
+[01:24:26.320 --> 01:24:31.320]  bzw. bis zu 50 Prim-Zahlen unter 10.000 möglicherweise liegen.
+[01:24:31.320 --> 01:24:38.320]  Da haben wir also die 7.1 bis 49, die alle gleichartig funktionieren.
+[01:24:38.320 --> 01:24:40.320]  7.50 ist nochmal besonders,
+[01:24:40.320 --> 01:24:43.320]  weil es ja nicht an ein 7.51 was weitergeben kann,
+[01:24:43.320 --> 01:24:47.320]  deswegen hier erst mal 1 bis 49.
+[01:24:47.320 --> 01:24:52.320]  Von dem Vorgänger 7 wird die Zahl P erwartet
+[01:24:52.320 --> 01:24:55.320]  und da wir uns in dem Initialisierungsblock befinden,
+[01:24:55.320 --> 01:24:58.320]  wissen wir, das muss eine Primzahl sein,
+[01:24:58.320 --> 01:25:01.320]  weil sie sonst von den niedrigeren 7 bereits als Vielfacher
+[01:25:01.320 --> 01:25:05.320]  aussortiert worden wäre und gar nicht hier gelandet wäre.
+[01:25:05.320 --> 01:25:12.320]  Und wir setzen jetzt unser MP wiederum als die Grenze,
+[01:25:12.320 --> 01:25:16.320]  die uns interessiert als P mal P.
+[01:25:16.320 --> 01:25:20.320]  Und dann haben wir, wie das iterative Beispiel eben,
+[01:25:20.320 --> 01:25:26.320]  auch zwei Schleifen, die eine schaut jetzt,
+[01:25:26.320 --> 01:25:32.320]  habe ich von meinem Vorgänger 7 eine neue Zahl M bekommen.
+[01:25:32.320 --> 01:25:37.320]  Und wenn ja, dann wird über dieses Gardet-Komand geschaut,
+[01:25:37.320 --> 01:25:44.320]  ist M größer als meine Grenze, also als dem Quadrat der Primzahl,
+[01:25:44.320 --> 01:25:47.320]  für die dieses 7 zuständig ist, ist sie gleich,
+[01:25:47.320 --> 01:25:49.320]  müssen wir offensichtlich nichts tun,
+[01:25:49.320 --> 01:25:51.320]  weil das ist das Rausstreichen,
+[01:25:51.320 --> 01:25:54.320]  dann haben wir ein Vielfaches gefunden.
+[01:25:54.320 --> 01:26:01.320]  Oder ist sie kleiner, dann wissen wir es nicht genau
+[01:26:01.320 --> 01:26:04.320]  und dann wird es an das Folge 7 übergeben.
+[01:26:04.320 --> 01:26:08.320]  Dass dann eben, wenn es das erste ist, sagt,
+[01:26:08.320 --> 01:26:11.320]  aha, das ist eine Primzahl, und alle weiteren hat das Folge 7
+[01:26:11.320 --> 01:26:14.320]  dann ja auch in seiner internen Schleife
+[01:26:14.320 --> 01:26:20.320]  und würde dort auch diese drei Bedingungen abprüfen.
+[01:26:20.320 --> 01:26:25.320]  So das ist das Grundverfahren analog zu dem iterativen Verfahren.
+[01:26:25.320 --> 01:26:29.320]  Abbruchbedingungen 7,50,
+[01:26:29.320 --> 01:26:34.320]  wenn es von 7,49 etwas bekommt, dann wird es ausgegeben,
+[01:26:34.320 --> 01:26:36.320]  aber dann passiert auch nichts mehr
+[01:26:36.320 --> 01:26:39.320]  und dann wird auch keine neue Zahl kommen.
+[01:26:39.320 --> 01:26:42.320]  So, und das Ausgeben, dieses Drucken,
+[01:26:42.320 --> 01:26:46.320]  das ist jetzt ein Hilfsprozess, der eben jetzt dafür sorgt,
+[01:26:46.320 --> 01:26:51.320]  da hat man dann wirklich in ausführbaren CSP-Systemen
+[01:26:51.320 --> 01:26:54.320]  irgendwelche Primitiven, die sozusagen die Rolle
+[01:26:54.320 --> 01:26:56.320]  von Systemaufrufen einnehmen,
+[01:26:56.320 --> 01:26:58.320]  um auf der Konsole was auszugeben
+[01:26:58.320 --> 01:27:01.320]  oder das Ergebnis irgendwo wegzuspeichern oder so.
+[01:27:01.320 --> 01:27:04.320]  Das hätten wir hier einfach als Hilfsprozess drucken.
+[01:27:04.320 --> 01:27:12.320]  So, wir haben einen Algorithmus,
+[01:27:12.320 --> 01:27:19.320]  der ist nicht super einfach, aber auch nicht so super kompliziert,
+[01:27:19.320 --> 01:27:22.320]  arbeitet nebenläufig, lässt sich über diese verschiedenen Siebe
+[01:27:22.320 --> 01:27:24.320]  ganz gut parallelisieren,
+[01:27:24.320 --> 01:27:27.320]  weil ein Sieb immer für eine Primzahl zuständig ist.
+[01:27:27.320 --> 01:27:30.320]  Wir haben allerdings, wie ihr auf dem Beispiel gesehen habt,
+[01:27:30.320 --> 01:27:34.320]  sehr viel Kommunikation von einem Sieb zum nächsten.
+[01:27:34.320 --> 01:27:39.320]  Das heißt also, eigentlich haben wir hier das Problem,
+[01:27:39.320 --> 01:27:43.320]  wenn man das wirklich als System implementieren würde,
+[01:27:43.320 --> 01:27:47.320]  dass die Prozesse sehr wenig rechnen und sehr viel kommunizieren.
+[01:27:47.320 --> 01:27:50.320]  Und rechnen ist eine vergleichsweise schnelle Operation,
+[01:27:50.320 --> 01:27:53.320]  insbesondere weil wir hier nur Addition und Multiplikation haben,
+[01:27:53.320 --> 01:28:00.320]  während kommunizieren, ja, bedeutet Daten werden kopiert,
+[01:28:00.320 --> 01:28:02.320]  Prozesse legen sich vielleicht schlafen,
+[01:28:02.320 --> 01:28:05.320]  weil send blockiert oder receive blockiert werden,
+[01:28:05.320 --> 01:28:07.320]  aufgewägt gescheduled.
+[01:28:07.320 --> 01:28:13.320]  Das heißt also, eigentlich ist der Aufwand relativ hoch,
+[01:28:13.320 --> 01:28:16.320]  würde, weil es um Synchrone-Kommunikation geht,
+[01:28:16.320 --> 01:28:20.320]  hier eben auch mehr Prozesse oder zumindest mehr Kernsysteme voraussetzen
+[01:28:20.320 --> 01:28:24.320]  und ist insofern ein akademisch schönes Beispiel
+[01:28:24.320 --> 01:28:27.320]  für nebenläufige Algorithmen,
+[01:28:27.320 --> 01:28:31.320]  würde man aber tatsächlich iterativ implementieren.
+[01:28:31.320 --> 01:28:33.320]  Ihr könnt euch ja mal den Spaß machen,
+[01:28:33.320 --> 01:28:37.320]  das zum Beispiel in Erlang nachzuvollziehen
+[01:28:37.320 --> 01:28:41.320]  und die einzelnen Prozesse zu haben
+[01:28:41.320 --> 01:28:45.320]  und dann mit einer vielleicht noch klein wenig optimierten C++-Lösung
+[01:28:45.320 --> 01:28:49.320]  zu vergleichen, die wahrscheinlich zumindest nicht langsamer sein wird.
+[01:28:49.320 --> 01:28:52.320]  Möglicherweise sogar schneller.
+[01:28:52.320 --> 01:28:59.320]  So, eben weil wir diesen hohen Kommunikationsoverhead haben,
+[01:28:59.320 --> 01:29:02.320]  hier jeweils als gäbeunterlegte Pfeile gezeigt.
+[01:29:02.320 --> 01:29:11.320]  So, was natürlich immer nett ist,
+[01:29:11.320 --> 01:29:15.320]  wenn wir Asynchronen-Nachrichten-Ausdausch haben,
+[01:29:15.320 --> 01:29:17.320]  vor allen Dingen wenn wir einen Puffer haben,
+[01:29:17.320 --> 01:29:19.320]  in den ein Prozess reinschreiben kann
+[01:29:19.320 --> 01:29:22.320]  und dann muss er sich nicht weiter darum kümmern.
+[01:29:22.320 --> 01:29:26.320]  Das würden wir wahrscheinlich, wenn wir das ernsthaft implementieren würden,
+[01:29:26.320 --> 01:29:31.320]  vielleicht auch so machen, um das CSP nachzubilden,
+[01:29:31.320 --> 01:29:34.320]  wo ja immer das Ronde Wuh-Stadt findet,
+[01:29:34.320 --> 01:29:37.320]  allerdings dann eben mit Asynchronen-Primitiven
+[01:29:37.320 --> 01:29:41.320]  eben auch noch höheren Kommunikationsoverhead erzeugen
+[01:29:41.320 --> 01:29:47.320]  und wenig Nutzen durch die Parallelisierung in diesem Beispiel erzeugen,
+[01:29:47.320 --> 01:29:52.320]  wenn die Rechenoperationen oder das, was wirklich passieren muss,
+[01:29:52.320 --> 01:30:00.320]  um zwischen diesen einzelnen Kommunikationsschritten komplexer wird
+[01:30:00.320 --> 01:30:06.320]  und länger braucht, dann lohnt sich das Parallelisieren natürlich durchaus.
+[01:30:06.320 --> 01:30:12.320]  So, er lang nur noch ganz kurz die Sündags aufgelegt,
+[01:30:12.320 --> 01:30:15.320]  da will ich jetzt nicht groß ins Detail gehen,
+[01:30:15.320 --> 01:30:21.320]  da gibt es entsprechend ja so eine Art Multiplexing-Anweisung,
+[01:30:21.320 --> 01:30:25.320]  also ein Garded-Komand, wo praktisch dieses CSP-Beispiel der Garded-Komands
+[01:30:25.320 --> 01:30:27.320]  einfach 1 zu 1 umgesetzt worden ist.
+[01:30:27.320 --> 01:30:33.320]  In vielen anderen Programmiersprachen findet ihr ähnliche Pattern-Matching-Mechanismen
+[01:30:33.320 --> 01:30:39.320]  inzwischen auch, typischerweise müssen da die Möglichkeiten aber des Jungt sein,
+[01:30:39.320 --> 01:30:44.320]  um nicht künstlich, nicht Determinismus in dieses System reinzubringen
+[01:30:44.320 --> 01:30:49.320]  und ein Compiler zu überzeugen, dass er jetzt nicht Deterministisch auswählen soll,
+[01:30:49.320 --> 01:30:54.320]  während wir das eben in Systemen wie CSP oder Erlang durchaus haben.
+[01:30:54.320 --> 01:31:00.320]  So, damit sind wir bei der Zusammenfassung für den heutigen Termin.
+[01:31:00.320 --> 01:31:07.320]  Also, zwei Dinge habe ich euch kurz gezeigt, einmal grundsätzliche Begrifflichkeiten
+[01:31:07.320 --> 01:31:13.320]  zum Nachrichtenaustausch vor Nachteile von Synchroner und Asynchronerkommunikation,
+[01:31:13.320 --> 01:31:18.320]  ein kleiner Vorgriff schon mal auf Kommunikation und Rechnernetzen
+[01:31:18.320 --> 01:31:27.320]  und dann als konkretes und in der Praxis durchaus eingesetztes Modellierungswerkzeug,
+[01:31:27.320 --> 01:31:35.320]  CSP für die Beschreibung nebenläufiger Aktivitäten in einem System.
+[01:31:36.320 --> 01:31:43.320]  [Pause]

@@ -1,0 +1,52 @@
+In diesem Folienstapel wollen wir uns nun so langsam dem Unix Kern nähern und insbesondere anschauen, wie man eigentlich den Unix Kern betritt, also Betriebssystem Code anspringen kann und aus welchen Gründen dies geschieht.
+Abschließend wollen wir das Konzept der Signale nochmal etwas genauer anschauen.
+Auch dieses Themenfeld ist in mehrere Teile unterstrukturiert.
+Wir beginnen mit der Unterscheidung zwischen dem sogenannten User-Mod und dem Kernel-Mod.
+Bisher haben wir unser Betriebssystem vor allen Dingen aus Nutzersicht angeschaut und dabei zunächst das Datei-System betrachtet.
+Dieses umfasst in Unix jedoch nicht nur die Planefiles, die auf irgendeinem Hintergrundspeicher wie einer Platte abgelegt sein mögen,
+sondern auch Geräte wie Terminals, also Kombinationen von Tastatur und Bildschirmen, aber auch Kommunikationsobjekte wie Pipes werden über die Datei-System-Schnittstelle angesprochen.
+Das heißt, die Systemofufe Read und Write beziehen sich sowohl auf Planefiles wie eben auch auf solche anderen Betriebsmittel.
+In dem zweiten Schritt haben wir einen ersten Blick auf die Prozessverwaltung in Unix genommen und dabei gelernt,
+dass es sich auch bei dem Kommandointerpretor Shell um einen speziellen Prozess handelt,
+der zur Ausführung der meisten eingegebenen Kommandos Kindprozesse dafür erzeugt.
+Im vorigen Folienstapel hingegen haben wir das Konzept des Prozessadressraums kennengelernt
+und einen ersten Blick darauf genommen, wie man diesen auf den Hauptspeicher abbilden kann.
+Diese und auch andere Aufgaben werden nun vom Betriebssystem ausgeführt,
+das zum Beispiel auch dafür sorgt, dass man eine Reinausgabeumlenkung stöcheln kann,
+sowie festlegt, wann die CPU welchen Prozess ausführt,
+wie sie also möglicherweise zwischen verschiedenen im Prinzip aktiven Prozessen hin und her geschaltet werden kann.
+Normalerweise arbeitet ein Prozess seinen Anwendungsprogramm ab,
+in deinem eigenen Adressraum bestehend aus Textdaten und Stacksegment,
+möglicherweise originär mal zusammengebunden aus mehreren Teilen,
+aber sobald er einen Auftrag an das Betriebssystem hat, zum Beispiel etwas per Write in eine Datei schreiben lassen will,
+tätigt er einen speziellen Unterprogrammaufruf, einen sogenannten Systemaufruf
+und danach wird dann erst mal Betriebssystemcode abgearbeitet.
+An dieser Stelle ein kleiner Exkurs.
+Im Deutschen gibt es verschiedene Begriffe mit ähnlicher Bedeutung,
+nämlich die Begriffe Prozedur, Unterprogramm, Funktion, Methode oder auch Systemaufruf.
+Der Begriff Prozedur, Englisch Procedure, wird im Allgemeinen generisch verwendet,
+ist also in gewisser Weise ein Oberbegriff über alle diese Begriffe.
+Der Begriff Unterprogramm, Englisch Subroutine, kommt ursprünglich aus der Programmiersprache fortran.
+Der Begriff Routine taucht aber auch heute noch gerne im Kontext einer Bibliotheksroutine auf.
+Funktion oder Englisch Function ist der CC++-Begriff für globale Prozeduren.
+Der Begriff Methode oder Englisch Method wird in der objektorientierten Programmierung verwendet für klassenspezifische Prozeduren,
+während Systemaufruf oder Englisch Systemcall eben spezifisch den Aufruf einer Betriebssystemprozedur meint.
+Der Betriebssystemcode benötigt natürlich ebenfalls einen Adressraum.
+Auch da gibt es einen Textsegment, wo der eigentliche Code liegt,
+einen Datensegment für die globalen Datenobjekte und ein Stacksegment für die lokalen Informationen.
+Und ganz offensichtlich muss dieser Adressraum abgegrenzt sein von dem Adressraum unseres Anwendungsprogramms.
+Die Gesamtmenge der benutzten Adressen teilt sich also auf in einen Teil für den eigentlichen Anwendungsprozess
+und einen zweiten Teil für das Betriebssystem, hier jetzt mal in grün und blau unterschieden.
+Ein eigener Adressraum reicht allerdings nicht aus, um das Betriebssystem gegen den Anwendungsprozess abzuschatten.
+Denn der Betriebssystemcode ermöglicht ja einen direkten Zugriff auf die Betriebsmittel dieses Systems, also auf Geräte, auf Dateien.
+Und dieser entsprechende Code soll natürlich aus dem Anwendungsprogramm heraus nicht direkt angesprungen und ausgeführt werden können,
+um so etwas wie ein Zugriffsschutz zu erzielen, also kein autorisiertes Lesen von Dateien zuzulassen
+oder kein versehentliches oder auch absichtliches Löschen von irgendwelchen Informationen.
+Dies bedeutet, dass Systemaufrufe eben doch keine normalen Prozeduraufrufe sein können, die einfach nur einen anderen Teil des Adressraums anspringen würden.
+In Unix hat man dies durch die Bereitstellung von zwei verschiedenen Arbeitsmodi gelöst, den sogenannten Kernel-Mode und den sogenannten User-Mode.
+Ein Anwendungsprozess arbeitet also im User-Mode, während der Systemaufruf jetzt zum Betreten des privilegierten Kernel-Modes führt.
+Diese Umschaltung erfolgt hardware unterstützt, ist also nur über eine ganz spezielle Schnittstelle überhaupt möglich.
+Nur im Arbeitsmodus des Kernel-Modes ist der Kernadressraum zugreifbar und im Kernel-Mode gibt es auch privilegierte Maschineninstruktionen,
+die innerhalb dieses Codes verwendet werden können, um zum Beispiel auf Geräte zuzugreifen, die aber im User-Mode gar nicht verfügbar sind,
+was eben auch einen direkten Gerätezugriff verhindert.
+Dies beschließt Teil 1 des Voyage-Dapels.

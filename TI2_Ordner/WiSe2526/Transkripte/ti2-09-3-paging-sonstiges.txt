@@ -1,0 +1,218 @@
+In diesem Teil runden wir unsere Betrachtung rund um die Paging-Speicherverwaltung noch
+etwas ab.
+Sofern die Working-Sets der derzeit aktiven Prozessern nicht vollständig in den Speicher
+passen, werden im Rahmen einer Paging-Speicherverwaltung immer wieder Pages verdrängt werden, die kurz
+danach wieder benötigt werden, d.h. wir haben eine hohe Page-Voltrate und ein ständiges
+Nachladen.
+Das nennt man auch Seiten, Flattern oder Englisch Threshing.
+Der Durchsatz unseres Systems wird rapide sinken, denn die Platte kommt natürlich nicht
+hinterher, weil sie dafür viel zu langsam ist.
+Bezogen auf das Bildchen, das andeutet, wie die Geschwindigkeit eines Clock-Hand-Zeigers
+abhängig von der Anzahl der freien Page-Frames variieren könnte, würden wir uns jetzt in
+dem Bereich der X-Achse befinden, die unterhalb von Minfri liegt.
+Eine weitere Erhöhung der Geschwindigkeit dieses Zeigers ist nicht anzuraden, wir brauchen
+also ein anderes Verfahren an dieser Stelle.
+Hier kommt nun das sogenannte Swapping-Entspiel, das darin besteht, die Anzahl der aktiven Prozesse
+insgesamt zu reduzieren und die derzeit davon gelegten Page-Frames einfach freizugeben.
+Dann wird mehr Platz für die restlichen jetzt noch aktiven Prozesse.
+Eine einfache Swapping-Strategie könnte ungefähr wie folgt aussehen.
+Man könnte zunächst mal schauen, ob es nicht vielleicht doch noch Prozesse gibt, die derzeit
+inaktiv sind und trotzdem Speicherplatz belegen, die würde man natürlich als erstes erstmal
+auswählen.
+Ansonsten würde man vielleicht weniger große Prozesse auswählen, also die gerade viel Speicherplatz
+belegen und diese entsprechend auslagern, weil dadurch die Mehrheit der derzeitigen
+Aktivitäten ungehindert weiterlaufen kann.
+Interaktive Prozesse erfordern allerdings ein erträgliches Antwortzeitverhalten, sodass
+man also nach einer gewissen Zeit auch einen Tausch vornehmen muss, um die bisher ausgelackerten
+Prozesse jetzt eben doch wieder reaktivieren zu können.
+Durch das Swapping wird unsere Grafik der verschiedenen Prozesszustände noch um zwei
+weitere Zustände erweitert.
+Wir könnten einen derzeit schlafenden Prozess auslagern, dann sind wir im Zustand asleep
+swapped.
+Wenn der Prozess dann aufgeweckt wird, geht er über in den Zustand ready to run swapped.
+Bei einem Swapping von einem laufwegen Prozess landet man natürlich sofort in diesem Zustand.
+Kommen wir nun wieder zum eigentlichen Paging zurück.
+Eine Frage ist natürlich, was denn eigentlich die optimale Pagegröße ist.
+Sind Pages klein, verschiebt sich innerhalb einer virtuellen Adresse die Grenze zwischen
+der Seitennummer und der Adresse innerhalb der Seite weiter nach rechts.
+Bei jedem Nachladen von einer Seite erhalten wir nur wenige neue Informationen, das heißt
+wir brauchen viele Nachladenvorgänge, was natürlich das ganze System langsam macht,
+durch die vielen Platteninteraktionen.
+Auf der anderen Seite gibt es viele Seitennummern, die unterschieden werden müssen, das heißt
+wir haben große Page-Tabellen, die natürlich auch wieder Platz kosten.
+Sind unsere Pages groß, verschiebt sich in der virtuellen Adresse die Grenze zwischen
+Seitennummer und Adresse innerhalb der Seite nach links.
+Dies könnte eine hohe interne Fragmentierung bedeuten, weil vielleicht die Seiten gar nicht
+voll sind und es könnte auch Seiten geben, die nur partiell sich gerade im aktuellen
+Working Set befinden.
+Eine klassische Seitengröße ist die, die wir bisher auch in unseren Beispielen verwendet
+haben, nämlich 4GB.
+Heutzutage wird allerdings auch mit Seitengrößen von 16GB gearbeitet.
+Eine weitere Frage ist, wann eigentlich Seiten nachgeladen werden?
+Ganz offensichtlich dann, wenn man sie wirklich benötigt, wenn man also bei der Programmabarbeitung
+auf eine virtuelle Adresse stößt, die von der MMU nicht umgerechnet werden kann und
+sich die entsprechende Page tatsächlich gerade nicht im Hauptspeicher befindet, dann spätestens
+muss natürlich die Platte angeworfen werden und die Seite nachgeladen werden.
+Also der späteste Zeitpunkt ist, sobald der Page Vault auftritt, was man auch als Onimate
+bezeichnen kann.
+Auf dieser Folie sind auch noch zwei Alternativen kurz erwähnt.
+Erstens Pre-Fetching, wenn ohnehin schon ein Page Vault ausgelöst wurde und der Betriebssystem
+Kern in Form des Page Vault Handlers aktiviert wurde, entsteht relativ wenig zusätzlicher
+Aufwand, nicht nur diese gerade gebrauchte Seite zu laden, sondern vielleicht auch gleich
+noch eine oder zwei Folgeseiten mit, in der Erwartung, dass diese dann demnächst auch
+zum Tragen kommen.
+Bei einer sequenziellen Programmabarbeitung wäre das relativ wahrscheinlich, wenn es gerade
+um ganz andere Informationen geht, natürlich auch nicht.
+Hat man Pre-Fetching betrieben und einen guten Richer gehabt, spart man sich also offensichtlich
+ein paar weitere Page Vaults.
+Wenn auf den ersten Blick vielleicht naheliegendes Verfahren wäre ein Pre-Paging, wenn ein Prozess
+durch Swapping ausgelagert wurde aus dem Hauptspeicher, dann aber wieder reaktiviert werden soll,
+stellt sich natürlich die Frage, ob man all die Seiten, die vorher im Speicher waren,
+gleich wieder mitladen sollte in der Erwartung, dass diese sich ja wahrscheinlich gerade im
+aktuellen Working Set befinden und demnächst gebraucht werden.
+Auch dies würde nach dem Reaktivieren des Prozesses erst mal weniger Page Vaults bedeuten.
+In Unix hat man sich allerdings gegen dieses Konzept entschieden, sondern es macht das
+Reaktivieren des Prozesses dann natürlich erst mal langsamer und es ist ja auch überhaupt
+nicht sichergestellt, dass all diese Seiten nochmal wieder verwendet werden.
+Bisher sind wir implizit immer davon ausgegangen, dass alle Seiten im Hauptspeicher bei dem
+verwendeten Verdrängungsverfahren zur Disposition stehen.
+Es gibt aber spezielle Pages, die besser nicht verdrängt werden sollten, insbesondere
+im Kerneladressraum, so zum Beispiel gerade zu füllende Ein-Ausgabe-Puffer oder auch der
+Betriebssystem-Code zur Ansteuerung einer Platte.
+Ein wichtiger Baustein für die Realisierung eines Pagingmechanismus ist natürlich die
+Prozesseigene Page-Tabelle.
+Dabei stellt sich die Frage, wo die eigentlich abgelegt ist.
+Bei einer Ablage im Hauptspeicher würde es bedeuten, dass die MMU dann immer noch
+zusätzlich in den Hauptspeicher greifen muss bei jeder einzelnen Adressumsetzung.
+Das wollten wir ja aber eigentlich vermeiden, das haben wir auch in dem Verdrängungsalgorithmus
+ausgeschlossen.
+Daher erfolgt die Adressumsetzung typischerweise über einen speziellen Cash, der einen deutlich
+schnelleren Zugriff ermöglicht.
+Nun stellt sich natürlich die Frage, ob tatsächlich die gesamte Page-Tabelle in diesen Cash
+gespeichert werden sollte.
+Unser Zahlenbeispiel für den Aufbau von virtuellen Adressen war ja von 32-Bit-Adressen ausgegangen
+mit vier Kibibite-grosen Pages, also zwei hoch 20 Seitennummern in so einem Prozessadressraum.
+Was bedeutet, dass unsere Page-Tabelle ja mehr als eine Million Einträge haben müsste?
+Ein solcher Cash wäre erstens ganz schön teuer und zweitens müsste ja der gesamte Inhalt
+ausgetauscht werden bei jedem einzelnen Prozesswechsel, was alles andere als effizient wäre.
+Andererseits wissen wir natürlich, dass unsere Prozesse in einem bestimmten Zeitintervall
+normalerweise nur wenige Seiten in Gebrauch haben, auch hier kommt also das Lokalitätsprinzip
+unserer Prozesse zum Tragen.
+Unser Cash muss also vor allen Dingen jener Prozess-Tabelle-Einträge enthalten, die
+im Moment gerade im Working Set dieses Prozesses sind.
+Das kann also bedeutend kleiner sein.
+Bei einem Adresszugriff würde die MMU also zunächst mal gucken, ob der entsprechende
+Page-Tabelle-Eintrag sich gerade im Cash befindet.
+Wenn ja, dann kann die Adressumsetzung direkt und schnell gemacht werden.
+Wenn nein, müsste dieser entsprechende Eintrag erst mal aus der eigentlichen Page-Tabelle,
+die sich sehr wohl im Hauptspeicher befindet, nachgeladen werden.
+Dazu müsste ein bisheriger Eintrag überschrieben werden.
+Wir brauchen also auch hier eine Verdrängungsstrategie.
+Dabei handelt es sich naheliegend der Weise erneut um eine NRU-Variante.
+Nun gibt es allerdings noch ein weiteres Problem, dadurch, dass in unserem Cash nicht mehr die
+gesamte Page-Tabelle enthalten ist, ist auch keine Indizierung dieser Tabelle über die
+Seitennummer mehr möglich.
+Es würde aber auch viel zu lange dauern, diese Cash-Tabelle nun irgendwie sequenziell
+zu durchsuchen, danach welche Einträge im Moment gerade enthalten sind.
+Also braucht man eine andere Lösung.
+Diese besteht normalerweise darin, dass so ein Cash als sogenannte Assoziativspeicher
+organisiert ist und damit einen parallelen Zugriff auf alle Einträge ermöglicht.
+Dazu steht in den Cash-Einträgen nicht nur der eigentliche PTE, sondern auch die zugehörige
+Seitennummer.
+Das Ganze kann man sich in etwa wie in dem angegebenen Beispiel vorstellen.
+Nehmen wir an, wir suchen den PTE von Seite 27, also geben wir die 27 in diesen Cash hinein.
+Parallel wird die Seitennummer Spalte auf den Wert 27 getestet.
+Tatsächlich in diesem Falle enthält der zweite Eintrag in der Cash-Tabelle den PTE
+von Seite 27, sodass er jetzt alles ausgelesen werden kann.
+Einen solchen Page-Tabellen, Cash nennt man übrigens auch Translation, Look-a-Side,
+Buffer oder TLB.
+Ein großer Nachteil einer Paging-basierten Speicherverwaltung besteht ja darin,
+dass unsere Abbildung auf den Hauptspeicher nicht länger der logischen Aufteilung des
+Adressraums in verschiedenen Segmenten folgt.
+Die festen Page-Größen zahacken unseren Adressraum in Teile, die partiell zum Text-Segment und
+partiell zum Datensegment gehören können.
+Und es kann natürlich auch Pages geben, die zum Teil genutzt und zum Teil ungenutzt hat.
+Wir haben den beiden Markierungen erkennbar.
+Um dieses Problem zu vermeiden, wird heute häufig ein mehrstufiges Paging eingesetzt,
+was man auch als Regions-Konzept bezeichnet.
+Dabei werden die virtuellen Adressen nicht in zwei Teile unterteilt, wie bisher betrachtet,
+sondern in drei Teile.
+Gehen wir im Beispiel mal wieder von 32-Bit-Adressen aus, so könnte zum Beispiel der vordere Teil
+eine Region benennen und zehn Bits umfassen, der mittlere Teil dann eine Seite innerhalb
+der Region, was ebenfalls zehn Bits umfasst, und der rechte Teil oder hintere Teil heißt
+weiterhin 12 Bits lang und beschreibt die Adresse innerhalb der Seite.
+Der virtuelle Adressraum ist nun einerseits in Regionen unterteilt, die den Segmenten
+des Adressraums entsprechen.
+Wir haben also eine logische Gliederung unseres Adressraums, andererseits ist jede Region in
+Seiten unterteilt, das heißt wir haben weiterhin eine feste Größe der Speicherzuteilung.
+Jede Region muss nun eine eigene Page-Stabelle besitzen.
+Schauen wir uns dies im Bildchen nochmal an.
+Also zunächst einmal die Unterteilung in Regionen und Seiten innerhalb der Regionen.
+Das Textsegment unseres Adressraums können wir jetzt also zum Beispiel in Regionen 0 packen.
+Es empfasst eine Seite und ein bisschen, also de facto natürlich dann zwei Seiten.
+Das Datensegment packen wir dann vielleicht in Region 1, das hat irgendwie 2,5 Seiten
+umfang, also de facto 3.
+Und das Textsegment packen wir in Region 2, das hat anderthalb Seiten umfang, also de facto 2.
+Und hier nochmal ein entsprechendes Adressumsetzungsbildchen.
+Unser virtueller Adresse könnte so beschaffen sein, dass die ersten 10 Bits auf Region 1 verweisen.
+Es wird also eine Region-Tabelle indiziert, die den Eintrag Nummer 1 ausliest.
+Dieser verweist auf die Page-Tabelle für Region 1.
+Der zweite Teil der Adresse verweist auf Page Nummer 3.
+Es wird also die Page-Tabelle von Region 1 indiziert mit der 3, der entsprechende Eintrag
+verweist auf einen Page-Frame im Hauptspeicher.
+Diese Anfangsadresse wird nun genommen und um die Adresse innerhalb der Seite, die hier eine 50 ist,
+ergänzt und dann erhält man die entsprechende Hauptspeicheradresse.
+Schauen wir uns abschließend noch an, wie das Paging-Konzept eigentlich bei der Prozesserzeugung
+funktioniert.
+Wie wir bereits wissen, wird ein neuer Prozess erzeugt, in dem der Vaterprozess, den Sysimophog
+aufhuft, wodurch fast eine vollständige Kopie des Vaterprozesses erzeugt wird.
+Dies betrifft natürlich auch den virtuellen Adressraum.
+Sobald der Kindprozess dann die CPU erhält, läuft er ja auf seiner Kopie des Vateradressraums
+los.
+Also entsprechend muss es natürlich auch ein Abbild in den Hauptspeicher hineingeben.
+Allerdings muss bei einem Fog nicht wirklich eine Kopie der einzelnen Seiten erzeugt
+werden, die sich vom Vaterprozess gerade im Hauptspeicher befinden, also das aktuelle
+Working-Set sowohl des Vater- als auch des Kindprozesses darstellen.
+Es reicht zunächst einmal aus, die Page-Tabelle zu kopieren.
+Wir haben jetzt also zwei identische Page-Tabellen, die auf dieselben Seiten des Hauptspeichers
+verweisen.
+Solange Vaterprozess oder auch Kindprozess nur lesend auf diese entsprechenden Seiten
+zugreifen, muss sich daran auch gar nichts ändern.
+Der erste Schreibzugriff auf eine Seite führt nun allerdings dazu, dass ein neuer Pageframe
+belegt wird, der zunächst einmal eine Kopie des bisherigen Inhalts der Seite enthält,
+die dann halt entsprechend verändert werden kann.
+Dieses nennt man auch Copy-on-write.
+Die Kopie wird vom Betriebssystem erzeugt, das heißt auch an dieser Stelle wird ein
+Page-Vort ausgelöst und der Trap-Händler führt diese Aufgaben aus.
+Allerdings ist selbst das Kopie in der Page-Tabelle ja ein gewisser Aufwand und nicht selten wird
+der Kindprozessjahr und mit dieser Kopie des Vateradressraums gar nicht mehr viel anfangen,
+sondern kurz danach sein eigenes Programm starten und damit den Adressraum austauschen
+und natürlich auch eine neue Page-Tabelle bekommen.
+In so einem Fall bietet es sich unter Umständen an, eine Variante von Fog zu verwenden, die
+V-Fog heißt, und bei der die Page-Tabelle eben auch nicht kopiert wird.
+In diesem Fall erlegt sich der Vater erst einmal schlafen, solange bis das Kind entweder
+den Adressraum ausgetauscht hat durch ein Exek oder seinen Durchlauf durch den Adressraum
+des Vaterprozesses beendet hat.
+Das heißt, in diesem Fall leit sich das Kind wirklich den Originaladressraum des Vaters
+aus, kann ihn durchaus auch verändern.
+Das heißt, nachdem wieder aufwecken kann der Vater möglicherweise einen geänderten
+Adressraum vorfinden mit irgendwelchen Ergebnismeldungen möglicherweise durch die Programmausführung
+des Kindes.
+Da der Vater schläft, solange das Kind auf dem Adressraum arbeitet, gibt es hier keine
+Nebenläufigkeitsprobleme.
+Und hier noch die Verständnisfragen zu diesem Teil.
+Abschließend eine kurze Zusammenfassung der Themen aus diesem Folienstapel.
+Wir haben uns primär mit der Seitenverdringung aus dem Hauptspeicher beschäftigt, haben
+zunächst verschiedene grundsätzliche Ansätze kennengelernt wie FIFU, LFU und LRU und gesehen,
+dass LRU im Prinzip der richtige Ansatz ist, nur zu aufwändig in der Umsetzung.
+Mit NRU, genau genommen mit dem sogenannten Clockhand Algorithmus, kann man eine einfache
+Approximation an LRU erreichen und so funktioniert im Grundsatz auch die Seitenverdringung in
+UNIX.
+Das Swapping-Konzept kommt zum Einsatz, wenn die Working-Sets aller laufwegen Prozesse
+insgesamt zu groß für den Hauptspeicher sind.
+Wir haben gesehen, wie man die Vorteile von Paging und Segmentierung auch kombinieren
+kann, durch dreiteilige virtuelle Adressen und wir haben gesehen, wie die Adressabbildung
+der virtuellen Adressräume auf den Hauptspeicher im Kontext einer Prozesserzeugung funktionieren
+kann.
+Zusammenfassend nochmal alle Verständnisfragen zu diesem Folienstapel Speicherverwaltung
+2.

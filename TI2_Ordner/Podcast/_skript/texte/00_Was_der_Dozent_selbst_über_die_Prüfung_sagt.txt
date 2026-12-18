@@ -1,0 +1,17 @@
+T I 2 Podcast, Folge 0: Was der Dozent selbst über die Prüfung sagt.
+
+Ich habe alle Transkripte nach „Prüfung, Fachgespräch, Klausur, wichtig, gerne gefragt, merken Sie sich ...“ durchsucht. Ergebnis: Der Dozent sagt in den Vorlesungen nie „das kommt in der Prüfung dran“. Die einzigen direkten Aussagen stehen im Orga-Video (Stapel 00) und im Ausblick (Stapel 26):
+Grundlage des Fachgesprächs sind „der Stoff der Übungszettel und natürlich auch die Frage-Listen in den Folien, wobei ich nicht genau diese Fragen stellen werde. Wer diese allerdings gut beantworten kann, ist auf jeden Fall gut vorbereitet.“ (Stapel 26).
+Typische Aufgaben: „ein bestimmtes Konzept erläutern oder auf ein einfaches Szenario anwenden“, vergleichbar mit den kleinen Aufgaben am Ende jedes Folienteils (Prozessbaum zeichnen, Scheduling-Tabelle füllen, Adresse umrechnen ...).
+Die Verständnisfragen am Ende jedes Teils sind laut Stapel 01 „eine Hilfe bei der Vorbereitung auf das Fachgespräch“.
+Wiederholung (falls nicht bestanden): einzeln, circa 15 Minuten, im Sommersemester.
+Was er in den Vorlesungen mit „ganz wichtig ist ...“ hervorhebt (das sind die Stellen, an denen er selbst Gewicht legt; sie sind unten im jeweiligen Thema eingebaut):
+Prozessumschaltung bedeutet immer, dass Betriebssystem-Code aktiviert wird (Kernel-Mode).
+Bei Paging: die Nummer der Page steht nicht im Page-Table-Eintrag, sie ist der Index.
+Das Working Set eines Prozesses soll immer im Hauptspeicher sein.
+Bei Locks: was als kritisch gilt, muss vollständig zwischen lock und unlock stehen; das Mutex-Objekt muss global (für alle Beteiligten dasselbe) sein; auch wenn eine Bedingung nicht erfüllt ist, muss der kritische Abschnitt wieder verlassen (unlock) werden.
+Wakeup muss auf genau demselben Ereignis oder Objekt passieren, auf dem geschlafen wurde.
+Der Dateiname steht nicht im Inode, sondern im Verzeichnis.
+Zertifikate: immer prüfen, ob das Zertifikat noch gültig ist und ob man der CA vertraut.
+
+Ende der Folge.

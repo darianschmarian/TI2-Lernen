@@ -1,0 +1,1065 @@
+﻿[00:00:00.000 --> 00:00:06.000]  In dieser Woche geht es um Prozessverwaltung, heute Teil 2.
+[00:00:06.000 --> 00:00:11.000]  Denn Teil 1 solltet ihr euch ja so ein bisschen selber anschauen.
+[00:00:11.000 --> 00:00:14.000]  Ihr hört auch wahrscheinlich, warum das so war.
+[00:00:14.000 --> 00:00:26.000]  Bevor ich daran anknüpfe, möchte ich zumindest noch einmal eben auf ein ganz wesentlicher Aspekt
+[00:00:26.000 --> 00:00:31.000]  des Multitaskings in modernen Betriebssystemen eingehen.
+[00:00:31.000 --> 00:00:39.000]  Da haben wir ja für Programme, die gerade in Ausführung sind, also Prozesse,
+[00:00:39.000 --> 00:00:49.000]  die Situation, dass wir normalerweise mehr Prozesse haben, als wir Prozessorkerne haben,
+[00:00:49.000 --> 00:00:57.000]  sprich als wirklich parallel, echt gleichzeitig dem Fetch-Execute-Zeikel unterliegen
+[00:00:57.000 --> 00:01:01.000]  und CPU-Rechenzeit bekommen.
+[00:01:01.000 --> 00:01:09.000]  Und um allen Prozessen die Gelegenheit zu geben, im Rahmen ihrer Aufgaben und Wichtigkeit
+[00:01:09.000 --> 00:01:16.000]  immer mal ein kleines bisschen Rechenzeit zu bekommen, gibt es die Möglichkeit,
+[00:01:16.000 --> 00:01:22.000]  um einem Prozess eine gewisse Zeit zu geben, in der er Running ist,
+[00:01:22.000 --> 00:01:25.000]  das heißt also wirklich CPU-Rechenzeit erhält.
+[00:01:25.000 --> 00:01:33.000]  Und dann schalten wir um zu einem anderen Prozess, der bekommt auch ein bisschen Rechenzeit.
+[00:01:33.000 --> 00:01:35.000]  Dann geht es vielleicht wieder zurück.
+[00:01:35.000 --> 00:01:41.000]  Der erste Prozess bekommt wieder Rechenzeit, wenn diese sogenannte Zeitscheibe um ist
+[00:01:41.000 --> 00:01:46.000]  oder einen modernen Scheduling-Algorithmen nennt man das dann gerne Quantum,
+[00:01:46.000 --> 00:01:49.000]  dann geht es eben zurück.
+[00:01:49.000 --> 00:01:58.000]  Und so können wir Time-Sharing, also das Multiplexen von Prozessen über die Zeit realisieren.
+[00:01:58.000 --> 00:02:05.000]  Und hier gibt es unten noch so eine Art, dass das mal eben wirklich auf der X-Achse,
+[00:02:05.000 --> 00:02:09.000]  die Zeit aufgetragen ist, könnte man sich eben das so vorstellen,
+[00:02:09.000 --> 00:02:12.000]  dass es zwischendurch immer diese Umschaltung passiert.
+[00:02:12.000 --> 00:02:21.000]  Und ganz wichtig ist Umschaltung, bedeutet immer, wir müssen Betriebssystem-Code aktivieren.
+[00:02:21.000 --> 00:02:26.000]  Software ist, das heißt die braucht auch, CPU-Zeit um ausgeführt zu werden.
+[00:02:26.000 --> 00:02:31.000]  Und die Wege ins Betriebssystem kamen in der vergangenen Woche schon vor,
+[00:02:31.000 --> 00:02:36.000]  das sind insbesondere Systemaufrufe oder generell Traps,
+[00:02:36.000 --> 00:02:41.000]  also wenn ein Prozess entweder etwas vom Betriebssystem möchte
+[00:02:41.000 --> 00:02:47.000]  oder in eine Situation gelaufen ist, die eben innerhalb dieses Prozesses nicht aufgelöst werden kann,
+[00:02:47.000 --> 00:02:52.000]  dann würde eine Trapt dazu führen, das Betriebssystem-Code angesprungen wird
+[00:02:52.000 --> 00:02:59.000]  und dann kann das Betriebssystem diese Gelegenheit nutzen, um die Prozessumschaltung zu betreiben.
+[00:02:59.000 --> 00:03:06.000]  Der zweite Eingang in den Kernen ist ja typischerweise das Interrupt-Auftritt,
+[00:03:06.000 --> 00:03:10.000]  also etwas, was ganz typischerweise über ein Gerät ausgelöst wird,
+[00:03:10.000 --> 00:03:14.000]  Testaturdruck, die Festplatte hat irgendein Auftrag erfüllt,
+[00:03:14.000 --> 00:03:21.000]  oder eben das, was wir machen und praktisch regelmäßig zu festen
+[00:03:21.000 --> 00:03:26.000]  oder zumindest zu überwiederkehrenden Zeitpunkten zu erzwingen,
+[00:03:26.000 --> 00:03:31.000]  dass das Betriebssystem aktiviert wird, ist, dass wir einfach die Systemuhr
+[00:03:31.000 --> 00:03:35.000]  einen Interrupt auslösen lassen, den sogenannten Clock-Tick-Interrupt
+[00:03:35.000 --> 00:03:43.000]  und damit haben wir sichergestellt, dass auf jeden Fall oft genug Betriebssystem-Code aktiviert wird,
+[00:03:43.000 --> 00:03:48.000]  der feststellen kann, es ist mal wieder Zeit, den Prozess umzuschalten
+[00:03:48.000 --> 00:03:53.000]  und einem anderen Prozess die CPU zu geben.
+[00:03:55.000 --> 00:04:02.000]  Und jetzt geht es so ein bisschen darum, wir haben ganz in der ersten Woche fest
+[00:04:02.000 --> 00:04:07.000]  oder habe ich euch gezeigt, wie man auf der Kommando-Zeile Prozesse erzeugt
+[00:04:07.000 --> 00:04:13.000]  und letztendlich auch, wie man sie suspendet und wie man sie auch beendet,
+[00:04:13.000 --> 00:04:19.000]  meistens im Idealfall machen die Prozesse dasselbe, weil sie mit ihrer Aufgabe fertig sind
+[00:04:19.000 --> 00:04:27.000]  und jetzt möchte ich ganz kurz eben zeigen, wie sich diese Prozesse aus einem Programm heraus erzeugen lassen
+[00:04:27.000 --> 00:04:32.000]  und das ist ja letztendlich das, was der Shell selbst auch tut.
+[00:04:32.000 --> 00:04:38.000]  Also, ganz typisch in eingebetteten Systemen,
+[00:04:38.000 --> 00:04:45.000]  wegen einem Kraftfahrzeug oder einem der Steuerlogik eines Flugzeuges oder so,
+[00:04:45.000 --> 00:04:49.000]  da können wir sagen, wir haben bestimmte Aufgaben, die müssen erfüllt werden
+[00:04:49.000 --> 00:04:53.000]  und können praktisch für jede dieser Teilaufgaben, die sich daraus ergeben,
+[00:04:53.000 --> 00:04:59.000]  einen Prozess definieren und damit hat das System über seine ganze Betriebszeit eigentlich immer
+[00:04:59.000 --> 00:05:05.000]  eine feste Anzahl von Prozessen, wo nichts neu hinzukommt und nichts hinweggeht.
+[00:05:05.000 --> 00:05:11.000]  Das kann man in Echtzeitsystemen machen, dafür gibt es dann auch besondere Scheduling-Algorithmen,
+[00:05:11.000 --> 00:05:18.000]  die praktisch darauf ausgelegt sind, wo man vielleicht auch weiß, wann bestimmte Prozesse dran kommen müssen.
+[00:05:18.000 --> 00:05:22.000]  Aber für Multi-User-Multitasking-Systeme ist das viel zu inflexibel
+[00:05:22.000 --> 00:05:27.000]  und deswegen wollen wir da eher die Prozesse erzeugen, wenn Bedarf besteht
+[00:05:27.000 --> 00:05:31.000]  und terminieren, wenn wir es nicht mehr brauchen.
+[00:05:31.000 --> 00:05:37.000]  Und in Unix-Systemen gibt es dazu den System auf Uffork, auch hier wieder gekapselt,
+[00:05:37.000 --> 00:05:43.000]  natürlich in einer Bibliotheksfunktion, aber letztendlich rufen wir Fork auf.
+[00:05:43.000 --> 00:05:53.000]  Und was passiert ist, dass aus dem laufenden Prozess mittels Fork eine Kopie,
+[00:05:53.000 --> 00:06:00.000]  ein Klonen dieses Prozesses erzeugt wird, der dann als Kindprozess weiterläuft.
+[00:06:00.000 --> 00:06:04.000]  Dieser Prozess-Hirarchie, die sich so ergibt, kam auch früher schon in Beispielen vor,
+[00:06:04.000 --> 00:06:08.000]  damals eben, dass wir aus der Shell einfach Kommandos aufgerufen haben.
+[00:06:08.000 --> 00:06:14.000]  Und das Shell-Programm hat dafür dann jeweils Fork aufgerufen.
+[00:06:14.000 --> 00:06:23.000]  Allerdings muss es offensichtlich noch mehr tun, denn sonst hätten wir hier eine ganz viele Kopie in dieses Shell-Prozesses.
+[00:06:23.000 --> 00:06:27.000]  Das heißt, also nach dem Fork kommt dann ein zweiter Schritt, der dafür sorgt,
+[00:06:27.000 --> 00:06:31.000]  dass der gewünschte andere Programmcode ausgeführt wird.
+[00:06:31.000 --> 00:06:37.000]  Aber man hat es damals so gemacht, mit dem Klon, der da erzeugt wird, weil es natürlich auch Fälle gab,
+[00:06:37.000 --> 00:06:40.000]  wo man das einfach in ein Programm geschrieben hat.
+[00:06:40.000 --> 00:06:48.000]  Und dann kann man in das Programm selber sagen, was denn jetzt der Kot sein soll, der in diesem Klon ausgeführt wird.
+[00:06:48.000 --> 00:06:54.000]  Das wird ganz oft für Systeme gemacht, wie zum Beispiel Web-Server oder ähnliches.
+[00:06:54.000 --> 00:07:00.000]  Da kommt eine Anfrage rein, der Server macht vielleicht ein Fork, beantwortet diese Anfrage.
+[00:07:00.000 --> 00:07:06.000]  Und terminiert sich dann, also dann ist diese Anfrage fertig, beantwortet, bearbeitet.
+[00:07:06.000 --> 00:07:08.000]  Und es wird nicht mehr gebraucht.
+[00:07:08.000 --> 00:07:13.000]  Das wäre zumindest grundsätzlich ein Mechanismus, wie man das hinkriegen könnte.
+[00:07:13.000 --> 00:07:16.000]  Moderne Systeme haben davon Abwandelungen.
+[00:07:16.000 --> 00:07:23.000]  Aber im Grundprinzip ist das eine relativ günstige Art, schnell zu neuen Prozessen zu kommen
+[00:07:23.000 --> 00:07:30.000]  und erst dann zu entscheiden, was sollen die eigentlich anderes tun, als es dieser Elternprozess macht.
+[00:07:30.000 --> 00:07:39.000]  So, und wie immer muss es natürlich einen ersten Prozess geben, der diese Hierarchie als Wurzel beginnt.
+[00:07:39.000 --> 00:07:49.000]  Und deswegen wird beim Buten eines Rechners ein Prozess, der dann die Prozess, also den Bezeichner 1 bekommt,
+[00:07:49.000 --> 00:07:53.000]  hier aus historischen Gründen, Proc0 genannt.
+[00:07:53.000 --> 00:07:58.000]  Er wird dann eben auf andere Art erzeugt vom Betriebssystem und instanziert.
+[00:07:58.000 --> 00:08:02.000]  Und ab da greift dann dieser Mechanismus über Fork.
+[00:08:02.000 --> 00:08:08.000]  So, was bedeutet es, einen Klon zu erzeugen?
+[00:08:08.000 --> 00:08:12.000]  Wir haben also den gleichen Adressraum.
+[00:08:12.000 --> 00:08:15.000]  Das ist erstmal sehr wichtig.
+[00:08:15.000 --> 00:08:19.000]  Das bedeutet, das Textsegment ist das gleiche.
+[00:08:19.000 --> 00:08:24.000]  Das heißt, wir führen wirklich denselben Programmcode aus.
+[00:08:24.000 --> 00:08:44.000]  Wenn ihr also, können wir mal eben schnell ein Programm schreiben, Fork.cc, in einem Programm Fork aufruft.
+[00:08:44.000 --> 00:08:55.000]  Dann bedeutet das, dass an dieser Stelle, wenn das Fork funktioniert,
+[00:08:55.000 --> 00:09:05.000]  haben wir die Situation, dass zum Beispiel dieses i = i + 1, was ich jetzt hier hinschreibe,
+[00:09:05.000 --> 00:09:11.000]  einmal im Vaterprozess ausgeführt wird und einmal im Kindprozess.
+[00:09:11.000 --> 00:09:20.000]  Deswegen kann man an der Rückgabe, die Fork liefert, auch anschließend erkennen,
+[00:09:20.000 --> 00:09:24.000]  ob man eigentlich gerade der Vaterprozess oder der Kindprozess ist
+[00:09:24.000 --> 00:09:29.000]  und könnte dann eben im weiteren Verlauf unterschiedliche Blingel tun,
+[00:09:29.000 --> 00:09:34.000]  je nachdem, ob man sich da als Vater oder Kind erkannt hat.
+[00:09:34.000 --> 00:09:36.000]  So, das ist wichtig.
+[00:09:36.000 --> 00:09:41.000]  Das Datensegment enthält den gleichen Inhalt.
+[00:09:41.000 --> 00:09:49.000]  Allerdings, sobald wir es verändern, erzeugt das Betriebssystem wirklich eine Kopie.
+[00:09:49.000 --> 00:09:53.000]  Das heißt also, bei meinem Beispiel dieses i = i + 1,
+[00:09:53.000 --> 00:09:57.000]  für den System aufruft Fork, wenn wir neue Prozesse erzeugen,
+[00:09:57.000 --> 00:10:00.000]  bedeutet, dass wir auf unterschiedlichen Is arbeiten.
+[00:10:00.000 --> 00:10:04.000]  Allerdings, die globale Variable hat erstmal denselben Wert.
+[00:10:04.000 --> 00:10:08.000]  Wenn ich in das Editor zurückgehe,
+[00:10:08.000 --> 00:10:14.000]  ich kann schon mal verraten, der Datentyp für meine Prozess-Prozess-ID ist pittee.
+[00:10:14.000 --> 00:10:23.000]  Und wenn ich eine Variable i habe und sie auf einen Wert initialisiere,
+[00:10:23.000 --> 00:10:30.000]  würde das bedeuten, dass beide laufende Prozesse anschließend den Wert 7 lesen
+[00:10:30.000 --> 00:10:35.000]  und in i = i = 8 schreiben.
+[00:10:35.000 --> 00:10:43.000]  So, wie ich das gemacht habe, wenn man das jetzt als Teil einer Funktion ansehen würde,
+[00:10:43.000 --> 00:10:49.000]  wenn man ein bisschen einrücken hier, damit es schöner aussieht,
+[00:10:49.000 --> 00:10:53.000]  wenn man das jetzt als Teil einer Funktion sehen würde,
+[00:10:53.000 --> 00:10:57.000]  dann liegt dieses i allerdings nicht im Datensegment, sondern liegt ja auf dem Stack.
+[00:10:57.000 --> 00:11:00.000]  Wenn es schon klar ist, es würde komplett durcheinander gehen,
+[00:11:00.000 --> 00:11:04.000]  wenn nicht jeder Prozess natürlich seinen eigenen Stack bekommen würde,
+[00:11:04.000 --> 00:11:11.000]  allerdings auch da, beginnend mit der Kopie dessen, was gerade beim Vaterprozess auf dem Stack steht.
+[00:11:11.000 --> 00:11:21.000]  Aber eben auch eine globale Variable j = 14 würde eben entsprechend mitkopiert werden.
+[00:11:21.000 --> 00:11:28.000]  Und das gilt auch für andere globale Variablen, zum Beispiel für unsere Diskriptortabelle.
+[00:11:28.000 --> 00:11:34.000]  Ist nicht in dem Sinne eine globale Variable, steht uns aber auf die gleiche Art zur Verfügung.
+[00:11:34.000 --> 00:11:40.000]  Das heißt also, wenn im Vaterprozess vor dem Fog mit der Teil geöffnet worden ist,
+[00:11:40.000 --> 00:11:48.000]  dann ist sie anschließend auch für den Kindprozess geöffnet.
+[00:11:48.000 --> 00:11:50.000]  Und der kann dann eben Dinge damit machen.
+[00:11:50.000 --> 00:11:53.000]  Wird uns später auch noch mal beschäftigen, es hat Auswirkungen,
+[00:11:53.000 --> 00:11:57.000]  ob wir die Datei vor dem Fog oder nach dem Fog öffnen,
+[00:11:57.000 --> 00:12:00.000]  natürlich, weil sonst passieren ja unterschiedliche Dinge.
+[00:12:00.000 --> 00:12:09.000]  Aber das könnt ihr euch gleich vorstellen, wenn das Open hier hinter steht,
+[00:12:09.000 --> 00:12:15.000]  passiert es zweimal, und das muss natürlich auf Betriebssystemebene eine Auswirkung haben,
+[00:12:15.000 --> 00:12:18.000]  dass eine Datei zweimal geöffnet wird anstatt nur einmal
+[00:12:18.000 --> 00:12:23.000]  und auf einer Kopie dieser geöffneten Datei gearbeitet wird.
+[00:12:23.000 --> 00:12:28.000]  Umgebungsvariablen ebenfalls, wenn wir zum Beispiel die Path-Variabler haben,
+[00:12:28.000 --> 00:12:30.000]  wo dann ausführbare Programmen gesucht werden,
+[00:12:30.000 --> 00:12:35.000]  das brauchen wir zum Beispiel, wenn wir in der Shell wieder eine Shell öffnen würden
+[00:12:35.000 --> 00:12:40.000]  und da dann Kommandos aufrufen, dann spielt die Path-Variable eine große Rolle.
+[00:12:40.000 --> 00:12:44.000]  Pipes sind insofern ja auch geöffnete Dateien,
+[00:12:44.000 --> 00:12:47.000]  weil wir sie ja auch über ein Dateideskriptor angesprochen werden.
+[00:12:47.000 --> 00:12:50.000]  Das heißt, wir haben eine Art von Vererbung,
+[00:12:50.000 --> 00:12:57.000]  die aber eben dafür sorgt, dass alles, was anschließend verändert werden können soll,
+[00:12:57.000 --> 00:13:03.000]  also im Prinzip alles bis auf Read-Only-Segmente und das Text-Segment, das ja Read-Only ist,
+[00:13:03.000 --> 00:13:09.000]  würde dann eben bei der ersten Veränderung von Betriebssystemen eben auch kopiert werden.
+[00:13:09.000 --> 00:13:13.000]  Aber, und das ist der wichtige Punkt, woran man denken muss,
+[00:13:13.000 --> 00:13:16.000]  wenn man sich so ein Programm-Code anschaut,
+[00:13:16.000 --> 00:13:22.000]  das Programm wird eben nach dem Fog dasselbe sein.
+[00:13:22.000 --> 00:13:26.000]  So, und ich hatte schon gesagt, Unterscheidung,
+[00:13:26.000 --> 00:13:33.000]  wir können jetzt einfach abfragen, diese variable PID, die ich gerade angelegt habe,
+[00:13:33.000 --> 00:13:41.000]  wenn sie den Wert 0 liefert, dann ist das der Kindprozess.
+[00:13:41.000 --> 00:13:49.000]  Und bei einem Wert größer als 0 ist es wirklich die Process ID des Härterprozesses.
+[00:13:49.000 --> 00:13:57.000]  So, Schlussvergangen als erstes, die Process ID 0 kann nie eine valide Process ID im Betriebssystem sein.
+[00:13:57.000 --> 00:14:00.000]  Der erste Prozess kriegt die PID 1.
+[00:14:00.000 --> 00:14:08.000]  Hatte ich schon erwähnt, früher war das der Prozess INIT und bei modernen Linux-Systemen heute ist das der Prozess System D.
+[00:14:08.000 --> 00:14:15.000]  So, und dann gibt es noch den Fall, dass Fog viel schlagen kann,
+[00:14:15.000 --> 00:14:25.000]  typischerweise dadurch, dass das Betriebssystem jedem Prozess beziehungsweise den Nutzenden,
+[00:14:25.000 --> 00:14:30.000]  die praktisch die Berechtigungen haben, diese Prozesse zu erzeugen,
+[00:14:30.000 --> 00:14:38.000]  eine bestimmte Quota, ein Limit zugesteht, wie viel man so machen darf auf diesem System.
+[00:14:38.000 --> 00:14:42.000]  Ich hatte ja gesagt, wir betrachten oder kommen aus der Welt der Multi-User-Systeme,
+[00:14:42.000 --> 00:14:47.000]  und da soll es natürlich jetzt nicht unbedingt so sein, dass ein Nutzer,
+[00:14:47.000 --> 00:14:51.000]  und das müssen ja nicht unbedingt wir Menschen sein, sondern es kann auch einfach ein Systemprozess sein,
+[00:14:51.000 --> 00:15:00.000]  das jetzt unglaublich viele Prozesse neu erzeugt und damit das System komplett lahmlegt.
+[00:15:00.000 --> 00:15:04.000]  Könnt ihr auf eurem System ja mal ausprobieren.
+[00:15:04.000 --> 00:15:15.000]  Das wäre ein ziemlich interessantes Programm.
+[00:15:15.000 --> 00:15:20.000]  Schaut mal, was eurem System, was es da macht.
+[00:15:20.000 --> 00:15:27.000]  Das heißt also, würde ich zu viele Prozesse erzeugen, wird irgendwann das Betriebssystem
+[00:15:27.000 --> 00:15:30.000]  beim Aufruf Fog sagen, ne, gibt es nicht.
+[00:15:30.000 --> 00:15:36.000]  Oder gibt es wie bei vielen dieser Systemfunktionen den Wert minus eins zurück,
+[00:15:36.000 --> 00:15:44.000]  also korrekterweise, müssen wir jetzt hier, je nachdem, was gedacht ist, was der Vaterprozess so tut,
+[00:15:44.000 --> 00:15:50.000]  vielleicht eben auch noch den Fall abhandeln, das ist jetzt hier damit es besser auf die Folie passt,
+[00:15:50.000 --> 00:15:52.000]  gerade mal weggelassen worden.
+[00:15:52.000 --> 00:15:59.000]  So, nun hatte ich gesagt, ein Kindprozess wird nicht immer den selben Programmcode,
+[00:15:59.000 --> 00:16:01.000]  wie der Vaterprozess ausführen wollen.
+[00:16:01.000 --> 00:16:05.000]  Zum Beispiel können wir in der Shell ja nicht in das Programm alles einbauen,
+[00:16:05.000 --> 00:16:08.000]  was dann in diesem Kindzweig geschehen sollte,
+[00:16:08.000 --> 00:16:15.000]  sondern der Trick ist, dass es einen Systemaufruf gibt, der das Betriebssystem anweist.
+[00:16:15.000 --> 00:16:23.000]  Jetzt wird er einfach in dieser Prozesshülle, die da gerade läuft, einen anderen Prozess auszuführen.
+[00:16:23.000 --> 00:16:33.000]  Und dazu gibt es eine ganz viele Bibliothekfunktionen, die sich um den Systemaufruf,
+[00:16:33.000 --> 00:16:40.000]  der letztendlich EXAC heißt, bzw. es gibt dann eben, dass man zum Beispiel ein Argumentvektor
+[00:16:40.000 --> 00:16:45.000]  und das Environment mitgibt, verschiedene Varianten.
+[00:16:45.000 --> 00:16:50.000]  Einfach alles, was sich gerade im Adressraum des Prozesses befindet,
+[00:16:50.000 --> 00:16:56.000]  also Textsegment, Datensegment und Stack, gegen etwas anderes austauscht.
+[00:16:56.000 --> 00:17:01.000]  Das heißt, das neue Programm, was da gestartet wird,
+[00:17:01.000 --> 00:17:07.000]  weiß eben nichts davon, was sozusagen im Leben dieser Prozesshülle vorher passierte.
+[00:17:07.000 --> 00:17:09.000]  Das kriegt es also nicht mit.
+[00:17:09.000 --> 00:17:20.000]  Bedeutet also auch, wenn ich, also wir machen jetzt diese Fockbombe hier mal eben weg,
+[00:17:20.000 --> 00:17:29.000]  wenn ich ein Programm machen würde, das sagt, wenn das hier gerade der Kindprozess ist,
+[00:17:29.000 --> 00:17:43.000]  dann mache ich mein EXAC, hatten wir gesagt, mit, das weiß ich, wir geben das Datum aus
+[00:17:43.000 --> 00:17:51.000]  und da muss man, glaube ich, dann noch ein bisschen was mitgeben,
+[00:17:51.000 --> 00:17:55.000]  dass wir uns später angucken.
+[00:17:55.000 --> 00:18:03.000]  Dann weiß ich, dass wenn dieses EXAC erfolgreich ist,
+[00:18:03.000 --> 00:18:09.000]  wird die nächste Zeile nicht erreicht.
+[00:18:09.000 --> 00:18:13.000]  Sprich, hier könnte ich sofort sagen, es ist ein Fehler aufgetreten.
+[00:18:13.000 --> 00:18:20.000]  Da gibt es zum Beispiel eine kleine Hilfsfunktion PRR für PrintError
+[00:18:20.000 --> 00:18:29.000]  und würde dann aber auch mein Kindprozess jetzt beenden wollen.
+[00:18:29.000 --> 00:18:31.000]  Also was, was hier passiert.
+[00:18:31.000 --> 00:18:34.000]  Wenn das EXAC erfolgreich ist, läuft ein anderes Programm.
+[00:18:34.000 --> 00:18:41.000]  Nicht mehr das, was jetzt hier gerade als kompilierter Quellcode dann vorher in diesem Prozess war,
+[00:18:41.000 --> 00:18:43.000]  in derselben Prozesshülle.
+[00:18:43.000 --> 00:18:48.000]  Bedeutet insbesondere auch, es hat dieselbe ProzessID.
+[00:18:48.000 --> 00:18:54.000]  Davon weiß das Kindprozess erstmal nichts, weil für den Kindprozess sah es so aus,
+[00:18:54.000 --> 00:18:58.000]  als wäre die ProzessID 0, habe ich gesagt, gibt es nicht.
+[00:18:58.000 --> 00:19:03.000]  Das hat man so gemacht, wenn das Kind wirklich irgendwie, also der Prozess,
+[00:19:03.000 --> 00:19:07.000]  irgendwie mal seine eigene ProzessID würde rausfinden müssen,
+[00:19:07.000 --> 00:19:09.000]  gibt es dazu eine Möglichkeit.
+[00:19:09.000 --> 00:19:15.000]  GetPit heißt der Systemauffruf, also GetPID braucht es normalerweise nicht.
+[00:19:15.000 --> 00:19:19.000]  Bei dem Vaterprozess ist es so, weil er zum Beispiel rausfinden will,
+[00:19:19.000 --> 00:19:23.000]  wenn er ein Signal bekommen hat, das ein Prozess sich beendet hat.
+[00:19:23.000 --> 00:19:25.000]  Welcher war das denn eigentlich?
+[00:19:25.000 --> 00:19:29.000]  Dann hat er die PID über diesen Rückgabewert gleich schon vorliegen.
+[00:19:29.000 --> 00:19:31.000]  Das ist ganz praktisch.
+[00:19:31.000 --> 00:19:33.000]  Deswegen wurde das so gemacht.
+[00:19:33.000 --> 00:19:35.000]  So, also ein Erfolgsfall.
+[00:19:35.000 --> 00:19:40.000]  Selbe Prozesshülle, selbe PID, selbe Stelle in der Prozesshierarchie,
+[00:19:40.000 --> 00:19:46.000]  aber anderes Programm in einem komplett ersetzten Adressraum wird ausgeführt,
+[00:19:46.000 --> 00:19:50.000]  während eben, wenn das EXAC viel geschlagen hat, zum Beispiel,
+[00:19:50.000 --> 00:19:59.000]  wenn ich mich hier vertippt habe und also das liegt wahrscheinlich gar nicht in BIN,
+[00:19:59.000 --> 00:20:01.000]  sondern in User BIN oder so,
+[00:20:01.000 --> 00:20:08.000]  jedenfalls wenn das zum Beispiel nicht gefunden wird, oder ich mich vertippt habe,
+[00:20:08.000 --> 00:20:14.000]  dann würde EXAC auch wieder mit Minus 1 zurückkehren.
+[00:20:14.000 --> 00:20:18.000]  Den Test kann ich mir sparen, weil ich weiß, diese Zeile wird nur erreicht,
+[00:20:18.000 --> 00:20:21.000]  wenn das EXAC nicht geklappt hat.
+[00:20:21.000 --> 00:20:28.000]  So, und dann darf ich nicht vergessen, dass ja das EXAC zwar fehlgeschlagen ist,
+[00:20:28.000 --> 00:20:32.000]  aber das bedeutet, dass der Prozess, den ich vorher geklont habe, jetzt weiterläuft.
+[00:20:32.000 --> 00:20:37.000]  Ich will also nicht hier unten in irgendwelche anderen Teile des Prozesses reinlaufen,
+[00:20:37.000 --> 00:20:42.000]  sondern habe deswegen jetzt gesagt, beenden wir den KIN-Prozess mit EXIT,
+[00:20:42.000 --> 00:20:47.000]  da kann man dann vieler Code EXIT FAIR aus der Systembibliothek benutzen,
+[00:20:47.000 --> 00:20:49.000]  wenn man das möchte.
+[00:20:49.000 --> 00:21:00.000]  So, ganz wichtig, und was man eben machen kann, ist, und das macht dann der Shell-Prozess,
+[00:21:00.000 --> 00:21:07.000]  Dinge, die jetzt für das EXAC oder für das in EXAC ausgeführte Programm interessant sein könnten,
+[00:21:07.000 --> 00:21:13.000]  zum Beispiel eben Standard-Eingabe schließen und stattdessen,
+[00:21:13.000 --> 00:21:18.000]  was ausgegeben wird, in eine Datei MLAH schreiben, das sind also alles Dinge,
+[00:21:18.000 --> 00:21:21.000]  die vor dem EXAC, aber nach dem FORC passieren würden.
+[00:21:21.000 --> 00:21:26.000]  Und das ist natürlich eben auch ein Grund dafür, warum diese Zweiteilung so praktisch ist,
+[00:21:26.000 --> 00:21:31.000]  wenn man dann eben als Vaterprozess noch ganz viel Einfluss darauf hat,
+[00:21:31.000 --> 00:21:36.000]  oder zumindest als das Programm, das eigentlich das FORC ausgeführt hat,
+[00:21:36.000 --> 00:21:41.000]  im Vaterprozess ganz viel, ganz viel,
+[00:21:41.000 --> 00:21:49.000]  ganz viel Einfluss darauf nehmen kann, was denn für eine Umgebung,
+[00:21:49.000 --> 00:21:53.000]  in was für eine Umgebung dieser KIN-Prozess ausgeführt wird.
+[00:21:53.000 --> 00:22:03.000]  So, für unsere Datenstrukturen ergibt sich also so ein bisschen das Bild,
+[00:22:03.000 --> 00:22:09.000]  wir haben für jeden Prozess der in Yosamot ja ausgeführt wird,
+[00:22:09.000 --> 00:22:13.000]  und damit eben nicht im Betriebssystem Kern ist, das soll das hier anzeuten,
+[00:22:13.000 --> 00:22:18.000]  unseren virtuellen Adressraum zur Erinnerung, es gibt Möglichkeiten,
+[00:22:18.000 --> 00:22:21.000]  kommen wir dann auch nächste Woche noch ein bisschen drauf zu sprechen,
+[00:22:21.000 --> 00:22:28.000]  die sind dann auf den realen Hauptspeicher, unser RAM abzubilden,
+[00:22:28.000 --> 00:22:34.000]  aber jeder Prozess sieht eben seinen Programmcode, hier ist das Textsegment,
+[00:22:34.000 --> 00:22:40.000]  der Programmcode für unsere Shell, und die hat ihre Datensegment und ihren Stack,
+[00:22:40.000 --> 00:22:45.000]  und für diesen Prozess, der jetzt hier die Prozess ID 4711 hat,
+[00:22:45.000 --> 00:22:49.000]  merkt sich das Betriebssystem im Kern noch ein paar Dinge,
+[00:22:49.000 --> 00:22:54.000]  und da hat es ja die Userstruktur in dieser Userarea,
+[00:22:54.000 --> 00:23:00.000]  wo eben auch solche Sachen wie offene Dateien, also Informationen über offene Dateien,
+[00:23:00.000 --> 00:23:05.000]  dann auch das Betriebssystem sich merkt, hat den Kernestack,
+[00:23:05.000 --> 00:23:09.000]  um eben die Parameterübergabe zwischen Anwendungsprogrammen
+[00:23:09.000 --> 00:23:12.000]  und Betriebssystemen Kern zu realisieren,
+[00:23:12.000 --> 00:23:19.000]  und letztendlich gibt es eben in dieser Userstruktur ein Verweis auf eine Tabelle,
+[00:23:19.000 --> 00:23:25.000]  in der sich das Betriebssystem im Kern die wesentlichen Informationen merkt,
+[00:23:25.000 --> 00:23:32.000]  die es braucht, um zum Beispiel während des Schedulings auf das,
+[00:23:32.000 --> 00:23:38.000]  was auch Prozesse, die eben gerade ready to run oder sogar es lieb sind,
+[00:23:38.000 --> 00:23:42.000]  dann eben zugreifen zu können und diese Informationen zu haben,
+[00:23:42.000 --> 00:23:47.000]  das heißt also, da gibt es dann in dieser Prog-Tabelle die Prog-Struktur.
+[00:23:47.000 --> 00:23:56.000]  So beim Fog wird natürlich, wie ich gerade gesagt habe, auf der logischen Ebene eine Kopie gemacht,
+[00:23:56.000 --> 00:24:01.000]  kriegt eine neue Prozess-ID, hier ist offenbar der Nummernraum,
+[00:24:01.000 --> 00:24:04.000]  soweit fortgeschritten, bis wir einen Überlauf hatten,
+[00:24:04.000 --> 00:24:08.000]  deswegen ist die Prozess-ID auf einmal kleiner, das wird selten vorkommen,
+[00:24:08.000 --> 00:24:11.000]  aber kann theoretisch natürlich sein.
+[00:24:11.000 --> 00:24:19.000]  Die Unterschiede sieht man hier schon, Rückgabewert von Fog für den Vaterprozess ist,
+[00:24:19.000 --> 00:24:23.000]  die Prozess-ID des Kindprozesses und für den Kindprozess eben null,
+[00:24:23.000 --> 00:24:27.000]  weil er sich daran eben erkennen kann,
+[00:24:27.000 --> 00:24:34.000]  und diese Userstruktur wird ebenfalls kopiert,
+[00:24:34.000 --> 00:24:44.000]  aber die Veränderung ist eben, dass sie auf ihre eigene Prog-Struktur für diesen neu erzeugten Prozess mit der ID 42 zeigt.
+[00:24:44.000 --> 00:24:53.000]  So und alles, was gleich bleibt, kann eben aus der bestehenden Prog-Struktur für den Vaterprozess dann übernommen werden.
+[00:24:53.000 --> 00:25:01.000]  Und nur die Dinge wie zum Beispiel eine Prozess-ID werden hier, sind dann hier entsprechend anders.
+[00:25:01.000 --> 00:25:09.000]  So und dann können wir unser EXEC ausführen aus dem Kindprozess, das war die Situation von eben.
+[00:25:09.000 --> 00:25:14.000]  In dem Beispiel hier wird der Befehl "Date" ausgeführt,
+[00:25:14.000 --> 00:25:19.000]  da geht das Programm "Date", was wir irgendwo in unserem System finden,
+[00:25:19.000 --> 00:25:26.000]  und damit ersetzt das Betriebssystem den kompletten virtuellen Adressraum,
+[00:25:26.000 --> 00:25:34.000]  aber in erster Linie logisch, insbesondere wird jetzt anderer Programm-Code ausgeführt,
+[00:25:34.000 --> 00:25:41.000]  der dann eben ins Ramm geladen werden muss, der muss ja auf dem Datenträger vorliegen,
+[00:25:41.000 --> 00:25:46.000]  und anschließend bekommt er eben damit erlaufen kann,
+[00:25:46.000 --> 00:25:51.000]  sein Datensegment mit seinen Konstanten und seinen globalen Variablen
+[00:25:51.000 --> 00:25:58.000]  und so gesehen einen frischen Stack, also den Bereich, wo dann dieses Programm eben
+[00:25:58.000 --> 00:26:06.000]  vom Beginn an der Main-Funktion seine entsprechenden Daten ablegen kann.
+[00:26:06.000 --> 00:26:15.000]  So, wir haben viele EXEC-Varianten in der C-Bibliothek, deswegen habe ich gerade schon VE genannt,
+[00:26:15.000 --> 00:26:23.000]  das ist ein Tor P, kann man gerne benutzen, ihr habt gesehen, das erste Argument ist der Name
+[00:26:23.000 --> 00:26:29.000]  einer ausführbaren Datei, die muss auch mit dem kompletten Pfad kommen,
+[00:26:29.000 --> 00:26:35.000]  EXEC weiß nichts von der Umgebungsvariable "Path", das ist ein reines Shell-Konstrukt,
+[00:26:35.000 --> 00:26:41.000]  also hier muss man wirklich den kompletten Pfadnamen mitangeben,
+[00:26:41.000 --> 00:26:45.000]  damit die Datei dann auch gefunden wird, die ausgeführt werden soll,
+[00:26:45.000 --> 00:26:51.000]  ansonsten das ist der Hauptgrund, warum EXEC-V schlägt, dass die nicht gefunden oder nicht zugreifbar ist,
+[00:26:51.000 --> 00:26:55.000]  weil sie zum Beispiel keine Ausführungsrechte oder keine Leserechte hat.
+[00:26:55.000 --> 00:27:07.000]  Der kann man noch Argumente mitgeben, also ein Vektor, der für das Programm dann eben letztendlich in
+[00:27:07.000 --> 00:27:19.000]  den Argumenten kommt, der als Argument für die Main Funktion kommt,
+[00:27:19.000 --> 00:27:25.000]  das ist ein Array, in diesem Fall kennt ihr aus C und haben wir in C++ auch benutzt,
+[00:27:25.000 --> 00:27:29.000]  ein Array aus Zeichenketten, Arrays kann man ja als Pointer repräsentieren,
+[00:27:29.000 --> 00:27:33.000]  weil es eben sowieso immer über die Anfangsadresse im Speichr repräsentiert wird,
+[00:27:33.000 --> 00:27:39.000]  und das ist dann ein Character Pointer, es bedeutet, dass jeder Eintrag dieses Arrays,
+[00:27:39.000 --> 00:27:47.000]  den Beginn einer Zeichenkette identifiziert über ihre Adresse im Speicher, enthält,
+[00:27:47.000 --> 00:27:54.000]  und Zeichenketten sind ja per Konvention in C0 terminiert,
+[00:27:54.000 --> 00:28:01.000]  und da dieses Array selber keine Informationen darüber trägt, wie viele Elemente es eigentlich enthält,
+[00:28:01.000 --> 00:28:14.000]  wird das hier über ein Integer mit übergeben, und ein bisschen anders ist es hier bei diesem execvp,
+[00:28:14.000 --> 00:28:19.000]  da bekommen wir ein Array, das so aufgebaut ist, wie hier unten angedeutet,
+[00:28:19.000 --> 00:28:25.000]  es gibt also keine Informationen über die Länge, das Argument fehlt hier,
+[00:28:25.000 --> 00:28:31.000]  sondern wir haben Einträge, auch hier wieder null terminierte Zeichenketten,
+[00:28:31.000 --> 00:28:38.000]  der erste Eintrag, also im Index 0, ist, wie man das bei dem in der Main Funktion,
+[00:28:38.000 --> 00:28:46.000]  die ich gerade auch gezeigt habe, dann eben auch bekommen würde, der Name des aufgerufenen Programms,
+[00:28:46.000 --> 00:28:53.000]  dann die auf der Kommandozeile übergebenen Argumente, das Beispiel macht hier, ruft hier Copy auf,
+[00:28:53.000 --> 00:29:01.000]  und will die Datei Hu in eine Datei Blar kopieren, das würde sich also hier so als Array
+[00:29:01.000 --> 00:29:11.000]  dieser drei Zeichenketten äußern, und dann wird hier gesagt, dass das Array terminiert wird,
+[00:29:11.000 --> 00:29:17.000]  in dem im letzten Element ein Nullpointer steht, das heißt, man würde also praktisch ein Array
+[00:29:17.000 --> 00:29:28.000]  mit einem weiteren Element, einem Element zu viel anlegen, und dieses Element dann eben auch mit Null initialisieren.
+[00:29:28.000 --> 00:29:35.000]  So, dieses P in execvp steht dafür, dass in diesem Fall die Umgebungsvariabel path
+[00:29:35.000 --> 00:29:44.000]  dann auch mit berücksichtigt wird von dieser Funktion, also da müsstet ihr,
+[00:29:44.000 --> 00:29:50.000]  wenn ihr so noch mal selbst programmieren wollt, so ein bisschen gucken, was sich da am besten eignet.
+[00:29:50.000 --> 00:30:00.000]  Normalerweise, wenn wir so eine Übungsaufgabe stellen, würden wir eine geeignete Kapselung dieser exec Funktionen mitgeben,
+[00:30:00.000 --> 00:30:06.000]  in der ihr ein Objekt, eine Repräsentation eines C++ Arrays einfach reintut,
+[00:30:06.000 --> 00:30:16.000]  und euch über dieses Konstrukt, wo man ja mit mehreren Stufen von Pointern arbeitet,
+[00:30:16.000 --> 00:30:23.000]  da vertut man sich manchmal ein bisschen, deswegen vereinfachen wir das, wenn wir solche Aufgaben stellen.
+[00:30:23.000 --> 00:30:32.000]  So, ihr hattet eben schon gezeigt, das bedeutet, wenn das exec aufgerufen wird,
+[00:30:32.000 --> 00:30:40.000]  dann bekommt das aufgerufene Programm diese Argumente in seiner als Parameter für die Mainfunktion,
+[00:30:40.000 --> 00:30:44.000]  hier dann eben umgewandelt in die andere Darstellung,
+[00:30:44.000 --> 00:30:53.000]  und das Programm selber hat außerdem übersetzten Programmkode, ja noch die Bibliotheken,
+[00:30:53.000 --> 00:30:57.000]  die da eingebunden worden sind, entweder statisch oder dynamisch,
+[00:30:57.000 --> 00:31:01.000]  und dann das bereits angesprochene Laufzeitsystem.
+[00:31:01.000 --> 00:31:09.000]  Und eine Aufgabe dieses Laufzeitsystems ist, bevor überhaupt die Mainfunktion angesprungen wird,
+[00:31:09.000 --> 00:31:16.000]  bestimmte Initialisierungen vorzunehmen, also zum Beispiel eben dafür zu sorgen,
+[00:31:16.000 --> 00:31:21.000]  dass die globalen Variablen, die StandardIn und StandardOut und StandardError repräsentieren,
+[00:31:21.000 --> 00:31:23.000]  dann auch wirklich initialisiert sind.
+[00:31:23.000 --> 00:31:33.000]  Und eine Sache, die eben auch noch passiert, ist, dass der Rückgabewert von Main,
+[00:31:33.000 --> 00:31:38.000]  das ist ja Integer, also aus historischen Gründen ist das ein Integer,
+[00:31:38.000 --> 00:31:44.000]  und wirklich das Betriebssystem wird einfach nur eine 8-Bit-Zahl, also ein einzelnes Byte,
+[00:31:44.000 --> 00:31:50.000]  davon auswerten und als signifikant betrachten.
+[00:31:50.000 --> 00:31:58.000]  Per Konvention ist da der Rückgabewert null die Anzeige des Programms erfolgreich terminiert ist,
+[00:31:58.000 --> 00:32:00.000]  dass es keinen Fehler gegeben hat.
+[00:32:00.000 --> 00:32:07.000]  Und man kann zum Beispiel mit des Exit, aber auch wenn man aus der Mainfunktion mit Return raus springt,
+[00:32:07.000 --> 00:32:11.000]  natürlich bestimmen, was für ein Wert dort ausgegeben werden soll.
+[00:32:11.000 --> 00:32:22.000]  Und könnte dann eben auch einen Wert zwischen 1 und 255 angeben, der sagt, was für ein Fehler passiert sein soll.
+[00:32:22.000 --> 00:32:26.000]  Ihr werdet ganz oft sehen, dass Leute da -1 hinschreiben.
+[00:32:26.000 --> 00:32:35.000]  Das funktioniert auch, weil durch das Auffalten, also -1 als Integer,
+[00:32:35.000 --> 00:32:41.000]  ist ja eine Zahl, also im Zweierkomplement dargestellt wird, wo alle Bits auf 1 gesetzt sind.
+[00:32:41.000 --> 00:32:47.000]  Und wenn man nur die untersten 8 davon nimmt, dann hat man im Prinzip immer noch den Wert -1
+[00:32:47.000 --> 00:32:53.000]  als vorzeigenbehafteter Integer, würde dann eben auf Betriebssystemebene, also auf Shell-Ebene,
+[00:32:53.000 --> 00:32:57.000]  wenn man dann guckt, welchen Wert hat das Programm eigentlich gerade zurückgegeben,
+[00:32:57.000 --> 00:33:03.000]  da entsprechen den Wert 255 bekommen, das ist aber ja auch okay.
+[00:33:03.000 --> 00:33:13.000]  So, und den eigentlichen Beginn, den der Mainfunktion, den würden wir dann eben aus der Einsprung-Adresse
+[00:33:13.000 --> 00:33:22.000]  aus diesem Aout-Format bekommen können.
+[00:33:22.000 --> 00:33:29.000]  So, ich hatte gerade schon gesagt, Rückgabewert, und man kann ihn auch offensichtlich dann aus dem, zum Beispiel,
+[00:33:29.000 --> 00:33:32.000]  Vaterprozess, wenn es der Shell-Prozess ist, abfragen.
+[00:33:32.000 --> 00:33:38.000]  Das bedeutet, der muss, wenn dieser Prozess nicht mehr da ist, ja auch irgendwo existieren.
+[00:33:38.000 --> 00:33:43.000]  Denn wenn der Prozess sich beendet, wird er normalerweise theoretisch ja weg sein.
+[00:33:43.000 --> 00:33:48.000]  Also, wo kriegen wir den Wert her?
+[00:33:48.000 --> 00:33:54.000]  Erst mal noch, ein Prozess kann sich auch nicht nur dadurch, dass wir Exit aufrufen
+[00:33:54.000 --> 00:34:01.000]  oder aus der Mainfunktion zurückkehren, und dann wird letztendlich aus dieser Laufzeitumgebung
+[00:34:01.000 --> 00:34:08.000]  eine systeminterne Variante von Exit aufgerufen, die auch dann getriggert wird,
+[00:34:08.000 --> 00:34:13.000]  wenn ein Signal auftritt, dass wir nicht abfangen können oder dürfen.
+[00:34:13.000 --> 00:34:23.000]  Und das Betriebssystem hat dann noch die Aufgabe, die ganzen Betriebsmittel wieder freizugeben.
+[00:34:23.000 --> 00:34:28.000]  Also, zum Beispiel, den Speicherplatz, den der Prozess gerade eingenommen hat im Hauptspeicher,
+[00:34:28.000 --> 00:34:31.000]  den wollen wir ja für was anderes benutzen.
+[00:34:31.000 --> 00:34:36.000]  Und das Betriebssystem muss sich ja merken, welcher Teil meines Hauptspeichers ist eigentlich
+[00:34:36.000 --> 00:34:42.000]  gerade von welchem Prozess belegt, zum einen zu verhindern, dass sich Prozesse in die Quere kommen,
+[00:34:42.000 --> 00:34:46.000]  aber zum anderen, um es eben auch, wenn es diesen Prozess nicht mehr gibt,
+[00:34:46.000 --> 00:34:48.000]  dann eben entsprechend freigeben zu können.
+[00:34:48.000 --> 00:34:52.000]  Dann vielleicht Dateien, die offen sind, zu schließen.
+[00:34:52.000 --> 00:34:58.000]  Das beinhaltet auch, dass wenn wir das Schreiben auf einen Datenträger,
+[00:34:58.000 --> 00:35:04.000]  was ja relativ langsam ist, Betriebssystem intern puffern, damit der Prozess,
+[00:35:04.000 --> 00:35:08.000]  der diesen Write-Offruf absetzt, schnell weitermachen kann,
+[00:35:08.000 --> 00:35:14.000]  werden normalerweise die zu schreibenden Daten, erst mal Betriebssystem intern, gepuffert.
+[00:35:14.000 --> 00:35:17.000]  Und die müssten ja auch noch rausgeschrieben werden,
+[00:35:17.000 --> 00:35:21.000]  weil der Prozess, der gerade beendet ist, sich jetzt ja nicht mehr darum kümmert.
+[00:35:21.000 --> 00:35:25.000]  Das sieht man bei langsamen USB-Sticks oder so manchmal,
+[00:35:25.000 --> 00:35:32.000]  dass man der Prozess, der eigentlich das Schreiben auf den USB-Sticks gemacht hat,
+[00:35:32.000 --> 00:35:34.000]  schon beendet ist.
+[00:35:34.000 --> 00:35:37.000]  Also, deswegen, dass das riesengroße Fotoalbum wird gebackapt.
+[00:35:37.000 --> 00:35:43.000]  Und manche USB-Sticks haben so eine Leuchte, die zeigen, dass da gerade drauf geschrieben wird.
+[00:35:43.000 --> 00:35:47.000]  Der Prozess ist schon beendet, aber die Leuchte blinkt immer noch.
+[00:35:47.000 --> 00:35:50.000]  Und das Betriebssystem sagt eben auch, bitte noch nicht rausziehen,
+[00:35:50.000 --> 00:35:52.000]  weil ich noch nicht fertig bin.
+[00:35:52.000 --> 00:35:58.000]  Das ist das, was dann eines dieser Aufgaben ist, den internen Puffern noch rausschreiben,
+[00:35:58.000 --> 00:36:02.000]  Dateien sauber schließen, damit eben auch klar ist,
+[00:36:02.000 --> 00:36:06.000]  dass zumindest dieser Prozess nicht mehr auf die betreffende Datei zugreift.
+[00:36:06.000 --> 00:36:13.000]  So, die Prockstruktur, die bleibt noch ein bisschen bestehen,
+[00:36:13.000 --> 00:36:18.000]  denn dort wird der Status, warum dieser Prozess sich beendet hat,
+[00:36:18.000 --> 00:36:22.000]  also das, was wir EXIT als Argument übergeben können, gespeichert.
+[00:36:22.000 --> 00:36:28.000]  Und dann wird noch vermerkt, dass dieser Prozess jetzt nicht mehr lebendig ist.
+[00:36:28.000 --> 00:36:34.000]  Hier ist die Sprache eben so ein kleines bisschen merkwürdig in der Betriebssystemwelt.
+[00:36:34.000 --> 00:36:39.000]  Er ist dann als Zombie getauft, also der ist nicht richtig weg,
+[00:36:39.000 --> 00:36:43.000]  aber er lebt auch nicht richtig, sondern ist in so einem Zwischenzustand.
+[00:36:43.000 --> 00:36:51.000]  Und damit aber eben können zum Beispiel der Vaterprozess Dinge über diesen Prozess rausfinden,
+[00:36:51.000 --> 00:36:58.000]  aber er ist eben nicht mehr normal an unserem Scheduling-Prozess teil.
+[00:36:58.000 --> 00:37:04.000]  "Switch" bedeutet ja, dieser Prozess ist zu Ende und jetzt können wir unsere CPU-Ressource
+[00:37:04.000 --> 00:37:11.000]  mit einem anderen Prozess anschließend weiter sinnvoll nutzen.
+[00:37:11.000 --> 00:37:17.000]  So, die Aufgabe jetzt praktisch dafür zu sorgen, dass diese Auswertung stattfindet,
+[00:37:17.000 --> 00:37:24.000]  das Betriebssystem interessiert sich im Prinzip über diesen EXIT für diesen EXIT Status nicht
+[00:37:24.000 --> 00:37:32.000]  und das Auswerten interessiert, wenn dann eigentlich typischerweise den Prozess, der damals das Fog aufgerufen hat,
+[00:37:32.000 --> 00:37:43.000]  also das wir Vaterprozess nennen und zum Beispiel, wenn wir in der Shell-Prozesse erzeugen
+[00:37:43.000 --> 00:37:47.000]  und die im Hintergrund laufen lassen und die beenden sich irgendwann,
+[00:37:47.000 --> 00:37:52.000]  dann gibt es ja so eine Zeile, die sagt, ob sich das jetzt erfolgreich terminiert hat
+[00:37:52.000 --> 00:37:55.000]  oder ob das ein Fehler aufgetreten ist oder so.
+[00:37:55.000 --> 00:38:00.000]  Oder aber es gibt auch eine Shell-Variable, die wir verwenden können.
+[00:38:00.000 --> 00:38:09.000]  Dollar-Fragezeichen ist das, die gibt uns für den zuletzt beendeten Kindprozess dieser Shell den EXIT Code.
+[00:38:09.000 --> 00:38:16.000]  Können wir mal eben eine Shell nehmen.
+[00:38:16.000 --> 00:38:22.000]  So, wenn ich jetzt Date aufrufe, habe ich vorhin gemacht,
+[00:38:22.000 --> 00:38:30.000]  dann kann ich mit ECO Dollar-Fragezeichen herausfinden, dass es erfolgreich war.
+[00:38:30.000 --> 00:38:37.000]  Wenn ich, das müssen wir mal überlegen,
+[00:38:37.000 --> 00:38:46.000]  ich habe eine Datei FU, die kann ich nicht ausführen
+[00:38:46.000 --> 00:38:53.000]  und will jetzt machen, indem ich eine Sub-Shell-Erzeuge unter FU aufrufe
+[00:38:53.000 --> 00:39:01.000]  und dann sehe ich, dass ich tatsächlich einen anderen Fehlercode bekommen habe,
+[00:39:01.000 --> 00:39:04.000]  weil das Programm ausführen nicht funktioniert hat.
+[00:39:04.000 --> 00:39:07.000]  So, der ist aber anwendungspazifisch.
+[00:39:07.000 --> 00:39:12.000]  Also ich müsste jetzt bei meinem Shell-Commando jetzt, also bei dem SH jetzt mal gucken,
+[00:39:12.000 --> 00:39:17.000]  was das eigentlich da bedeutet hätte, dass er mir 127 zurückgegeben hat.
+[00:39:17.000 --> 00:39:32.000]  So, als Systemfunktion aus der Standardbibliothek bietet sich der Systemaufruf "Wade" an.
+[00:39:32.000 --> 00:39:37.000]  Der ist in der Standard-C-Library als "Wade" verfügbar
+[00:39:37.000 --> 00:39:42.000]  oder es gibt auch eine interessante Variante "Wade-Pit",
+[00:39:42.000 --> 00:39:48.000]  wo ich dann auch angeben kann, dass ich jetzt nur für eine bestimmte Process ID
+[00:39:48.000 --> 00:39:52.000]  diese Auswertung machen möchte.
+[00:39:52.000 --> 00:39:57.000]  "Wade", wenn ich da weiter eben, oder da kann ich keine Process ID angeben,
+[00:39:57.000 --> 00:40:00.000]  für die ich die Untersuchung machen will,
+[00:40:00.000 --> 00:40:04.000]  muss ich das einfach für den nächsten terminierten Prozess bekommen,
+[00:40:04.000 --> 00:40:09.000]  beziehungsweise blockiert dieser Systemaufruf,
+[00:40:09.000 --> 00:40:15.000]  wenn noch gar keinen Kindprozess sich, dieses Vaterprozess, ist terminiert hat.
+[00:40:15.000 --> 00:40:21.000]  Dann haben wir einfach den Zustand "Es lieb" des Vater- oder des Aufrufers von "Wade"
+[00:40:21.000 --> 00:40:26.000]  so lange bis wirklich mal ein Sickchild-Auftritt,
+[00:40:26.000 --> 00:40:31.000]  was dafür sorgt, dass eben auch dieses "Wade" dann aufwacht.
+[00:40:31.000 --> 00:40:41.000]  So, und "Wade" würde mir die Process ID und den Status zurückliefern.
+[00:40:41.000 --> 00:40:46.000]  Das finde ich gerade interessant, das müssen wir gleich mal nachlesen.
+[00:40:46.000 --> 00:40:52.000]  Die zweite Folge und das Wesentliche, was wir brauchen,
+[00:40:52.000 --> 00:40:58.000]  damit das Aufräumen wirklich passiert, ist, dass das Betriebssystem darauf hin,
+[00:40:58.000 --> 00:41:04.000]  dass wir jetzt uns damit beschäftigt haben, was war der Zustand unseres Kindprozesses,
+[00:41:04.000 --> 00:41:07.000]  danach auch die Brockstruktur freigibt.
+[00:41:07.000 --> 00:41:12.000]  Das heißt also, um nicht, gerade wenn man so was wie ein Shell-Prozess hat,
+[00:41:12.000 --> 00:41:18.000]  um immer mehr Brockstrukturen für diese Zombie-Prozesse anzusammeln,
+[00:41:18.000 --> 00:41:22.000]  die dann eben den Betriebssystem kehren und dessen Speicher belasten,
+[00:41:22.000 --> 00:41:27.000]  würde man regelmäßig "Wade" aufrufen und damit dafür sorgen,
+[00:41:27.000 --> 00:41:31.000]  dass dann eben auch die Brockstruktur aufgeräumt wird.
+[00:41:31.000 --> 00:41:35.000]  So, das ist "Wade", müssen wir jetzt angucken.
+[00:41:35.000 --> 00:41:41.000]  Das ist dann der "C" Library, weil es ein System nahe Aufruf ist,
+[00:41:41.000 --> 00:41:43.000]  haben wir hier das Kapitel 2.
+[00:41:43.000 --> 00:41:51.000]  Und, naja, das ist so gemacht, dass wir die Process ID,
+[00:41:51.000 --> 00:41:58.000]  das sehen wir, das ist der Datentypid T, zurückbekommen eben für das,
+[00:41:58.000 --> 00:42:01.000]  für den terminierten Kindprozess.
+[00:42:01.000 --> 00:42:06.000]  Und wenn wir als Argument einen Pointer auf ein Indie-Jag zurückgeben,
+[00:42:06.000 --> 00:42:12.000]  der 0 sein darf, das sagt diese Anotation Nuller will hier,
+[00:42:12.000 --> 00:42:14.000]  wir sind uns das nicht interessiert.
+[00:42:14.000 --> 00:42:20.000]  Wenn wir da was übergeben, dann bekommen wir eine Information über den Status.
+[00:42:20.000 --> 00:42:23.000]  Einmal kurz reingeschaut.
+[00:42:23.000 --> 00:42:28.000]  Also, hier steht im Prinzip auch, wie das Abräumen funktioniert
+[00:42:28.000 --> 00:42:31.000]  und was hier weiterhin passiert.
+[00:42:31.000 --> 00:42:38.000]  Und ich hatte eben gesagt, "Wade PID" wäre die Alternative
+[00:42:38.000 --> 00:42:43.000]  und "Wade PID" mit ersten Argument minus 1 sagt eben,
+[00:42:43.000 --> 00:42:47.000]  irgendwie den nächsten Prozess, der sich da terminiert,
+[00:42:47.000 --> 00:42:48.000]  den wollen wir wissen.
+[00:42:48.000 --> 00:42:50.000]  Und wenn wir einen bestimmten haben wollen,
+[00:42:50.000 --> 00:42:54.000]  dann würden wir hier dessen Prozess ID hier hineinschreiben.
+[00:42:54.000 --> 00:43:05.000]  Und dann steht hier irgendwo, was Status liefert,
+[00:43:05.000 --> 00:43:08.000]  wenn Status also nicht Null ist.
+[00:43:08.000 --> 00:43:15.000]  Dann können wir Makros aufrufen, die uns sagen,
+[00:43:15.000 --> 00:43:18.000]  was es nun wirklich zu bedeuten hat,
+[00:43:18.000 --> 00:43:21.000]  weil hier nicht verraten wird, was dieser Integer genau bedeutet,
+[00:43:21.000 --> 00:43:23.000]  sondern es ist noch mal gekapselt,
+[00:43:23.000 --> 00:43:27.000]  in so Pseudofunktionsaufrufe über diese Makros,
+[00:43:27.000 --> 00:43:31.000]  wo dann wahrscheinlich einfach eine Bitmaske ausgewertet wird.
+[00:43:31.000 --> 00:43:33.000]  Also, das kann durchaus mal interessant sein,
+[00:43:33.000 --> 00:43:39.000]  wenn wir mehr über so einen terminierten Prozess rausfinden wollen.
+[00:43:39.000 --> 00:43:46.000]  Eine andere Möglichkeit dafür ist natürlich Signalhändler Physik Child,
+[00:43:46.000 --> 00:43:53.000]  wo wir, wenn wir den mittels SIG Action anlegen,
+[00:43:53.000 --> 00:44:00.000]  mit der Variante, dass wir dann auch das SA-Unterstrich SIG Info angeben,
+[00:44:00.000 --> 00:44:02.000]  um ein paar mehr Informationen zu bekommen,
+[00:44:02.000 --> 00:44:04.000]  da gibt es dann auch Einfels,
+[00:44:04.000 --> 00:44:10.000]  das für den Fall, dass der Kindprozess sich wirklich beendet hat,
+[00:44:10.000 --> 00:44:13.000]  dann auch ein Status, also eine Variable,
+[00:44:13.000 --> 00:44:17.000]  gesetzt wird, wo dieser Statuscode dann zu finden ist.
+[00:44:17.000 --> 00:44:23.000]  So, um das im Zeitverlauf nochmal zu zeigen,
+[00:44:23.000 --> 00:44:33.000]  wie die Lebensdauer dieses Zombie-Zustands und damit der Brockstruktur sich verhält,
+[00:44:33.000 --> 00:44:38.000]  es sind hier Grafiken, wo zwei Prozesse gezeigt sind.
+[00:44:38.000 --> 00:44:43.000]  Und auf der X-Achse war der Zeitverlauf
+[00:44:43.000 --> 00:44:47.000]  und irgendwann wird der Vaterprozess dann ein Fock absetzen
+[00:44:47.000 --> 00:44:50.000]  und ab da laufen dann über der Zeit,
+[00:44:50.000 --> 00:44:53.000]  dort wird durch diese durchgehende Linie angedeutet,
+[00:44:53.000 --> 00:44:57.000]  diese beiden Prozesse parallel zueinander weiter.
+[00:44:57.000 --> 00:45:00.000]  Kindprozess wird wahrscheinlich EXEC aufrufen
+[00:45:00.000 --> 00:45:04.000]  und irgendwann ist er fertig, dann passiert das EXEC
+[00:45:04.000 --> 00:45:10.000]  und er lebt eine Weile als Zombie,
+[00:45:10.000 --> 00:45:12.000]  oder im Zustand Zombie weiter,
+[00:45:12.000 --> 00:45:16.000]  beziehungsweise die Teile davon, die eben aufgehoben werden,
+[00:45:16.000 --> 00:45:17.000]  also die Brockstruktur.
+[00:45:17.000 --> 00:45:22.000]  Und das eine ist eben, der Vaterprozess hat vielleicht
+[00:45:22.000 --> 00:45:26.000]  einen Signalhändler Physic Child eingerichtet,
+[00:45:26.000 --> 00:45:28.000]  vielleicht aber auch nicht, auf jeden Fall,
+[00:45:28.000 --> 00:45:32.000]  was ganz typisch ist, dass im Signalhändler Physic Child
+[00:45:32.000 --> 00:45:35.000]  dann eben ein Weight aufgerufen wird,
+[00:45:35.000 --> 00:45:40.000]  wenn klar ist, dass wegen der Termination eines Kindes passiert ist,
+[00:45:40.000 --> 00:45:46.000]  um dafür zu sorgen, dass dieser Zombieprozess jetzt abgeräumt wird.
+[00:45:46.000 --> 00:45:51.000]  Was natürlich auch passieren kann,
+[00:45:51.000 --> 00:45:54.000]  ist, dass dieser Kindprozess ein bisschen länger braucht,
+[00:45:54.000 --> 00:45:59.000]  der Vaterprozess nach dem Fock festgestellt hat.
+[00:45:59.000 --> 00:46:02.000]  Ich habe eigentlich sonst nichts zu tun,
+[00:46:02.000 --> 00:46:05.000]  ich kann jetzt darauf warten, dass dieser Kindprozess mal terminiert
+[00:46:05.000 --> 00:46:08.000]  und wenn das dann passiert ist, dann mache ich mal weiter
+[00:46:08.000 --> 00:46:11.000]  und dann könnte er natürlich Weight machen.
+[00:46:11.000 --> 00:46:15.000]  Das wäre eine Situation, wäre ja zum Beispiel eine Schell,
+[00:46:15.000 --> 00:46:18.000]  die ein Programm im Vordergrund aufruft
+[00:46:18.000 --> 00:46:20.000]  und das ist ja gerade eh nicht,
+[00:46:20.000 --> 00:46:22.000]  den Standard-Input hat,
+[00:46:22.000 --> 00:46:25.000]  weil das der Vordergrundprozess bekommen hat,
+[00:46:25.000 --> 00:46:27.000]  würde dann eben einfach Weight aufrufen
+[00:46:27.000 --> 00:46:30.000]  und sich schlafen legen.
+[00:46:30.000 --> 00:46:32.000]  Weight würde blockieren,
+[00:46:32.000 --> 00:46:38.000]  so lange bis dann eben auch dieser Kindprozess terminiert ist,
+[00:46:38.000 --> 00:46:45.000]  weil dann aber das Weight sofort zurückkehrt mit dem Ergebnis,
+[00:46:45.000 --> 00:46:48.000]  gibt es eigentlich gar nicht gar keinen bedeutenden Zeitraum,
+[00:46:48.000 --> 00:46:51.000]  in dem jetzt dieser Zombiezustand existieren würde,
+[00:46:51.000 --> 00:46:54.000]  weil ja sofort schon das Abräumen passiert
+[00:46:54.000 --> 00:46:58.000]  und dazwischen wenig mehr passieren kann.
+[00:46:58.000 --> 00:47:01.000]  Also das einzige, was jetzt dazu führen könnte,
+[00:47:01.000 --> 00:47:04.000]  dass man in dem System noch eine Weile
+[00:47:04.000 --> 00:47:08.000]  diesen Kindprozess im Zustand S-Zomb beobachtet ist,
+[00:47:08.000 --> 00:47:11.000]  dass aufgrund des Schedulings
+[00:47:11.000 --> 00:47:14.000]  erstmal andere Prozesse an die Reihe kamen,
+[00:47:14.000 --> 00:47:18.000]  bevor die Arbeit in dem Vorderprozess hier wirklich passiert ist.
+[00:47:18.000 --> 00:47:20.000]  Das wäre unter Umständen möglich.
+[00:47:20.000 --> 00:47:23.000]  Das hängt natürlich auch ein bisschen davon ab,
+[00:47:23.000 --> 00:47:26.000]  wie das Betriebssystem damit umgeht.
+[00:47:26.000 --> 00:47:34.000]  Was natürlich hier jetzt zum Vervollständigen noch zu sehen ist,
+[00:47:34.000 --> 00:47:45.000]  dass wenn hier zum Beispiel der Kindprozess suspendet wird,
+[00:47:45.000 --> 00:47:49.000]  dann wird vielleicht auch der Signalhändler des Vaterprozesses angesprungen
+[00:47:49.000 --> 00:47:51.000]  und macht ja vielleicht wieder Dinge
+[00:47:51.000 --> 00:47:54.000]  und nimmt dann den suspendeten Kindprozess wieder in den Vordergrund
+[00:47:54.000 --> 00:47:56.000]  und macht den Weight weiter.
+[00:47:56.000 --> 00:48:02.000]  Weil ein Signal aufgetreten ist, würde ja dieses Weight unterbrochen werden,
+[00:48:02.000 --> 00:48:07.000]  aber uns eben mitteilen über diesen Status,
+[00:48:07.000 --> 00:48:11.000]  dass es eben nicht der Kindprozess jetzt terminiert ist,
+[00:48:11.000 --> 00:48:14.000]  sondern eben einfach nur, dass es suspendet war.
+[00:48:14.000 --> 00:48:19.000]  So, und dann kann es natürlich noch passieren,
+[00:48:19.000 --> 00:48:23.000]  dass nicht der Kindprozess sich zuerst beendet,
+[00:48:23.000 --> 00:48:25.000]  sondern der Vaterprozess.
+[00:48:25.000 --> 00:48:27.000]  Und das natürlich die Frage,
+[00:48:27.000 --> 00:48:29.000]  was passiert dann eigentlich mit dem Kindprozess?
+[00:48:29.000 --> 00:48:34.000]  Also letztendlich haben wir den Vaterprozess,
+[00:48:34.000 --> 00:48:36.000]  der auch wieder ein Vaterprozess hat,
+[00:48:36.000 --> 00:48:39.000]  der sich dann sozusagen da um das abräumen
+[00:48:39.000 --> 00:48:42.000]  dieser Prozesshülle kümmert mittels Weight.
+[00:48:42.000 --> 00:48:46.000]  Aber der Kindprozess darf nicht beendet werden.
+[00:48:46.000 --> 00:48:48.000]  Er soll ja weiterlaufen.
+[00:48:48.000 --> 00:48:50.000]  Das ist ein eigenständiger Prozess.
+[00:48:50.000 --> 00:48:55.000]  Und deswegen würden normalerweise,
+[00:48:55.000 --> 00:48:59.000]  und das beobachten wir eigentlich in allen modernen Systemen,
+[00:48:59.000 --> 00:49:06.000]  dass die Kindprozesse, die dann weiterlaufen sollen,
+[00:49:06.000 --> 00:49:11.000]  einfach an unseren allerersten Prozesse,
+[00:49:11.000 --> 00:49:16.000]  also die Prozesshierarchie beginnt gehängt werden.
+[00:49:16.000 --> 00:49:19.000]  Also klassisch der Innenprozess,
+[00:49:19.000 --> 00:49:22.000]  modernes Linux, der System-D-Prozess,
+[00:49:22.000 --> 00:49:25.000]  der sich dann eben auch darum kümmert,
+[00:49:25.000 --> 00:49:28.000]  dass diese Zombie-Situation,
+[00:49:28.000 --> 00:49:30.000]  dass die abgeräumt werden.
+[00:49:30.000 --> 00:49:33.000]  Also die Grafik von eben könnte man dann komplett hieren.
+[00:49:33.000 --> 00:49:38.000]  Darin, dass der Innenprozess, der ja sowieso nachdem er die ersten
+[00:49:38.000 --> 00:49:42.000]  Park-Kindprozesse weggeforgt hat, gar nicht mehr viel zu tun hat,
+[00:49:42.000 --> 00:49:45.000]  dann eben noch vor allen Dingen Weight macht,
+[00:49:45.000 --> 00:49:49.000]  um alle diese Zombies dann selber abzuräumen.
+[00:49:49.000 --> 00:49:52.000]  Das heißt also, wenn man jetzt eine Shell programmieren würde
+[00:49:52.000 --> 00:49:56.000]  und sich nicht darum kümmert und dann dieser Shell-Prozess
+[00:49:56.000 --> 00:49:58.000]  crashed oder man ihn abbricht,
+[00:49:58.000 --> 00:50:02.000]  dann wird zumindest irgendwann der Speicher automatisch wieder freigegeben.
+[00:50:02.000 --> 00:50:06.000]  Um das sicherzustellen, gibt es diesen Mechanismus.
+[00:50:06.000 --> 00:50:12.000]  So, das gilt natürlich vor allen Dingen dann,
+[00:50:12.000 --> 00:50:15.000]  wenn sich der Vaterprozess auch nicht um seine eigenen,
+[00:50:15.000 --> 00:50:19.000]  bereits beendeten Kindprozesse gekümmert hat,
+[00:50:19.000 --> 00:50:23.000]  dann würde das dann der Endenprozess eben auch tun
+[00:50:23.000 --> 00:50:27.000]  und Kindprozesse, die noch laufen, die laufen eben erst mal weiter.
+[00:50:27.000 --> 00:50:34.000]  Das ist übrigens ein großer Unterschied zu Multithreading.
+[00:50:34.000 --> 00:50:37.000]  Das kennt ihr ja sicherlich schon aus Java.
+[00:50:37.000 --> 00:50:39.000]  Da haben wir nämlich die Situation,
+[00:50:39.000 --> 00:50:42.000]  dass wir nicht unabhängige Prozesse haben,
+[00:50:42.000 --> 00:50:45.000]  sondern wir haben mehrere Ausführungsfäden
+[00:50:45.000 --> 00:50:48.000]  innerhalb eines Prozesses.
+[00:50:48.000 --> 00:50:50.000]  Und die würden alle beendet werden,
+[00:50:50.000 --> 00:50:52.000]  wenn die Prozesshülle nicht mehr existiert,
+[00:50:52.000 --> 00:50:55.000]  also wenn dieser Prozess beendet wird.
+[00:50:55.000 --> 00:50:57.000]  Das ist eine ganz wichtige Unterscheidung,
+[00:50:57.000 --> 00:50:59.000]  die wenn wir über Nebenläufigkeit sprechen,
+[00:50:59.000 --> 00:51:02.000]  auch immer mal wieder wichtig wird,
+[00:51:02.000 --> 00:51:07.000]  ob wir gerade über mehrere parallel laufende Prozesse
+[00:51:07.000 --> 00:51:09.000]  eben parallel laufende Threads
+[00:51:09.000 --> 00:51:12.000]  innerhalb eines Prozesses sprechen.
+[00:51:12.000 --> 00:51:15.000]  So, dann gibt es noch die Situation.
+[00:51:15.000 --> 00:51:21.000]  In der Prozesslarchie gibt es noch eine weitere Besonderheit.
+[00:51:21.000 --> 00:51:30.000]  Und zwar gibt es da, ja, das Konstrukt von Groups und von Sessions,
+[00:51:30.000 --> 00:51:32.000]  die so funktionieren,
+[00:51:32.000 --> 00:51:36.000]  dass im Prinzip ein Prozess, der einen Fog aufruft,
+[00:51:36.000 --> 00:51:39.000]  damit eine neue Session erzeugt,
+[00:51:39.000 --> 00:51:43.000]  also weil ja die Kindprozesse ihm zugeordnet sind.
+[00:51:43.000 --> 00:51:47.000]  Und es ist damit gleichzeitig der Session-Lieder.
+[00:51:47.000 --> 00:51:52.000]  Und zum Beispiel im Fall von Shell, von der Shell oder so.
+[00:51:52.000 --> 00:51:56.000]  Auch der Prozess, der eigentlich den Standard-Input,
+[00:51:56.000 --> 00:51:58.000]  also die Konsole kontrolliert,
+[00:51:58.000 --> 00:52:03.000]  also dann spricht dann eben gern von den Controlling-Prozessen.
+[00:52:03.000 --> 00:52:05.000]  Und auch da ist es eben so,
+[00:52:05.000 --> 00:52:09.000]  dass die Kindprozesse im Hintergrund weiterlaufen.
+[00:52:09.000 --> 00:52:16.000]  Aber wenn wir Prozesse hatten, die gestoppt sind,
+[00:52:16.000 --> 00:52:19.000]  als Kindprozesse dieses Controlling-Prozesses,
+[00:52:19.000 --> 00:52:21.000]  der jetzt beendet wird,
+[00:52:21.000 --> 00:52:25.000]  und der eben praktisch damit ja auch die Betriebsmittel,
+[00:52:25.000 --> 00:52:27.000]  wie den Standard-Input,
+[00:52:27.000 --> 00:52:31.000]  diesen gestoppten Prozessen ja mit entziehen würde,
+[00:52:31.000 --> 00:52:35.000]  dann werden die tatsächlich auch beendet
+[00:52:35.000 --> 00:52:39.000]  und bekommen das Signal "SigHub" für Hang-Up.
+[00:52:39.000 --> 00:52:42.000]  Das ist ein Signal,
+[00:52:42.000 --> 00:52:44.000]  das normalerweise eben auch dazu führt,
+[00:52:44.000 --> 00:52:47.000]  dass dieser Prozess terminiert wird.
+[00:52:47.000 --> 00:52:49.000]  Es gibt deswegen auch ein Hilfsprogramm,
+[00:52:49.000 --> 00:52:56.000]  KnowHub, mit dem man in Unix ein Prozess aus einer Shell starten kann,
+[00:52:56.000 --> 00:52:59.000]  um sich, um dafür zu sorgen,
+[00:52:59.000 --> 00:53:03.000]  dass es dann eben in genau diesem Fall nicht terminiert wird,
+[00:53:03.000 --> 00:53:05.000]  wenn man sich dann, zum Beispiel,
+[00:53:05.000 --> 00:53:07.000]  wenn man sich Remote irgendwo eingeloggt hat
+[00:53:07.000 --> 00:53:11.000]  und wieder ausloggen möchte,
+[00:53:11.000 --> 00:53:14.000]  um dafür Sorge zu tragen,
+[00:53:14.000 --> 00:53:16.000]  dass das genau diese Situation nicht eintritt.
+[00:53:16.000 --> 00:53:18.000]  Das andere wäre,
+[00:53:18.000 --> 00:53:20.000]  dass man sich detatchen kann,
+[00:53:20.000 --> 00:53:23.000]  also von dem Session-Lieder,
+[00:53:23.000 --> 00:53:24.000]  von dem Prozess,
+[00:53:24.000 --> 00:53:27.000]  der als Controlling-Prozess dieses Fog aufgerufen hat,
+[00:53:27.000 --> 00:53:29.000]  könnte man dafür sorgen,
+[00:53:29.000 --> 00:53:34.000]  dass man als Kind-Prozess eine eigene Session beginnt
+[00:53:34.000 --> 00:53:37.000]  und dann eben auch nicht beendet wird,
+[00:53:37.000 --> 00:53:44.000]  wenn in diesem Einzelfall der Vater-Prozess sich beendet.
+[00:53:44.000 --> 00:53:49.000]  Das hängt dann eben auch wieder von der Variante des Unix ab,
+[00:53:49.000 --> 00:53:52.000]  mit der man gerade zu tun hat.
+[00:53:52.000 --> 00:53:57.000]  Zur Zusammenfassung noch mal das Bild mit den Prozesszuständen,
+[00:53:57.000 --> 00:54:00.000]  wo jetzt immer wieder ein bisschen was hinzukommt.
+[00:54:00.000 --> 00:54:03.000]  Wir hatten also die Ursprungssituation,
+[00:54:03.000 --> 00:54:05.000]  User-Running, dann kam der Kernel-Mode hinzu,
+[00:54:05.000 --> 00:54:09.000]  deswegen auch Kernel-Running und der Wechsel vor allen Dingen
+[00:54:09.000 --> 00:54:11.000]  über System Calls
+[00:54:11.000 --> 00:54:13.000]  und auch eben dadurch,
+[00:54:13.000 --> 00:54:16.000]  dass das Interrupts aufgerufen worden sind
+[00:54:16.000 --> 00:54:18.000]  und behandelt werden müssen.
+[00:54:18.000 --> 00:54:22.000]  Und wenn eben das beenden,
+[00:54:22.000 --> 00:54:24.000]  wenn ein Prozess beendet wird,
+[00:54:24.000 --> 00:54:26.000]  dann würde er eben aus der Situation,
+[00:54:26.000 --> 00:54:29.000]  dass vorher im Betriebssystem Kern waren,
+[00:54:29.000 --> 00:54:33.000]  weil es eben auch als Systemaufruf dafür sorgt,
+[00:54:33.000 --> 00:54:36.000]  dass der Betriebssystem Kern betreten wird,
+[00:54:36.000 --> 00:54:41.000]  würden wir dann in den Zustand Zombie übergehen
+[00:54:41.000 --> 00:54:43.000]  und der Vollständigkeit halber,
+[00:54:43.000 --> 00:54:46.000]  wenn das Fog aufgerufen wird,
+[00:54:46.000 --> 00:54:49.000]  ist dieser Prozess,
+[00:54:49.000 --> 00:54:52.000]  bevor er in der Run Queue landet
+[00:54:52.000 --> 00:54:54.000]  und ready to run wird,
+[00:54:54.000 --> 00:54:58.000]  dann nochmal für ganz kurze Zeit in dem Zustand created.
+[00:54:58.000 --> 00:55:00.000]  Aber ganz wichtig,
+[00:55:00.000 --> 00:55:03.000]  nach dem Fog läuft dieser Prozess los.
+[00:55:03.000 --> 00:55:06.000]  Also es ist nicht erst so, wie man das glauben könnte,
+[00:55:06.000 --> 00:55:11.000]  dass das Exek vom Namen her jetzt irgendwie andeutet,
+[00:55:11.000 --> 00:55:13.000]  jetzt lieber Prozess starten kann,
+[00:55:13.000 --> 00:55:16.000]  sondern dann das Fog sorgt dafür,
+[00:55:16.000 --> 00:55:20.000]  dass wir im nächsten Moment im Zustand ready to run
+[00:55:20.000 --> 00:55:22.000]  in the Run Queue haben.
+[00:55:22.000 --> 00:55:28.000]  So, die Grafik von eben mit dieser Prozess erzeugen
+[00:55:28.000 --> 00:55:31.000]  und beenden über die Zeit lässt sich natürlich
+[00:55:31.000 --> 00:55:35.000]  an einer kleinen Aufgabe ganz gut mal überlegen.
+[00:55:35.000 --> 00:55:41.960]  Also hier gibt es dann irgendwie ein
+[00:55:41.960 --> 00:55:45.960]  die Situation, dass da Kommandos aufgerufen werden.
+[00:55:45.960 --> 00:55:47.960]  Das wird im Tutorium noch behandelt.
+[00:55:47.960 --> 00:55:52.960]  Und letztendlich soll auf Basis dieser Ausgangssituation
+[00:55:52.960 --> 00:55:56.960]  eine Grafik entstehen im Tutorium,
+[00:55:56.960 --> 00:56:02.960]  die dann ähnlich aussieht, wie das, was ich eben gezeigt habe.
+[00:56:02.960 --> 00:56:05.960]  Nur, dass hier ein paar mehr Kommandos stattfinden
+[00:56:05.960 --> 00:56:10.960]  und noch einen offensichtlichen Steuerung Z gedrückt worden ist.
+[00:56:10.960 --> 00:56:15.960]  So, die weiteren Fragen dazu.
+[00:56:15.960 --> 00:56:22.960]  Und ich hatte es schon angedeutet, gelegentlich müssen wir darüber nachdenken,
+[00:56:22.960 --> 00:56:28.960]  was es eigentlich bedeutet, dass Dinge nebenläufig zueinander passieren.
+[00:56:28.960 --> 00:56:33.960]  Nebenläufigkeit oder im englischen Concurrency vereint die beiden Varianten
+[00:56:33.960 --> 00:56:39.960]  von Gleichzeitigkeit, die wir bei Prozessen beobachten können.
+[00:56:39.960 --> 00:56:44.960]  Das eine ist, wir haben eine CPU, die mehrere Kerne hat
+[00:56:44.960 --> 00:56:50.960]  oder sogar mehrere CPUs, so dass mehrere Dinge parallel,
+[00:56:50.960 --> 00:56:53.960]  also echt gleichzeitig stattfinden können.
+[00:56:53.960 --> 00:56:59.960]  Oder aber, und das können wir vereinfachend für die meisten dieser Dinge
+[00:56:59.960 --> 00:57:01.960]  annehmen, die wir betrachten.
+[00:57:01.960 --> 00:57:04.960]  Wir haben oder betrachten nur einen Prozessor-Kern,
+[00:57:04.960 --> 00:57:06.960]  haben aber Time-Sharing-Scheduling,
+[00:57:06.960 --> 00:57:12.960]  was ja bedeutet, dass wir nach jeder Maschinen-Instruktion damit rechnen müssen,
+[00:57:12.960 --> 00:57:20.960]  dass erstmal 15 andere Programme oder Prozesse und deren Zeitscheiben ausgeführt werden,
+[00:57:20.960 --> 00:57:27.960]  bevor wir eben bei der nächsten Maschinen-Instruktion dann wirklich angekommen sind.
+[00:57:27.960 --> 00:57:33.960]  Beispiele dafür nimmt man gerne exklusive Betriebsmittel.
+[00:57:33.960 --> 00:57:35.960]  Drucker ist so eine Sache.
+[00:57:35.960 --> 00:57:40.960]  Wenn zwei Prozesse eben Nebenläufigkeit darauf schreiben würden,
+[00:57:40.960 --> 00:57:47.960]  dann hätten wir vielleicht fünf Buchstaben aus dem einen Dokument auf unserem Papier
+[00:57:47.960 --> 00:57:51.960]  und dann kommen noch sieben von dem anderen oder es ist zeilenweise vermixst
+[00:57:51.960 --> 00:57:56.960]  oder auch nur seitenweise, ist auf jeden Fall eine Situation, die man vermeiden möchte
+[00:57:56.960 --> 00:58:04.960]  und das wird natürlich im Betriebssystem Kern dann entsprechend in eine Reihenfolge gebracht,
+[00:58:04.960 --> 00:58:06.960]  was auch sinnvoll ist.
+[00:58:06.960 --> 00:58:09.960]  Wir haben das aber nicht nur bei Geräten wie einem Drucker,
+[00:58:09.960 --> 00:58:12.960]  sondern eben auch zum Beispiel bei einer Pibe.
+[00:58:12.960 --> 00:58:18.960]  Da hatte ich ja anfangs bereits gesagt, da haben wir intern im Betriebssystem Kern einen Puffer
+[00:58:18.960 --> 00:58:24.960]  und der Prozess, der wir im Schell so eine Pibe erzeugen,
+[00:58:24.960 --> 00:58:27.960]  dann haben wir ja den senkrechten Strich
+[00:58:27.960 --> 00:58:33.960]  und schreiben links und rechts davon jeweils einen Namen eines Kommandos hin
+[00:58:33.960 --> 00:58:39.960]  und für diese Kommandos würde die Schell ja jeweils einen Prozess erzeugen.
+[00:58:39.960 --> 00:58:46.960]  Also auf der linken Seite den Prozess dessen Standard Output in die Pibe geschrieben werden soll.
+[00:58:46.960 --> 00:58:52.960]  Also das wäre dann diese Seite Prozess write, die Daten gehen in die Pibe
+[00:58:52.960 --> 00:58:57.960]  und auf der rechten Seite würde das Betriebssystem für dieses Kommando APIX
+[00:58:57.960 --> 00:59:02.960]  einen Prozess erzeugen und das macht eben read aus dieser Pibe.
+[00:59:02.960 --> 00:59:06.960]  So und diese beiden Dinge müssen offensichtlich so synchronisiert werden,
+[00:59:06.960 --> 00:59:13.960]  dass in der richtigen Reihenfolge das gelesen wird, was geschrieben worden ist,
+[00:59:13.960 --> 00:59:20.960]  dass dieser rechte Prozess nicht mehr versucht aus dieser Pibe zu lesen, als eigentlich drin ist.
+[00:59:20.960 --> 00:59:22.960]  Pibe ist ja einfach ein Stück Speicher
+[00:59:22.960 --> 00:59:27.960]  und wir wissen noch gar nicht, wie viel da drin steht, initialisiert
+[00:59:27.960 --> 00:59:32.960]  wo der Füllstand gerade ist und wo man jetzt eben neu lesen kann.
+[00:59:32.960 --> 00:59:35.960]  Das könnte ein Problem sein.
+[00:59:35.960 --> 00:59:38.960]  Oder auch, das ist im Prinzip die gleiche Situation,
+[00:59:38.960 --> 00:59:44.960]  nur dass hier ein Interrupt-Händler dadurch ausgelöst wird
+[00:59:44.960 --> 00:59:49.960]  oder angesprungen wird, weil wir ein Tastaturinterrupt auslösen.
+[00:59:49.960 --> 00:59:53.960]  Der schreibt in einen internen Puffer irgendwas hinein
+[00:59:53.960 --> 00:59:58.960]  und es gibt einen Prozess, der gerade ein read für Standard in macht
+[00:59:58.960 --> 01:00:01.960]  und deswegen wissen möchte, was steht in diesem Puffer drin.
+[01:00:01.960 --> 01:00:06.960]  Das heißt also, der soll natürlich auch nur das rauslesen können, was reingeschrieben worden ist
+[01:00:06.960 --> 01:00:09.960]  und das dann auch bitte in der richtigen Reihenfolge.
+[01:00:09.960 --> 01:00:15.960]  Das wären also die Situationen, die das Betriebssystem hier sicherstellen muss,
+[01:00:15.960 --> 01:00:17.960]  dass sie funktionieren.
+[01:00:17.960 --> 01:00:21.960]  So und das könnte man jetzt anfangen zu programmieren.
+[01:00:21.960 --> 01:00:25.960]  Also alle drei Situationen hatten eigentlich irgendwie eine Warteschlange,
+[01:00:25.960 --> 01:00:29.960]  die FIFO implementieren muss.
+[01:00:29.960 --> 01:00:35.960]  Also das, was Prozess A reinschreibt, das erste Beit, das reingeschrieben worden ist,
+[01:00:35.960 --> 01:00:39.960]  soll auch das erste Beit sein, das B nachher herausliest.
+[01:00:39.960 --> 01:00:44.960]  Und das könnte man so machen, dass man sich eine Variable nimmt,
+[01:00:44.960 --> 01:00:50.960]  die sagt, wir merken uns mal bis wohin diese Warteschlange gefüllt ist.
+[01:00:50.960 --> 01:00:55.960]  Und dann müssen wir uns vielleicht noch merken, wie lange sie überhaupt ist.
+[01:00:55.960 --> 01:01:02.960]  Das ist ja die Situation, wir haben keine Errays, die sich selber ihre Samtlänge merken
+[01:01:02.960 --> 01:01:06.960]  oder wenn sie das tun, dann haben sie letztendlich intern in ihrer Implementierung
+[01:01:06.960 --> 01:01:12.960]  auch genau diesen Mechanismus, weil wir dem Speicher ja nicht seinen Ende ansehen können.
+[01:01:12.960 --> 01:01:17.960]  Das ist ja alles ein Konstrukt, das uns entweder unser eigenes Programm
+[01:01:17.960 --> 01:01:22.960]  oder die von uns verwendeten Bibliotheken realisieren müssen.
+[01:01:22.960 --> 01:01:27.960]  So das Füllen könnte dann so aussehen, dass wir eine Schleife haben,
+[01:01:27.960 --> 01:01:36.960]  in der geschaut wird, haben wir unser Max-Count erreicht.
+[01:01:36.960 --> 01:01:40.960]  Wenn ja, dann dürfen wir nicht mehr reinschreiben,
+[01:01:40.960 --> 01:01:44.960]  denn dann würden wir über die Grenze unseres Errays hinaus schreiben.
+[01:01:44.960 --> 01:01:52.960]  Das heißt also, wir warten so lange, bis magisch sich dieser Wert-Count verändert hat.
+[01:01:52.960 --> 01:01:58.960]  Das passiert dann in dem Prozess, der den Speicher lehren soll, der daraus liest.
+[01:01:58.960 --> 01:02:05.960]  Wenn wir aber aus dieser Wileschleife rauskommen, weil Count kleiner geworden ist als Max-Count,
+[01:02:05.960 --> 01:02:11.960]  hoffentlich durch einen Implementierungsfehler nicht größer, wenn es kleiner geworden ist,
+[01:02:11.960 --> 01:02:19.960]  dann können wir Code-Aufrufungen, der ein Element dran hängt und anschließend unseren Wert einfach um eins erhöhen.
+[01:02:19.960 --> 01:02:27.960]  Plus ist ja der Operator, der den Variablen-Inhalt um eins erhöht, erhöhen soll.
+[01:02:27.960 --> 01:02:32.960]  Der Prozess für das Auslesen ist eigentlich ganz ähnlich strukturiert,
+[01:02:32.960 --> 01:02:37.960]  nur interessiert der sich jetzt nicht für die Obergrenze, sondern für die Untergrenze.
+[01:02:37.960 --> 01:02:41.960]  Der Kuckt also steht überhaupt was drin.
+[01:02:41.960 --> 01:02:45.960]  Wenn nicht, dann ist Count offensichtlich leer und wir müssen warten,
+[01:02:45.960 --> 01:02:48.960]  solange bis der Wert größer als null geworden ist.
+[01:02:48.960 --> 01:02:51.960]  Wenn ja, dann können wir was rauslesen.
+[01:02:51.960 --> 01:02:55.960]  Das muss man dann eben irgendwie so machen, dass man dann eben guckt,
+[01:02:55.960 --> 01:03:00.960]  dass die Reihenfolge korrekt berücksichtigt wird, das kriegt man hin.
+[01:03:00.960 --> 01:03:13.960]  Und wenn wir das Element entfernt haben, dann ernähren wir Count um eins und haben dann wieder einen Platz freigegeben.
+[01:03:13.960 --> 01:03:18.960]  Das ist das sogenannte Erzeuger-Verbraucher-Szenario.
+[01:03:18.960 --> 01:03:26.960]  Unser Prozess A erzeugt Daten und Prozess B verbraucht sie.
+[01:03:26.960 --> 01:03:32.960]  So, gucken wir mal in dieses Count plus plus und Count minus minus,
+[01:03:32.960 --> 01:03:38.960]  was ja ein Konstrukt in diesem Fall der Programmiersprache C ist.
+[01:03:38.960 --> 01:03:40.960]  Mal ein bisschen genauer rein.
+[01:03:40.960 --> 01:03:46.960]  Wenn man das übersetzt, wird daraus Count gleich Count plus eins,
+[01:03:46.960 --> 01:03:49.960]  beziehungsweise Count gleich Count minus eins.
+[01:03:49.960 --> 01:03:58.960]  Also, in Pseudo-Esembler passiert Folgendes, in praktisch allen modernen
+[01:03:58.960 --> 01:04:02.960]  Esembler-Instruktionen setzen für moderne Prozessoren ist es so,
+[01:04:02.960 --> 01:04:07.960]  dass alle Operationen eigentlich in Registern ausgeführt werden,
+[01:04:07.960 --> 01:04:11.960]  einfach weil es viel schneller und damit günstiger ist, das zu tun,
+[01:04:11.960 --> 01:04:17.960]  als wenn man komplexe Hauptspeicher-Operationen benutzen würde.
+[01:04:17.960 --> 01:04:23.960]  Da gibt es wenige Ausnahmen davon für Spezialfälle.
+[01:04:23.960 --> 01:04:28.960]  Wenn man, das muss man also den Wert von Count, der im Hauptspeicher ist,
+[01:04:28.960 --> 01:04:32.960]  das ist ja eine globale Variable in diesem Fall,
+[01:04:32.960 --> 01:04:35.960]  erst mal in ein Register übertragen.
+[01:04:35.960 --> 01:04:39.960]  Das soll dieses Load machen, das ist jetzt eine einregister Maschine,
+[01:04:39.960 --> 01:04:43.960]  deswegen ist da gar nicht angegeben, welches Register gemeint ist.
+[01:04:43.960 --> 01:04:48.960]  Anschließend wird der Wert, der sich in diesem Register befindet, um eins erhöht
+[01:04:48.960 --> 01:04:53.960]  und das Ergebnis in den Hauptspeicher an die Speicherstelle,
+[01:04:53.960 --> 01:04:59.960]  die wir durch Count repräsentieren, zurückgeschrieben.
+[01:04:59.960 --> 01:05:05.960]  Und unser anderer Prozess, B, der das Lernen macht,
+[01:05:05.960 --> 01:05:09.960]  der macht das Analog nur, dass er eben Count um eins verringert,
+[01:05:09.960 --> 01:05:11.960]  anstatt zu erhöhen.
+[01:05:11.960 --> 01:05:14.960]  So, wunderbar, so kann man das machen.
+[01:05:14.960 --> 01:05:17.960]  Dann haben wir aber ja das Problem.
+[01:05:17.960 --> 01:05:22.960]  Zum einen, glücklicherweise, jeder Programmstamm hat seine eigenen Registerzustände,
+[01:05:22.960 --> 01:05:26.960]  das bedeutet also, wenn ich das hier so hinschreibe,
+[01:05:26.960 --> 01:05:29.960]  ich habe gerade gesagt ein Registermaschine,
+[01:05:29.960 --> 01:05:34.960]  aber immer wenn einer dieser beiden Prozesse gerade Running ist,
+[01:05:34.960 --> 01:05:38.960]  dann wird ja sein Registerinhalt bei diesem Kontext-Switch
+[01:05:38.960 --> 01:05:43.960]  in die echten hardwaremäßig vorhandenen Register zurückgeschrieben.
+[01:05:43.960 --> 01:05:47.960]  Das heißt, der sieht immer nur das, was er selber vorher reingeschrieben hat,
+[01:05:47.960 --> 01:05:48.960]  nichts anderes.
+[01:05:48.960 --> 01:05:51.960]  Und das gilt für beide Prozesse unabhängig voneinander.
+[01:05:51.960 --> 01:05:55.960]  So, das Problem, das wir aber haben, ist,
+[01:05:55.960 --> 01:05:58.960]  dass wir Time-Sharing-Scheduling haben.
+[01:05:58.960 --> 01:06:02.960]  Und das bedeutet, zwischen allen diesen Instruktionen
+[01:06:02.960 --> 01:06:05.960]  kann Scheduling stattfinden,
+[01:06:05.960 --> 01:06:11.960]  und das kann bedeuten, dass jeweils der andere Prozess an die Reihe kommt.
+[01:06:11.960 --> 01:06:15.960]  Und eine zugegebenermaßen etwas absurde,
+[01:06:15.960 --> 01:06:19.960]  aber bei hoher Systemlast vielleicht auch nicht komplett auszuschließen,
+[01:06:19.960 --> 01:06:23.960]  ist Scheduling-Reihenfolge, die wir mal annehmen können,
+[01:06:23.960 --> 01:06:30.960]  ist, dass einfach diese Instruktionen dieser beiden Prozesse abwechselnd ausgeführt werden.
+[01:06:30.960 --> 01:06:38.960]  Also, Prozess A lädt in seinem Register den Wert, den Count gerade hat, 7.
+[01:06:38.960 --> 01:06:45.960]  Und Prozess B tut das für sein Register, mit dem er gerade rechnet, auch.
+[01:06:45.960 --> 01:06:47.960]  So, dann wird wieder gescheduled.
+[01:06:47.960 --> 01:06:53.960]  Prozess A ist wieder an der Reihe, findet ja durch das wiederherstellendes Prozess-Kontext,
+[01:06:53.960 --> 01:06:56.960]  dann ja den Wert 7 in seinem Register vor,
+[01:06:56.960 --> 01:07:01.960]  rechnet einen drauf, hat den Wert 8, Scheduling schlägt zu,
+[01:07:01.960 --> 01:07:07.960]  und da jetzt wieder ganz wichtig, B arbeitet auf seinem Registerzustand.
+[01:07:07.960 --> 01:07:09.960]  Da steht also noch 7 drin.
+[01:07:09.960 --> 01:07:15.960]  Und heute also, 7 wird um 1 verringert, steht jetzt 6 drin.
+[01:07:15.960 --> 01:07:20.960]  Scheduling schlägt zu, Prozess A schreibt,
+[01:07:20.960 --> 01:07:25.960]  das was er gerade in seinem Register, Prozess auch Register stehen hat,
+[01:07:25.960 --> 01:07:30.960]  in die Hauptspeicher-Variable Count, schreibt den Wert 8 rein,
+[01:07:30.960 --> 01:07:33.960]  und Scheduling schlägt zu,
+[01:07:33.960 --> 01:07:39.960]  und B schreibt den emittelten Wert 6 hinein.
+[01:07:39.960 --> 01:07:42.960]  So wichtig bei diesem Gedankenexperiment ist,
+[01:07:42.960 --> 01:07:48.960]  beide schauen auf dieselbe Variable Count im Hauptspeicher,
+[01:07:48.960 --> 01:07:58.960]  und das bedeutet, der Wert in Prozess A da reingeschrieben hat, ist verloren gegangen.
+[01:07:58.960 --> 01:08:03.960]  So, wenn es dieselbe Variable ist, würde man erwarten,
+[01:08:03.960 --> 01:08:06.960]  wenn ein Prozess einen drauf addiert,
+[01:08:06.960 --> 01:08:09.960]  und ein anderer Prozess einen subtrahiert,
+[01:08:09.960 --> 01:08:11.960]  dass man den Wert hat, den man vorher hatte,
+[01:08:11.960 --> 01:08:14.960]  aber durch dieses sogenannte Lost Update,
+[01:08:14.960 --> 01:08:18.960]  also A hat den Wert geupdated, also aktualisiert,
+[01:08:18.960 --> 01:08:24.960]  oder diese Aktualisierung ist durch das Überschreiben von B verloren gegangen,
+[01:08:24.960 --> 01:08:28.960]  haben wir die Situation, dass wir einen falschen Wert berechnet haben.
+[01:08:28.960 --> 01:08:31.960]  So, das ist ein großes Problem.
+[01:08:31.960 --> 01:08:34.960]  Man kann sich das immer leicht veranschaulichen,
+[01:08:34.960 --> 01:08:36.960]  wenn man sein Bankkonto betrachtet,
+[01:08:36.960 --> 01:08:41.960]  wenn ich genauso viel Geld abhebe, wie ich vorher drauf gezahlt habe,
+[01:08:41.960 --> 01:08:45.960]  dann möchte ich nicht die Situation erreichen, die hier skizziert ist,
+[01:08:45.960 --> 01:08:48.960]  dass ich praktisch mehr Verlust gemacht habe,
+[01:08:48.960 --> 01:08:51.960]  weil ich eigentlich bei plus/minus 0 gelandet worden sein müsste.
+[01:08:51.960 --> 01:08:58.960]  So, und grundsätzlich muss ich jetzt mir alle möglichen Scheduling-Reinfolgen angucken,
+[01:08:58.960 --> 01:09:03.960]  um rauszufinden, was eigentlich alles schiefgehen kann in diesem Programm.
+[01:09:03.960 --> 01:09:07.960]  Eine andere Scheduling-Reinfolge, die ein kleines bisschen realistischer ist,
+[01:09:07.960 --> 01:09:12.960]  A hat es noch geschafft, den Wert in seinen Register zu laden,
+[01:09:12.960 --> 01:09:16.960]  dann, weil ja unsere Zeitscheiben nicht normalerweise nicht so kurz sind,
+[01:09:16.960 --> 01:09:21.960]  dass nur eine Instruktion ausgeführt werden kann, hat B es geschafft,
+[01:09:21.960 --> 01:09:28.960]  diese drei Instruktionen auszuführen und möglicherweise noch mehr in seiner Zeitscheibe,
+[01:09:28.960 --> 01:09:34.960]  und hat dann eben auch Count ganz korrekt von 7 auf 6 erabgesetzt
+[01:09:34.960 --> 01:09:36.960]  und in den Hauptspeicher geschrieben.
+[01:09:36.960 --> 01:09:41.960]  Und dann ist doch mal A nochmal dran und diesmal gewinnt A mit seinem Wert.
+[01:09:41.960 --> 01:09:44.960]  Da ist es dann wieder schön, wenn man das beim Bankkonto erlebt,
+[01:09:44.960 --> 01:09:49.960]  dann hat man da auf einmal eine Buchung mehr drauf und das Geld ausgeben ist verloren gegangen.
+[01:09:49.960 --> 01:09:55.960]  Aber grundsätzlich eine Situation, die man eben bei korrektem Software auch vermeiden möchte.
+[01:09:55.960 --> 01:09:59.960]  So, und wenn man da ganz genau hinschaut,
+[01:09:59.960 --> 01:10:06.960]  dann sieht man dadurch, wie dieses Eray behandelt wird,
+[01:10:06.960 --> 01:10:09.960]  noch andere Probleme, die nicht so angenehm sind.
+[01:10:09.960 --> 01:10:13.960]  So, jetzt ist die Frage, was macht man dagegen?
+[01:10:13.960 --> 01:10:17.960]  Und zwar, letztendlich muss man dafür sorgen,
+[01:10:17.960 --> 01:10:23.960]  dass dieses kritische Stück ladendes Wert aus dem Hauptspeicher,
+[01:10:23.960 --> 01:10:27.960]  veränderndes Wert zurückschreiben in den Hauptspeicher,
+[01:10:27.960 --> 01:10:31.960]  nicht durch B unterbrochen werden kann.
+[01:10:31.960 --> 01:10:34.960]  Also, das kann gerne unterbrochen werden durch Scheduling,
+[01:10:34.960 --> 01:10:36.960]  es können ganz viele andere Dinge passieren.
+[01:10:36.960 --> 01:10:42.960]  Nur B darf nicht in dem Moment auch an Count herum manipulieren.
+[01:10:42.960 --> 01:10:46.960]  Es wäre nicht mal schlimm, wenn B zum Beispiel gerade in seiner Wileschleife Count ausliest,
+[01:10:46.960 --> 01:10:48.960]  weil wir es ja noch nicht verändert haben.
+[01:10:48.960 --> 01:10:52.960]  Vielleicht würde ja unsere Veränderungen ein kleines bisschen später mitbekommen.
+[01:10:52.960 --> 01:10:54.960]  Das tut nicht so weh.
+[01:10:54.960 --> 01:10:59.960]  Aber das Count minus minus, das darf der B in der Zeit nicht machen.
+[01:10:59.960 --> 01:11:01.960]  Und umgekehrt natürlich.
+[01:11:01.960 --> 01:11:08.960]  So, dafür gibt es normalerweise von den Bibliotheken mit Betriebssystemen Unterstützung
+[01:11:08.960 --> 01:11:12.960]  und genommen sogar mit Prozessorhersteller Unterstützung.
+[01:11:12.960 --> 01:11:19.960]  Also dadurch, dass bestimmte helfende Prozessorinstruktionen verwendet werden können.
+[01:11:19.960 --> 01:11:26.960]  Funktionen, die es erlauben, einen, diese sogenannten kritischen Abschnitte zu schützen.
+[01:11:26.960 --> 01:11:28.960]  Vornebenläufigen Zugriff.
+[01:11:28.960 --> 01:11:32.960]  Da würde man eine Funktion LOCK haben.
+[01:11:32.960 --> 01:11:36.960]  In diesem Fall ist das ein bisschen wegabstreichiert.
+[01:11:36.960 --> 01:11:44.960]  Mit B eine gemeinsame Zustandsvariable pflegt über die ein Aufruf von LOCK in B
+[01:11:44.960 --> 01:11:48.960]  und jeweils umgekehrt, je nachdem wer zuerst LOCK aufruft,
+[01:11:48.960 --> 01:11:51.960]  signalisiert wird.
+[01:11:51.960 --> 01:11:55.960]  Dieser kritische Abschnitt ist von mir jetzt verschlossen.
+[01:11:55.960 --> 01:12:01.960]  Kein anderer Prozess darf da rein, der auf dieser Zustandsvariable arbeitet.
+[01:12:01.960 --> 01:12:05.960]  Und dann können die Dinge, die hier in grün gezeichnet sind, passieren.
+[01:12:05.960 --> 01:12:08.960]  Also Count plus plus und Count minus minus.
+[01:12:08.960 --> 01:12:13.960]  Und wenn man damit fertig ist, gibt man natürlich diesen Abschnitt ganz schnell wieder frei.
+[01:12:13.960 --> 01:12:19.960]  Das ist das, was typischerweise in heutiger Software gemacht wird,
+[01:12:19.960 --> 01:12:25.960]  um dafür zu sorgen, dass selbst wenn das, was innerhalb des kritischen Abschnitts geschieht,
+[01:12:25.960 --> 01:12:30.960]  durch Timestaring, Scheduling oder gar wegen paralleler Ausführungen
+[01:12:30.960 --> 01:12:38.960]  auf mehreren Prozessorkehren gleichzeitig von einem anderen Prozess auch versucht werden,
+[01:12:38.960 --> 01:12:42.960]  der jeweils so lange in diesem LOCK hängen bleibt.
+[01:12:42.960 --> 01:12:52.960]  Da wird also eben einfach geprüft bzw. ein Ereignis gewartet,
+[01:12:52.960 --> 01:12:56.960]  solange der Prozess dann in den Schlafzustand versetzt,
+[01:12:56.960 --> 01:13:02.960]  bis eben jemand anderes, der andere Prozess, der gerade den kritischen Abschnitt benutzt hat,
+[01:13:02.960 --> 01:13:07.960]  das LOCK aufruft und dann erst dann könnte der zweite Prozess dort hineingelangen.
+[01:13:07.960 --> 01:13:13.960]  So, hat natürlich ein kleines Problem, man muss eine gute Implementierung,
+[01:13:13.960 --> 01:13:16.960]  vor allen Dingen für LOCK, finden.
+[01:13:16.960 --> 01:13:23.960]  Denn auch da hat man das Problem, man muss sich merken in einer Variable,
+[01:13:23.960 --> 01:13:26.960]  das heißt, die muss irgendwie auch gelesen und beschrieben werden,
+[01:13:26.960 --> 01:13:32.960]  gleiches Problem wie eben, dass noch niemand anders diese Variable gerade auf eins gesetzt hat.
+[01:13:32.960 --> 01:13:36.960]  Also damit werden wir uns auch noch ein bisschen mehr beschäftigen, wie man das eigentlich macht.
+[01:13:36.960 --> 01:13:42.960]  Das ist gar nicht so einfach, aber da kommen dann eben Maschineninstruktionen uns zu Hilfe,
+[01:13:42.960 --> 01:13:51.960]  in modernen Prozessoren, die dafür sorgen, dass man da das Problem letztendlich relativ leichtgewichtig lösen kann.
+[01:13:51.960 --> 01:13:58.960]  Wichtig ist natürlich auch, wenn wir unser Programm mit dem Füllen und dem Lehren im Hinterkopf haben,
+[01:13:58.960 --> 01:14:07.960]  dass natürlich schon dafür gesorgt werden soll, dass nicht ein Prozess den anderen verhungern lässt,
+[01:14:07.960 --> 01:14:14.960]  zum Beispiel, weil LOCK so implementiert ist, dass es einen Prozess bevorzugt.
+[01:14:14.960 --> 01:14:17.960]  Und wenn der immer was zu tun hat, kommt der andere vielleicht nie dran.
+[01:14:17.960 --> 01:14:21.960]  Bei Betriebssystem-Algorithmen ist immer eine ganz häufige Frage,
+[01:14:21.960 --> 01:14:23.960]  dass man eine gewisse Fairness haben möchte,
+[01:14:23.960 --> 01:14:29.960]  dass alle Aktivitäten auch mal ein bisschen Prozessortzeit bekommen.
+[01:14:29.960 --> 01:14:35.960]  Dann natürlich, dass die beiden sich nicht gegenseitig behindern.
+[01:14:35.960 --> 01:14:45.960]  Und das je nach Implementierung ist tatsächlich eins der Probleme, die wir hierbei unserem Beispielprogramm von eben bekommen können.
+[01:14:45.960 --> 01:14:53.960]  Also wenn sie praktisch ein Prozess versucht, Betriebsmittel zu belegen und braucht aber noch ein zweites,
+[01:14:53.960 --> 01:14:58.960]  das ein anderer Prozess belegt hat, weil er vor dem LOCK noch irgendwas gemacht hat.
+[01:14:58.960 --> 01:15:03.960]  Dann könnten sogenannte Verklemmungen oder Deadlocks entstehen.
+[01:15:03.960 --> 01:15:08.960]  Und dann kann man natürlich auch das Gegenteil von dem bevorzugen haben.
+[01:15:08.960 --> 01:15:15.960]  Wenn wir LOCK so implementieren, dass wir eben versuchen, dieses Verhungern zu vermeiden,
+[01:15:15.960 --> 01:15:21.960]  dann kann es passieren, dass sich die Prozesse gegenseitig den Vorrang einräumen wollen,
+[01:15:21.960 --> 01:15:25.960]  sowie zwei Leute, die im Supermarkt gleichzeitig durch die Schiebetür gehen wollen
+[01:15:25.960 --> 01:15:29.960]  und sich ganz höflich einer dem anderen immer den Vortritt lässt.
+[01:15:29.960 --> 01:15:32.960]  Das nennt man After-U, After-U-Problem.
+[01:15:32.960 --> 01:15:36.960]  Das lässt sich in der Realität relativ schnell auflösen.
+[01:15:36.960 --> 01:15:42.960]  Wenn man ein Algorithmus nicht klug implementiert,
+[01:15:42.960 --> 01:15:48.960]  dann kann es sein, dass sich das nicht so leicht auflösen lässt.
+[01:15:48.960 --> 01:15:55.960]  So, und das ist natürlich jetzt dann eines der typischen Nebenlöschigkeitsprobleme.
+[01:15:55.960 --> 01:16:03.960]  So, UNIX gilt aber eigentlich für alle anderen Betriebssysteme auch, die wir betrachten.
+[01:16:03.960 --> 01:16:07.960]  Machen wir uns das jetzt gerade mal ein kleines bisschen einfacher.
+[01:16:07.960 --> 01:16:11.960]  Gucken gerade mal nur auf einen Prozessor mit einem Kern,
+[01:16:11.960 --> 01:16:17.960]  so dass die Nebenläufigkeit eigentlich durch das Time-Sharing-Scheduling entsteht.
+[01:16:17.960 --> 01:16:24.960]  Parallelität, also mehr Kernsystem oder gar mehr Prozessorsystem funktioniert im Prinzip ähnlich,
+[01:16:24.960 --> 01:16:28.960]  bringt allerdings noch ein paar weitere Probleme, zum Beispiel dadurch,
+[01:16:28.960 --> 01:16:36.960]  dass man jetzt vielleicht unabhängig von einer Narkashis befüllt oder in einem Prozessor das Scheduling abgeschaltet wird,
+[01:16:36.960 --> 01:16:39.960]  aber der andere Prozessor nichts davon weiß oder so,
+[01:16:39.960 --> 01:16:43.960]  weil jeder Prozessor ja auch seinen eigenen Interrupt-Händler möglicherweise
+[01:16:43.960 --> 01:16:49.960]  oder zumindest die eigene Interrupt-Signalisierung hat.
+[01:16:49.960 --> 01:16:52.960]  Also das ist ein bisschen problematisch.
+[01:16:52.960 --> 01:17:00.960]  Die Hauptprobleme oder die grundsätzlichen Probleme können wir uns deswegen anhand eines Einprozessor-Systems mal anschauen.
+[01:17:00.960 --> 01:17:11.960]  Und dort haben wir zu jedem Zeitpunkt irgendwie Prozesse im User-Mode, Prozesse im Kernel-Mode.
+[01:17:11.960 --> 01:17:18.960]  Einer davon in diesem Szenario ist dann Running, alle anderen sind ready to run oder es liebt.
+[01:17:18.960 --> 01:17:21.960]  Die anderen Zustände interessieren gerade nicht so.
+[01:17:21.960 --> 01:17:30.960]  Was wir aber eben immer noch haben, ist, dass wir außerdem immer, wenn ein Interrupt ausgelöst wird,
+[01:17:30.960 --> 01:17:38.960]  ja auch Betriebssystem-Code angesprungen wird, der typischerweise ja auch Dinge macht,
+[01:17:38.960 --> 01:17:46.960]  die auf gemeinsame Ressourcen, also zum Beispiel Betriebssystemintern Datenstrukturen verwendet
+[01:17:46.960 --> 01:17:49.960]  und wenn ein anderer Interrupt diesen Interrupt unterbricht
+[01:17:49.960 --> 01:17:52.960]  und die gerade auf derselben Datenstruktur was tun wollten,
+[01:17:52.960 --> 01:17:55.960]  da muss eben der Betriebssystem-Code auch so geschrieben sein,
+[01:17:55.960 --> 01:18:00.960]  dass da entsprechend diese kritischen Abschnitte geschützt werden
+[01:18:00.960 --> 01:18:09.960]  oder auf andere Art dafür gesorgt wird, dass die kritischen Operationen nicht unterbrochen werden kann.
+[01:18:09.960 --> 01:18:17.960]  Also Situationen, wir haben einen Prozess, der läuft im User-Mode, wird durch den Interrupt unterbrochen,
+[01:18:17.960 --> 01:18:24.960]  normalerweise sauber getrennt, keine gemeinsamen Datenstrukturen, ziemlich unproblematisch.
+[01:18:24.960 --> 01:18:29.960]  Wenn allerdings sich unser Prozess gerade im Kernel-Mode, also Kernel-Running befindet
+[01:18:29.960 --> 01:18:32.960]  und dann von dem Interrupt unterbrochen wird,
+[01:18:32.960 --> 01:18:38.960]  dann kann es natürlich sein, dass das Betriebssystem gerade Dinge tun sollte oder wollte,
+[01:18:38.960 --> 01:18:42.960]  die auf dem Betriebssystem internen Datenstrukturen arbeiten.
+[01:18:42.960 --> 01:18:49.960]  Ein Beispiel von vorhin war der Tastaturpuffer oder auch die Pipe, die wir im Betriebssystem kern haben könnten,
+[01:18:49.960 --> 01:18:56.960]  ist so eine Datenstruktur und da muss natürlich sichergestellt sein, in dem Beispiel hier,
+[01:18:56.960 --> 01:19:04.960]  dass nicht gerade der Prozess, der hier rechts angedeutet ist,
+[01:19:04.960 --> 01:19:10.960]  im Kernel-Mode gerade das Read aufgerufen hat, das genau auf die Datenstruktur zugreift,
+[01:19:10.960 --> 01:19:19.960]  in die der Interrupt-Handler reinschreibt und damit ja eben auch zum Beispiel die Markierung verschieben will,
+[01:19:19.960 --> 01:19:22.960]  wie viele Bytes befinden sich gerade in diesem Puffer.
+[01:19:22.960 --> 01:19:26.960]  Das muss natürlich genauso synchronisiert werden zwischen diesen beiden Aufrufen.
+[01:19:26.960 --> 01:19:35.960]  Dann eben ein Interrupt wird durch einen anderen Interrupt mit unterschiedlicher Priorität unterbrochen,
+[01:19:35.960 --> 01:19:39.960]  also mit höherer Priorität unterbrechen geht ja eigentlich immer.
+[01:19:39.960 --> 01:19:43.960]  Die sind normalerweise für sehr unterschiedliche Dinge zuständig
+[01:19:43.960 --> 01:19:48.960]  und deswegen benutzen sie auch unterschiedliche Datenstrukturen.
+[01:19:48.960 --> 01:19:54.960]  Mindestens ein Beispiel habe ich schon genannt, wo das nicht der Fall wäre,
+[01:19:54.960 --> 01:20:01.960]  nämlich wenn wir im Cloptic Interrupt die notwendigsten Dinge tun, weil der so oft auftritt
+[01:20:01.960 --> 01:20:06.960]  und alles andere, nämlich letztendlich das ausführende Scheduling-Algorithmus,
+[01:20:06.960 --> 01:20:12.960]  auf ein Software-Interrupt mit ganz niedriger Priorität auslagern würden.
+[01:20:12.960 --> 01:20:20.960]  Dann kann es natürlich passieren, dass genau da doch irgendwie diese gemeinsamen Datenstrukturen eine Rolle spielen.
+[01:20:20.960 --> 01:20:24.960]  Das heißt also, da müsste die Implementierung dieser beiden Interrupts
+[01:20:24.960 --> 01:20:30.960]  vielleicht entsprechend das Lockingverfahren vorsehen, ähnlich wie wir das eben gesehen haben.
+[01:20:30.960 --> 01:20:35.960]  Oder eine Sache, die man unter Umständen machen kann im Interrupt-Händler,
+[01:20:35.960 --> 01:20:41.960]  ist eben das Unterbrechen von durch andere Interrupts auszuschließen.
+[01:20:41.960 --> 01:20:46.960]  Habe ich auch schon gesagt, geht nicht für alle, aber da wo es geht, macht man das,
+[01:20:46.960 --> 01:20:58.960]  um eben das eigentlich relativ langwierige Locken und nachher auch Anlocken dann zu vermeiden,
+[01:20:58.960 --> 01:21:03.960]  versucht man lieber ganz kurz gar keine Nebenläufigkeit in dem Sinne zuzulassen,
+[01:21:03.960 --> 01:21:08.960]  das was man zu tun hat, eben zu machen und anschließend weiterzumachen.
+[01:21:08.960 --> 01:21:14.960]  So, dann gibt es eben noch die ganz typische Situation, die sehr oft auftritt.
+[01:21:14.960 --> 01:21:21.960]  Ein Prozess ist Running, läuft im User Mode, der Clock Interrupt schlägt zu
+[01:21:21.960 --> 01:21:28.960]  und sorgt dafür, dass anschließend der Prozess B fortgesetzt wird, weil er eben gescheduled worden ist.
+[01:21:28.960 --> 01:21:34.960]  Da sie allerdings Prozesse immer voneinander getrennte Prozessräume haben,
+[01:21:34.960 --> 01:21:37.960]  haben sie natürlich keine gemeinsamen Datenstrukturen.
+[01:21:37.960 --> 01:21:41.960]  Und dann habe ich vorhin gerade ein Beispiel genannt, wo das doch der Fall sein kann.
+[01:21:41.960 --> 01:21:47.960]  So etwas wie Shared Memory, wo man wirklich mit den Möglichkeiten der Interprozesskommunikation
+[01:21:47.960 --> 01:21:54.960]  sich darauf einigen kann, dass man einen bestimmten Bereich im Hauptspeicher gemeinsam nutzen will
+[01:21:54.960 --> 01:21:57.960]  und das müsste man eben für diese variable Count tun.
+[01:21:57.960 --> 01:22:02.960]  Und da müssen wir genau das machen, was ich vorhin schon angedeutet habe,
+[01:22:02.960 --> 01:22:08.960]  eben solche Lockmechanismen zum Schutz dieser kritischen Abschnitte vorsehen.
+[01:22:08.960 --> 01:22:14.960]  So, dann haben wir noch die Situation, wenn man ganz genau reinschaut, wenn sich ein Prozess,
+[01:22:14.960 --> 01:22:24.960]  weil er einen blockierenden Systemaufruf schlafen legt oder eben auch das Slip was passiert,
+[01:22:24.960 --> 01:22:32.960]  wenn wir, sorry, da geht es in die Run Queue, also hier, dass das Eintragen in die Slip Queue,
+[01:22:32.960 --> 01:22:38.960]  das kann tatsächlich notwendig sein, dass dort eben auch dafür gesorgt wird,
+[01:22:38.960 --> 01:22:49.960]  dass in diese Datenstruktur Slip Queue im Betriebssystem kern der Eintrag für diesen Prozess A gemacht wird,
+[01:22:49.960 --> 01:22:55.960]  bevor irgendwas anderes passiert und insbesondere, wenn irgendwann ein Wake-up passiert,
+[01:22:55.960 --> 01:23:01.960]  dass das nicht verloren geht, weil eben ein anderer Teil des Betriebssystems gerade versucht
+[01:23:01.960 --> 01:23:03.960]  irgendwas in der Slip Queue zu ändern.
+[01:23:03.960 --> 01:23:08.960]  Und da würde Betriebssystem intern dann eben auch Locking durchgeführt werden,
+[01:23:08.960 --> 01:23:12.960]  also das Schütz der Schutz des kritischen Abschnitts.
+[01:23:12.960 --> 01:23:20.960]  Und die letzte Situation, die ist sehr interessant für die tägliche Programmierpraxis,
+[01:23:20.960 --> 01:23:27.960]  wenn nämlich im Betriebssystem etwas gerade im Kernel Mode, Kernel Running ist
+[01:23:27.960 --> 01:23:33.960]  und unser Clock Interrupt auftritt und dann was anderes passiert,
+[01:23:33.960 --> 01:23:41.960]  dann würde man nämlich auch schnell, weil ja im Betriebssystem kern diese Datenstrukturen erstmal nicht geschützt sind,
+[01:23:41.960 --> 01:23:50.960]  in Probleme laufen können und das wird sich ganz stark deutlich, wenn man solche Zugriffe wie Read oder Write hat
+[01:23:50.960 --> 01:23:54.960]  und vielleicht die beiden Prozesse auf derselben Datei arbeiten würden, da muss man sehr aufpassen
+[01:23:54.960 --> 01:24:05.960]  und deswegen hat man sich in Unix geeinigt, dass die Betriebssystem internen Aktivitäten,
+[01:24:05.960 --> 01:24:13.960]  also unsere Implementierung von Read und Write im Betriebssystem Kern und anderer Systemaufrufe, nicht präemptiv sind.
+[01:24:13.960 --> 01:24:19.960]  Das heißt, also die werden nicht abgebrochen, sondern die laufen tatsächlich durch.
+[01:24:19.960 --> 01:24:25.960]  Laufen gibt es natürlich eine Ausnahme, das Lieb läuft nicht durch, sondern passiert wirklich das Eintragen in die Sleep Queue,
+[01:24:25.960 --> 01:24:29.960]  aber es ist dafür gesorgt, dass irgendwann auch ein Wake-up kommt.
+[01:24:29.960 --> 01:24:37.960]  Das heißt also, so ein Read oder ein Write würde auf der Systemebene erstmal ausgeführt werden,
+[01:24:37.960 --> 01:24:43.960]  auch wenn eigentlich schon ein anderer Prozess jetzt dran ist und dann erst die CPU abgegeben.
+[01:24:43.960 --> 01:24:50.960]  Das Ergebnis wird dem gerade unterbrochenen Prozess erst ausgeliefert, wenn er wieder dran ist,
+[01:24:50.960 --> 01:24:55.960]  aber es ist zumindest schon mal unterbrechungsfrei realisiert worden.
+[01:24:55.960 --> 01:25:03.960]  Das heißt also, wir müssen jetzt nicht anfangen, alles Read und Write und so weiter durch Logs zu schützen,
+[01:25:03.960 --> 01:25:09.960]  was nämlich auch ein Problem wäre, weil ja ganz typischerweise intern dann es zu einem Sleep kommen kann,
+[01:25:09.960 --> 01:25:18.960]  was dafür sorgt, dass kein anderer Prozess, vor dem wir ja gerade uns schützen wollten mit diesem Log,
+[01:25:18.960 --> 01:25:22.960]  dann auf diese gemeinsamen Betriebsmittel zugreifen könnte.
+[01:25:22.960 --> 01:25:28.960]  Deswegen, also ganz wichtig, solche Systemaufrufe müssen wir nicht notwendigerweise schützen.
+[01:25:28.960 --> 01:25:33.960]  In der Grafik sieht es so aus, sie ist jetzt schon relativ voll geworden,
+[01:25:33.960 --> 01:25:39.960]  vom User-Mode kommen wir über einen Systemaufruf in den Betriebssystem Kern
+[01:25:39.960 --> 01:25:51.960]  und da ist dieser Fahrt wichtig, wir haben die Situation, dass unser Systemaufruf bearbeitet werden kann.
+[01:25:51.960 --> 01:25:57.960]  Da können zwischendurch andere Interrupts auftreten, die diese Bearbeitung unterbrechen,
+[01:25:57.960 --> 01:25:59.960]  wo dann erst mal andere Dinge passieren.
+[01:25:59.960 --> 01:26:05.960]  Aber da hatten wir gerade die unterschiedlichen Fälle betrachtet, wo es normalerweise unkritisch ist
+[01:26:05.960 --> 01:26:09.960]  oder aber die internen Datenstrukturen entsprechend geschützt sind.
+[01:26:09.960 --> 01:26:12.960]  Und dann läuft aber auf jeden Fall dieser Systemaufruf durch.
+[01:26:12.960 --> 01:26:16.960]  Und wenn das passiert ist, dann wird nochmal geprüft,
+[01:26:16.960 --> 01:26:19.960]  ist dieser Prozess eigentlich, der gerade daher Kernel Running,
+[01:26:19.960 --> 01:26:26.960]  ist eigentlich noch der höchst priorisierte oder hat die Scheduling-Logik inzwischen festgestellt,
+[01:26:26.960 --> 01:26:30.960]  dass jetzt eigentlich ein anderer Prozess an der Reihe ist.
+[01:26:30.960 --> 01:26:34.960]  Also wenn er noch der höchst priorisierte ist, dann hat er dieses Flag Run Run,
+[01:26:34.960 --> 01:26:40.960]  was eben dafür sorgt, dass wir einen der normalen Ausgänge nehmen können.
+[01:26:40.960 --> 01:26:45.960]  Also wird vielleicht noch Signalbehandlung gemacht, wenn keine Signale anliegen,
+[01:26:45.960 --> 01:26:49.960]  dann gehen wir eben wieder an die Stelle, wo im User-Mode gerade der Prozess
+[01:26:49.960 --> 01:26:52.960]  durch diesen Systemaufruf unterbrochen worden ist.
+[01:26:52.960 --> 01:26:58.960]  Aber wenn Scheduling stattfand und dieser Prozess nicht mehr der höchst priorisierte ist,
+[01:26:58.960 --> 01:27:02.960]  dann machen wir eben mit einem anderen Prozess und dessen Kontext weiter.
+[01:27:02.960 --> 01:27:09.960]  Aber wichtig ist, dieser Systemaufruf ist zu dem Zeitpunkt schon erfolgreich behandelt worden.
+[01:27:09.960 --> 01:27:19.960]  So, das führt auch dazu, dass das Beispiel mit der Pipe gar nicht subproblematisch ist,
+[01:27:19.960 --> 01:27:26.960]  denn diese Datenstruktur Pipe ist Betriebssystem intern, die ist im Kern realisiert
+[01:27:26.960 --> 01:27:34.960]  und Ride-on-Read sind eben solche Systemaufrufe, die Betriebssystem intern nicht unterbrochen werden,
+[01:27:34.960 --> 01:27:37.960]  sondern komplett durchlaufen.
+[01:27:37.960 --> 01:27:44.960]  Und in diesem speziellen Beispiel, weil die Implementierung im Kern ist, hätte es funktioniert.
+[01:27:44.960 --> 01:27:49.960]  Wenn wir es im User-Mode selber nachstellen wollten, wären wir in genau die Probleme gelaufen,
+[01:27:49.960 --> 01:27:51.960]  die ich gerade gezeigt habe.
+[01:27:51.960 --> 01:28:02.960]  So, zusammenfassend, also im Eintrozessor Unix haben wir recht überschaubare Nebenleifigkeitsprobleme,
+[01:28:02.960 --> 01:28:09.960]  solange jeder Prozess für sich arbeitet, weil sie eben getrennte Adressräume haben.
+[01:28:09.960 --> 01:28:16.960]  Und da, wo wir wirklich gemeinsame Datenstrukturen erzeugen, entweder über dieses Konstrukt Shared Memory
+[01:28:16.960 --> 01:28:21.960]  oder, was ich schon erwähnt habe, mehrere Threads innerhalb eines Prozesses,
+[01:28:21.960 --> 01:28:28.960]  da muss man dann auf einmal stark aufpassen und zum Beispiel diese Lockingmechanismen einsetzen.
+[01:28:28.960 --> 01:28:32.960]  So, in mehr Prozessor-Systemen wird es ein bisschen schwieriger,
+[01:28:32.960 --> 01:28:39.960]  weil wir dann eben auf einmal auch praktisch über Prozessor-Grenzen hinweg kommunizieren müssten.
+[01:28:39.960 --> 01:28:47.960]  Wir haben Caches, die dafür sorgen, dass Schreib- und Leseoperationen zwischen Prozessor- und Hauptspeicher
+[01:28:47.960 --> 01:28:52.960]  voneinander entkoppelt werden, einfach um effizienter und schneller arbeiten zu können.
+[01:28:52.960 --> 01:28:58.960]  Aber dann können wir natürlich unterschiedliche Zustände innerhalb dieser Caches haben.
+[01:28:58.960 --> 01:29:00.960]  Das ist durchaus ein Problem.
+[01:29:00.960 --> 01:29:06.960]  Wir haben dort eben damit die Prozessoren möglichst gut ausgelastet werden
+[01:29:06.960 --> 01:29:10.960]  von diesen Mehrprozessor- oder Mehrkerrenbetriebssystemen,
+[01:29:10.960 --> 01:29:13.960]  dann eben auch entsprechend andere Mechanismen.
+[01:29:13.960 --> 01:29:18.960]  Vor allen Dingen für Mehrprozessoren, also für Mehrkernsysteme funktioniert nicht
+[01:29:18.960 --> 01:29:20.960]  Präemptionen immer noch ganz gut.
+[01:29:20.960 --> 01:29:27.960]  Und Interrupts werden eben auch vor allen Dingen prozessorweit abgeschaltet
+[01:29:27.960 --> 01:29:29.960]  und nicht über mehrere Prozessoren.
+[01:29:29.960 --> 01:29:34.960]  Das heißt, also solche Systeme sind von Natur aus deutlich komplexer,
+[01:29:34.960 --> 01:29:36.960]  was Nebenläufigkeitsprobleme angeht.
+[01:29:36.960 --> 01:29:43.960]  So, schließlich haben wir noch die weiteren Fragen dazu.
+[01:29:43.960 --> 01:29:48.960]  Und zusammenfassend, ganz wichtig eben heute,
+[01:29:48.960 --> 01:29:52.960]  die Betrachtung der beiden Systemaufrufe, Fog und Exec,
+[01:29:52.960 --> 01:29:56.960]  also erzeugen eines Klonens mit Fog des laufenden Prozesses
+[01:29:56.960 --> 01:30:01.960]  und anschließend kann man beschließen, ob man mit Exec was anderes ausführt.
+[01:30:01.960 --> 01:30:07.960]  Ich kann natürlich auch einen Exec ausführen, ohne vorher einen Fog gemacht zu haben,
+[01:30:07.960 --> 01:30:09.960]  aber das ist einigermaßen witzlos,
+[01:30:09.960 --> 01:30:12.960]  weil dann hätte ich auch das andere, das Programm, das ich mit Exec-Versuche auszuführen,
+[01:30:12.960 --> 01:30:14.960]  auch sofort selber ausführen kann.
+[01:30:14.960 --> 01:30:19.960]  So, beenden mit Exec der neue Prozesszustand,
+[01:30:19.960 --> 01:30:23.960]  wo praktisch die Brockstruktur noch aufgehoben wird,
+[01:30:23.960 --> 01:30:30.960]  wo man den Status, neben der Status steht, in dem sich der Prozess beendet hat.
+[01:30:30.960 --> 01:30:37.960]  Wenn der Vaterprozess laufender Kindprozesse terminiert ist,
+[01:30:37.960 --> 01:30:41.960]  dann würden die Kindprozesse dem Innetprozess zugeordnet.
+[01:30:41.960 --> 01:30:45.960]  Und schließlich, wenn wir schon mehrere Prozesse erzeugen,
+[01:30:45.960 --> 01:30:48.960]  die auf gemeinsame Betriebsmittel zugreifen können,
+[01:30:48.960 --> 01:30:52.960]  da muss man eben auch ein bisschen über Nebenläufigkeit nachdenken.

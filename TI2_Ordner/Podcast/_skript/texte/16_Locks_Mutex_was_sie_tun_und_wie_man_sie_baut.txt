@@ -1,0 +1,55 @@
+T I 2 Podcast, Folge 16: Locks / Mutex: was sie tun und wie man sie baut (Stapel 16, 17).
+
+
+Was macht ein Mutex? (Daran ist ein Kommilitone gescheitert, unbedingt können!).
+
+Ein Mutex (mutual exclusion) ist ein Objekt mit einem Zustand frei oder belegt (Schlossvariable key) und zwei Operationen. lock ist das Eintrittsprotokoll: Ist der Mutex frei, wird er in einem unteilbaren Schritt auf belegt gesetzt und man darf in den kritischen Abschnitt. Ist er belegt, wartet man (aktiv in einer Schleife oder blockierend schlafend), bis er frei wird. unlock ist das Austrittsprotokoll: setzt ihn wieder auf frei und weckt gegebenenfalls Wartende. So ist garantiert, dass sich höchstens ein Thread zwischen lock und unlock befindet. Alle beteiligten Threads müssen dasselbe (globale) Mutex-Objekt benutzen, und alles, was kritisch ist, muss zwischen lock und unlock stehen. Der Mutex selbst ist nur dann korrekt, wenn das Prüfen und Setzen von key atomar ist, zum Beispiel per Test-and-Set beziehungsweise atomarem Exchange.
+
+Warum ist es schwer, einen Lock zu bauen? (Die Fehlversuche aus Stapel 16).
+
+Versuch: Interrupts aus; Idee: kein Interrupt , also kein Prozesswechsel; Problem: nur Einprozessor, nur im Kern, Interrupts sind zeitkritisch, sperrt viel zu viel.
+Versuch: 1: gemeinsame Variable key; Idee: while(key); key gleich true;; Problem: Prüfen und Setzen getrennt , also beide sehen false und gehen rein (kein gegenseitiger Ausschluss). Der Zugriff auf key ist selbst ein kritischer Abschnitt („man kann sich nicht am eigenen Schopf aus dem Sumpf ziehen“).
+Versuch: 2: eigene Variable gleich Absicht; Idee: key1 gleich true; while(key2);; Problem: beide erklären Absicht, beide warten ewig , also Deadlock.
+Versuch: 3: Absicht zurücknehmen; Idee: bei Konflikt key1 gleich false, zufällig warten, neu; Problem: After-you-after-you möglich.
+Versuch: 4: feste Priorität; Idee: Prozess 1 gewinnt immer; Problem: unfair, Prozess 2 kann verhungern.
+Versuch: 5: abwechselnd (favorit); Idee: nur der Favorit darf, unlock gibt Rolle ab; Problem: funktioniert nur, wenn beide gleich oft wollen; sonst wird einer blockiert, obwohl frei.
+Versuch: 3 plus 5 kombiniert (Peterson-artig); Idee: Absicht plus Favorit nur im Konfliktfall; Problem: funktioniert für 2 Prozesse, aber nur ohne Caches.
+Problem moderner Mehrkernrechner: Jede CPU hat eigene Caches. Schreibt CPU 1 key1 gleich true nur in ihren Cache, liest CPU 2 aus dem Hauptspeicher noch false , also beide gehen rein. Deshalb gibt es spezielle atomare Maschinenbefehle, die langsamer sind, den Cache sofort durchschreiben und Lesen plus Ändern plus Schreiben in einem Schritt erledigen. Während des Befehls ist das Speicherwort für andere CPUs gesperrt.
+
+Test-and-Set (beziehungsweise atomares Exchange im aktuellen Semester).
+
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+Alter Wert false , also war frei, ist jetzt für mich belegt, ich bin drin.
+Alter Wert true , also war schon belegt; erneutes Setzen auf true schadet nicht , also weiter warten.
+Im WiSe 26/27 zeigt der Dozent das mit std::atomic<bool> und exchange(true): „Das Wichtige ist, dass diese Operation weder durch das Scheduling mittendrin unterbrochen werden kann, noch durch das Caching bei Mehrkernsystemen verfälscht wird.“ Dadurch gegenseitiger Ausschluss und Verklemmungsfreiheit.
+Alternative: Load-Locked / Store-Conditional (Store schlägt fehl, wenn jemand dazwischen zugegriffen hat).
+
+Aktives versus blockierendes Warten.
+
+Aktives Warten (Spin-Lock, busy waiting): in der while-Schleife „im Kreis drehen“. Verschwendet CPU bis zum Ende der Zeitscheibe; auf Einprozessor sinnlos (der andere kann ja erst nach einem Wechsel freigeben). Sinnvoll bei kurzen kritischen Abschnitten auf Mehrprozessorsystemen (der andere läuft vielleicht gerade auf einer anderen CPU und ist gleich fertig).
+Blockierendes Warten (Block-Lock): belegt , also sleep(key), CPU abgeben; unlock setzt key gleich false und ruft wakeup(key). Standard in realen Implementierungen (pthreads).
+Problem: Lost Wakeup. A sieht „belegt“, wird vor dem sleep unterbrochen; B ruft unlock plus wakeup auf , also verpufft (Unix-wakeup hinterlässt keinen Zustand); A schläft danach für immer. Ursache: Block-Lock selbst ist wieder ein kritischer Abschnitt.
+Lösungen je nach Umgebung:
+Einprozessor-Kern: Block-Lock als Systemaufruf (keine Preemption im Kern). Wenn auch Interrupt-Handler beteiligt sind (die als Erzeuger wakeup rufen): Interrupts kurz ausschalten im Block-Lock. (Schlafen mit ausgeschalteten Interrupts ist ok, weil jeder Prozess seinen eigenen Interrupt-Kontext hat.) Interrupt-Handler selbst dürfen nie schlafen (kein Prozesskontext, zeitkritisch).
+Mehrprozessor / User-Mode: Block-Lock zusätzlich mit einem Spin-Lock schützen. Damit man nicht mit dem Spin-Lock schläft (, also Deadlock), gibt es sleepl(wchan, spin): erst in die Sleep Queue einreihen, dann Spin freigeben, dann switch. Nach dem Aufwecken Spin wieder holen und Bedingung erneut prüfen.
+
+Leser oder Schreiber mit Locks.
+
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+RW schließt Schreiber gegen Schreiber und gegen Leser aus. Der erste Leser schließt RW, der letzte öffnet ihn.
+S schützt count, denn ohne S: Lost Update beim Zählen, oder zwei Leser erhöhen fast gleichzeitig und keiner sieht count == 1, oder ein Schreiber schnappt sich RW zwischen Prüfung und lock.
+Nachteil: Leser werden bevorzugt; tröpfeln ständig neue Leser nach, verhungert der Schreiber.
+
+Ereignisvariablen (Condition Variables) (Stapel 17.2).
+
+Für einseitige Synchronisation: signal nach dem Erzeugen, wait vor dem Verbrauchen.
+Fall 1: Verbraucher zuerst , also wait blockiert, signal weckt ihn. Fall 2: Erzeuger zuerst , also signal muss Zustand hinterlassen (nicht verpuffen), damit wait später sofort durchläuft. (Es gibt auch verpuffende Varianten, dann braucht man eine zusätzliche Zustandsvariable.).
+Kann nicht mitzählen, wie viele Elemente erzeugt wurden.
+Ähnlichkeit: wait ungefähr lock, signal ungefähr unlock. Ein Lock, der initial belegt ist und asymmetrisch benutzt wird (Erzeuger nur unlock, Verbraucher nur lock), simuliert eine Ereignisvariable.
+
+Prüferfrage.
+
+„Warum reicht es nicht, vor dem kritischen Abschnitt while (belegt); belegt gleich true; zu schreiben?“.
+Weil Prüfen und Setzen zwei getrennte Schritte sind. Zwei Threads können beide belegt == false lesen, bevor einer von ihnen true schreibt, und gehen dann beide hinein. Der Zugriff auf die Schlossvariable ist selbst ein kritischer Abschnitt. Lösung: eine atomare Maschineninstruktion wie Test-and-Set oder Exchange, die den alten Wert liefert und gleichzeitig true schreibt, ohne dass jemand dazwischenkommen kann, auch nicht über Caches einer anderen CPU.
+
+Ende der Folge.

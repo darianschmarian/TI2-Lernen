@@ -1,0 +1,70 @@
+T I 2 Podcast, Folge 20: Nachrichtenaustausch und CSP (Stapel 21).
+
+
+Grundidee (21.1).
+
+Alle bisherigen Verfahren setzen gemeinsame Variablen, also einen gemeinsamen Adressraum, voraus. Unix-Prozesse haben aber getrennte Adressräume (außer bei Shared Memory), und in verteilten Systemen gibt es gar keinen gemeinsamen Speicher. Deshalb abstrahiert man auf einen Kommunikationskanal: send(ziel, nachricht) und receive(quelle, puffer).
+In jedem Nachrichtenaustausch steckt eine implizite einseitige Synchronisation: Empfangen geht erst nach dem Senden. Es ist also ein implizites Erzeuger oder Verbraucher-Problem.
+Der Kanal ist eine gemeinsame Ressource und muss intern geschützt sein (ein impliziter kritischer Abschnitt). Lokal kann er ein gemeinsamer Puffer sein, geschützt mit Lock, Semaphor oder Monitor. Über das Netz braucht man Verbindungsaufbau und Formatabsprachen.
+Synchron versus asynchron:
+send; synchron: blockierend; asynchron: nicht blockierend (nur bei vollem Puffer).
+receive; synchron: blockierend; asynchron: meist blockierend.
+Prinzip; synchron: Rendezvous: beide warten aufeinander, dann Übertragung; asynchron: Sender legt in einen Puffer, Empfänger holt später ab.
+Kopplung; synchron: eng: Der Sender muss wissen, wann der Empfänger bereit ist; asynchron: lose.
+Einsatz; synchron: nur, wenn beide gleichzeitig aktiv sein können (Mehrprozessor), nicht rein im Netz; asynchron: auch auf Einprozessor und im Netz.
+Gefahr; synchron: Verklemmungen, weil beide warten; asynchron: Pufferüberlauf.
+Alternativ kann eine Operation bei leerem oder vollem Puffer mit einer Fehlermeldung zurückkehren statt zu blockieren. Das ist nur eine Implementierungsfrage.
+Gegenseitige Simulation:
+Synchron mit asynchronen Mitteln: Senden, dann auf eine Bestätigungsnachricht warten. Die Bestätigung kann schon die Antwort enthalten. Alles „Synchrone“ in Rechnernetzen ist in Wahrheit so simuliert.
+Asynchron mit synchronen Mitteln: über einen Pufferprozess als Dritten, mit zwei Rendezvous (Sender–Puffer, Puffer–Empfänger).
+Mit Semaphoren (send und receive selbst unteilbar angenommen):
+asynchron: ein Semaphor mit Initialwert 0. Der Sender macht nach send ein V, der Empfänger vor receive ein P, genau wie bei Erzeuger oder Verbraucher.
+synchron: zwei Semaphore mit Initialwert 0. Zusätzlich macht der Sender danach P(S2) und der Empfänger nach dem Empfang V(S2), also eine simulierte Bestätigung.
+Übungsaufgabe: Ist das Umsteigen zwischen Straßenbahnen synchron oder asynchron? Synchron, wenn die Bahnen aufeinander warten (Rendezvous). Asynchron, wenn man an der Haltestelle wartet; die Haltestelle ist dann der Puffer.
+Begriffe:
+Unicast (1:1), Multicast (1:k), Broadcast (1:alle). Außerdem gibt es n:1 und n:m.
+Benennung:
+Prozessbezeichner: Quelle und Ziel sind Prozesse.
+Kanalbezeichner: Die Partner bleiben anonym und hängen sich an benannte Kanäle.
+Ports: Kommunikationsendpunkte, dynamischer, meist ein Sender und ein Empfänger pro Kanal.
+Wo liegt der Puffer?
+im Kanal, zum Beispiel die Unix-Pipe im Kern.
+beim Empfänger als Mailbox (typisch).
+beim Sender als „Ausgangskorb“, aus dem sich die Empfänger bedienen.
+
+CSP: Communicating Sequential Processes (Hoare 1978) (21.2).
+
+CSP ist eine Notation mit echt synchronem Nachrichtenaustausch als Sprachkonstrukt. Nachfolger sind Occam und, mit asynchronem Austausch, Erlang.
+Ausgabeanweisung B ! x: Sende x an Prozess B. Eingabeanweisung A ? y: Empfange von A nach y. Benannt werden Prozesse, nicht Kanäle.
+Beispiel: A macht x:=1; B!x; B?x, B macht A?y; A!(5*y). Das sind zwei unabhängige Rendezvous, nicht Nachricht und Bestätigung.
+Nachrichten können strukturiert sein. Eine komponentenlose Nachricht wie B!signal / A?signal ist ein reines Ereignis, also einseitige Synchronisation wie eine Ereignisvariable. Wegen des Rendezvous kann sie nicht verpuffen.
+Alternativanweisung / Guarded Commands (Dijkstra 1975): [ B1 , also S1 ▯ B2 , also S2 ▯ B3 , also S3 ].
+Ein Guard kann eine Bedingung und oder oder eine Eingabe sein, zum Beispiel P1?v1 , also S1 ▯ P2?v2 , also S2. So lässt sich auf mehrere mögliche Sender gleichzeitig warten (n:1).
+Treffen mehrere Guards zu, ist die Auswahl nichtdeterministisch. Das Ergebnis kann trotzdem deterministisch sein, zum Beispiel beim Maximum mit a größer gleich b , also m:=a ▯ b größer gleich a , also m:=b.
+Indizierte Kurzform (i:1..n) G i , also S i. Schleife [ ... ]: Sie wiederholt sich, solange ein Guard noch erfüllbar ist. [P1?x , also P2!x] leitet weiter, bis P1 terminiert.
+Nebenläufige Prozesse: [ P1 :: ... || P2 :: ... ], mit Indizes phil(i:0..4) :: .... Ein Prozess terminiert, wenn er fertig ist oder ein Kommunikationspartner schon beendet ist.
+Philosophen in CSP: Statt Semaphoren gibt es Synchronisationsprozesse: 5 Stäbchenprozesse und einen Tischprozess.
+Philosoph: [ denken; tisch!setzen; stab[i]!auf; stab[(i+1) modulo 5]!auf; essen; stab[i]!ab; stab[(i+1) modulo 5]!ab; tisch!aufstehen ].
+Stäbchen i: [ phil(i)?auf , also phil(i)?ab ▯ phil(i-1)?auf , also phil(i-1)?ab ]. Wollen beide, wird nichtdeterministisch gewählt, aber nie beide bedient.
+Tisch: gaeste:=0; [ (i) gaeste<4; phil(i)?setzen , also gaeste++ ▯ (i) phil(i)?aufstehen , also gaeste-- ]. Beim fünften wartet der Philosoph im Rendezvous. Höchstens 4 sitzen, also kein Deadlock.
+
+Sieb des Eratosthenes in CSP (21.3).
+
+Sequenziell in C++:
+1. Bool-Array sieb[MAX] initialisieren mit i & 1 (gerade ergibt false, ungerade true), dazu sieb[2] gleich true.
+2. Für ungerade p bis √MAX: Ist sieb[p], dann ab p hoch 2 die ungeraden Vielfachen streichen, weil kleinere Vielfache schon gestrichen sind.
+3. Ausgeben.
+Nebenläufig: eine Siebkette, ein Prozess pro Primzahl.
+Sieb0 schickt 2 an den Drucker und dann alle ungeraden Zahlen an Sieb1.
+Jedes Sieb nimmt die erste empfangene Zahl als seine Primzahl p (an den Drucker) und setzt die Referenz mp gleich p hoch 2.
+Dann gilt für jede folgende Zahl m: Ist m größer mp, wird mp auf das nächste ungerade Vielfache gesetzt. Ist m == mp, wird m ausgesiebt. Ist m kleiner mp, geht m ans nächste Sieb.
+Was hinten ankommt, ist prim, und der Drucker gibt es aufsteigend aus.
+Kritik: Die Rechenschritte sind trivial, fast die ganze Zeit geht in Rendezvous. Sinnvoll ist das nur auf einem Mehrprozessor, besser mit asynchronem Austausch und Puffern, und lohnend erst, wenn viel gerechnet und wenig kommuniziert wird.
+Erlang (zum Beispiel WhatsApp): Senden wie in CSP, aber asynchron. receive mit Message Patterns als Alternativen (Absender, Inhaltsbedingungen) und einem Timeout-Zweig. Das Unix-Gegenstück ist select (Stapel 22).
+
+Prüferfragen.
+
+„Was ist der Unterschied zwischen synchroner und asynchroner Kommunikation?“ Synchron: Sender und Empfänger blockieren bis zum gemeinsamen Rendezvous, also enge Kopplung, nur bei echter Gleichzeitigkeit, deadlockgefährdet. Asynchron: Der Sender legt in einen Puffer und läuft weiter, also lose Kopplung, funktioniert auch im Netz. Beide lassen sich gegenseitig simulieren.
+„Wie verhindert die CSP-Lösung den Deadlock der Philosophen?“ Der Tischprozess lässt per Guard gaeste<4 höchstens vier gleichzeitig sitzen. Der Zyklus ist damit unmöglich.
+
+Ende der Folge.

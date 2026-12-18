@@ -1,0 +1,147 @@
+In diesem Folienstapel geht es um das Konzept der Petrinetze und wie man es zu modellieren
+von Synchronisationsaussagen verwenden kann.
+Entsprechend zerfällt der Folienstapel in zwei Teile.
+Zunächst einige Bemerkungen zum grundsätzlichen Aufbau von Petrinetzen.
+In den vorigen Folienstapeln hatten wir uns verschiedene Synchronisationsverfahren angeschaut,
+die dazu geeignet sind, unsere Beispielanwendungen und die darin befindlichen Nebenläufigkeitsprobleme
+anzugehen.
+Allgemein war, dass sie in der Lage sind, bestimmte konkrete Nebenläufigkeitsprobleme zu lösen.
+Es ging also immer darum, wie man ein bestimmtes Problem lösen kann.
+Bei den Petrinetzen geht es um einen anderen Ansatz.
+Hier steht im Vordergrund zu beschreiben, worin die Probleme eigentlich bestehen.
+Also was soll eigentlich erlaubt sein und was soll verboten sein und nicht so sehr die
+Frage, wie es dann hinterher wirklich umgesetzt wird.
+Petrinätze wurden von Karl-Adam Petri ab 1962 entwickelt.
+Es gibt sie in diversen Varianten.
+Es handelt sich um eine grafische Veranschaulichung von Synchronisationszusammenhängen.
+Jedenfalls werden wir sie in diesem Sinne nutzen und in dieser Veranstaltung geht es
+nur um einen pragmatischen Überblick über dieses Verfahren, nicht hingegen um die zugrunde
+liegende Theorie.
+Wer sich also vertieft mit diesem Thema beschäftigen möchte, dem empfehle ich den Kurz Petrinätze,
+der sich in der ganzen Semester mit diesem Themenfeld beschäftigt.
+Er stammt aus der theoretischen Informatik und ist eine Wahlalternative innerhalb des
+Wahlkatalogs, innerhalb der BPO 10 Bachelorbasis genannt wird und innerhalb der BPO 20, also
+in Zukunft Bacheloraufbau genannt wird.
+Bei Petrinätzen handelt es sich um eine grafische Darstellung.
+Ein Petrinetz erlaubt die Beschreibung eines Systems als ein Netz von Zuständen, sogenannten
+Stellen- und Zustandsübergängen, sogenannten Transitionen.
+In diesem Kurs hier wollen wir die Stellen als Kreise visualisieren und die Transitionen
+als Quadrat- oder Rechtecke.
+Stellen und Transitionen wechseln sich im Netz immer ab.
+Eine Transition überführt einen Eingangszustand in einen Ausgangszustand, d.h. die Stelle oder
+Stellen vor einer Transition werden auch Eingangstellen genannt und die danach Ausgangstellen.
+Die Transitionen haben normalerweise einen Bezeichner, hier jetzt im einfachen Beispiel
+A, denn es könnte sich bei dem Bildchen um die Visualisierung der Ausführung einer Funktion
+A handeln, zusammen mit ihrem Zustand vorher und ihrem Zustand nachher.
+Zwischen Stellen und Transitionen und Transitionen und Stellen befinden sich Pfeiler, das handelt
+sich also um einen gerichteten Grafen.
+Den aktuellen Ausführungszustand unseres Systems können wir durch eine Markierung
+sichtbar machen.
+Das geschieht dadurch, dass man in Stellen sogenannte Token angibt, dargestellt durch
+einen schwarzen Punkt.
+In unserem Beispiel wäre also jetzt diese Grafik ein Abbild dafür, dass sich unser System
+gerade im Zustand befindet vor der Ausführung von A.
+Sobald A ausgeführt wurde, befindet sich das System im Zustand nach der Ausführung.
+Die Markierung, also die Marke, ist jetzt von der Eingangstelle zur Ausgangsstelle gewandert.
+In der Terminologie der Petrinetze sagt man auch, die Transition schaltet oder die Transition
+feuert, wenn eine Transition ausgeführt wird.
+Im Urkonzept der Petrinetze geschehen diese Ausführungen in Nullzeit, es gibt aber auch
+Varianten mit einem internen Timing, die uns jetzt an dieser Stelle aber nicht interessieren
+werden.
+Transitionen können auch mehrere Eingangsbedingungen und mehrere Ausgangsbedingungen haben, wie
+in diesem Bildchen angedeutet.
+Damit eine Transition schalten kann, müssen alle Eingangsbedingungen eingetreten sein,
+d.h. es muss Marken in allen Eingangsstellen geben, wie hier jetzt angedeutet.
+Eine Stelle kann aber auch mehr als eine Marke besitzen, es können zum Beispiel mehrere
+gerade aktive Prozesse oder Threads geben, die sich im selben Ausführungszustand befinden.
+Beim Schalten der Transition wird je eine Marke von jeder Eingangsstelle abgezogen und
+je eine Marke zu jeder Ausgangsstelle hinzugefügt.
+Wie man an diesem Beispiel hier sieht, kann es also sein, dass beim Schalten einer Transition
+Marken entstehen oder auch Marken verschwenden.
+In dem Beispiel oben im Bildchen sind zwei Marken abgezogen worden, aber drei Marken in
+die Ausgangstellen geparkt wurden.
+Dabei kann es auch sein, dass Eingangstelle und Ausgangsstelle übereinstimmen, wie in
+diesem Bildchen angedeutet.
+Also eine Marke aus einer Eingangstelle abgezogen wird und durch die Transition gleich wieder
+in die selbe Stelle zurücktransferiert wird.
+Aus diesen Grundelementen kann man nun wieder die Eingangstelle in die Ausgangsstelle
+aufbauen.
+Also können Ausgangstellen auch wieder Eingangstellen für weitere Transitionen sein.
+Sobald die linke Transition geschaltet hat, wurde die Marke von der Eingangstelle
+dieser Transition abgezogen und nun sind Marken in den beiden Ausgangstellen dieser
+Transition.
+Damit sind nun die Eingangsbedingungen der beiden rechten Transitionen erfüllt.
+Sobald nun die obere Transition schaltet, wird daraufhin die obere Marke weiterbeschoben.
+Stellen können eine Maximalkapazität haben.
+Was bedeutet, dass sie nur eine bestränkte Anzahl von Marken aufnehmen können?
+Dies wird dadurch visualisiert, dass man an die Stelle eine Zahl schreibt, wie oben
+rechts in den Bildchen angedeutet.
+Kanten können eine Gewichtung haben, was dadurch visualisiert wird, dass man eine Zahl
+an den entsprechenden Pfeil schreibt.
+Handelt es sich um eine Eingangskante in eine Transition?
+Bedeutet dies, dass so viele Marken von der Eingangstelle abgezogen werden?
+Handelt es sich um eine Ausgangskante von einer Transition?
+Werden so viele Marken in der Ausgangsstelle geblieben?
+Bezogen auf das Beispiel in dem Bild, würden also beim Schalten dieser Transition
+von der oberen Eingangstelle eine Marke und von der unteren drei abgezogen werden
+und dafür in der oberen Ausgangsstelle vier Marken erzeugt werden und in der unteren eine?
+Hier also das entsprechende Marken.
+Sobald eine Stelle eine Maximalkapazität hat, kann dies eine zusätzliche implizite
+Eingangsbedingung bedeuten.
+Dies ist in diesem Bildchen angedeutet.
+Die obere Ausgangsstelle hat eine Maximalkapazität von vier.
+Das Schalten der Transition erzeugt vier neue Turben, aber es befindet sich ja bereits
+Eintogen in der Stelle drin.
+Das heißt, auch an dieser Stelle kann die Transition nicht schalten, obwohl ja eigentlich
+ihre Eingangsbedingungen erfüllt sind.
+Petri-Netzer können lebendig oder totesgefährdet sein.
+In einem lebendigen Netz gibt es immer mindestens eine Transition, die schalten kann.
+In einem totesgefährdeten Netz hingegen kann man in einen Zustand geraten,
+in dem keine Transition mehr schalten kann.
+Schauen wir uns diese beiden Beispielnetze hier mal an.
+In beiden Fällen ist im Moment die Eingangsbedingung für die obere Transition gegeben.
+Wenn diese nun schaltet, wandert die Marke nach rechts.
+In dem linken Netz kann danach die untere Transition schalten.
+Es ist also lebendig, da die beiden Transitionen immer abwechselnd schalten können
+und die Marke sozusagen im Kreis wandert.
+Anders sieht es in dem rechten Netz aus.
+In dieser Situation ist weder die untere Transition schaltbar,
+noch die obere, weil in der linken Stelle keine Marke mehr ist.
+Aus diesen Grundbausteinen lassen sich nun Netze zusammenbauen,
+die Aussagen über Synchronisationseigenschaften enthalten.
+Dazu hier erstmal ein abstraktes Beispiel.
+Später kommen wir dann auch auf unsere Beispielanwendungen zurück.
+Gegeben sei also dieses Netz.
+Die Eingangestelle von Transition A hat derzeit drei Togen.
+Es könnte also drei Prozesse oder Threads geben, die sich in diesem Zustand befinden.
+A, B, C, D und E könnten irgendwelche Funktionen innerhalb des Programms sein,
+dass diese Prozesse oder Threads ausführen.
+Schauen wir uns nun einige mögliche Ausführungsreihenfolgen an
+und gehen vereinfacht davon aus, dass wir nur eine CPU haben,
+also alle Vorgänge sequenziell ablaufen müssen.
+Ganz offensichtlich kann im Initialzustand nur die Funktion A ausgeführt werden.
+Soweit ein Prozess oder Threads dies tut,
+wandert ein Togen zu den Ausgangsstellen von A, also vor B, beziehungsweise C, D.
+Die erarbeiteten Togen verbleiben erstmal vor A.
+Als nächstes könnte Funktion B ausgeführt werden, der entsprechende Togen wandert hinter B.
+Als nächstes könnte Funktion C ausgeführt werden, eine Alternative wäre D gewesen,
+aber offensichtlich hat sich der betreffende Prozess oder Thread für C entschieden,
+der entsprechende Togen wandert hinter C.
+Nun waren die Eingangsbedingungen für E erfüllt, E kann nun ausgeführt werden
+und der Togen wandert wieder zurück in die ursprüngliche Eingangstelle vor A.
+Ab da kann das Ganze von vorne losgehen.
+Hier noch einige andere Ausführungsreihenfolgen.
+Nach A könnte erst einmal D kommen, dann B, dann E.
+Da wir aber in der Eingangstelle vor A mehrere Togen haben,
+könnte auch erst einmal A erfolgen, dann ein B, dann wieder ein A, 2D, ein E, ein B, ein E, ein C, ein B, ein E und so weiter.
+Dies waren also lauter Abfolgen, die in diesem Petrinetz zulässig sind.
+Es gibt aber auch eine ganze Reihe von Abfolgen, die unzulässig wären,
+also sozusagen von diesem Petrinetz verhindert würden.
+Zum Beispiel kann keine Abfolge nicht mit B beginnen,
+weil hier erst ein Togen über das A in die Eingangstelle von B geschoben werden muss.
+Nach einem A und C kann nicht sofort ein D kommen, weil C und D hier alternativ sind.
+Nach einem A und B kann nicht sofort ein E kommen,
+weil vorher auch noch ein C oder D ausgeführt worden sein muss.
+Und es kann auch nicht viermal hintereinander ein A ausgeführt werden,
+da wir ja nur drei Togen haben, die in der Eingangstelle vor dem A sich befinden.
+Und hier noch die Verständnisfragen zu diesem Teil.

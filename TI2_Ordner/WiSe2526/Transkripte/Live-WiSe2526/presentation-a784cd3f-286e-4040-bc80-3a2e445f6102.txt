@@ -1,0 +1,849 @@
+﻿[00:00:00.000 --> 00:00:08.720]  Heute möchte ich den großen Block Nebenläufigkeit, zumindest was die Betriebssysteme-Sicht geht,
+[00:00:08.720 --> 00:00:15.440]  abschließen und dann so langsam zu der Systemübergreifenden Nebenläufigkeit,
+[00:00:15.440 --> 00:00:20.800]  insbesondere eben zu dem Nachrichtenaustausch über Rechnernetze übergehen.
+[00:00:20.800 --> 00:00:29.760]  Dazu möchte ich als Resümee der Dinge, die in den letzten paar Terminen vorkamen,
+[00:00:29.760 --> 00:00:38.160]  noch eine oder zwei neuere Arten mit Nebenläufigkeit umzugehen, wie sie typischerweise in Betriebssystemen
+[00:00:38.160 --> 00:00:47.120]  heutzutage auch angewendet werden, vorstellen und dann eben noch mal sehr speziell auf ein bisschen
+[00:00:47.120 --> 00:00:55.120]  Unix-Mechanismen, weil wir Unix als Beispiel für das Betriebssystem hier verwenden und das gilt
+[00:00:55.120 --> 00:01:00.800]  natürlich, was ich heute erzähle, auch alles für Linux, dann zum Nebenläufigkeit sagen.
+[00:01:00.800 --> 00:01:09.560]  Und diese Techniken sind aber, weil sie eben in diesem Schnittstellenstandard ProSix festgeschrieben
+[00:01:09.560 --> 00:01:15.440]  sind, natürlich auch zumindest mit Bibliotheksunterstützung und auf anderen Systemen wie Windows
+[00:01:15.440 --> 00:01:26.040]  oder natürlich auch MacOS benutzbar. Den Exkurs zu alternativen Techniken für den Umgang mit
+[00:01:26.040 --> 00:01:32.880]  Nebenläufigkeit möchte ich mit einem Softwaremodell, das sich Software Transactional Memory
+[00:01:32.880 --> 00:01:41.840]  nennt, beginnen. Also es war ja so, dass wir für die Kommunikation zwischen Prozessen oder
+[00:01:41.840 --> 00:01:48.240]  zwischen einzelnen Prozessen verschiedene Mechanismen kennengelernt haben oder andere
+[00:01:48.240 --> 00:01:54.960]  Shared Memory. Das heißt, also wir haben gemeinsame Daten auf die mehrere Akteure zugreifen können
+[00:01:54.960 --> 00:02:01.120]  und um diese Zugriffe zu synchronisieren, habe ich mehrere Mechanismen vorgestellt, also klassischerweise
+[00:02:01.120 --> 00:02:07.480]  LOX, meistens in so einem Mutex-Objekt gekapselt, aber da gibt es eben auch andere Möglichkeiten,
+[00:02:07.480 --> 00:02:13.840]  wie zum Beispiel die primitive Synchronized in der Programmiersprache Java, dann eben als
+[00:02:13.840 --> 00:02:20.440]  ein sehr guten Mechanismus um unterschiedliche Nebenläufigkeitsprobleme anzugehen, die sind
+[00:02:20.440 --> 00:02:27.360]  immer vorher. Monitor so klassisch in der Literatur zu finden, sind typischerweise nicht umgesetzt,
+[00:02:27.360 --> 00:02:33.280]  aber Synchronized zeigt zum Beispiel, dass bestimmte Aspekte von Monitorn heute sich durchaus
+[00:02:33.280 --> 00:02:40.520]  um Programmiersprachen finden und dann eben der zweite Aspekt, wenn wir nicht Shared Memory
+[00:02:40.520 --> 00:02:44.920]  verwenden, dann können einfach Nachrichten zwischen Prozessen hin und her geschickt werden,
+[00:02:44.920 --> 00:02:51.200]  was sich dann heute auch noch vertiefen werde. Eine Sache, die an solchen Stellen,
+[00:02:51.200 --> 00:02:56.000]  insbesondere wenn es dann um gemeinsame Daten, um Zugriff auf gemeinsame Daten,
+[00:02:56.000 --> 00:03:06.200]  geht häufig gemacht wird, ist eine dieser Mechanismen wie STM anzuwenden und das liegt daran,
+[00:03:06.200 --> 00:03:12.160]  dass natürlich der richtige Umgang mit Synchronisationsmechanismen nicht so einfach ist.
+[00:03:12.160 --> 00:03:18.800]  Also als allererstes müssen wir kritische Abschnitte selber erkennen und es gibt nur
+[00:03:18.800 --> 00:03:25.600]  begrenzt Software-Werkzeuge, die dabei helfen können, also Statische Code-Analyse ist da schon
+[00:03:25.600 --> 00:03:32.120]  richtig gut, aber je komplexer die Zusammenhänge in einem System sind, desto schwieriger ist es,
+[00:03:32.120 --> 00:03:40.280]  die erkannten Probleme zu klassifizieren, also sozusagen selber zu beurteilen, ist es jetzt
+[00:03:40.280 --> 00:03:45.160]  wirklich ein Problem oder hat das Werkzeug ein sogenanntes Forced Positive-Entdeckt,
+[00:03:45.160 --> 00:03:51.320]  glaubt also, dass es dort einen Nebenläufigkeitsproblem gibt, einen kritischen Abschnitt zum Beispiel,
+[00:03:51.320 --> 00:03:56.960]  der in Wirklichkeit so gar nicht existiert. Umgekehrt kann das natürlich auch passieren,
+[00:03:56.960 --> 00:04:02.000]  wenn ein Werkzeug einen kritischen Abschnitt nicht erkennt, der da ist, sogenanntes Forced Negative.
+[00:04:02.000 --> 00:04:09.600]  Und nummerweise sind wir da als Menschen weiterhin gefordert. Selbst KI kann uns da nicht gut helfen,
+[00:04:09.600 --> 00:04:17.800]  weil KI ja letztendlich Mathematik verwendet, die auf Statistiken basiert, also mit Wahrscheinlichkeiten
+[00:04:17.800 --> 00:04:22.760]  arbeitet und beim Erkennen von kritischen Abschnitten brauchen wir absolute Gewissheit,
+[00:04:22.760 --> 00:04:30.360]  weil natürlich in ganz vielen Fällen die Programme ja auch fehlerfrei arbeiten würden.
+[00:04:30.360 --> 00:04:38.680]  So, das ist also das eine kritische Abschnitte. Unvermeidlich müssen wir erkennen und dann
+[00:04:38.680 --> 00:04:44.240]  natürlich unsere synchronisationsprimitiven Log-Analog oder auf den Zimmer vorn die Methoden P
+[00:04:44.240 --> 00:04:52.080]  und V richtig einsetzen. Das heißt also auch insbesondere, was ja in komplexen Systemen dann
+[00:04:52.080 --> 00:04:57.400]  oft nicht mehr so übersichtlich ist, Logs, die einmal gesetzt sind, auch wieder freizugeben.
+[00:04:57.400 --> 00:05:07.280]  Und wenn man das nicht tut, dann kann man sehr leicht Verklemmungen erzeugen. So und bei dieser
+[00:05:07.280 --> 00:05:14.120]  Kategorie B hilft uns Software so ein bisschen, also zum Beispiel, dass so was wie synchronized,
+[00:05:14.120 --> 00:05:24.000]  also die Monitoraspekte da uns unterstützen. Beim richtigen Einsatz von Logs, Sculpt Logs oder
+[00:05:24.000 --> 00:05:30.080]  Loggards haben wir NC++, dann eben auf der Modellierungsebene kann man sich mit Petri-Netzen
+[00:05:30.080 --> 00:05:36.720]  zumindest erst mal ein sehr gutes analytisches Bild von Systemen verschaffen. Und was auch gerne
+[00:05:36.720 --> 00:05:41.360]  gemacht wird, ist, dass man wirklich Nachrichten austauscht verwendet. Man sagt also wie in CSP,
+[00:05:41.360 --> 00:05:48.680]  wir machen jegliche Abhängigkeit zwischen zwei Threads oder zwischen zwei Prozessen explizit,
+[00:05:48.680 --> 00:05:55.960]  indem wir Nachrichten hin und her schicken. So und das Problem ist eben, ob das wirklich dann
+[00:05:55.960 --> 00:06:05.520]  auch verklemmungsfrei arbeitet, das ist recht schwer nachzuweisen. Und das liegt eben daran,
+[00:06:05.520 --> 00:06:11.440]  dass Verklemmungen ja immer dann entstehen, wenn wir zyklische Abhängigkeiten zwischen
+[00:06:11.440 --> 00:06:18.280]  mehreren Akteuren haben, die einen Teil der benötigten Ressourcen halten. Das heißt, als wir
+[00:06:18.280 --> 00:06:24.440]  damals über die Speisen in Philosophen gesprochen haben, gab es vier Kriterien, die alle erfüllt
+[00:06:24.440 --> 00:06:30.640]  sein müssen, die sind auf dieser Folie nochmal aufgeführt, damit ein solcher Detlog entstehen
+[00:06:30.640 --> 00:06:37.440]  kann. Also die Betriebsmittel, also was ich gerade Ressourcen genannt habe, von einem Prozess,
+[00:06:37.440 --> 00:06:42.200]  die belegt ein Prozess und das Betriebssystem kann sie ihm nicht wieder wegnehmen, sondern
+[00:06:42.200 --> 00:06:49.560]  er muss sie freiwillig abgeben. Und das Problem ist, wenn ein Prozess einen Teil der Ressourcen,
+[00:06:49.560 --> 00:06:55.840]  der benötigt, belegt hat, auf andere wartet, die aber dummerweise in dieser zyklischen Abhängigkeit
+[00:06:55.840 --> 00:07:03.200]  ein oder mehr andere Prozesse halten. Und dann würden wir, das ist hier unter vierten genannt,
+[00:07:03.200 --> 00:07:12.480]  genau diese gegenseitige Abhängigkeit bekommen, die zu sogenannten Detlocks führt. Was also
+[00:07:12.480 --> 00:07:18.680]  in vielen Systemen stattdessen gern gemacht wird, zumal es oftmals auch effizienter ist,
+[00:07:18.680 --> 00:07:26.360]  ist, dass man diese kritischen Abschnitte natürlich identifiziert. Man muss schon wissen, sie sind da,
+[00:07:26.360 --> 00:07:34.520]  das war eben Kategorie A der unvermeidbaren Analyse. Und bei kritischen Abschnitten,
+[00:07:34.520 --> 00:07:42.480]  von denen man davon ausgeht, dass die nebenläufige Zugriff, das also gleichzeitig mehrere Akteure
+[00:07:42.480 --> 00:07:49.680]  versuchen, in diesen kritischen Abschnitt zu gelangen, selten vorkommt, also wirklich nur
+[00:07:49.680 --> 00:07:56.080]  einen Randfall darstellt, dann kann man auch davon ausgehen, wir sparen uns den Overhead,
+[00:07:56.080 --> 00:08:01.160]  diesen kritischen Abschnitt erst zu locken, dann vielleicht bei einem blockierenden Lock,
+[00:08:01.160 --> 00:08:07.840]  wie wir es unter anderem bei Simmerfohren haben, bei Newtags auch nicht selten, den Prozess oder
+[00:08:07.840 --> 00:08:12.640]  einen Thread vielleicht sogar schlafen zu legen und dann, wenn der kritische Abschnitt frei ist,
+[00:08:12.640 --> 00:08:18.320]  wieder aufzuwecken. Mit der Situation, dass wenn mehrere Threads gleichzeitig warten,
+[00:08:18.320 --> 00:08:23.880]  dann werden vielleicht auch bei einer unfairen Simmerfohre alle Threads aufgeweckt und wir
+[00:08:23.880 --> 00:08:28.600]  haben den Overhead, dass nur einer davon natürlich in den kritischen Abschnitt gelangt und die
+[00:08:28.600 --> 00:08:33.920]  anderen gleich wieder schlafen gelegt werden müssen. Es ist also recht hoher Aufwand und wenn wir glauben,
+[00:08:33.920 --> 00:08:39.760]  dass das gleichzeitig betreten wollen eines kritischen Abschnitts sehr selten ist,
+[00:08:39.760 --> 00:08:45.680]  dann kann man das auch machen, dass man einfach das erstmal ignoriert, diesen kritischen Abschnitt
+[00:08:45.680 --> 00:08:55.160]  nicht auf diese Weise schützt, sondern sagt, wir machen erstmal unsere Apparition und ignorieren,
+[00:08:55.160 --> 00:09:01.880]  dass jemand anders dann die Daten verfälscht haben kann und würden im Nachhinein einmal prüfen,
+[00:09:01.880 --> 00:09:08.600]  ist unsere Apparition erfolgreich gewesen, war kein anderer Akteur gleichzeitig im kritischen
+[00:09:08.600 --> 00:09:13.280]  Abschnitt und hat mit diesen Daten etwas gemacht. Wenn ja, haben wir uns einmal lock und unlock
+[00:09:13.280 --> 00:09:18.440]  gespart und können aber weiter machen und wenn nein, dann müsste man natürlich diese
+[00:09:18.440 --> 00:09:24.360]  Änderungen rückgängig machen und das ist in diesem Fall die komplexe und damit teure
+[00:09:24.360 --> 00:09:33.880]  Apparition. Das heißt also, wir haben sozusagen, wenn wir jetzt einmal das Lesen und das Schreiben
+[00:09:33.880 --> 00:09:42.560]  von Daten betrachten, einen Schreiber macht Updates vielleicht nicht atomarerweise auf mehrere
+[00:09:42.560 --> 00:09:50.280]  Daten Objekte, die aber nur zusammengenommen sind ergeben und Leser würden, wenn ein anderer Schreiber
+[00:09:50.280 --> 00:09:57.760]  dort zwischenfuchst, zwischenfunkt und andere Dinge da reinschreibt, dann vielleicht ein völlig unsinniges
+[00:09:57.760 --> 00:10:05.280]  Daten lesen. Wir hatten so ein Beispiel, als es um das Aktualisieren einer Kursaposition in
+[00:10:05.280 --> 00:10:11.440]  einer grafischen Anwendung ging, wo X und Y-Koordinate separat voneinander gesetzt worden sind und wenn
+[00:10:11.440 --> 00:10:16.280]  das mehrere Prozesse gleichzeitig tun, dann passen vielleicht diese beiden Koordinaten nicht
+[00:10:16.280 --> 00:10:23.360]  zusammen. Das wäre ein Beispiel dafür. Also was nötig ist, dass wenn ein Schreibvorgang
+[00:10:23.360 --> 00:10:31.400]  vorgenommen wird, dann muss der Schreiber im Nachhinein anschauen, nachschauen, ob seine Daten
+[00:10:31.400 --> 00:10:37.320]  denn eben auch richtig aktualisiert worden sind und ein Leser müsste natürlich das auslesen,
+[00:10:37.320 --> 00:10:43.760]  dieses Datenbestands auch entsprechend atomar machen. Wichtig ist aber eben, dass der Schreiber
+[00:10:43.760 --> 00:10:50.960]  diese Operation rückgängig macht, sobald er erkennt, dass ein zweiter Akteur im kritischen
+[00:10:50.960 --> 00:10:57.000]  Abschnitt war und damit potenziell auch Änderungen vorgenommen hat. Das heißt, wir haben eine,
+[00:10:57.000 --> 00:11:03.720]  wie bei Datenbanken, ein Transaktionskonzept, wo eine Transaktion begonnen wird, wird durchgeführt
+[00:11:03.720 --> 00:11:10.040]  und erst wenn alle Änderungen erfolgreich durchgeführt werden konnten, wird anschließend
+[00:11:10.040 --> 00:11:15.600]  diese Änderung sozusagen scharf geschaltet, also ein Komet gemacht und wenn festgestellt
+[00:11:15.600 --> 00:11:19.520]  worden ist, das hat aus irgendwelchen Gründen nicht funktioniert, dann gibt es ein Rollback
+[00:11:19.520 --> 00:11:26.280]  auf den Ursprungszustand, der zu Beginn dieser markierten Transaktion vorherrschte. Das ist die
+[00:11:26.280 --> 00:11:34.520]  Idee bei diesem Software Transactional Memory und auch da brauchen wir natürlich ein bisschen
+[00:11:34.520 --> 00:11:41.240]  Unterstützung vom System, also typischerweise Maschineninstruktionen, die einzelne Operationen
+[00:11:41.240 --> 00:11:48.360]  atomar machen können, mindestens also, um sich die Änderungen, die am Datenbestand gemacht
+[00:11:48.360 --> 00:11:55.720]  werden, merken zu können. Da darf natürlich keine, dürfen keine Fehler passieren. Ein Beispiel
+[00:11:55.720 --> 00:12:01.760]  dafür hatte ich mal gegeben, so eine Art Load Locked and Store Conditional, einfach Primitiven,
+[00:12:01.760 --> 00:12:06.640]  die praktisch sagen, das Schreiben wird nur vorgenommen, wenn eine bestimmte Bedingung erfüllt
+[00:12:06.640 --> 00:12:12.400]  ist und ansonsten, da gibt es inzwischen auch entsprechende Bibliotheksfunktionen, zum Beispiel
+[00:12:12.400 --> 00:12:21.440]  in der C++ Standard Bibliothek auf Atomics, die diesen Vergleich durchführt und würde der zu
+[00:12:21.440 --> 00:12:28.080]  vergleichende Wert abweichen von dem, was dort erwartet worden ist, würde Atomar der Neue Wert
+[00:12:28.080 --> 00:12:36.840]  mitgeteilt und dann kann man als Aufrufer feststellen, ich muss noch mal einen Versuch machen,
+[00:12:36.840 --> 00:12:42.720]  weil mein bisheriges Schreiben nicht funktioniert hat oder aber diese Primitive stellt fest,
+[00:12:42.720 --> 00:12:48.240]  der erwartete Wert steht immer noch in der Variablen und würde dann Atomar ein Update
+[00:12:48.240 --> 00:12:57.360]  mit dem neuen Wert machen. Es hat allerdings ein paar Probleme, die im Zusammenhang mit
+[00:12:57.360 --> 00:13:01.760]  mit Updates von anderen Threads dann auch noch auftreten können und deswegen reicht
+[00:13:01.760 --> 00:13:07.240]  dieser Mechanismus allein nicht aus. Wir müssen also wirklich einen Locked der durchgeführten
+[00:13:07.240 --> 00:13:16.400]  Änderungen mitführen und auf den alten Zustand zurückfallen zu können und hier wird auch schon
+[00:13:16.400 --> 00:13:21.200]  deutlich, wo die Grenzen dieses Systems liegen, denn bestimmte Änderungen lassen sich nicht
+[00:13:21.200 --> 00:13:27.000]  so ohne weiteres zurücknehmen, zum Beispiel wenn wir etwa eine Ausgabe auf der Konsole durchgeführt
+[00:13:27.000 --> 00:13:33.080]  haben und dann sehe ich als Mensch davor, der erscheint jetzt Text in der Ausgabe und ein
+[00:13:33.080 --> 00:13:40.640]  anderes vielleicht lesendes Programm, das über eine Pipe die Ausgabe als Standardin für weitere
+[00:13:40.640 --> 00:13:46.440]  Operationen nimmt, hat dann diese Änderung, also diese Ausgaben mitbekommen, die kann man
+[00:13:46.440 --> 00:13:51.800]  nicht rückgängig machen. Also es bedeutet jetzt nur, wir haben bestimmte Operationen,
+[00:13:51.800 --> 00:13:56.760]  zum Beispiel das Schreiben von Werten in den Hauptspeicher, die man auf diese Art dann auch
+[00:13:56.760 --> 00:14:04.680]  zurücknehmen könnte. Also serielle Ein-Ausgaben sind davon typischerweise ausgenommen. In der
+[00:14:04.680 --> 00:14:09.920]  Literatur, wo diese Software Transaction in Memory vorgeschlagen worden ist, gibt es folgende
+[00:14:09.920 --> 00:14:14.200]  Sündungszeichen. Ähnlich wie bei den synchronized Blöcken, die wir aus Java kennen,
+[00:14:14.200 --> 00:14:21.440]  hier rechts in dem Kasten auch nochmal gezeigt, wird einfach ein Block als Atomic gekennzeichnet,
+[00:14:21.440 --> 00:14:28.640]  aber der Unterschied zu synchronized ist, dort wird wirklich beim Eintreten in diesen kritischen
+[00:14:28.640 --> 00:14:34.800]  Abschnitt ein Lock gesetzt und beim Verlassen, also am Ende dieses mit geschweiften klammern
+[00:14:34.800 --> 00:14:39.920]  gekennzeichneten Blocks, dann wieder freigegeben. Das heißt, da haben wir die explizite Synchronisierung,
+[00:14:39.920 --> 00:14:47.400]  während hier dieses Atomic so gedacht ist, dass man eben ein Lock über die Operationen führt und
+[00:14:47.400 --> 00:14:55.800]  dann anschließend rückgängig machen kann. Da ist es die Grundidee dabei. Was typischerweise dazu,
+[00:14:55.800 --> 00:15:01.400]  aber noch dann um es sinnvoll einsetzen zu können, benötigt wird, ist so eine Art,
+[00:15:01.400 --> 00:15:07.840]  was ich eben für Datenbanken aus dem Datenbankumfeld "rollback" genannt habe. In dem Atomicfeld
+[00:15:07.840 --> 00:15:14.240]  wurde dann das Schlüsselwort "we try" vorgeschlagen. Wir stellen also fest, wenn irgendeine Bedingung,
+[00:15:14.240 --> 00:15:22.160]  die gerade benötigt wird, abgefragt wird, nicht erfüllt ist, dann würde dieser Block an
+[00:15:22.160 --> 00:15:30.200]  Operationen, die Atomah erscheinen sollen, abgebrochen und wir beginnen praktisch da oben beim
+[00:15:30.200 --> 00:15:35.600]  Eintritt in den Block nochmal neu und versuchen die Änderungen dann ein zweites Mal zu machen.
+[00:15:35.600 --> 00:15:42.360]  Das ist sozusagen der Overhead, den wir hier bekommen, dass diese Locks mitgeführt werden müssen,
+[00:15:42.360 --> 00:15:48.520]  automatisch das "rollback" gemacht wird, wenn wir "retry" machen, um dann anschließend
+[00:15:48.520 --> 00:15:53.880]  nochmal diese Änderungen durchzuführen. Und daran seht ihr auch, dass das eben eine Sache ist,
+[00:15:53.880 --> 00:16:00.480]  die sich nur dann lohnt, wenn man glaubt, dass dieser Fall eine Transaktion kann,
+[00:16:00.480 --> 00:16:05.800]  nicht bis zum Ende ausgeführt werden und muss neu versucht werden, relativ selten eintritt.
+[00:16:05.800 --> 00:16:13.480]  So die Vorteile sind, dass wir die kritischen Abschnitte ja nach wie vor identifizieren
+[00:16:13.480 --> 00:16:18.920]  müssen. Sie dann aber eben einfach als Atomic kennzeichnen, genauso wie in Java das Synchronize,
+[00:16:18.920 --> 00:16:27.120]  sehr viel Probleme dadurch einfach entschärft, dass man das Unlock nicht vergessen kann oder
+[00:16:27.120 --> 00:16:32.200]  falsch platzieren, weil immer wenn aus diesem Synchronized Block rausgesprungen wird, eben auch
+[00:16:32.200 --> 00:16:39.880]  implizit das Unlock passiert. Und hier eben bei Atomic Blöcken, wenn wir raus springen,
+[00:16:39.880 --> 00:16:48.160]  die Transaktionen abbrechen und sie neu durchgeführt werden müsste. Und dieses Software
+[00:16:48.160 --> 00:16:54.280]  Transactional Memory ist eben auch so konzipiert, dass solche Atomic Blöcke dann eben auch
+[00:16:54.280 --> 00:17:01.640]  geschachtelt werden können, so dass wir für jeden dieser einzelnen Blöcke natürlich Transaktionen
+[00:17:01.640 --> 00:17:07.480]  neu beginnen können, aber eben auch ein automatisches Rollback haben, wenn wir praktisch alles
+[00:17:07.480 --> 00:17:15.800]  abbrechen müssen und dort durchvergessene Unlocks dann eben auch Verklemmungen weniger oder
+[00:17:15.800 --> 00:17:21.920]  normalerweise verhindert werden. So was wir natürlich haben können ist, dass wenn diese
+[00:17:21.920 --> 00:17:29.600]  Retrides immer wieder passieren, weil sich gegenseitig Threads so in diesen kritischen
+[00:17:29.600 --> 00:17:34.080]  Abschnitten blockieren, dass sie immer wieder feststellen, ich muss ein Retry machen, dann haben
+[00:17:34.080 --> 00:17:39.320]  wir dieses sogenannte After-U-After-U-Problem, wo also eine Art Verklemmung dadurch passiert,
+[00:17:39.320 --> 00:17:46.360]  dass jeder Akteur seinen Anspruch auf diese Änderungen immer wieder zurücknimmt, weil
+[00:17:46.360 --> 00:17:52.080]  festgestellt wird, dass andere Akteure da eben gleichzeitig sich im kritischen Abschnitt befinden
+[00:17:52.080 --> 00:18:02.280]  und Dinge tun. So wie es beschrieben ist, brauchen wir Unterstützung, na ja mindestens
+[00:18:02.280 --> 00:18:06.840]  von den Compilern in den Programmiersprachen, wie sich gezeigt hat, nicht notwendigerweise,
+[00:18:06.840 --> 00:18:13.760]  also es gibt Bibliotheken sowohl für C++ als auch zum Beispiel für Rust, die tatsächlich
+[00:18:13.760 --> 00:18:20.720]  so einen STM implementieren, das heißt also wenn ihr das mal ausprobieren wollt, dann
+[00:18:20.720 --> 00:18:26.200]  könnt ihr danach einfach mal schauen im Netz und findet dann eben, dass es dadurch aus
+[00:18:26.200 --> 00:18:33.000]  Möglichkeiten gibt. Was aber eben sein muss, ist, dass die unterliegende Plattform ein paar
+[00:18:33.000 --> 00:18:41.480]  Atomare Instruktionen, wie wir das typischerweise gesehen haben, für mindestens das Atomare
+[00:18:41.480 --> 00:18:47.280]  schreiben von Einträgen in den Logs dann auch realisiert. Ansonsten haben wir gerade
+[00:18:47.280 --> 00:18:53.120]  in mehr Prozessorsystemen dort die Probleme, dass die Synchronisation der Logs unter Umständen
+[00:18:53.120 --> 00:18:58.120]  nicht richtig funktioniert und das macht diesen Mechanismus natürlich auch einigermaßen teuer,
+[00:18:58.120 --> 00:19:03.560]  wenn man ihn dann einsetzt. Das heißt also, wir haben das, was wir an Overhead durch das
+[00:19:03.560 --> 00:19:09.080]  blockierende Warten und immer wieder Fats schlafen legen, sparen auf der anderen Seite
+[00:19:09.080 --> 00:19:16.160]  durch das Mitführen von Logs uns erkauft und das ist auch der Grund, warum dieser Mechanismus
+[00:19:16.160 --> 00:19:22.360]  so normalerweise zumindest im Betriebssystem Kern nicht eingesetzt wird. Das heißt also,
+[00:19:22.360 --> 00:19:28.640]  wir gewinnen vor allen Dingen dadurch, wenn kritische Abschnitte selten von mehreren
+[00:19:28.640 --> 00:19:33.680]  Fats gleichzeitig betreten werden und wir die Logs zwar schreiben, aber dann anschließend gleich
+[00:19:33.680 --> 00:19:42.720]  wieder vergessen können und dieses Rückabwickel nicht machen müssen. Diesen Mechanismus gibt es
+[00:19:42.720 --> 00:19:50.000]  also schon seit vielen Jahren und für bestimmte Fälle ist er dann eben auch sinnvoll. In zum
+[00:19:50.000 --> 00:19:58.120]  Beispiel dem Kern des Betriebssystems Linux wird ein anderer Mechanismus typischerweise eingesetzt,
+[00:19:58.120 --> 00:20:03.960]  der Read Copy Update heißt, oder das ist einer von mehreren Mechanismen, die eingesetzt werden,
+[00:20:03.960 --> 00:20:10.960]  die aber auch praktisch diesen Mechanismus oder diese Grundidee verwenden, dass sie sagen,
+[00:20:10.960 --> 00:20:18.760]  wir machen Änderungen ohne sie explizit mit Logs zu schützen und wenn wir feststellen,
+[00:20:18.760 --> 00:20:25.600]  dass wir diese Änderungen unbeschadet durchführen konnten, dann werden sie als Block gemeinsam
+[00:20:25.600 --> 00:20:31.880]  freigeschaltet und das passiert in der Implementierung dadurch, dass Daten erst mal,
+[00:20:31.880 --> 00:20:39.960]  also gemeinsame, geteilte Daten, die in einem kritischen Abschnitt verändert werden, als erstes
+[00:20:39.960 --> 00:20:48.080]  kopiert werden. Das ist das Read von dem Read Copy Update, dann, oder naja, gut, copy dann natürlich,
+[00:20:48.080 --> 00:20:55.760]  also werden ausgelesen und kopiert in eine lokale oder in lokale Variablen, dann würde der Schreiber
+[00:20:55.760 --> 00:21:02.720]  die Änderungen durchführen und dann sozusagen anschließend ein explizites Commit machen,
+[00:21:02.720 --> 00:21:10.120]  das ist die Update Komponente von Read Copy Update, wo natürlich nach einem Test,
+[00:21:10.120 --> 00:21:18.040]  dass die Daten seitdem unverändert geblieben sind, dann diese neue Version On-Block Atomar
+[00:21:18.040 --> 00:21:24.400]  wieder kopiert in die Ursprungsdaten und da muss praktisch nur noch dieses Kopieren geschützt
+[00:21:24.400 --> 00:21:34.120]  werden. Das ist ein sehr oft eingesetzter Mechanismus in vielen Betriebssystemen zusammen mit ein
+[00:21:34.120 --> 00:21:42.160]  zwei anderen. So und da finden sich eben Aspekte, die in STM auch beschrieben worden sind und die
+[00:21:42.160 --> 00:21:50.520]  sind so erfolgreich, dass sie in C++26 jetzt auch als Primitiven für die Standard C++-Bibliothek
+[00:21:50.520 --> 00:21:58.040]  vorgeschlagen worden sind zur Standardisierung und dann eben praktisch auf die Weise auch
+[00:21:58.040 --> 00:22:04.000]  Anwendungsprogrammierenden zur Verfügung stehen. Wir können dann also eben diese Read Copy Update
+[00:22:04.000 --> 00:22:09.120]  Primitiven auch benutzen, ohne uns selber Gedanken darüber machen zu müssen, wie man das intern
+[00:22:09.120 --> 00:22:16.120]  implementieren würde. Und auch hier gilt, dafür gibt es Bibliotheksunterstützung auch schon jetzt,
+[00:22:16.120 --> 00:22:21.680]  die ist dann eben nicht standardisiert, aber in Projekten aus der Softwaretechnik haben sich
+[00:22:21.680 --> 00:22:27.720]  dann eben Leute schon Gedanken darüber gemacht, wie man dieses System funktionsfähig halten kann
+[00:22:27.720 --> 00:22:33.320]  und die bekannteste Referenzimplementierung davon ist auch zufällig die von dem Menschen,
+[00:22:33.320 --> 00:22:40.800]  der dieses Proposal für C++26 für diese Read Copy Update Primitiven geschrieben hat und auch
+[00:22:40.800 --> 00:22:47.880]  relativ viel über die entsprechenden Primitiven im Linux-Journal über den Linux-Körnel dann
+[00:22:47.880 --> 00:22:53.280]  publiziert hat. Das heißt also, das hat ein Mensch geschrieben, der sich damit auch sehr
+[00:22:53.280 --> 00:23:02.320]  intensiv befasst hat. So, das war also der kleine Exkurs zu alternativen Mechanismen, zu expliziten
+[00:23:02.320 --> 00:23:11.720]  synchronisationsprimitiven, Lock- und Anlock- und Verwandte für kritische Abschnitte und damit haben
+[00:23:11.720 --> 00:23:20.120]  wir also verschiedene Mechanismen zur Verfügung, die uns Nebenläufigkeit oder vor allen Dingen
+[00:23:20.120 --> 00:23:27.240]  den Umgang mit Nebenläufigkeit erleichtern. Einmal programmiert sprachen synchronized in
+[00:23:27.240 --> 00:23:35.800]  Java zum Beispiel. In CSP oder auch Erlang sind die Nebenläufigkeitsaspekte direkt in die
+[00:23:35.800 --> 00:23:42.520]  Programmiersprache mit reindesign worden. Dann haben wir in Bibliotheken Unterstützung dafür
+[00:23:42.520 --> 00:23:49.720]  im Kern in der UNIX-Welt typischerweise die P-Threads mit der P-Thread Bibliothek oftmals
+[00:23:49.720 --> 00:23:56.160]  gekapselt, zum Beispiel eben über die Mechanismen, die wir in der Standard-C++-Bibliothek finden für
+[00:23:56.160 --> 00:24:03.720]  Threaderzeugung, Synchronisierung, Simmerfohre, Mutexel, Lock-Gards und ähnliches, die dann eben
+[00:24:03.720 --> 00:24:10.880]  darauf abgebildet werden und dann Mechanismen, die direkt aus dem Betriebssystem kommen und dazu
+[00:24:10.880 --> 00:24:17.200]  zählen zum einen die eben genannten Primitiven, aber auch Möglichkeiten, zum Beispiel mindestens
+[00:24:17.200 --> 00:24:23.320]  im Betriebssystem Kern, also bei Interrupt- oder Interrupt-Behandlungen oder in der Implementierung
+[00:24:23.320 --> 00:24:30.920]  von Systemaufrufen, zum Beispiel Interrupts abzuschalten und Ähnlichem. So, das ist der, das wir
+[00:24:30.920 --> 00:24:37.600]  typischerweise haben, hier noch mal aufgeführt als Resümee auch aus den vergangenen Terminen,
+[00:24:37.600 --> 00:24:43.360]  wenn wir nur einen Prozessor haben, haben wir im Betriebssystem Kern oftmals gar keine
+[00:24:43.360 --> 00:24:49.360]  Nebenläufigkeitsprobleme bei der Behandlung von Systemaufrufen, wenn wir also Read oder
+[00:24:49.360 --> 00:24:56.160]  Write aufrufen, dann müssen wir uns gar nicht Gedanken darüber machen, ob während das Betriebssystem
+[00:24:56.160 --> 00:25:02.440]  diese, diese Operation ausführt ein anderer Thread oder gar ein anderer Prozess, wenn wir zum
+[00:25:02.440 --> 00:25:10.480]  Beispiel mit, mit Write in einen Datei schreiben, dazwischenfunken könnten, solange es eben Atomare,
+[00:25:10.480 --> 00:25:19.240]  Atomare Implementierung dieser Systemaufrufe sind, dann Betriebssystem intern, gerade bei der
+[00:25:19.240 --> 00:25:25.160]  Behandlung von Systemaufrufen, aber auch in Interrupt-Handlern muss das Betriebssystem gelegentlich
+[00:25:25.160 --> 00:25:30.640]  die Interrupts dann auch komplett abschalten, damit nicht gescheduled wird und insbesondere auch
+[00:25:30.640 --> 00:25:37.080]  ein gleichartiger Interrupt nicht einen entsprechenden Interrupt-Handler unterbricht. Hörpriorisierte
+[00:25:37.080 --> 00:25:42.720]  wären normalerweise kein Problem, weil die sich im Zweifel der darum kümmern, dass sie keine Daten
+[00:25:42.720 --> 00:25:50.320]  überschreiben von niedriger priorisierteren Interrupts, sondern dann gibt es im Kern eben
+[00:25:50.320 --> 00:25:59.120]  auf Spin-Logs und die schon genannten Mechanismen wie zum Beispiel das Read-Copy Update. Wenn wir auf
+[00:25:59.120 --> 00:26:05.480]  die Anwendungsebene gehen, also Prozesse bzw. Threads innerhalb eines Prozesses betrachten,
+[00:26:05.480 --> 00:26:13.800]  dann können wir Daten austauschen und damit eben Synchronisierungsmechanismen zum einen
+[00:26:13.800 --> 00:26:20.880]  realisieren, aber zum anderen eben auch überhaupt benötigen. Entweder nehmen wir die Threads
+[00:26:20.880 --> 00:26:25.920]  im gemeinsamen Adressraum arbeiten, das ist ziemlich einfach. Wenn wir einzelne Prozesse haben,
+[00:26:25.920 --> 00:26:32.480]  die sind ja gegeneinander erst mal abgeschrottet, weil sie ja selber einen eigenen virtuellen
+[00:26:32.480 --> 00:26:38.240]  Adressraum haben und das Betriebssystem sorgt dafür, dass die sich nicht überschneiden. Das
+[00:26:38.240 --> 00:26:44.280]  passiert da typischerweise über das Paging und dann müsste man explizit Shared Memory vom
+[00:26:44.280 --> 00:26:52.240]  Betriebssystem anfordern, also zum Beispiel mit dem Systemaufruf M-Map eine Page anfordern,
+[00:26:52.240 --> 00:26:56.880]  auf die mehrere Prozesse Zugriff haben. Das wird dann eben auch wiederum über die
+[00:26:56.880 --> 00:27:03.600]  Page Tabelle realisiert, indem ein Teil des virtuellen Adressraums aus einem Prozess in
+[00:27:03.600 --> 00:27:09.360]  dieselbe Page zeigt, wie ein bestimmter Teil des virtuellen Adressraums eines anderen Prozesses.
+[00:27:09.360 --> 00:27:16.480]  Das ist der Trick beim Shared Memory. Man könnte aber auch das Dateisystem zur Hilfe nehmen.
+[00:27:16.480 --> 00:27:25.960]  Wir haben ja ein Bereich, ein Speicherbereich, wo wir aus dem Prozess, aus Anwendungsprozessen
+[00:27:25.960 --> 00:27:33.880]  herauszugreifen können und indem wir Daten schreiben oder lesen, die sogenannten Dateien und
+[00:27:33.880 --> 00:27:42.040]  einzelne Nachrichtenkanäle, die das Betriebssystem bereitstellt, die können entweder wie generell
+[00:27:42.040 --> 00:27:48.720]  die Pipes einfach als anonymer Pufferspeicher im Betriebssystem zur Verfügung stehen oder aber
+[00:27:48.720 --> 00:27:55.440]  beispielsweise named Pipes eben auch explizit auf Dateien oder auf Einträge im Dateisystem
+[00:27:55.440 --> 00:28:03.040]  abgebildet werden. Wir haben uns die Synchronisierungsmechanismen, die für Shared Memory und die
+[00:28:03.040 --> 00:28:11.560]  gemeinsam Daten in dem geteilten Adressraum behandeln, etwas genauer angeschaut. Bei
+[00:28:11.560 --> 00:28:16.440]  Dateien und Pipes würde man jetzt eigene Synchronisierungsmechanismen dafür benötigen.
+[00:28:16.440 --> 00:28:26.200]  Also die Liste nochmal, was wir typischerweise beim gemeinsamen Daten im Adressraum haben,
+[00:28:26.200 --> 00:28:33.160]  wenn wir es über gemeinsame Dateien machen würden, dann brauchen wir auf einmal ein Sprachmittel,
+[00:28:33.160 --> 00:28:40.560]  um diese Dateien oder zumindest Bereiche daraus locken zu können. Und dazu gibt es normalerweise
+[00:28:40.560 --> 00:28:51.160]  auch Betriebssystem Unterstützung. Das bedeutet also, wir haben extra ausgezeichnete Dateien,
+[00:28:51.160 --> 00:28:58.160]  sogenannte Lockfiles und Primitiven, die für ein Anwendungsprogramm zur Verfügung stehen,
+[00:28:58.160 --> 00:29:06.840]  um diese Lockfiles Atomah aus Anwendungssicht anzulegen. Das heißt also in einer Operation,
+[00:29:06.840 --> 00:29:14.040]  wo dann kein anderer Prozess gleichzeitig dazwischen funken kann, könnte so ein Lockfile
+[00:29:14.040 --> 00:29:20.360]  angelegt werden, das dann sagt, bezieht sich eben auf eine bestimmte andere Datei, die sagt,
+[00:29:20.360 --> 00:29:25.600]  diese Datei oder ein bestimmter Bereich daraus darf jetzt gerade nicht durch einen anderen
+[00:29:25.600 --> 00:29:31.280]  Prozess gelesen oder geschrieben werden. Das ist die Grundidee, das heißt also zu unserer
+[00:29:31.280 --> 00:29:41.000]  gemeinsamen Datei, die sich hier die Prozesse 1 und 2 teilen sollen, würde ein Prozess als allererstes,
+[00:29:41.000 --> 00:29:47.280]  wenn er darauf zugreifen möchte, ein Lockfile anlegen und kann dann, wenn das erfolgreich war,
+[00:29:47.280 --> 00:29:55.320]  diese gemeinsame Datei beliebig nutzen und ein Prozess 2, der jetzt versucht, diese Datei über
+[00:29:55.320 --> 00:30:03.280]  dasselbe Lockfile zu locken, würde von der von der entsprechenden Funktion Lock oder Flock
+[00:30:03.280 --> 00:30:08.520]  eine Meldung bekommen. Das geht gerade nicht, versuch bitte später nochmal, weil diese Datei
+[00:30:08.520 --> 00:30:15.840]  gerade gelockt ist. So und dann kann man, wenn die entsprechende kritische Operation durchgeführt
+[00:30:15.840 --> 00:30:23.640]  ist, die Datei wieder für andere Prozesse freigeben, indem man das entsprechende Anlock aufruft oder
+[00:30:23.640 --> 00:30:30.000]  aber typischerweise beim Schließen der Datei oder beim Beenden des Anwendungsprozesses würde
+[00:30:30.000 --> 00:30:34.760]  diese Lockdatei dann eben auch automatisch wieder freigegeben und das habt ihr vielleicht schon
+[00:30:34.760 --> 00:30:41.760]  mal bei manchen Editoren erlebt, wenn aus irgendeinem Grund, die sich nicht sauber beenden,
+[00:30:41.760 --> 00:30:48.300]  sondern crashen, weil es einen Stromausfall oder ähnliches gab, dann kann es sein, dass so eine
+[00:30:48.300 --> 00:30:53.400]  Lockdatei da noch rumliegt und dass man dann beim nächsten Versuch auf die gemeinsame Datei
+[00:30:53.400 --> 00:31:00.800]  zu zuzugreifen, insbesondere reinzuschreiben, dann vom Betriebssystem gesagt bekommt, nee,
+[00:31:00.800 --> 00:31:05.560]  da gibt es noch eine Lockdatei, das geht gerade gar nicht und dann müsste man die manuell entfernen.
+[00:31:05.560 --> 00:31:14.200]  In der Unix-Historie haben sich wie an zu vielen Stellen, wie wir inzwischen schon gesehen haben,
+[00:31:14.200 --> 00:31:22.440]  zwei unterschiedliche Systemaufrufe herauskristallisiert, die einen kommen aus der Welt des BSD-Unix,
+[00:31:22.440 --> 00:31:28.200]  die anderen aus der Welt des System5-Unix. Ich habe vorhin mal nachgeschaut, in Linux hat man
+[00:31:28.200 --> 00:31:34.560]  einfach beide zur Verfügung, das heißt, diese beiden Dinge werdet ihr in der Berufspraxis
+[00:31:34.560 --> 00:31:41.040]  wahrscheinlich einfach beide benutzen können, wenn ihr das gerade mal braucht. Der Systemaufruf F-Lock,
+[00:31:41.040 --> 00:31:49.760]  der sagt, also der macht eben explizites Lock-Anlock für eine angegebene Datei, er zwingt und das ist
+[00:31:49.760 --> 00:31:57.560]  der große Unterschied zu Lock-F, er zwingt aber nicht notwendigerweise, dass ein anderer Prozess
+[00:31:57.560 --> 00:32:03.280]  das auch benutzt, da könnt ihr also im Prinzip auf andere Art dann auch auf diese Datei zugreifen.
+[00:32:03.280 --> 00:32:12.680]  Lock-F ist da ein bisschen interessanter und flexibler einsetzbar, insbesondere auch, weil man
+[00:32:12.680 --> 00:32:17.280]  nicht eine komplette Datei schützen muss, das ist bei sehr großen Dateien vielleicht dann
+[00:32:17.280 --> 00:32:24.000]  unangenehm, weil es dann wieder relativ viel Nebenläufigkeit einschränkt, sondern es geht
+[00:32:24.000 --> 00:32:30.880]  darüber hinaus, man kann einfach sagen, ab der aktuellen Position, wir haben ja beim Zugriff
+[00:32:30.880 --> 00:32:38.240]  Interface auf Dateien, gibt es ja in der FILE-Tabelle diesen Positionszeiger, der zu einer geöffneten
+[00:32:38.240 --> 00:32:45.280]  Datei sagt, an welcher Stelle das nächste Read oder Write jetzt fortsetzen würde und dieses F-Lock
+[00:32:45.280 --> 00:32:51.760]  würde einfach, wenn man sagt, ich möchte ab dieser Position eine bestimmte Anzahl an Bytes
+[00:32:51.760 --> 00:32:58.600]  schützen, alles was davor ist und alles was hinter diesem benannten Bereich ist, dann eben weiterhin
+[00:32:58.600 --> 00:33:05.800]  für andere Anwendungen nutzbar belassen und nur diesen speziellen Teil schützen, das heißt also
+[00:33:05.800 --> 00:33:11.640]  damit kann man dann natürlich auch den Schutz einschränken auf das, was man wirklich gerade
+[00:33:11.640 --> 00:33:19.480]  betrachten möchte und damit dann eben auch erzwungenes Locking bei Read/Write automatisch
+[00:33:19.480 --> 00:33:28.360]  bekommen können, das ist also relativ nett. Das Anlock ist jeweils praktisch in das Aufruf-Interface
+[00:33:28.360 --> 00:33:32.920]  dieser beiden Funktionen integriert, das heißt, da gibt es einen Parameter, der sagt, welche
+[00:33:32.920 --> 00:33:38.880]  Operation man durchführen möchte und die kann dann eben zum einen das Locken sein und das zum
+[00:33:38.880 --> 00:33:44.520]  anderen das Freigeben sein und das Dritte wäre auch, dass man damit prüfen kann, ob ein Lock gerade
+[00:33:44.520 --> 00:33:51.400]  besteht, dass man dann eben nicht das Problem hat, das wenn der Prozess versucht Lock F aufzurufen
+[00:33:51.400 --> 00:33:58.240]  und dieser Bereich bereits gelockt ist, dann würde Lock F ja blockieren, das heißt der Anwendungsprozess
+[00:33:58.240 --> 00:34:02.920]  kann gerade nichts anderes tun und mit einem vorherigen Test hat man dann in einem gewissen
+[00:34:02.920 --> 00:34:08.520]  Grad eine gewisse Wahrscheinlichkeit, dass die Datei dann eben auch oder beziehungsweise der Aufruf
+[00:34:08.520 --> 00:34:16.040]  nicht blockiert. Wenn dummerweise in der Zwischenzeit zwischen Test und Locken ein anderer Prozess
+[00:34:16.040 --> 00:34:21.320]  des Lock macht, dann hat man trotzdem das blockierende Lock, das ist dann dummerweise nicht zu verhindern
+[00:34:21.320 --> 00:34:29.800]  bei diesem Interface. So dann hatten wir die Nachrichtenkanäle und haben bisher auch einiges
+[00:34:29.800 --> 00:34:36.600]  angeschaut. Also hier geht es darum, dass Nachrichten zwischen Prozessen asynchron ausgetauscht werden,
+[00:34:36.600 --> 00:34:42.760]  das heißt also an irgendeiner Stelle im Betriebssystem wird immer ein Puffer bereitgestellt, der
+[00:34:42.760 --> 00:34:48.800]  sendenden Prozess von dem empfangenen Prozess entkoppelt. Beim letzten Termin hatte ich ja gesagt,
+[00:34:48.800 --> 00:34:53.480]  bei synchroner Kommunikation haben wir die Surren-Divou, das heißt beide müssen gleichzeitig
+[00:34:53.480 --> 00:35:00.200]  sende und empfangsbereit sein, was wenn Prozesse auf einen und demselben Prozessor-Kern laufen ja
+[00:35:00.200 --> 00:35:06.880]  nicht gehen kann, weil sie dann ja immer zeitversetzt operieren, weil ja immer nur einer ein Thread
+[00:35:06.880 --> 00:35:11.600]  oder ein Prozess gerade im Fetch Execute Zeikel Rechenzeit bekommt und wie die anderen in der
+[00:35:11.600 --> 00:35:18.680]  Zeit dann in der Run Queue darauf warten, dass sie wieder running werden. Das heißt also das
+[00:35:18.680 --> 00:35:26.440]  Asynchron. Pipes wären dann der Normalfall für diesen Puffer, der Betriebssystem in Tern bereit
+[00:35:26.440 --> 00:35:32.640]  gestellt wird. Signale sind natürlich auch ein Nachrichtenaustausch oder eine Form des Nachrichtenaustauschs.
+[00:35:32.640 --> 00:35:40.320]  Da haben wir die Signal Queue, wo das Betriebssystem sich eben einfach merkt, wenn der Prozess wieder
+[00:35:40.320 --> 00:35:46.880]  running wird, dann kriegt er als allererstes folgende Signale ausgeliefert. Das ist insofern
+[00:35:46.880 --> 00:35:51.760]  ein Sonderfall, dass wir keine große Möglichkeit haben, außer der Auswahl der Signalnummer,
+[00:35:51.760 --> 00:35:59.000]  da noch irgendwelche interessanten Daten dran zu hängen. Dann hatte ich schon erwähnt, wir haben
+[00:35:59.000 --> 00:36:06.120]  außerdem generischen Pipes, die eben auf der Schellebene über diesen vertikalen Strich, das
+[00:36:06.120 --> 00:36:11.840]  sogenannte Pipesymbol, hingeschrieben werden, also praktisch den Betriebssystem gesagt wird,
+[00:36:11.840 --> 00:36:19.880]  erzeugt mal bitte eine solche Pip, die das dann auf einem Betriebssystemaufruf namens Pip
+[00:36:19.880 --> 00:36:29.160]  abbildet, würde man dann eben, hätte man keine Möglichkeit, diesen Pufferbereich über einen
+[00:36:29.160 --> 00:36:34.840]  Namen anzusprechen und das ist der Unterschied zu den Named Pipes oder im Betriebssystem Kontext
+[00:36:34.840 --> 00:36:41.520]  dann auch Pfeifo genannt, weil sie eben beschreiben, dass das wir nach FIFO-Prinzip-Daten erst
+[00:36:41.520 --> 00:36:46.200]  reinschreiben und diese Daten in der Reihenfolge dann auslesen können. Da hätten wir dann wirklich
+[00:36:46.200 --> 00:36:53.840]  einen Eintrag im Dateisystem, mit dem man diese Pip ansprechen kann und eng verwandt damit,
+[00:36:53.840 --> 00:37:00.000]  die sogenannten Sockets, die noch ein bisschen darüber hinausgehende Funktionalität haben,
+[00:37:00.000 --> 00:37:06.880]  weil sie es typischerweise erlauben, zum einen eine Betriebssystemsschnittstelle bereitzustellen,
+[00:37:06.880 --> 00:37:12.960]  wo nicht einfach eine Beitsequenz von A nach B, also von einem Prozess zum anderen übertragen
+[00:37:12.960 --> 00:37:21.000]  werden, sondern wirklich auch Rechnernetze, Protokolle dann also mit zusätzlichen Informationen
+[00:37:21.000 --> 00:37:26.680]  dort angewendet werden können, die zum Beispiel dafür sorgen, dass wir eben über Systemgrenzen
+[00:37:26.680 --> 00:37:32.920]  hinweg mit einem Prozess auf einem anderen Rechner kommunizieren können. Das werden wir uns auch
+[00:37:32.920 --> 00:37:38.800]  gleich noch ein Beispiel ein bisschen genauer anschauen. So, die Pipes hatten wir schon angeschaut,
+[00:37:38.800 --> 00:37:45.640]  deswegen kann ich das relativ schnell überspringen. Wir haben einfach Kernen, entsprechend den Puffer,
+[00:37:45.640 --> 00:37:53.640]  ein Shell-Prozess, dem ich jetzt das, was ich auf der Vorhergegen den vorhin gezeigt habe, so was
+[00:37:53.640 --> 00:38:00.120]  sage wie Date, Pip, LPR, also die Date gibt ja einfach die aktuelle Uhrzeit und Datum, Zeitzone
+[00:38:00.120 --> 00:38:06.880]  und so was aus. Und in diesem Beispiel wird es einfach an einen Prozess übergeben, der das an
+[00:38:06.880 --> 00:38:12.600]  einen Drucker schickt, LPR für Line Printer, das waren dann eben die die zeilenweise arbeitenden
+[00:38:12.600 --> 00:38:23.160]  Drucker in der Jahr 1980, 1990er Jahren, bevor wir im großen Stil Laser Drucker hatten. Tintenstrahldrucker
+[00:38:23.160 --> 00:38:27.680]  arbeiten ja immer noch so ähnlich, die schreiben eine Zeile und dann gibt es einen Vorschub in die
+[00:38:27.680 --> 00:38:34.800]  nächste Zeile und das würde eben, das ist dann das, wie man typischerweise hier das LPR benutzt hat.
+[00:38:34.800 --> 00:38:42.880]  Die Implementierung im Shell-Prozess wäre so, dass wenn der Shell-Prozess diesen vertikalen
+[00:38:42.880 --> 00:38:50.080]  Strich gesehen hat, würde er mit dem System auf Ruf Pipe sich vom Betriebssystem zwei miteinander
+[00:38:50.080 --> 00:38:57.320]  verknüpfte Feildescriptoren geben lassen, die auf diesen Pufferspeicher verweisen und die eine ist
+[00:38:57.320 --> 00:39:04.560]  für das Reinschreiben, also die Feildrichtung nach rechts hier oben von Prozess A. Das wird als
+[00:39:04.560 --> 00:39:10.920]  Array mit zwei Elementen zurückgegeben und deswegen steht jetzt hier das FD0, also FD soll das Array sein,
+[00:39:10.920 --> 00:39:19.880]  dass als Ergebnis dieses Pipenaufrufs dann gefüllt werden soll. Sorry, FD1 wäre dann dann auf der
+[00:39:19.880 --> 00:39:26.400]  linken Seite des Schreiben und FD0 auf der rechten Seite der Feildescriptor aus dem gelesen werden
+[00:39:26.400 --> 00:39:31.720]  kann, weil diese Pipes ja unidirektional sind. Das heißt, da können wir nur in eine Richtung die
+[00:39:31.720 --> 00:39:37.440]  Daten fließen lassen. Wenn man es hin und zurück haben wollte, müsste man eben eine zweite Pip
+[00:39:37.440 --> 00:39:44.000]  anlegen entsprechend auch mit dem System Aufruf Pip. So der Shell-Prozess würde anschließend
+[00:39:44.000 --> 00:39:53.160]  zweimal Fog aufrufen, nämlich einmal um darauf anschließend ein Exec zu machen, um diesen
+[00:39:53.160 --> 00:39:58.520]  Date-Prozess auszuführen. In diesem Beispiel ein bisschen vereinfacht. Da wird einfach mit
+[00:39:58.520 --> 00:40:03.880]  write in diese Pipen reingeschrieben, das kann man natürlich auch machen, das wir jetzt nicht
+[00:40:03.880 --> 00:40:10.600]  expliziten anderen Prozess aufrufen. Und weil der Feildescriptor zum Lesen gar nicht gebraucht wird,
+[00:40:10.600 --> 00:40:17.720]  weil der seine eigenen Daten dann lesen würde, das ist ziemlich unnütz und würde in diesem Fall
+[00:40:17.720 --> 00:40:24.240]  auch nur moderat gut funktionieren, weil er nämlich dann schauen muss, ich schreibe erst rein und dann
+[00:40:24.240 --> 00:40:28.600]  lese ich daraus und muss sicherstellen, dass auch immer was zu lesen da ist, sonst hätte ich
+[00:40:28.600 --> 00:40:33.880]  meinen eigenen Prozess blockiert, weil er ja nur der einzige ist, der da gerade Daten schicken kann.
+[00:40:33.880 --> 00:40:42.560]  So deswegen kommt ja ein Close für den Lesefeildescriptor. Das zweite Fog würde jetzt die rechte
+[00:40:42.560 --> 00:40:48.640]  Seite realisieren, also das Lesen aus der Pipen und deswegen wird der Descriptor für das Schreiben
+[00:40:48.640 --> 00:40:56.960]  erst einmal gelöscht, also mit Close geschlossen und dann ein Read durchgeführt auf dem ersten
+[00:40:56.960 --> 00:41:05.200]  Feildescriptor, also Erray-Eintrag 0. So und hier könnte natürlich die Stelle auch erfolgen,
+[00:41:05.200 --> 00:41:12.240]  bevor das Read oder Write gemacht wird, wo eine ein oder Ausgabe Umlenkung auch noch realisiert wird,
+[00:41:12.240 --> 00:41:20.160]  wenn der Prozess das wollte. Das ist der typische Ablauf, so eine Pipen zu erzeugen.
+[00:41:20.160 --> 00:41:30.040]  So diese Name Pipes sind im Prinzip ähnlich, nur hier bei dieser unbenannten Pipen haben wir
+[00:41:30.040 --> 00:41:37.240]  eigentlich die Situation, dass an diese Feildescriptoren kein anderer Prozess rauskommen kann,
+[00:41:37.240 --> 00:41:46.040]  der nicht über Fog von diesem Elternprozess erzeugt worden ist. Es liegt daran, dass Fog ja
+[00:41:46.040 --> 00:41:52.280]  als allererstes den Adressraum des aufrufenden Prozesses kopiert und damit eben auch das,
+[00:41:52.280 --> 00:41:57.800]  was in diesem Array FD steht. Dadurch würde der Kindprozess dann eben FD 0 und FD 1 mit
+[00:41:57.800 --> 00:42:05.640]  den korrekten Einträgen haben und wenn er euch an die Dateisysteme Vorlesung erinnert,
+[00:42:05.640 --> 00:42:17.600]  dann wisst ihr, dass Fog der eine von zwei Fällen ist, wo in der File Tabelle für diese
+[00:42:17.600 --> 00:42:22.800]  Dateiscriptoren, die jetzt kopiert werden, kein neuer Eintrag erzeugt wird, sondern der
+[00:42:22.800 --> 00:42:28.440]  Reference Countdown 1 erhöht wird. Das heißt also da arbeiten wir wirklich mit denselben Objekten.
+[00:42:28.440 --> 00:42:35.280]  Mein Namepipes ist es anders, dadurch, dass wir einen expliziten Eintrag im Dateisystem bekommen,
+[00:42:35.280 --> 00:42:42.920]  der eben über seinen Namen referenziert werden kann, wo dann eben ein Prozess einfach
+[00:42:42.920 --> 00:42:49.000]  oben auf diesen Dateinnamen macht und anschließend, da beliebig Read&Write drauf aufrufen kann,
+[00:42:49.000 --> 00:42:58.360]  haben wir einfach einen benannten Kanal und dann müssten eben die Prozesse sich nur noch Gedanken
+[00:42:58.360 --> 00:43:03.520]  darüber machen. Wie komme ich an diesen Namen ran, damit mehrere Prozesse, die unabhängig
+[00:43:03.520 --> 00:43:09.280]  voneinander erzeugt worden sind, dann mit diesem Objekt im Dateisystem arbeiten kann. So die
+[00:43:09.280 --> 00:43:16.240]  Funktion MakeFiveO, die dafür verwendet wird, der würde man den Namen als erstes Argument geben,
+[00:43:16.240 --> 00:43:24.400]  als Parf benannt, also normalerweise wirklich ein absoluter Pfadname, der da genannt werden muss.
+[00:43:24.400 --> 00:43:33.080]  Und der einfachste Fall, sich über diesen Namen zu verständigen ist, dass wenn man ein Projekt
+[00:43:33.080 --> 00:43:40.760]  hat, das in dem mehrere Prozesse zusammenarbeiten soll, dann legt man da einfach einen Namen fest.
+[00:43:40.760 --> 00:43:45.520]  Der sollte so diskriptiv sein, dass jetzt nicht andere Entwicklerinnen auch auf die Idee kommen,
+[00:43:45.520 --> 00:43:53.800]  genau diesen Namen dort zu verwenden, aber das ist dann eben der Mechanismus, der für
+[00:43:53.800 --> 00:44:04.640]  nen Pipestypischerweise verwendet wird. So und schließlich auch mit Repräsentation auf der
+[00:44:04.640 --> 00:44:10.200]  Dateisystemebene haben wir die sogenannten Sockets. Das ist auch das, was euch, wenn ihr euch zumindest
+[00:44:10.200 --> 00:44:16.320]  mit der Kommunikation über Rechnergrenzen hinweg beschäftigen wollt, wahrscheinlich am häufigsten
+[00:44:16.320 --> 00:44:24.840]  unterkommen wird. Sockets haben die nette Eigenschaft, anders als die Pipestyp, die ich gerade
+[00:44:24.840 --> 00:44:31.600]  vorgestellt habe, können sie in beide Richtungen funktionieren, also nicht mehr nur unidirektionale,
+[00:44:31.600 --> 00:44:38.360]  sondern jetzt auch bidirektionale Kommunikation. Ein Prozess kann Read und Write darauf aufrufen
+[00:44:38.360 --> 00:44:44.520]  und sich dabei sicher sein, dass vor allen Dingen bei dem entsprechenden Read dann die Daten in der
+[00:44:44.520 --> 00:44:49.440]  richtigen Reihenfolge von der Gegenstelle wiederkommen. Also bei ner Name Pipen könnte ich
+[00:44:49.440 --> 00:44:54.080]  natürlich auch Read und Write aufrufen, das dumme ist, aber wir arbeiten auf dem gemeinsamen
+[00:44:54.080 --> 00:44:59.000]  Objekt. Das heißt also, wenn beide Prozesse von beiden Seiten gleichzeitig reinschreiben,
+[00:44:59.000 --> 00:45:03.920]  dann bekommen wir nicht deterministisch irgendwelche Ergebnisse und das macht nicht so viel Sinn.
+[00:45:03.920 --> 00:45:09.840]  Bei Sockets ist das anders, da sind wirklich die Richtungen normalerweise komplett getrennt. Es gibt
+[00:45:09.840 --> 00:45:16.800]  einzelne Ausnahmen, wo ein Socket wegen des unterliegenden Kommunikationsmechanismus vielleicht
+[00:45:16.800 --> 00:45:23.720]  nur in eine Richtung, also unidirektional funktioniert, aber die Schnittstelle gibt eben beides her.
+[00:45:23.720 --> 00:45:31.440]  So und ich habe gerade von sequenziellen Beidströmen gesprochen. Sockets erlauben eben auch Paket
+[00:45:31.440 --> 00:45:38.080]  orientiertes Arbeiten. Dann kriege ich einen ganzen Block auf einmal. Das kann durchaus mal sinnvoll
+[00:45:38.080 --> 00:45:45.880]  sein. Ich kann Daten zum Beispiel übers Netz schicken. Ich kann aber auch mit einem, zum Beispiel
+[00:45:45.880 --> 00:45:53.000]  einem NFC Interface sprechen, also beim Smartphone. Da ist ja oft diese Funktechnologie für
+[00:45:53.000 --> 00:46:00.200]  Near Field Communication eingebaut, wo man dann zum Beispiel seine Mensa-Karte auslesen kann
+[00:46:00.200 --> 00:46:08.880]  oder ähnliches. Da gibt es entsprechend in der Betriebssystem-Schnittstelle dann ein Socket-Typ
+[00:46:08.880 --> 00:46:15.680]  für diese Art der Kommunikation und das Betriebssystem oder die Implementierung. Dieses
+[00:46:15.680 --> 00:46:22.040]  Socket-Types würde eben dieses Protokoll um die Kommunikation überhaupt erst mal aufzubauen,
+[00:46:22.040 --> 00:46:28.400]  dann durchführen, wenn ich den Socket öffne und korrekt parametrisiere und dann kann ich eben
+[00:46:28.400 --> 00:46:36.280]  mit Komponenten auf diese Art sprechen. Das ist auch eine Art der Kommunikation über Systemgrenzen
+[00:46:36.280 --> 00:46:41.800]  hinweg. So, und da seht ihr eben auch unterschiedliche Kommunikationsformen. Das heißt, ich kann zu
+[00:46:41.800 --> 00:46:48.280]  einem Socket-Prinzip auch noch auswählen oder anhand des Socket-Types wähle ich aus,
+[00:46:48.280 --> 00:46:55.480]  welches Kommunikationsprotokoll verwendet werden soll, um meine eigentlichen Nutzdaten zu übertragen.
+[00:46:55.480 --> 00:47:01.800]  Und ein Beispiel dafür und das was wir auch wahrscheinlich als eine der häufigsten Anwendungen
+[00:47:01.800 --> 00:47:11.400]  von Sockets sehen, sind sogenannte Stream Sockets. Also Sockets, die eben wirklich einen zuverlässigen
+[00:47:11.400 --> 00:47:18.640]  Beitstrom auch über Rechnergrenzen hinweg realisieren. Ganz typischerweise und mit
+[00:47:18.640 --> 00:47:26.120]  ganz wenigen Ausnahmen wäre das, wenn man es über Rechnergrenzen hinweg dann realisiert
+[00:47:26.120 --> 00:47:31.840]  beziehungsweise Sockets eben zur Kommunikation verwendet, das sogenannte Transmission Control
+[00:47:31.840 --> 00:47:37.360]  Protokoll, das ist eines der häufigsten im Internet verwendeten Protokolle, um einen
+[00:47:37.360 --> 00:47:43.040]  Beitstrom zwischen Rechnern zu übertragen. Also zum Beispiel, wenn wir eine E-Mail verschicken
+[00:47:43.040 --> 00:47:50.480]  oder im Web kommunizieren, also eine UI im Webbrowser angeben und wir kriegen dann anschließend
+[00:47:50.480 --> 00:47:58.000]  eine Website angezeigt, dann liegt darunter das Protokoll TCP. Und das hat eben die wesentlichen
+[00:47:58.000 --> 00:48:04.520]  Eigenschaften, dass es der Anwendungs, auf der Anwendungsschnittstelle einfach ein Beitstrom
+[00:48:04.520 --> 00:48:11.720]  realisiert. Das heißt also die Daten kommen in der Reihenfolge an bei der Anwendung, in der sie
+[00:48:11.720 --> 00:48:18.760]  das sendende System ausgesendet hat, haben also dort tatsächlich die richtige Reihenfolge,
+[00:48:18.760 --> 00:48:25.400]  zuverlässig in dem Sinne, dass wenn bei der Übertragung Fehler aufgetreten sind, dann werden
+[00:48:25.400 --> 00:48:30.560]  die auf der unterliegenden Schicht von der TCP Implementierung im Mitritsystem repariert.
+[00:48:30.560 --> 00:48:37.280]  Die Anwendung kann sich also darauf verlassen, dass diese Daten korrekt angekommen sind. Und
+[00:48:37.280 --> 00:48:43.360]  wir haben eine sogenannte Verbindungsorientierung, das heißt wir bauen einmal den Kanal zum
+[00:48:43.360 --> 00:48:51.720]  Empfangssystem auf und dann können beide Seiten Daten senden und empfangen von der jeweils
+[00:48:51.720 --> 00:48:56.400]  gegenüberliegenden Seite und wenn man dann fertig ist, würde man wieder abbauen und bei diesem
+[00:48:56.400 --> 00:49:02.560]  Abbau werden dann noch eben die Puffer gelehrt, damit dann auch beide Seiten, Sende Seite und
+[00:49:02.560 --> 00:49:08.520]  Empfangsseite praktisch die gemeinsamen Zustand haben, also alle Daten auch noch zu Ende übertragen
+[00:49:08.520 --> 00:49:16.000]  worden sind. Das ist so ein bisschen wie beim Telefongespräch. Man tippt den Eintrag in der
+[00:49:16.000 --> 00:49:22.240]  Kontaktliste mit der gespeicherten Rufnummer an, dann hört man im Telefon, dass auf der anderen
+[00:49:22.240 --> 00:49:29.200]  Seite erstmal jetzt ein Ruf aufgebaut wird über entsprechendes akustisches Signal normalerweise,
+[00:49:29.200 --> 00:49:34.120]  dann meldet sich auf der anderen Seite jemand, man bespricht Dinge, das ist dann auch typischer
+[00:49:34.120 --> 00:49:40.600]  Weise Reihenfolge erhalten und wenn Fehler, also wenn zum Beispiel was schwer zu verstehen war,
+[00:49:40.600 --> 00:49:46.400]  dann wird die Empfangsseite vielleicht nachfragen und sagen wieder, hol das nochmal bitte. Das ist
+[00:49:46.400 --> 00:49:54.080]  also eine sehr gute Analogie zu den sogenannten Streams Hockets und im Gegensatz dazu haben wir
+[00:49:54.080 --> 00:50:01.600]  so was wie die Paketpost, wir schicken einen Stapelpakete oder Briefe, wo wir jeweils auf das,
+[00:50:01.600 --> 00:50:09.200]  auf die Verpackung, den Empfänger schreiben und dann kommt irgendwann ein Stapelpost auf der
+[00:50:09.200 --> 00:50:14.360]  Empfangsseite an und der Empfänger muss erstmal sortieren, in welcher Reihenfolge sind die jetzt
+[00:50:14.360 --> 00:50:20.120]  eigentlich ausgeschickt worden, sind überhaupt alle Briefe, die rausgeschickt worden sind,
+[00:50:20.120 --> 00:50:25.960]  auch bei mir angekommen, das heißt da muss man dann eben schauen, ob alles da ist. Was bei der
+[00:50:25.960 --> 00:50:31.200]  Paketpost jetzt eher selten passiert ist, dass ein Paket dupliziert wird. In Rechnernetzen kann
+[00:50:31.200 --> 00:50:38.720]  das tatsächlich geschehen, die müsste man dann entsprechend aussortieren und weil jedes Paket
+[00:50:38.720 --> 00:50:44.960]  einzeln adressiert wird und dann als Block ankommt, haben wir hier normalerweise keinen expliziten
+[00:50:44.960 --> 00:50:53.480]  Verbindungsaufbau. Heute will ich vor allen Dingen die Schnittstelle für die Streams Hockets anschauen,
+[00:50:53.480 --> 00:51:01.000]  die für diese sogenannten DataGramm-Sockets, die in Rechnernetzen dann ganz oft das Kommunikations
+[00:51:01.000 --> 00:51:09.840]  Protokoll, UDP, User DataGramm Protokoll einsetzen, das schauen wir uns eventuell später noch mal an.
+[00:51:09.840 --> 00:51:15.640]  Die Schnittstelle ist nicht grundsätzlich verschieden, aber dadurch, dass wir eben paketorientiert
+[00:51:15.640 --> 00:51:21.800]  arbeiten, muss man da ein, zwei Dinge mehr beachten und hat nicht dieses klassische Read-Write-Interface,
+[00:51:21.800 --> 00:51:26.520]  wo man sagt, ich lese einfach hier einen kontinuierlichen Datenstrom, sondern muss sich dann
+[00:51:26.520 --> 00:51:34.000]  bewusst sein, dass man eben einzelne Pakete liest. So wichtig ist, anders als die Namepipes,
+[00:51:34.000 --> 00:51:41.840]  wo unser Nachrichtenkanal einen Namen hatte, haben wir bei den Sockets Adressen für die
+[00:51:41.840 --> 00:51:50.800]  Kommunikationsendpunkte. Also ein Prozess kann kontaktiert werden, darüber, dass bekannt ist,
+[00:51:50.800 --> 00:51:58.320]  dass der auf einer bestimmten Adresse lauscht. Er macht also, ruft eine Funktion "Bind" auf,
+[00:51:58.320 --> 00:52:05.760]  die sagt, ich möchte auf Port 20.000 jetzt Daten empfangen und dann hat der Rechner eine Adresse
+[00:52:05.760 --> 00:52:11.360]  und immer wenn dann die Rechner Adresse für diesen Port 20.000 etwas geschickt wird, dann
+[00:52:11.360 --> 00:52:17.280]  liefert das Betriebssystem das an diesen Prozesse, die es bind aufgerufen hat, aus. Und damit ist
+[00:52:17.280 --> 00:52:25.160]  auch klar, es kann mal ein Prozess pro Port dieses bind erfolgreich aufrufen und würde dann eben nur
+[00:52:25.160 --> 00:52:33.000]  der erste, der das gemacht hat, diese Daten kriegen. So, jetzt habe ich gesagt, wir haben eine
+[00:52:33.000 --> 00:52:38.760]  Rechner Adresse. Wir können aber natürlich diesen Mechanismus auch systeminteren, also auf
+[00:52:38.760 --> 00:52:43.840]  demselben Rechner verwenden, damit Prozesse miteinander reden können. Und das wird in der
+[00:52:43.840 --> 00:52:51.240]  Praxis auch relativ häufig gemacht, weil es etwas flexibler ist als die Namepipes. Bei den Namepipes
+[00:52:51.240 --> 00:52:57.920]  müssen wir ja uns auf Namen einigen und müssen uns darauf vertrauen, dass andere Prozesse nicht
+[00:52:57.920 --> 00:53:05.200]  auf die Idee kommen, denselben Namen zu verwenden. Das lokale System hat eine bekannte Adresse, die
+[00:53:05.200 --> 00:53:10.640]  kann ich einfach nehmen und muss dann lediglich noch sicherstellen, dass ich eine freie Portnummer
+[00:53:10.640 --> 00:53:15.560]  habe. Da kann man sogar das Betriebssystem fragen und sagen, gib mir irgendeinen Port und dann weiß
+[00:53:15.560 --> 00:53:20.440]  ich, dass der frei ist und ich den benutzen kann. Aber der Mechanismus ist natürlich auch deswegen
+[00:53:20.440 --> 00:53:25.880]  nett, weil wenn man dann feststellt, eigentlich ist der Rechner ein bisschen stark belastet,
+[00:53:25.880 --> 00:53:29.800]  ich möchte die beiden Prozesse jetzt lieber auf unterschiedlichen Rechnern laufen lassen,
+[00:53:29.800 --> 00:53:35.120]  dann ist das kein Problem, weil der Adressierungsmechanismus derselbe bleibt, es ändert sich nur
+[00:53:35.120 --> 00:53:43.480]  die Adresse. Das heißt, also damit sind wir sehr flexibel. Würden wir wirklich ernsthaft
+[00:53:43.480 --> 00:53:48.720]  Systeminteren arbeiten wollen und auf diesen Adressierungsmechanismus verwenden, dann gibt es
+[00:53:48.720 --> 00:53:55.280]  sogar einen Soccertyp, die sogenannten UNIX Sockets, die wiederum auf den Dateinamen abgebildet werden.
+[00:53:55.280 --> 00:54:00.880]  Das heißt, also da haben wir eigentlich genau das gleiche wie eine Named Pipe und haben eben einen
+[00:54:00.880 --> 00:54:07.720]  Eintrag M-Datei-System. Also das ist dann eine Geschmackssache, hat aber die gleichen Vor-
+[00:54:07.720 --> 00:54:13.920]  nachteile wie die Named Pipes. Also insofern hat man das nicht ganz so häufig. Das wird
+[00:54:13.920 --> 00:54:18.880]  gerne mal gemacht, wenn man eine Schnittstelle haben möchte, die zum Beispiel für ein Web-Server
+[00:54:18.880 --> 00:54:27.080]  oder ähnliches ein Kontrollinterface bereitstellt, wo man mit seinen Administrationswerkzeugen
+[00:54:27.080 --> 00:54:34.560]  Kommandos an dieses System abschicken möchte oder wie hier, wenn dann eben ein Druckerspooler,
+[00:54:34.560 --> 00:54:41.320]  also ein Prozess gibt, der jetzt einfach Druckjobs erwartet, der kann dann eben einfach auf
+[00:54:41.320 --> 00:54:48.200]  diesem Dateinamen, auf diesem Soccert lauschen und kriegt dann eben System internen Nachrichten.
+[00:54:48.200 --> 00:54:56.240]  Das dafür mag das sinnvoll sein. Häufiger haben wir, dass wir das System übergreifend haben.
+[00:54:56.240 --> 00:55:04.320]  Der Soccertyp dafür ist AF1. AF steht hier für Address Family. Das gibt eben auch so ein bisschen
+[00:55:04.320 --> 00:55:12.720]  Aufschluss darüber, was an Adressierungsdaten beim Anlegen dieses Sockets eigentlich mitgegeben
+[00:55:12.720 --> 00:55:19.320]  werden muss, da wir ja, wie gesagt, Kommunikationsendpunkte haben, die hier adressiert werden müssen.
+[00:55:19.320 --> 00:55:26.800]  Die Address Family Unix war eben Dateiname. Die Address Family Einet ist eine Internetadresse.
+[00:55:26.800 --> 00:55:34.200]  So und davon haben wir heutzutage zwei Typen, nämlich für das Internetprotokoll in der
+[00:55:34.200 --> 00:55:46.520]  Version 4. Die hat die Adressen, die ihr normalerweise als Quadruple von Dezimalzahlen zwischen 0 und 255
+[00:55:46.520 --> 00:55:54.880]  findet, die dann mit Punkt getrennt sind. Also wir haben im Prinzip vier Bytes und hier ist ein Beispiel
+[00:55:54.880 --> 00:55:59.680]  für diese vier Bytes. Wenn man das so hinschreiben würde, könnte das höchstwertige Byteben die Zahl
+[00:55:59.680 --> 00:56:07.840]  134 und das zweite die Zahl 102 haben. Damit wüssten wir, dass sind Adressen, die sich hier im
+[00:56:07.840 --> 00:56:15.840]  Campusnetz der Uni Bremen befinden. Alle Adressen für dieses Internetprotokoll Version 4 mit diesen
+[00:56:15.840 --> 00:56:23.960]  beiden Bytes beginnen, sondern würde die Host-Adresse, also das einzelne System,
+[00:56:23.960 --> 00:56:30.120]  das einzelne Netzinterface, innerhalb dieses Campusnetzes sich in den unteren Bytes kudieren.
+[00:56:30.120 --> 00:56:37.240]  Für das Internetprotokoll ist das eine 32-Bit-Zahl. Wir könnten also jetzt anfangen,
+[00:56:37.240 --> 00:56:48.080]  auszurechnen 51 plus 208 mal 8 plus 102 mal 256 und so weiter und kommen dann auf die nicht so
+[00:56:48.080 --> 00:57:00.720]  leicht zu merken, eine Zahl 2 Milliarden, 254 Millionen, 844.915. Was die Internetadresse für
+[00:57:00.720 --> 00:57:08.040]  diesen Rechner hier bezeichnet. Weil wir uns das so schlecht merken können, gibt es dann eben diese
+[00:57:08.040 --> 00:57:16.360]  Notation, die er ganz oft findet, wo man die Zahlen menschenlesbar etwas leichter hinschreibt. Wichtig
+[00:57:16.360 --> 00:57:26.160]  ist aber für die Komponenten, die das Internet ausmachen, die schauen letztendlich auf eine 32-Bit-Zahl
+[00:57:26.160 --> 00:57:34.080]  und die muss weltweit eindeutig sein und damit man vernünftig damit arbeiten kann, hat man eben
+[00:57:34.080 --> 00:57:40.480]  diese Unterstruktur, die sagt, wenn zum Beispiel die obersten beiden Bytes diese Werte haben,
+[00:57:40.480 --> 00:57:45.840]  dann wüsste ein Rechner am anderen Ende der Welt, dass er das irgendwie in Richtung
+[00:57:45.840 --> 00:57:52.400]  Unibremens schicken muss. Und weil die Zwischenkomponenten auch etwas über diese Adressstruktur
+[00:57:52.400 --> 00:57:59.440]  wissen, also den Netzanteil, müssen die sendenden Rechner auch gar nicht wissen,
+[00:57:59.440 --> 00:58:05.520]  welche Adresse konkret das Campus-Netz der Unibremens hat, sondern sie müssen einfach nur wissen,
+[00:58:05.520 --> 00:58:12.560]  das gehört zum Provider XY und den erreiche ich auf folgendem Weg und schicken die Daten dann erst
+[00:58:12.560 --> 00:58:20.240]  mal raus. Und irgendwann kommt dann so ein Paket mit dieser Zieladresse bei dem Eingangsgeldwell
+[00:58:20.240 --> 00:58:26.720]  des Deutschen Forschungsnetzes, an das die Unibremens angeschlossen ist. Und dieses
+[00:58:26.720 --> 00:58:33.160]  Geldwell weiß dann eben, was an die 134, 102 Punkt irgendwas geht, das muss an dieses Eingangsgeldwell
+[00:58:33.160 --> 00:58:39.960]  der Unibremens geschickt werden. So funktioniert da normalerweise die Wegewahl. Etwas komplizierter
+[00:58:39.960 --> 00:58:48.240]  wird es dadurch, dass wir rechnerisch bei 32 Bit zwei hoch 32 Adressen haben. Die können wir
+[00:58:48.240 --> 00:58:54.000]  gar nicht alle verwenden. Da sind ein paar Sonderadressen dabei und bestimmte Adressbereiche. Aber
+[00:58:54.000 --> 00:59:02.880]  wenn ihr das mal kurz überschlagt, zwei hoch 32 ist etwa vier Milliarden, ein bisschen mehr. Allein
+[00:59:02.880 --> 00:59:11.120]  hier auf meinem Tisch stehen zwei Rechner, die von den einer zwei Netzwerkinterface hat, doch
+[00:59:11.120 --> 00:59:17.080]  der andere hat auch gerade zwei. Also hier stehen schon mal vier Interfaces mit vier IP Adressen,
+[00:59:17.080 --> 00:59:23.400]  dann ist da noch ein Smartphone, das hat mit seiner WLAN-Karte mindestens auch noch eine. Und das
+[00:59:23.400 --> 00:59:31.240]  heißt, allein hier vorne befinden sich gerade fünf unterschiedliche IP Adressen in, speziell
+[00:59:31.240 --> 00:59:36.040]  diesem Teil des Nummernensraums, aber eben auch Teil des weltweiten Nummernensraums. Und wenn ihr
+[00:59:36.040 --> 00:59:42.880]  das jetzt mit der Anzahl der Menschen auf der Welt multipliziert, selbst wenn ihr im Hinterkopf
+[00:59:42.880 --> 00:59:49.720]  behaltet, dass leider nicht jeder Mensch wahrscheinlich gerade Systeme hat, die auch eine
+[00:59:49.720 --> 00:59:55.440]  IP Adresse haben, denkt ihr kurz darüber nach, was ihr zu Hause noch stehen habt und so weiter,
+[00:59:55.440 --> 01:00:01.840]  teilweise in Autos, dann kommt man relativ schnell darauf, vier Milliarden Adressen reichen einfach
+[01:00:01.840 --> 01:00:08.040]  nicht aus, um alle Geräte adressieren zu können. Und das hat die Internetgemeinde glücklicherweise
+[01:00:08.040 --> 01:00:14.120]  schon vor mehr als 30 Jahren auch festgestellt. Und deswegen ein neues Protokoll, eine neue Protokoll
+[01:00:14.120 --> 01:00:23.840]  Version, eben die Version 6 standardisiert und dort hat man ja gesagt, dieses Problem,
+[01:00:23.840 --> 01:00:28.600]  dass wir zu wenig IP Adressen haben, wollen wir, das wollen wir nie wieder reinlaufen,
+[01:00:28.600 --> 01:00:35.640]  zumindest in der Zeit, die für uns einen sinnvollen Planungshorizont realisiert. Und deswegen ist
+[01:00:35.640 --> 01:00:41.520]  die Adressgröße mal eben vervierfacht worden. Und das bedeutet, wir haben zwei hoch 128 Adressen.
+[01:00:41.520 --> 01:00:49.840]  Und das reicht erst mal aus. Also da kann man sehr viele Geräte haben und deswegen verwenden wir
+[01:00:49.840 --> 01:00:59.000]  das auch, wenn jetzt also jeder Temperatursensor oder, wie heißt es, Ausdehnungssensor, der die
+[01:00:59.000 --> 01:01:03.960]  Autobahnbrücken verbaut werden oder so mit einer IP Adresse versehen werden, werden die eben eine
+[01:01:03.960 --> 01:01:10.640]  IPv6 Adresse bekommen. Und dann müssen wir uns statt wie hier oben vier Bytes merken, dann auf einmal
+[01:01:10.640 --> 01:01:19.320]  16 Bytes merken, um Adressen hinzuschreiben. So, aber diese Tatsache, dass wir da ein anderes Protokoll,
+[01:01:19.320 --> 01:01:26.520]  ein anderes Adressformat verwenden wollen, würde sich eben auch in dem Sockettyp widerspiegeln.
+[01:01:26.520 --> 01:01:32.640]  Dann hätten wir nicht 11.1.0, sondern 11.1.0.6, also die sechste hinter, um zu sagen, was ich über
+[01:01:32.640 --> 01:01:37.720]  diesen Socket spreche, soll jetzt IP Version 6 sein und nicht mehr IP Version 4. Das hat dann auf
+[01:01:37.720 --> 01:01:45.280]  die Protokoll-Header, die da verwendet werden, auch ein paar Auswirkungen. So, diese Adressen,
+[01:01:45.280 --> 01:01:52.200]  hatte ich gerade schon gesagt, sind die Adressen unserer Netzinterfaces. Also jede WLAN-Karte oder
+[01:01:52.200 --> 01:02:00.960]  hier vorne seht ihr, seht ihr, ein Dongle, der hat ein Ethernet-Interface, hat eben eine eindeutige
+[01:02:00.960 --> 01:02:09.440]  Adresse bzw. im Internet eindeutige Adresse. Es kann ein paar Ausnahmen in lokalen Netzen geben.
+[01:02:09.440 --> 01:02:18.400]  Und damit ist aber ja erst mal nur das Netzinterface genannt und jetzt muss aber das Betriebssystem
+[01:02:18.400 --> 01:02:26.000]  noch eine Information darüber bekommen, welcher Anwendungsprozess der gerade läuft, denn die
+[01:02:26.000 --> 01:02:32.040]  Daten bekommen sollen, die da empfangen werden bzw. wenn Daten verschickt werden, muss sich der
+[01:02:32.040 --> 01:02:36.560]  Anwendungsprozess ja auch auf dem Rückweg adressieren lassen. Das heißt, man muss wissen,
+[01:02:36.560 --> 01:02:43.640]  woher die Daten eigentlich gekommen sind und dafür gibt es eben eine weitere Zahl, eine 16-bit
+[01:02:43.640 --> 01:02:56.560]  lange Portnummer. Das heißt, wir haben gut 65.000 unterschiedliche Andockpunkte pro Netzwerkinterface.
+[01:02:56.560 --> 01:03:03.560]  Also meine WLAN-Karte, wenn ich dort einen Web-Server laufen lassen würde, hätte eben die Auswahl
+[01:03:03.560 --> 01:03:11.480]  zwischen zwei hoch 16 unterschiedlichen Portnummern, die da verwendet werden können und anhand dieser
+[01:03:11.480 --> 01:03:18.040]  Information würde eben das Betriebssystem die Zuordnung empfangener Daten zu Anwendungsprozess,
+[01:03:18.040 --> 01:03:26.880]  der mit diesen Daten arbeiten möchte, treffen. Für einige Dienste, die so wichtig sind, dass es
+[01:03:26.880 --> 01:03:32.280]  nützlich ist, die Portnummer vorab zu kennen, unter denen dieser Dienst anzusprechen ist,
+[01:03:32.280 --> 01:03:39.000]  sind eben bestimmte Festlegungen getroffen worden, an die man sich jetzt nicht halten muss, aber
+[01:03:39.000 --> 01:03:46.640]  wo man davon ausgehen kann, dass normalerweise Systeme, die gut konfiguriert sind, dann auch
+[01:03:46.640 --> 01:03:56.320]  wirklich zum Beispiel auf Port 80 den Dienst HTTP anbieten. Das ist der, das unverschlüsselte
+[01:03:56.320 --> 01:04:05.760]  Webdienst. Also wenn ich Klartext, Hypertext, Transfer Protocol Nachrichten schicke, dann würde
+[01:04:05.760 --> 01:04:12.080]  ich die normalerweise an ein System schicken, auf dem ein Web-Server-Prozess läuft, der dann eben
+[01:04:12.080 --> 01:04:21.000]  ganz typisch auf Port 80 an Port 80 gebunden ist. Und weil wir heutzutage natürlich nur
+[01:04:21.000 --> 01:04:28.680]  verschlüsselte, verschlüsselten Web-Traffic erlauben wollen, gibt es eine zweite Portnummer
+[01:04:28.680 --> 01:04:38.280]  443, an die dann eben normalerweise die Daten, die HTTP über das Protokoll TLS verschlüsseln,
+[01:04:38.280 --> 01:04:43.840]  Transport Layer Security, das wiederum auf TCP aufsetzt von dem Stream Sockets, von denen
+[01:04:43.840 --> 01:04:50.040]  ich vorhin gesprochen habe. Das heißt also diese Kommunikation mit HTTP, also mit Web-Servern,
+[01:04:50.040 --> 01:04:56.960]  die wird normalerweise über dieses Stream Sockets abgewickelt. Gleiches gilt für E-Mail, da steht
+[01:04:56.960 --> 01:05:05.960]  jetzt hier der Port 25, gleiches Problem unverschlüsselt, werden heutzutage normalerweise nur noch
+[01:05:05.960 --> 01:05:12.440]  Spam-E-Mails verschickt, also man würde versuchen, damit seinem Mail-Server, also SMTP ist das Programm,
+[01:05:12.440 --> 01:05:18.480]  über das man die ausgehenden E-Mails verschickt und die dann eben von Mail-Server zu Mail-Server
+[01:05:18.480 --> 01:05:24.480]  durch das Netz übertragen werden. Auch hier gibt es jetzt weitere Portnummern, die dann eben
+[01:05:24.480 --> 01:05:30.960]  aufschluss oder die dafür reserviert sind, über bestimmte Sicherheitsmechanismen dann diesen
+[01:05:30.960 --> 01:05:37.840]  E-Mail-Datenverkehr abzusichern. Mit dem Server wohl gemerkt, nicht mit dem Endsystem, da braucht man
+[01:05:37.840 --> 01:05:45.280]  noch andere Mechanismen. So und dann spätestens in den Übungsaufgaben habt ihr damit schon gearbeitet,
+[01:05:45.280 --> 01:05:53.920]  das Secure Shell Protokoll SSH arbeitet per default auf Port 22 und da wisst ihr auch,
+[01:05:53.920 --> 01:06:00.800]  man kann diese Dienste auch auf anderen Ports betreiben, musstet ihr in den Übungsaufgaben
+[01:06:00.800 --> 01:06:07.120]  ja machen, wenn GZCDF ein Container erzeugt hat, dann hat der Portnummer in den 20.000
+[01:06:07.120 --> 01:06:16.600]  Jahren ausgewürfelt und dann habt ihr euch per mit HTTP oder SSH eben an die Portnummer gewendet,
+[01:06:16.600 --> 01:06:22.000]  musstet ihr euch damit verbinden und das zeigt eben auch, dass es wichtig ist,
+[01:06:22.000 --> 01:06:28.080]  dass das Betriebssystem weiß, welcher Prozess auf welcher Portnummer dann lauscht. So hat ich
+[01:06:28.080 --> 01:06:35.880]  gesagt, diese Information wird aus dem Anwendungsprozess an das Betriebssystem mit dem Funktionsaufruf
+[01:06:35.880 --> 01:06:42.200]  bind übergeben, wo man den Betriebssystem sagt, ich möchte bitte an folgendes Netzinterface und
+[01:06:42.200 --> 01:06:49.840]  folgende Portnummer oder was was da ankommt, möchte ich bitte schön bekommen. Das heißt,
+[01:06:49.840 --> 01:06:55.720]  der Socket, das ist der erste Argument für bind, während Falldeskriptor, der einen Socket
+[01:06:55.720 --> 01:07:01.280]  beschreibt, der ganz normal in der Falldeskriptor Tabelle steht und da würde man eben sagen,
+[01:07:01.280 --> 01:07:08.200]  meine wegen an diese Adresse, wenn das jetzt meine lokale Systemadresse wäre, dann möchte ich
+[01:07:08.200 --> 01:07:15.520]  sagen, dort bitte an Port 80 binden und schon bin ich ein Webserver. Geht nicht ganz so einfach
+[01:07:15.520 --> 01:07:23.880]  einem konkreten Beispiel, aber prinzipiell könnte man das machen. Wenn mir egal ist, was eigentlich
+[01:07:23.880 --> 01:07:28.340]  die Interface-Adresse ist, auf der gelauscht wird beziehungsweise bei mehreren Interfaces,
+[01:07:28.340 --> 01:07:34.400]  wenn ich möchte, dass alle unterstützt werden. Also Beispiel von dem Präsentationsrechner, wenn ich
+[01:07:34.400 --> 01:07:40.760]  sowohl Datenverkehr über das WLAN als auch über das das Ethernet, über den Ethernet-Dongel
+[01:07:40.760 --> 01:07:47.960]  bekommen möchte, dann kann ich da eben auch eine Wildcard-Adresse angeben, die den Betriebssystem
+[01:07:47.960 --> 01:07:57.720]  sagt, bitte an alle verfügbaren Interfaces binden. So, dann über so ein Stream Socket und
+[01:07:57.720 --> 01:08:04.060]  in bestimmten Fällen auch sogar über DataGrams Sockets diese Verbindungen aufzubauen. Gibt es
+[01:08:04.060 --> 01:08:10.100]  den Funktionsaufruf Connect, wo ich die Empfängeradresse angeben muss. Da muss ich also die Endpunktadresse
+[01:08:10.100 --> 01:08:19.020]  für das System, mit dem ich sprechen möchte, sagen. Und als Sendesystem brauche ich beint
+[01:08:19.020 --> 01:08:23.300]  eigentlich gar nicht unbedingt anzugeben, sondern wenn ich dort nur Connect aufrufe,
+[01:08:23.300 --> 01:08:27.700]  würde das Betriebssystem einfach im beliebigen Port wählen und den dann entsprechend
+[01:08:27.700 --> 01:08:36.440]  verwenden. So, auch wenn sich jetzt gleich nur noch über Stream Sockets reden, lohnt es sich
+[01:08:36.440 --> 01:08:43.320]  zumindest mal kurz über diese Analogien Stream Sockets, DataGrams Sockets mit Telefongespräch
+[01:08:43.320 --> 01:08:53.880]  und Paketpost zu sinieren. Wenn wir Sockets verwenden, um nur System intern zu kommunizieren,
+[01:08:53.880 --> 01:09:00.020]  dann ist für das Betriebssystem die Situation relativ einfach. Hier kommen nochmal unsere
+[01:09:00.020 --> 01:09:08.740]  Datenstrukturen vor. Jeder Prozess hat diese Dateideskriptortabelle. Da wird immer, wenn eine
+[01:09:08.740 --> 01:09:14.420]  Dateiöffnung mit Open stattfindet, ein Eintrag erzeugt und jetzt neu hinzukommt, wenn wir ein
+[01:09:14.420 --> 01:09:20.900]  Socket mit dem Funktionsaufruf Socket erzeugen, dann wird dort entsprechend auch ein File-Diskriptor
+[01:09:20.900 --> 01:09:28.960]  vergeben und ein Eintrag gemacht. Und offene Dateien wie eben auch Sockets werden über die
+[01:09:28.960 --> 01:09:39.160]  DataTabelle, die FileTable im Betriebssystem Kern verwaltet, wo also für jede, jetzt nicht nur für
+[01:09:39.160 --> 01:09:46.120]  jede geöffnete Datei, sondern eben auch jeden angelegten Socket ein Eintrag drinsteht. Und der
+[01:09:46.120 --> 01:09:51.960]  Prozess A, der jetzt einen Diskriptor hat, der auf einen Socket in der FileTabelle verweist,
+[01:09:51.960 --> 01:09:58.360]  wenn er jetzt write absetzt auf diesen File-Diskriptor, dann findet das Betriebssystem eben raus,
+[01:09:58.360 --> 01:10:03.680]  dieser Schreibtauftrag soll an einen bestimmten Socket gehen. Der hat einen Pufferplatz,
+[01:10:03.680 --> 01:10:11.640]  eine Queue über die dann eben Daten rausgeschickt werden. Und wenn das Empfängersystem zum Beispiel
+[01:10:11.640 --> 01:10:19.520]  im Fall von Unix Sockets, aber auch im Fall von Stream Sockets oder generell eine Sockets,
+[01:10:19.520 --> 01:10:28.440]  die auf selbe System verweisen, auf das interne Netz-Interface, das Unix für jeden einzelnen
+[01:10:28.440 --> 01:10:35.360]  Rechner zur Verfügung steht, dann werden die Daten im Prinzip direkt an den Socket, den der
+[01:10:35.360 --> 01:10:41.840]  Empfängerprozess angelegt hat, der eben auch einen Eintrag in der Datei-Tabelle hat übergeben. Und
+[01:10:41.840 --> 01:10:47.840]  dafür gibt es eben das sogenannte Loopback-Interface, also die Feedback-Schleife sozusagen,
+[01:10:47.840 --> 01:10:55.920]  die das interne Auslieferung ermöglicht. Eine Optimierung marken, eine Betriebssystemimplementierung
+[01:10:55.920 --> 01:10:59.640]  noch machen, dass da nicht Daten zwischen einem Puffer hin und her kopiert werden müssen,
+[01:10:59.640 --> 01:11:05.280]  sondern vielleicht mag es da auch Optimierung geben, die dann auf denselben Puffer zum Beispiel
+[01:11:05.280 --> 01:11:12.720]  im Puffer-Cache zugreifen. So, aber dieses System ist so flexibel, dass wenn wir das ganze
+[01:11:12.720 --> 01:11:19.800]  auf zwei unterschiedlichen Systemen machen, haben wir auf jeder Seite praktisch die gleiche
+[01:11:19.800 --> 01:11:26.560]  Struktur, nur dass die ausgehenden Nachrichten dann eben über ein Rechner-Netz, also wirklich
+[01:11:26.560 --> 01:11:32.680]  physisch über das Netz-Interface übertragen werden, mit den benötigten unterliegenden
+[01:11:32.680 --> 01:11:39.680]  Kommunikationsprotokollen. Also zum Beispiel, wenn ich so ein Stream Socket für die AdressFamily
+[01:11:39.680 --> 01:11:48.680]  einet anlege, wird automatisch bei der Kommunikation hier unten über Rechner-Netze hinweg, da die
+[01:11:48.680 --> 01:11:55.800]  Information auf der Internetprotokollebene, also insbesondere die Internetadresse, von der geschickt
+[01:11:55.800 --> 01:12:00.840]  wird und an die geschickt wird, also von diesen beiden Netzinterfaces, die hier gezeichnet sind,
+[01:12:00.840 --> 01:12:08.800]  eingetragen und darüber hinaus dieses Protokoll TCP realisiert, das eben dafür sorgt, wenn Daten
+[01:12:08.800 --> 01:12:14.520]  auf der anderen Seite nicht korrekt angekommen sind oder sogar verloren gegangen sind, dass dann eben
+[01:12:14.520 --> 01:12:20.360]  der Sender diese Daten wiederholen würde, dass das praktisch gesagt wird, bitte normal schicken,
+[01:12:20.360 --> 01:12:25.280]  ich habe das nicht gekriegt, das würde eben entsprechend auch dort mit eingetragen werden,
+[01:12:25.280 --> 01:12:32.800]  inklusive auch der Information an welchen Zielport diese Daten gerichtet sind, damit das Empfängersystem,
+[01:12:32.800 --> 01:12:38.000]  das Betriebssystem hier den entsprechenden Socket wiederfindet und über den Socket dann eben den
+[01:12:38.000 --> 01:12:45.240]  Anwendungsprozess, der seine Read-Anfrage ja abgesetzt hat und dann aufgeweckt wird,
+[01:12:45.240 --> 01:12:52.000]  wenn auf diesem entsprechenden Socket was passiert. So, ich hatte schon angedeutet,
+[01:12:52.000 --> 01:13:01.080]  wir erzeugen einen Socket mit dem Aufruf Socket, das ist also der wesentliche Unterschied in unserer
+[01:13:01.080 --> 01:13:07.960]  Schnittstelle, die die Datasystem-Schnittstelle hatte ja als Kernfunktionen Open-Close,
+[01:13:07.960 --> 01:13:14.840]  on Read and Write und statt Open haben wir jetzt Socket einfach auf Programmierschnittstelle ganz
+[01:13:14.840 --> 01:13:20.880]  klar zu machen, dass es sich um hier eine völlig andere Datenstruktur handelt und die bekommt
+[01:13:20.880 --> 01:13:26.600]  deswegen auch andere Argumente und spätestens da haben wir eben keine Anonymi zu Open mehr.
+[01:13:26.600 --> 01:13:35.080]  Die Domain wird dort angegeben, das ist eben dieser Adresstyp, haben wir jetzt ein Einnet oder
+[01:13:35.080 --> 01:13:43.160]  einet 6 oder NFC oder einen der anderen AFU-Nyx in den Sockets und die weiteren Argumente
+[01:13:43.160 --> 01:13:50.040]  hängen im Prinzip davon ab, in welcher Domäne wir uns hier befinden. In diesem Fall haben wir
+[01:13:50.040 --> 01:13:56.840]  mit Sockunterstrich Stream dann eben diesen Stream Socket, mit dem man dann eben ganz typischerweise
+[01:13:56.840 --> 01:14:04.320]  das TCP-Protokoll spricht und dieses letzte Argument erlaubt es uns das konkrete Protokoll
+[01:14:04.320 --> 01:14:10.840]  auszuwählen. Null ist immer der Default und der Default für Socks Stream ist eben TCP und da
+[01:14:10.840 --> 01:14:16.800]  macht es auch in ganz wenig Fällen Sinn, irgendwas anderes zu wählen. Aber so für Erweiterungszwecke
+[01:14:16.800 --> 01:14:21.840]  ist das dann eben vorgesehen worden. Der Verbindungsaufbau wird über Connect gemacht,
+[01:14:21.840 --> 01:14:29.240]  da muss der File-Descriptor oder wir nennen ihn hier gerne Socket-Descriptor eingegeben werden,
+[01:14:29.240 --> 01:14:36.760]  der von der Funktion Socket zurückgeliefert wird. Haben wir hier falsche Argumente angegeben
+[01:14:36.760 --> 01:14:42.840]  oder erlaubt das Betriebssystem nicht mehr File-Deskriptoren zu erzeugen, weil unser Prozess
+[01:14:42.840 --> 01:14:50.600]  schon die maximal administrativ eingestellte Anzahl erreicht hat, dann wäre der Rückgabewert dort
+[01:14:50.600 --> 01:14:56.160]  minus 1 und wie üblich würden wir über die globale Variable R0 auslesen können, was da eigentlich
+[01:14:56.160 --> 01:15:03.280]  schief gegangen ist. Aber wenn ein Wert größer gleich null zurückgekommen ist, dann können wir
+[01:15:03.280 --> 01:15:10.480]  eben darauf Connect aufrufen und da muss ein Pointer auf eine Adressstruktur übergeben werden.
+[01:15:10.480 --> 01:15:18.440]  Und dieses Interface ist ein bisschen wild, da ja sehr viele unterschiedliche Arten von
+[01:15:18.440 --> 01:15:27.200]  Adressierung unterstützt werden, gibt es hier einen generischen Datentyp Sockadre, also
+[01:15:27.200 --> 01:15:34.520]  als Struct-Sockadre in C aufgeschrieben und Connect erwartet ein Pointer darauf,
+[01:15:34.520 --> 01:15:41.720]  das heißt man hat eine Art Referenz auf die Datenstruktur. Dieses Sockadre dient aber eigentlich
+[01:15:41.720 --> 01:15:50.120]  nur als Interface-Beschreibung, die die minimale Information für die Implementierung von Connect
+[01:15:50.120 --> 01:15:56.200]  enthält, um rauszufinden, dass es ein Socket, der einen bestimmten Typ hat und dann wird
+[01:15:56.200 --> 01:16:02.400]  entsprechend die Sockadre, also die Datenstruktur, die da übergeben wird als eine völlig andere
+[01:16:02.400 --> 01:16:07.440]  Datenstruktur interpretiert und deswegen ist im Wesentlichen die wesentliche Angabe hier drin
+[01:16:07.440 --> 01:16:17.000]  tatsächlich welche Adressierungsart verwendet wird, also zum Beispiel ist das IPv4 oder IPv6
+[01:16:17.000 --> 01:16:23.160]  und da seht ihr auch, diese Sockadre-Strukturen können oder werden unterschiedlich lang sein,
+[01:16:23.160 --> 01:16:32.040]  allein schon weil die IP-Adressen unterschiedlich lang sind. Als man AFINET für Version 4 sich
+[01:16:32.040 --> 01:16:39.440]  ausgedacht hat, hat man natürlich 32 Bit-Adressen vorgesehen und um das Ganze deswegen ein kleines
+[01:16:39.440 --> 01:16:46.920]  bisschen robuster zu machen, wird in Connect die Länge dieser Datenstruktur, die da übergeben wird,
+[01:16:46.920 --> 01:16:51.800]  entsprechend angegeben. Das heißt also bei der Benutzung, wie ihr in dem Beispiel später auch
+[01:16:51.800 --> 01:17:02.000]  noch sehen werdet, erzeuge ich mir einen Stuck Sockadre-In für IPv4 oder Sockadre-In6 für
+[01:17:02.000 --> 01:17:09.680]  IPv6 und schreibt mir das als Variable hin und die Größe dieser Datenstruktur, die ich mit
+[01:17:09.680 --> 01:17:15.160]  size of rauskriege, die schreibe ich hier rein, also typischerweise dann eben size of und dann
+[01:17:15.160 --> 01:17:23.960]  wie auch immer ich da meine Adressstruktur genannt habe. Das ist so eine Art prehistorische
+[01:17:23.960 --> 01:17:30.080]  Objektorientierung, wir hatten in C keine Objektorientierung und man hat dann also eine Art
+[01:17:30.080 --> 01:17:36.160]  Basis-Klasse hier, Sockadre erzeugt und würde die Spezialisierung dann bei der eigentlichen
+[01:17:36.160 --> 01:17:43.080]  Benutzung verwenden. Das restliche Interface ist zum Glück sehr sauber, read und write,
+[01:17:43.080 --> 01:17:49.880]  fühlen sich genauso an und sehen genauso aus, wie wir es für Dateien gewohnt sind.
+[01:17:49.880 --> 01:17:59.600]  Da gibt es auch die Möglichkeit, es gibt im Prinzip genau gleichartig funktionierende Funktionen
+[01:17:59.600 --> 01:18:05.760]  Send und Receive, also Receive abgekürzt als e.V., die ihr in einigen Programmen stattdessen
+[01:18:05.760 --> 01:18:14.000]  auch sehen werdet. Das hat den Vorteil, dass man da noch weitere Argumente, glaube ich,
+[01:18:14.000 --> 01:18:20.000]  mitgeben kann, die man aber in diesem Fall ja so nicht braucht. Brav es wieder aufräumen,
+[01:18:20.000 --> 01:18:26.040]  um den Eintrag in der Faltabelle freizugeben, würde man am Ende close aufrufen oder wenn
+[01:18:26.040 --> 01:18:32.760]  der Prozess sich beendet, passiert das natürlich automatisch. So das Gute ist eben, dass die
+[01:18:32.760 --> 01:18:36.560]  eigentliche Logik, die Daten schreibt und liest sich nicht darum kümmern muss, passiert
+[01:18:36.560 --> 01:18:42.400]  es jetzt über den Socket oder innerhalb einer Datei, weil read und write und auch später
+[01:18:42.400 --> 01:18:50.960]  das Close genau gleich aussehen. So kleine Abweichungen gibt es noch je nachdem, ob
+[01:18:50.960 --> 01:18:57.360]  man die initiierende Seite oder die Seite ist die erst mal passiv darauf wartet, dass
+[01:18:57.360 --> 01:19:04.920]  jemand über TCP sie kontaktiert. Also die aktive Seite würde also jetzt Socket aufrufen,
+[01:19:04.920 --> 01:19:12.720]  das tut die passive Seite, die eben erst mal lauscht auch, aber die muss eben wirklich
+[01:19:12.720 --> 01:19:20.040]  das Bind aufrufen, um zu sagen, Liebesbetriebssystem, ich möchte an folgende konkrete Portnummer
+[01:19:20.040 --> 01:19:25.640]  die Daten geschickt haben und das auf diesen Netzinterfaces, also jedes Bind kann ein
+[01:19:25.640 --> 01:19:29.720]  Interface angeben, aber dort kann ich die Wildcard Adresse, das sind einfach nur alle
+[01:19:29.720 --> 01:19:37.920]  Bits auf Null gesetzt eintragen, um zu sagen, auf diesen Interfaces lausche ich jetzt und
+[01:19:37.920 --> 01:19:45.240]  dann passiert ein Listen, um wirklich zu sagen, dem Betriebssystem zu sagen, leg mir mal bitte
+[01:19:45.240 --> 01:19:53.920]  einen kleinen Backlock-Buffer an, das sagt, wie viele parallel ausstehende Verbindungsanfragen
+[01:19:53.920 --> 01:20:01.320]  dieses System unterstützen soll, da steht normalerweise die Zahl 5, weil das sich bewährt
+[01:20:01.320 --> 01:20:07.240]  hat und mehr braucht man normalerweise nicht. Also es ist nicht die Anzahl der Verbindungen,
+[01:20:07.240 --> 01:20:14.640]  die der Prozess gleichzeitig behandeln kann, die ist einfach nur durch das Limit der Anzahl
+[01:20:14.640 --> 01:20:21.960]  der Falldeskriptoren, die erlaubt sind für diesen Prozess gegeben, sondern Verbindungsaufbauten,
+[01:20:21.960 --> 01:20:26.560]  die vom Betriebssystem behandelt werden, die also noch nicht abgearbeitet sind, in dem
+[01:20:26.560 --> 01:20:35.880]  Sinne, dass dieses Accept, was nämlich als nächstes aufgerufen wird, womit der wartende
+[01:20:35.880 --> 01:20:42.320]  Prozess dem Betriebssystem sagt, wenn eine neue Verbindungsanfrage rennt kommt, dann
+[01:20:42.320 --> 01:20:50.840]  sagt mir mal, von wem die Daten kommen, dazu wird hier ein Ergebnisparameter auch als generischer
+[01:20:50.840 --> 01:20:56.480]  Sockaddereprointer angegeben, aber da ist auch wiederum das Interface so wie eben bei
+[01:20:56.480 --> 01:21:03.480]  Connect, dass ich eine Datenstruktur der richtigen Größe selber anlegen muss als Prozess B
+[01:21:03.480 --> 01:21:07.760]  und in die schreibt das Betriebssystem rein und damit es da reinschreiben kann, muss es
+[01:21:07.760 --> 01:21:14.280]  eben entsprechend groß sein, damit eine IPv4 oder gar eine IPv6 Adresse reinpasst. Es gibt
+[01:21:14.280 --> 01:21:21.560]  einen generischen Datentyp unter Linux, den man da nehmen kann, der groß genug ist für
+[01:21:21.560 --> 01:21:27.880]  alle möglichen Socketypen, aber da ich ja weiß, dass es hier AFiNet oder maximal AFiNet6
+[01:21:27.880 --> 01:21:34.280]  ist, kann ich hier eben auch die entsprechende Auswahl mit der richtigen Größe treffen
+[01:21:34.280 --> 01:21:41.720]  und muss dann oder verschenke dann keinen Speicherplatz. So, dieses Accept arbeitet so,
+[01:21:41.720 --> 01:21:48.960]  dass wenn die linke Seite Connect aufruft, dann, also es Accept blockiert, dann kehrt
+[01:21:48.960 --> 01:21:58.600]  das Accept zurück und hat für den Verbindungsaufbauwunsch oder den der erfolgreichen Verbindungsaufbau
+[01:21:58.600 --> 01:22:06.800]  dann in dem Moment von der von der initiierenden Seite mir einen neuen Socket erzeugt, also
+[01:22:06.800 --> 01:22:13.360]  SDNU B ist ein neuer Pfeildescriptor, auf dem ich anschließend das Read aufrufen kann
+[01:22:13.360 --> 01:22:23.560]  und hat eben diesen Argument Sockadre gefüllt, um mir mitzuteilen, die Adresse, also die
+[01:22:23.560 --> 01:22:28.680]  Interface Adresse von diesem sendenden Prozess A bzw. dessen System über welches Netzinterface
+[01:22:28.680 --> 01:22:34.320]  ist das rausgegangen. Das ist immer eine konkrete Adresse, sei es entweder übers WLAN Interface
+[01:22:34.320 --> 01:22:40.760]  oder über FISA Net Interface oder lokal, wenn der auf dem selben Rechner läuft, über
+[01:22:40.760 --> 01:22:47.680]  das Lubeck Interface gesendet habe und die Portnummer, also auch der sendende Prozess
+[01:22:47.680 --> 01:22:54.240]  hat eine Portnummer, damit ich weiß oder anschließend mein Write wüsste, an welche Adresse, an
+[01:22:54.240 --> 01:23:00.720]  welche Portnummer zurückgeschickt werden muss und wie ihr auf der initiierenden Seite seht,
+[01:23:00.720 --> 01:23:05.560]  gibt es dort kein Bind und kein Listen, das heißt, das passiert dann alles automatisch.
+[01:23:05.560 --> 01:23:13.760]  So, in dem Read muss ich dann mir eben Puffer angeben, wo das Betriebssystem mir dann die
+[01:23:13.760 --> 01:23:19.160]  empfangenen Daten reinschreibt und dann könnte ich auch Write aufrufen, um dorthin was zurückzuschicken.
+[01:23:19.160 --> 01:23:27.240]  Normalerweise findet dies hier in einer Schleife statt, also was wir machen können, es accept
+[01:23:27.240 --> 01:23:35.640]  wieder aufzurufen, um neue Verbindungen von anderen Prozessen, die eben auch Connect aufrufen,
+[01:23:35.640 --> 01:23:40.280]  in Empfang zu nehmen und dann kriege ich auch für die einen neuen File-Deskriptor, also
+[01:23:40.280 --> 01:23:45.040]  der File-Deskriptor, der hier erzeugt wird, ist eben die Abstraktion, die ich brauche,
+[01:23:45.040 --> 01:23:51.080]  um diese eine Verbindung zu identifizieren und daraus Daten zu empfangen bzw. dorthin
+[01:23:51.080 --> 01:23:52.080]  zu schicken.
+[01:23:52.080 --> 01:23:59.600]  So, das passiert dann im Folgenden und irgendwann sind wir dann entsprechend fertig.
+[01:23:59.600 --> 01:24:06.040]  So, und wenn wir fertig sind, dann kann man eben das Klaus aufrufen.
+[01:24:06.040 --> 01:24:17.880]  So, ganz schnell zum Abschluss noch, wir hatten eben schon dieses Beispiel, except erzeugt
+[01:24:17.880 --> 01:24:21.440]  mir neue Dateideskriptoren, wenn ich also zum Beispiel ein Web-Server bin, kann ich
+[01:24:21.440 --> 01:24:27.000]  ja für jeden Kleint, der mit mir spricht, jeden Web-Browser, dann einen neuen File-Deskriptor
+[01:24:27.000 --> 01:24:33.040]  erzeugen, das ist ein bisschen ineffizient, aber viele einfache Webserver arbeiten so,
+[01:24:33.040 --> 01:24:35.840]  und dann mit Read&Write darin arbeiten.
+[01:24:35.840 --> 01:24:43.320]  Man könnte jetzt einfach einen Fog machen und einzelne Prozesse dann einzelne Verbindungen
+[01:24:43.320 --> 01:24:48.240]  abhandeln lassen, dann kriege ich aber A. viele Prozesse und B. relativ viel Overhead
+[01:24:48.240 --> 01:24:49.240]  durch das Fog.
+[01:24:49.240 --> 01:24:57.840]  Deswegen macht man das nicht unbedingt, sondern möchte eigentlich, dass Lauschen auf neuen
+[01:24:57.840 --> 01:25:03.800]  Verbindungen und eben Read&Write auf dem bestehenden Verbindung gerne multiplexen.
+[01:25:03.800 --> 01:25:10.280]  Und dafür gibt es mehrere Systemaufrufe, der generischste dafür ist Select, indem ich
+[01:25:10.280 --> 01:25:13.840]  also mehrere Kommunikationsbeziehungen verwalten kann.
+[01:25:13.840 --> 01:25:18.960]  Also dieser Prozess müsste jetzt praktisch nacheinander alle File-Deskriptoren abfragen.
+[01:25:18.960 --> 01:25:23.960]  Ist da eigentlich was passiert und müsste dazu dann immer nicht blockierende Systemaufrufe,
+[01:25:23.960 --> 01:25:28.080]  also die nicht blockierende Variante für Read verwenden und bei Write für das Senden
+[01:25:28.080 --> 01:25:29.360]  unter Umständen eben auch.
+[01:25:29.360 --> 01:25:36.120]  Das können wir haben, wenn wir mehrere Sockets haben, vielleicht will so ein Prozess, vielleicht
+[01:25:36.120 --> 01:25:41.640]  ein Verteilter-Editor oder so, dann auch noch von der Tastatur lesen können und deswegen
+[01:25:41.640 --> 01:25:45.640]  eben auch diesen File-Deskriptor gelegentlich mal abfragen.
+[01:25:45.640 --> 01:25:52.840]  Und das kann man natürlich machen und dann praktisch in dem Anwendungsprogramm diese
+[01:25:52.840 --> 01:25:56.160]  Durchgehende aller File-Deskriptoren und Abtesten immer wieder machen.
+[01:25:56.160 --> 01:26:03.360]  Aber das Betriebssystem mit der Funktion Select hilft da, das ist so ein bisschen wie bei den
+[01:26:03.360 --> 01:26:08.360]  Guarded-Commands, dass man sagt, wenn irgendwas jetzt hier von eintritt, dann möchte ich
+[01:26:08.360 --> 01:26:13.040]  davon Kenntnis erhalten, um dann anschließend die entsprechenden Anweisungen ausführen
+[01:26:13.040 --> 01:26:17.640]  zu können, also hier links, beispielsweise in CSP und rechts von letzter Woche, dass
+[01:26:17.640 --> 01:26:25.200]  es in Erlangen, wie man das machen könnte, das geht es im Prinzip so, dass das Interface
+[01:26:25.200 --> 01:26:30.640]  ist so gemacht, dass es sagt, es kann ja File-Deskriptoren fürs Lesen geben, es kann welche für
+[01:26:30.640 --> 01:26:36.760]  Schreiben geben, dann kann es bestimmte Ausnahmesituationen geben, die können wir getrost ignorieren,
+[01:26:36.760 --> 01:26:41.760]  die sind in sehr merkwürdigen Fällen überhaupt nur sinnvoll nutzbar.
+[01:26:41.760 --> 01:26:47.560]  Wenn wir so eine Menge an File-Deskriptoren nicht brauchen, dann können wir da einfach
+[01:26:47.560 --> 01:26:51.840]  den Null-Pointer übergeben, dann ignoriert das System das.
+[01:26:51.840 --> 01:26:54.840]  Und was wir vielleicht haben wollen, ist ein Timeout.
+[01:26:54.840 --> 01:26:59.480]  Damit wir sagen können, da ist jetzt fünf Minuten lang nichts passiert, dann ist mein
+[01:26:59.480 --> 01:27:03.120]  Gegenüber vielleicht gar nicht mehr da und ich kann jetzt das Select einfach abbrechen.
+[01:27:03.120 --> 01:27:09.320]  Oder ich will gelegentlich andere Dinge tun, also ich warte immer 500 Millisekunden, wenn
+[01:27:09.320 --> 01:27:13.160]  in den 500 Millisekunden nichts passiert ist, dann mache ich irgendwie Dinge, was weiß
+[01:27:13.160 --> 01:27:18.680]  ich, die Ausgabe aktualisieren oder so, um zu zeigen, ich warte noch immer und springe
+[01:27:18.680 --> 01:27:21.960]  dann in der Schleife anschließend neu in dieses Select hinein.
+[01:27:21.960 --> 01:27:29.360]  Die Implementierung hat hier nicht, wie man annehmen könnte, Errays, sondern da hat
+[01:27:29.360 --> 01:27:34.920]  man versucht Platz zu sparen und hat gesagt, wir richten einfach eine Bitmaske ein, ein
+[01:27:34.920 --> 01:27:42.160]  Bitvektor und für jeden Datei-Deskriptor, auf dem, wo jetzt geguckt werden soll, passiert
+[01:27:42.160 --> 01:27:43.480]  da gerade etwas.
+[01:27:43.480 --> 01:27:51.360]  Also insbesondere ist der bereit fürs Lesen oder fürs Schreiben, müsste man eben einen
+[01:27:51.360 --> 01:27:52.560]  Eintrag erzeugen.
+[01:27:52.560 --> 01:28:00.560]  Und um dem, um Select zu sagen, wie viele Einträge dort eigentlich relevant ist, gibt's hier
+[01:28:00.560 --> 01:28:08.560]  so merkwürdigen ersten Parameter Max-FD, der wird auf den höchsten abzufragenen Datei-Deskriptor,
+[01:28:08.560 --> 01:28:10.920]  also höchste Deskriptor Nummer plus eins gesetzt.
+[01:28:10.920 --> 01:28:17.480]  Wenn ich also die Deskriptoren 0, 1, 5 und 7 habe, die ich abfragen will, müsste ich
+[01:28:17.480 --> 01:28:18.960]  eben den Wert 8 da reinschreiben.
+[01:28:18.960 --> 01:28:23.200]  Ist ein bisschen merkwürdig und zwar über diese, also der gilt für alle diese Sets,
+[01:28:23.200 --> 01:28:24.200]  die hier angegeben sind.
+[01:28:24.200 --> 01:28:26.640]  Also muss das Maximum aus allen bilden.
+[01:28:26.640 --> 01:28:34.120]  So, das Nette ist, ich muss jetzt nicht selber anfangen, Gebits zu manipulieren, sondern
+[01:28:34.120 --> 01:28:40.240]  das Arbeiten mit dieser Datenstruktur, die FD-Set heißt, also File-Deskriptor Set oder
+[01:28:40.240 --> 01:28:45.960]  Datei-Deskriptormenge, gibt es einmal die Möglichkeit, alle Bits auf 0 zu setzen.
+[01:28:45.960 --> 01:28:52.320]  Das muss dann von meinem FD-Set, von meinem Struct-FD-Set, was ich anlege, die Adresse
+[01:28:52.320 --> 01:28:58.080]  jeweils übergeben mit diesem Kaufmanns und kann für einen File-Deskriptor D das entsprechende
+[01:28:58.080 --> 01:29:02.800]  Bits setzen mit FD-Set oder wenn ich es mal nicht mehr abfragen will, dann auch löschen.
+[01:29:02.800 --> 01:29:13.480]  Und wenn das Select zurückkehrt, dann sagt mir Select nur, wie viele dieser Datei-Deskriptoren
+[01:29:13.480 --> 01:29:17.240]  jetzt ein Ergebnis haben.
+[01:29:17.240 --> 01:29:24.440]  Wenn der Wert also größer 0 ist, dann weiß ich, ich muss jetzt alle meine Datei-Deskriptoren
+[01:29:24.440 --> 01:29:31.120]  abfragen und würde dann eben mit FD-Set wirklich durchgehen und sagen, Beispiel von eben ist
+[01:29:31.120 --> 01:29:36.440]  auf 0 was passiert, ist auf 1 was passiert, ist auf 5 was passiert, ist auf 7 was passiert.
+[01:29:36.440 --> 01:29:38.480]  Dämlich ist Interface, aber wurde so gemacht.
+[01:29:38.480 --> 01:29:43.040]  Wenn es Select den Wert 0 zurück gibt, bedeutet das ein Timeout ist aufgetreten.
+[01:29:43.040 --> 01:29:47.040]  In der Zeit ist nichts, ist auf keinem Datei-Deskriptor was passiert.
+[01:29:47.040 --> 01:29:52.280]  So könnte man das rausfinden und wie immer kleiner als 0 sagt, da ist ein Fehler passiert.
+[01:29:52.280 --> 01:30:00.520]  So, das also in dem Beispiel hier, also hier Beispiel mit anderen Zahlenwerten, aber die
+[01:30:00.520 --> 01:30:09.200]  Überprüfung ist genauso und die Implementierung von Select verwendet den sogenannten Corridor-Algorithmus
+[01:30:09.200 --> 01:30:15.840]  und der geht so, hier ist eine Analogie zu einem Bürogebäude, es gibt also Sachbearbeiter,
+[01:30:15.840 --> 01:30:21.280]  die irgendwie auf einem langen Flur sitzen und zum Boote rennt hier durch und guckt jeweils,
+[01:30:21.280 --> 01:30:25.560]  hat diese Sachbearbeiterin, dieser Sachbearbeiter gerade irgendwie einen Auftrag für mich
+[01:30:25.560 --> 01:30:33.440]  und wenn dieser Mensch einmal rum ist, dann kann der in sein Zimmerchen gehen und schlafen,
+[01:30:33.440 --> 01:30:38.320]  bis es an der Zeit ist, mal wieder nachzugucken und da haben wir natürlich das typische Problem
+[01:30:38.320 --> 01:30:47.160]  wenn der Wecker, der sagt, jetzt habe ich was ausgelöst wird, dann kann es sein,
+[01:30:47.160 --> 01:30:51.880]  dass dieser Mensch gerade noch nicht in dem Raum drin ist und das nicht mitkriegt, also lost wake up,
+[01:30:51.880 --> 01:30:58.920]  kennen wir schon, deswegen macht dieser Algorithmus das so, dass im letzten Moment dieser Boote sich
+[01:30:58.920 --> 01:31:04.960]  Atomar noch einmal kurz umdreht und es gibt praktisch eine zweite Signalisierung, noch eine
+[01:31:04.960 --> 01:31:10.680]  Lampe an der Wand, die also einen Flägt, das sagt, übrigens seit du hier vorbeigekommen bist,
+[01:31:10.680 --> 01:31:15.960]  ist was passiert und dann würde der sich gar nicht erst schlafen legen, sondern seine Hunde
+[01:31:15.960 --> 01:31:21.200]  einfach noch mal beginnen und ansonsten, wenn das nicht passiert ist, das ist also beim
+[01:31:21.200 --> 01:31:27.680]  reingehen in den Raum, dann legt er sich schlafen, sodass wir das lost wake up hier auch vermieden
+[01:31:27.680 --> 01:31:34.680]  haben. So ganz schnell noch, auch wenn ich eure Zeit gerade schon etwas überstrabaziere,
+[01:31:34.680 --> 01:31:42.360]  select ist der kleinste gemeinsame Nenner, den man gerne nimmt, weil er zwischen allen
+[01:31:42.360 --> 01:31:47.640]  prosiksbasierten Systemen kompatibel ist, hat allerdings Einschränkungen, also es gibt bei der
+[01:31:47.640 --> 01:31:53.720]  Signalbehandlung theoretische Race Conditions und das kann unter Umständen dazu führen,
+[01:31:53.720 --> 01:31:58.680]  dass man select auf dem Readset macht, dass man also wissen möchte, wenn ich jetzt ein
+[01:31:58.680 --> 01:32:05.000]  Read aufrufe, sofort nach dem Select in derselben Zeitschreibung, dann blockiert es nicht, das heißt,
+[01:32:05.000 --> 01:32:12.000]  dann habe ich eine Anwendung, die eben keine blockierenden Reads hat. Dummerweise wegen dieser
+[01:32:12.000 --> 01:32:16.520]  Race Condition kann das doch passieren und das möchte man natürlich auch in diesen Sonderfällen
+[01:32:16.520 --> 01:32:22.320]  nicht unbedingt haben. Darüber hinaus haben diese FD-Sets eine garantierte Länge von 1024 Bit,
+[01:32:22.320 --> 01:32:27.040]  das heißt, mehr Pfeildescriptoren haben wir nicht und ein moderner Webserver kann auch 10.000
+[01:32:27.040 --> 01:32:38.960]  Anfragen simultan, also praktisch gleichzeitig verarbeiten und bräuchte nach diesem Modell
+[01:32:38.960 --> 01:32:45.880]  ja dann auch 10.000 Dateideskriptoren und das geht mit Select eben einfach nicht und stattdessen
+[01:32:45.880 --> 01:32:53.480]  gibt es im modernen System eine Menge von Alternativen. Das erste ist MP Select, was typischerweise
+[01:32:53.480 --> 01:33:01.000]  zum Beispiel unter Linux auch verfügbar ist, wird eben genau dieses Problem mit den Signalmasken
+[01:33:01.000 --> 01:33:06.640]  oder mit dem Signalhändler repariert, da kann man eben auch eine Signalmaske übergeben,
+[01:33:06.640 --> 01:33:12.200]  die sagt, welche Signale sollen jetzt auch noch ignoriert werden. Dann gibt es Pole und E-Pole,
+[01:33:12.200 --> 01:33:18.040]  da haben wir nicht dieses komische FD-Set Interface, sondern können wirklich Errays angeben und die
+[01:33:18.040 --> 01:33:25.360]  werden auch noch ein bisschen besser behandelt. Aber Pole zum Beispiel gibt es meines Erachtens auf
+[01:33:25.360 --> 01:33:36.600]  MacOS, aber nicht auf Linux, dafür gibt es dort E-Pole. Dann aus der NetBSD wählt KQ, K sind Funktionen,
+[01:33:36.600 --> 01:33:41.200]  also die Funktionen, die mit K beginnen, sind typischerweise Funktionen für den Betriebssystem
+[01:33:41.200 --> 01:33:50.360]  Kern. Dort das ist eine sehr effiziente Implementierung, wo man eben sehr schnell, sehr skalierbar
+[01:33:50.360 --> 01:33:56.440]  eben Anwendungen, die auch wirklich viele Falldeskriptoren bearbeiten sollen, bearbeiten kann,
+[01:33:56.440 --> 01:34:02.560]  die es aber zum Beispiel unter Linux nicht gibt, sondern dann eben in der BSD-Welt und damit eben
+[01:34:02.560 --> 01:34:09.560]  auch MacOS. Und in Windows gibt es zwar diese ProSix-Abbildung, dass man eben Select und ähnlich
+[01:34:09.560 --> 01:34:16.400]  es auch zur Verfügung hat. Vom Betriebssystem selber wird aber eben noch ein anderer Mechanismus,
+[01:34:16.400 --> 01:34:21.920]  wait for multiple Objects, angeboten, der im Prinzip so ähnlich wie dieses E-Pole eigentlich
+[01:34:21.920 --> 01:34:30.240]  arbeitet. Und wenn man Anwendungen entwickelt, die wirklich immer nur unter Windows laufen
+[01:34:30.240 --> 01:34:37.120]  sollen, dann ist das eben auch eine durchaus effiziente Alternative, die ihr da verwenden könntet.
+[01:34:37.120 --> 01:34:43.800]  So, damit sind wir im Prinzip auch durch. Die Zusammenfassung mache ich jetzt sehr kurz,
+[01:34:43.800 --> 01:34:50.560]  also anfangs ging es noch kurz um ein bisschen alternative Möglichkeiten, um mit Nebenläufigkeit
+[01:34:50.560 --> 01:34:55.800]  oder Synchronisierung umzugehen und dann insbesondere eben gerade um die Nachrichten,
+[01:34:55.800 --> 01:35:00.280]  die Nachrichten austauschen in Systemen, vor allen Dingen unter Linux.
+[01:35:00.280 --> 01:35:02.280]  [Pause]

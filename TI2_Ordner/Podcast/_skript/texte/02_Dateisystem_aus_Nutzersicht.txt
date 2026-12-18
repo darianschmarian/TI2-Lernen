@@ -1,0 +1,49 @@
+T I 2 Podcast, Folge 2: Dateisystem aus Nutzersicht (Stapel 2).
+
+
+Dateien und Namen.
+
+Für Unix ist eine Datei nur eine Folge von Bytes; Struktur (C-Code, Text, Bild) interessiert Unix nicht. Zugriff: Startposition plus Anzahl Bytes.
+Dateiname: beliebige Zeichen außer Slash und Nullbyte. Endungen wie .c sind nur Konvention für Anwendungen.
+Kommandos: rm, mv, cp, cat, more Slash less, Editor zum Erzeugen.
+
+Verzeichnisse.
+
+Hierarchie ab der Wurzel Slash . Vollständiger Name gleich absoluter Pfad ( Slash home Slash ute Slash ti2 Slash ueb1). Relativer Pfad bezogen auf das Arbeitsverzeichnis (pwd, cd); . gleich aktuelles, .. gleich übergeordnetes Verzeichnis; ~ beziehungsweise ~egon gleich Heimverzeichnis (Shell-Konvention).
+ls (Optionen: -a auch Punktdateien wie .emacs, -l lang, -t nach Datum), mkdir, rmdir (nur leere Verzeichnisse).
+
+Links.
+
+Hard Link (ln alt neu): ein zusätzlicher Name für dieselbe Datei. Folgen: Das Dateisystem ist kein Baum, sondern ein gerichteter Graph; benannt sind eigentlich die Kanten, nicht die Knoten (daher steht der Name auch nicht im Inode). rm löscht nur einen Namen; die Datei verschwindet erst, wenn kein Name mehr existiert (Link-Zähler 0). Hard Links nur auf Dateien, nicht auf Verzeichnisse , also keine Zyklen, einfachere Algorithmen.
+Symbolic Link (ln -s): eigene kleine Link-Datei, die den Pfadnamen des Ziels enthält; auch für Verzeichnisse möglich. Wird das Original gelöscht, zeigt der Link ins Leere (Unix prüft das nicht).
+
+Dateiarten (ls -l, erste Spalte).
+
+- normale Datei (plain file) , d Verzeichnis (Datei mit Namen anderer Dateien; nur indirekt per mv oder rm oder mkdir änderbar) , l symbolischer Link , b Block-Gerätedatei , c Zeichen-Gerätedatei , s Socket , p Named Pipe.
+Geräte sind Gerätedateien (meist unter Slash dev) mit Major Number (Geräteklasse oder Treiber) und Minor Number (konkretes Gerät). Vorteil: Geräte haben Dateinamen und nutzen dieselben Systemaufrufe read Slash write.
+Typische Verzeichnisse: Slash home, Slash tmp, Slash usr Slash bin, Slash usr Slash lib, Slash usr Slash man, Slash dev, Slash etc.
+
+Ein-/Ausgabeumlenkung.
+
+Programme lesen von stdin (Deskriptor 0, Standard Tastatur), schreiben auf stdout (1, Bildschirm) und stderr (2, Bildschirm).
+date größer blar (überschreiben), date >> blar (anhängen), sort kleiner huhu, 2> error.
+Umgesetzt über die Deskriptortabelle des Prozesses: Die Shell biegt Eintrag 0/1 auf Dateien um, das Programm schreibt weiter auf „1“ und merkt nichts. open liefert den nächsten freien Deskriptor (zum Beispiel 3).
+Der Shell-Prozess selbst liest das Kommando per read vom Terminal (tty); die Ausführung macht ein zweiter Prozess (Kindprozess, Stapel 3).
+
+Zugriffsschutz.
+
+Jede Datei hat einen Besitzer (UID) und eine Gruppe. Rechte für user / group / others, je r w x , also 9 Bits, als Oktalziffern: chmod 751 datei gleich rwx r-x --x. Beispiele: 644 gleich rw-r--r--, 640 gleich rw-r-----, 755 gleich rwxr-xr-x.
+umask legt fest, welche Rechte neue Dateien nicht bekommen (typisch 022 , also 755 beziehungsweise 644).
+chgrp, chown (oft verboten), symbolische Syntax chmod g+w datei, chmod o-rwx, u=rwx.
+Nutzer: eine Primärgruppe plus bis zu 16 Sekundärgruppen.
+Bei Verzeichnissen: r gleich Einträge lesen (ls), w gleich Einträge ändern (anlegen, rm, mv), x gleich auf die Dateien darin zugreifen (durchsuchen). Nur x ohne r: Zugriff nur, wenn man den Namen kennt. w am Verzeichnis erlaubt Löschen einer Datei, auch wenn man die Datei selbst nicht schreiben darf.
+Drei Zusatzbits (12 Bits insgesamt):
+Set-User-ID bei ausführbaren Dateien: Programm läuft mit den Rechten des Besitzers der Programmdatei (Beispiel lpr: muss die Datei des Aufrufers lesen und sie in den Spool-Bereich des Besitzers „daemon“ schreiben).
+Set-Group-ID bei Verzeichnissen: neue Dateien erben die Gruppe des Verzeichnisses.
+Sticky Bit bei gemeinsamen Verzeichnissen wie Slash tmp: man darf nur eigene Dateien löschen.
+In ls -l als s beziehungsweise t an Stelle des x.
+ls -l zeigt: Typ+Rechte, Link-Zähler, Besitzer, Gruppe, Größe, Datum, Name.
+Prüferfrage: „Was bedeuten die Rechte 640, und was bedeutet das x-Recht bei einem Verzeichnis?“.
+640 heißt: Besitzer lesen und schreiben (6 gleich 110), Gruppe nur lesen (4 gleich 100), alle anderen nichts. Bei Verzeichnissen ist x kein Ausführen, sondern das Recht, auf die Dateien darin zuzugreifen beziehungsweise das Verzeichnis zu durchqueren; r erlaubt nur, die Namen aufzulisten.
+
+Ende der Folge.

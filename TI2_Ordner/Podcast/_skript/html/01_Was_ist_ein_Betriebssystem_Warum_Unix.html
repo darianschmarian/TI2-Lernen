@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 1: Was ist ein Betriebssystem? Warum Unix? (Stapel 1)</h1><h3>Aufgaben eines Betriebssystems</h3>
+<p>Anwendungsprogramme müssen auf Hardware (CPU, Hauptspeicher, Platten, Terminal, Drucker, Netz) zugreifen. Deren Schnittstellen sind <strong>stark hardwareabhängig</strong>. Würde jede Anwendung direkt darauf zugreifen, wäre sie kompliziert und an die konkrete Hardware gebunden. Das Betriebssystem ist <strong>hardwarenahe Software</strong> dazwischen:</p>
+<ol>
+<li><strong>Abstraktion / virtuelle Maschine</strong>: geräteunabhängige, vereinfachte Schnittstelle für die Anwendungen; der echte Gerätezugriff wird <strong>gekapselt</strong>. Gerätesteuerung und -überwachung macht das BS selbst.</li>
+<li><strong>Langfristige Datenhaltung</strong> (Dateisystem).</li>
+<li><strong>Betriebsmittelverwaltung</strong> im Mehrprogramm-/Mehrbenutzerbetrieb: Hardware den Programmen zuteilen, ohne dass sie sich in die Quere kommen; ggf. Abrechnung.</li>
+<li><strong>Schutz</strong>: Programme dürfen nur auf Ressourcen zugreifen, für die sie berechtigt sind.</li>
+</ol>
+<p>Die Komplexität wird dadurch nicht kleiner, sondern <strong>ins BS verlagert</strong>. Vieles BS-nahe läuft nicht im Kern, sondern in <strong>Dienstprogrammen</strong> (Separation of Concerns). Anforderungen: zuverlässig, benutzerfreundlich, wartbar, flexibel, leistungsfähig, bezahlbar.</p>
+<h3>Geschichte (kurz)</h3>
+<ul>
+<li>~1960: <strong>Lochkartenstapel</strong>, ein Job nach dem anderen, Programm hat die ganze Hardware exklusiv; kaum BS nötig.</li>
+<li>Ab 1960er: <strong>Mehrfachstapelbetrieb (Batch)</strong>: bessere Auslastung teurer Hardware, braucht Verwaltung der CPU-Zeit. Nachteil: keine Interaktion, riesige Antwortzeiten.</li>
+<li>Ab Mitte 60er: <strong>Dialogbetrieb / Time-Sharing</strong>: viele Nutzer an Terminals teilen sich einen Rechner → echter Mehrbenutzerbetrieb, Ressourcenverwaltung und Schutz nötig. Erste große BS (OS/360, Multics), zu komplex, fehlerhaft.</li>
+<li>Ab Anfang 70er: <strong>Unix</strong>, deutlich einfacher. 80er: PCs (anfangs ohne Mehrbenutzer).</li>
+<li>Spätere Ergänzungen: <strong>Netzwerkbetriebssysteme</strong> (Client/Server), <strong>Mehrprozessor-/verteilte BS</strong>, <strong>Echtzeitbetriebssysteme</strong> für eingebettete Systeme (Auto, Flugzeug).</li>
+</ul>
+<h3>Warum Unix als Beispiel?</h3>
+<p>Urvater vieler heutiger BS (Linux/Android, macOS/iOS über BSD + Mach), universelles Time-Sharing- und Netzwerk-BS, herstellerunabhängig, früh in <strong>C</strong> geschrieben, Quellcode verfügbar, <strong>übersichtliche Kernkonzepte</strong>. Nachteile: real und nicht perfekt (Sicherheit, keine GUI/Echtzeit im Original, viele Versionen). Geschichte: Thompson &amp; Ritchie (Bell Labs, ~1969, PDP-11), 1972/73 in C neu, Zweige <strong>System V</strong> (AT&amp;T, kommerziell) und <strong>BSD</strong> (Berkeley: C-Shell, vi), SunOS, viele Herstellervarianten → Standardisierung der Systemaufrufe durch <strong>POSIX</strong>; freie BSDs; Linux (eigener Kern mit Unix-Konzepten).</p>
+<h3>Drei Grundbegriffe</h3>
+<ul>
+<li><strong>Prozess</strong> = Programm in Ausführung, für den Kern eine verwaltete Einheit (Zustand, Daten, Kontrollfaden). Dasselbe Programm kann mehrfach laufen → verschiedene Prozesse.</li>
+<li><strong>Datei</strong> = langlebiges Datenobjekt mit eindeutigem Namen, in <strong>Verzeichnissen</strong> hierarchisch organisiert.</li>
+<li><strong>Kommando-Interpreter (Shell)</strong> = zeilenorientierte Nutzerschnittstelle: Prompt <code>$</code>, Kommando, Ausgabe, nächster Prompt.</li>
+</ul>
+<p><strong>Prüferfrage: „Wozu braucht man ein Betriebssystem?“</strong></p>
+<blockquote>
+<p>Damit Anwendungen nicht selbst mit der hardwareabhängigen Ansteuerung jedes Geräts umgehen müssen: Das BS bietet eine einheitliche, abstrakte Schnittstelle (Systemaufrufe), verwaltet die Betriebsmittel zwischen mehreren Programmen und Nutzern, sodass sie sich nicht stören, schützt Ressourcen vor unberechtigtem Zugriff und speichert Daten dauerhaft in einem Dateisystem.</p>
+</blockquote>
+<hr /></html>

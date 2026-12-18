@@ -1,0 +1,111 @@
+﻿[00:00:00.000 --> 00:00:07.000]  Im letzten Teil dieses Folienstapels geht es nun um Signale.
+[00:00:07.000 --> 00:00:14.000]  Schauen wir uns dazu nochmal das Beispiel mit der Tastatureingabe an.
+[00:00:14.000 --> 00:00:22.000]  Das Tippen eines As list einen Interrupt aus und das A landet letztlich im Vordergrundprozess.
+[00:00:22.000 --> 00:00:33.000]  Habe ich nun an meiner Tastatur statt eines As, Ctrl+Z getippt, wird natürlich zunächst einmal auch wieder ein Interrupt ausgelöst.
+[00:00:33.000 --> 00:00:41.000]  Der Betriebssystemkern aktiviert und im entsprechenden Interrupt-Händler diese Eingabe aus dem Tastaturpuffer entnommen.
+[00:00:41.000 --> 00:00:45.000]  Bis hierhin ist also alles genauso wie bei der Eingabe von A.
+[00:00:45.000 --> 00:00:51.000]  Die Terminenschrittstelle kann auch so konfiguriert sein, dass auch die weiteren Schritte so sind wie bei der Eingabe von A,
+[00:00:51.000 --> 00:01:02.000]  aber wahrscheinlicher ist es, dass dieses Ctrl+Z jetzt im Interrupt-Händler interpretiert wird, als ein Stoppsignal, was an den Vordergrundprozess geschickt werden soll.
+[00:01:02.000 --> 00:01:08.000]  Was dann entsprechend auch veranlasst wird, dazu führt, dass der Vordergrundprozess inaktiviert wird
+[00:01:08.000 --> 00:01:16.000]  und der Vaterprozess, also in diesem Falle der Shell-Prozess, wieder die Kontrolle über die Tastatur bekommt.
+[00:01:20.000 --> 00:01:26.000]  Wie schon mehrfach erwähnt sind Signale ja das Melden von Ausnahmesituationen an einem Prozess.
+[00:01:26.000 --> 00:01:32.000]  Es kann verschiedene Auslöser dafür geben und einen davon haben wir jetzt in dem vorigen Beispiel noch mal gesehen,
+[00:01:32.000 --> 00:01:40.000]  nämlich einen Interrupt-Händler in der Regel bei einer Tastatureingabe, der bei der Eingabe von einer Kontrollequenz wie Ctrl+Z oder Ctrl+C
+[00:01:40.000 --> 00:01:48.000]  eben aus dieser Eingabe ein "Sick Stop" beziehungsweise "Sick Int" macht, also ein Stoppsignal oder Interrupt-Signal.
+[00:01:49.000 --> 00:01:55.000]  Eine zweite Signalkwelle kann ein anderer Prozess sein.
+[00:01:55.000 --> 00:01:58.000]  Dies geschieht dann durch den System auf Ruf "kill".
+[00:01:58.000 --> 00:02:04.000]  Der zwei Parameter hat, der erste Parameter benennt diesen anderen Prozess, der dieses Signal bekommen soll
+[00:02:04.000 --> 00:02:07.000]  und der zweite Parameter benennt das Signal.
+[00:02:07.000 --> 00:02:14.000]  So könnte man also an den Prozess 4711 ein "kill"-Signal schicken oder an den Prozess 4211 "Sick Child".
+[00:02:14.000 --> 00:02:21.000]  Ist unsere Quelle ein Shell-Prozess, könnte das alles ausgelöst worden sein, indem ein Nutzer in dem Shell-Interface
+[00:02:21.000 --> 00:02:28.000]  das Shell-Kommando "kill" verwendet hat mit der Option zum Beispiel -kill und 4711 als Prozess-ID.
+[00:02:28.000 --> 00:02:35.000]  Dies wird natürlich nur zulässig sein, wenn dieser Nutzer die Rechte dafür hat, diesen anderen Prozess zu terminieren.
+[00:02:35.000 --> 00:02:42.000]  Interessanterweise gibt es sogar noch eine dritte Signalkwelle.
+[00:02:42.000 --> 00:02:46.000]  Signale können nämlich auch aus einem Trap-Händler heraus ausgelöst werden.
+[00:02:46.000 --> 00:02:51.000]  Da behandelt es sich in der Regel um einen Trap-Händler, der einen Fehlerzustand behandelt,
+[00:02:51.000 --> 00:02:58.000]  wie zum Beispiel eine Division durch Null oder den Zugriff auf eine illegale Instruktion oder einen illegalen Speicherzugriff.
+[00:02:58.000 --> 00:03:07.000]  Die zugehörigen Signale heißen SICK-FPE Floating Point Exception, SICK-IL, da steht für Illegal Instruction
+[00:03:07.000 --> 00:03:13.000]  und beim illegalen Speicherzugriff Segmentation Violation bzw. Bus Error.
+[00:03:13.000 --> 00:03:19.000]  Doch warum sollte in diesen Situationen ein Signal geschickt werden und an wen überhaupt?
+[00:03:19.000 --> 00:03:22.000]  Auf den ersten Blick ist das vielleicht nicht besonders ersichtlich.
+[00:03:22.000 --> 00:03:29.000]  Etwas klarer wird es vielleicht, wenn man sich vor Augen führt, dass die Trap-Händler ja im Kern implementiert sind
+[00:03:29.000 --> 00:03:35.000]  und in diesen Fehler-Situationen halt eine Default-Behandlung realisieren, die im Allgemeinen dazu führt,
+[00:03:35.000 --> 00:03:38.000]  dass der fehlerhafte Prozess einfach terminiert wird.
+[00:03:38.000 --> 00:03:45.000]  Der Programmierer des zugrunde liegenden Programms hat aber vielleicht eine eigene Fehler-Behandlung für solche Fälle vorgesehen.
+[00:03:45.000 --> 00:03:50.000]  Das bedeutet, dass aus dem Trap-Händler heraus jetzt nicht einfach eine Prozesstermination erfolgt,
+[00:03:50.000 --> 00:03:55.000]  sondern eben ein Signal geschickt wird an diesen fehlerhaften Prozess,
+[00:03:55.000 --> 00:04:01.000]  sodass diese prozessspezifische Fehlerbehandlung im Rahmen der Signalbehandlung durchgeführt werden kann.
+[00:04:01.000 --> 00:04:07.000]  Letztlich werden solche Prozesse im Allgemeinen dann dennoch beendet, aber häufig mit spezifischen Fehlermeldungen,
+[00:04:07.000 --> 00:04:10.000]  die man dann als Nutzer interpretieren kann.
+[00:04:10.000 --> 00:04:19.000]  Ein Empfangendes Signal kann unterschiedliche Reaktionen auslösen.
+[00:04:19.000 --> 00:04:22.000]  Es kann zur Termination des empfangenen Prozesses führen.
+[00:04:22.000 --> 00:04:29.000]  Ein Seekstopp wird im Kern behandelt und führt zur temporären Inaktivierung dieses Prozesses.
+[00:04:29.000 --> 00:04:35.000]  Der Prozess könnte aber auch eine anwendungspezifische Signalbehandlung im User-Mode vorgesehen haben.
+[00:04:35.000 --> 00:04:39.000]  Es gibt sogar die Möglichkeit, dass ein Prozess ein Signal ignoriert.
+[00:04:39.000 --> 00:04:43.000]  Dieses Spektrum ist auch abhängig vom Typ des Signals.
+[00:04:43.000 --> 00:04:49.000]  Viele Signale führen defaultmäßig zur Termination. Seekill führt immer zur Termination.
+[00:04:49.000 --> 00:04:57.000]  Bei jenen Signaltypen, die mehrere Reaktionsmöglichkeiten vorsehen,
+[00:04:57.000 --> 00:05:04.000]  kann der Prozess anmelden, wie der Signaltyp reagiert wird.
+[00:05:04.000 --> 00:05:07.000]  Das macht man durch den System auf Hofsignal.
+[00:05:07.000 --> 00:05:11.000]  Der zwei Parameter hat zunächst einmal, um welchen Signaltyp soll es überhaupt gehen.
+[00:05:11.000 --> 00:05:16.000]  Und zweitens, welche Reaktion soll bei einem solchen Signal ausgelöst werden.
+[00:05:16.000 --> 00:05:21.000]  Hier könnte man also den Verweis auf einen anwendungsspezifischen Signalhändler angeben.
+[00:05:21.000 --> 00:05:27.000]  Oder zum Beispiel auch das Schlüsselwort "Sig-In" wenn dieses Signal ignoriert werden soll.
+[00:05:27.000 --> 00:05:30.000]  Was aber zum Beispiel bei Seekill eben gar nicht geht.
+[00:05:30.000 --> 00:05:36.000]  Hat nun ein Prozess für einen bestimmten Signaltyp an eine solche Sonderbehandlung über diesen System auf Hofsignal angemeldet,
+[00:05:36.000 --> 00:05:39.000]  ist diese Information im Betriebssystem Kern bekannt.
+[00:05:39.000 --> 00:05:43.000]  Das heißt, das kann dann eben auch beim Ausliefern eines solchen Signals berücksichtigt werden.
+[00:05:47.000 --> 00:05:54.000]  Um nun einen Signal an einen Prozess zu senden, wird Betriebssystem "Intern" die Funktion "P-Signal" verwendet.
+[00:05:54.000 --> 00:05:57.000]  Auch diese hat zwei Parameter.
+[00:05:57.000 --> 00:06:00.000]  Erstens, um welchen Prozess geht es eigentlich, also wer soll dieses Signal bekommen.
+[00:06:00.000 --> 00:06:02.000]  Und zweitens, um welches Signal geht es.
+[00:06:02.000 --> 00:06:07.000]  Ist zuvor bestimmt worden, dass dieser Signaltyp ignoriert werden soll für diesen Prozess,
+[00:06:07.000 --> 00:06:09.000]  ist man an dieser Stelle schon fertig.
+[00:06:09.000 --> 00:06:19.000]  Andernfalls wird dieses Signal in einer Datenstruktur im Kern vermerkt, die halt Verwaltungsinformationen für Prozesse enthält,
+[00:06:19.000 --> 00:06:21.000]  die sogenannte "Brockstruktur".
+[00:06:21.000 --> 00:06:26.000]  Die eigentliche Auslieferung dieses Signals erfolgt dann später unabhängig davon in einem zweiten Schritt.
+[00:06:26.000 --> 00:06:34.000]  Dies schauen wir uns nochmal in einem Beispiel-Szenario an.
+[00:06:34.000 --> 00:06:41.000]  In Grün, die beiden Prozesse 47.11 und 42, wobei 47.11 gerade der Vordergrundprozess sein sollen.
+[00:06:41.000 --> 00:06:47.000]  An der Tastatur wird gerade ein "Kontroll C" eingetippt, was im Tastatur Interapt-Händler landet,
+[00:06:47.000 --> 00:06:56.000]  und den dazu veranlasst, den Prozess 47.11, ein "Sig Int"-Signal über diese kerninterne Funktion "P-Signal" zu schicken.
+[00:06:56.000 --> 00:07:00.000]  Dies wird in der "Brockstruktur" von 47.11 dann eben vermerkt.
+[00:07:00.000 --> 00:07:07.000]  Prozess 42 hat ein "Kill System Aufruf" abgesetzt für 47.11 mit dem Kill-Signal.
+[00:07:07.000 --> 00:07:16.000]  Das heißt, innerhalb der entsprechenden Systemaufruffunktion wird ebenfalls ein "P-Signal" abgesetzt für 47.11, diesmal mit dem Kill-Signal.
+[00:07:16.000 --> 00:07:25.000]  Prozess 47.11 selber könnte durch 0 dividiert haben, was zu dem Floating-Point-Exception-Trap führt und entsprechend in dem Trap-Händler landet,
+[00:07:25.000 --> 00:07:31.000]  der nun seinerseits ein Signal des Typs Floating-Point-Exceptions auslöst.
+[00:07:31.000 --> 00:07:39.000]  Wenn es in dem System mehrere CPUs gibt, könnte man sich sogar Szenarien vorstellen, wo all diese Dinge praktisch gleichzeitig passiert sind,
+[00:07:39.000 --> 00:07:43.000]  aber das ist natürlich in einem realen Szenario extrem unwahrscheinlich.
+[00:07:43.000 --> 00:07:52.000]  Wir haben nun in der "Brockstruktur" unseres Prozesses ein oder auch vielleicht mehrere Signale abgelegt.
+[00:07:52.000 --> 00:07:56.000]  Bleibt also die Frage, wann werden sie eigentlich an den Prozess ausgeliefert.
+[00:07:56.000 --> 00:08:02.000]  Dazu muss man mehrere Fälle unterscheiden, die wir uns vereinfacht jetzt mal für ein Einprozessersystem angucken.
+[00:08:02.000 --> 00:08:08.000]  Fall A. Eigentlich ist der Prozess, um den es hier gerade geht, im Besitz der CPU.
+[00:08:08.000 --> 00:08:12.000]  Er hat also selber einen Trap ausgelöst und ist jetzt irgendwie im Trap-Händler gelandet.
+[00:08:12.000 --> 00:08:18.000]  Oder ein Interrupt hat sich die CPU von ihm ausgeliehen für die Behandlung dieses Interrupts.
+[00:08:18.000 --> 00:08:27.000]  In beiden Fällen würden nach Beendigung der kerninternen Aktivitäten, die hier in dem Kasten nochmal für einen normalen Systemaufruf angedeutet sind,
+[00:08:27.000 --> 00:08:34.000]  ja vor dem eigentlichen Zurückspringen in den User-Mod erst nochmal geprüft werden, ob jetzt eine Prozessumschaltung ansteht
+[00:08:34.000 --> 00:08:37.000]  und zweitens, ob eine Signalauslieferung ansteht.
+[00:08:37.000 --> 00:08:41.000]  Das heißt, an dieser Stelle würde ich jetzt also die Signalauslieferung aktiviert werden.
+[00:08:41.000 --> 00:08:49.000]  Also zum Beispiel, in denen zuvor im Kern vermerkten Signalhändler für diesen Typ von Signal gesprungen werden.
+[00:08:49.000 --> 00:08:57.000]  Oder der Prozess vielleicht auch einfach nur direkt terminiert werden, bzw. bei einem 6-Dop in diesen Inaktivmodus gehen.
+[00:08:57.000 --> 00:09:06.000]  Es ist allerdings auch möglich, dass das Signal zu einem Zeitpunkt abgesetzt worden ist
+[00:09:06.000 --> 00:09:14.000]  und dann eben im der Brockstruktur dieses Prozesses gelandet ist, als eigentlich gerade ein anderer Prozess im Besitz der CPU war.
+[00:09:14.000 --> 00:09:20.000]  Das wäre ganz offensichtlich der Fall, wenn dieser andere Prozess gerade einen Kill-Systemaufruf abgesetzt hat,
+[00:09:20.000 --> 00:09:28.000]  aber natürlich auch häufig, wenn ein Interrupt ausgelist würde und die CPU halt von einem anderen Prozess ausgeliehen werden musste.
+[00:09:28.000 --> 00:09:34.000]  In diesem Fall kann es sein, dass das Signal eine ganze Weile in der Brockstruktur dieses Prozesses verbleibt,
+[00:09:34.000 --> 00:09:38.000]  denn auch hier wird es erst ausgeliefert, wenn der Prozess die CPU wieder erhält,
+[00:09:38.000 --> 00:09:42.000]  in der Regel bei einer schedulingbedingten Prozessumschaltung.
+[00:09:42.000 --> 00:09:46.000]  Es gibt allerdings auch Situationen, wo so eine Umschaltung dann beschleunigt wird.
+[00:09:46.000 --> 00:09:51.000]  Auf ein ähnliches Beispiel werden wir im nächsten Frühjahr noch zu sprechen kommen.
+[00:09:51.000 --> 00:10:00.000]  Unsere Junix-Prozesszustände werden durch das Konzept der Signale noch etwas erweitert.
+[00:10:00.000 --> 00:10:07.000]  Bei einem Six-Stop verlässt man praktisch die normalen Prozesszustände und geht in einen speziellen Zustand stoppt über.
+[00:10:07.000 --> 00:10:13.000]  Das Signal Continu führt dazu, dass man wieder in dem Zustand landet, indem man ursprünglich gestoppt worden ist.
+[00:10:13.000 --> 00:10:20.000]  Dies beschließt die Ausführung zu Signalen.
+[00:10:24.000 --> 00:10:30.000]  In diesem Vorhinstapel haben wir betrachtet, wie der Betriebssystem Kern aktiviert werden kann.
+[00:10:30.000 --> 00:10:35.000]  Wir haben die Unterscheidung zwischen dem User-Mode und dem Kernel-Mode angeschaut.
+[00:10:35.000 --> 00:10:39.000]  Wir haben uns Systemaufrufe und andere Treps betrachtet.
+[00:10:39.000 --> 00:10:43.000]  Das Konzept der Interab-Scannen gelernt und wie sie sich von Treps unterscheiden.
+[00:10:43.000 --> 00:10:47.000]  Wir haben gesehen, aus welchen Komponenten ein Betriebssystem aufgebaut ist.
+[00:10:47.000 --> 00:10:52.000]  Und abschließend das Konzept der Signale noch etwas genauer betrachtet.
+[00:10:53.000 --> 00:10:57.000]  Hier nochmal zusammenfassend die Verständnisfragen zu diesem Vorhinstapel.
+[00:10:57.000 --> 00:10:59.000]  [Geräusch]
+[00:11:01.000 --> 00:11:03.000]  [Geräusch]

@@ -1,0 +1,1278 @@
+﻿[00:00:00.000 --> 00:00:09.160]  Nachdem es am Montag um die interne Speicherverwaltung, die wir innerhalb unserer Prozesse, also für unseren virtuellen
+[00:00:09.160 --> 00:00:17.240]  Adressraum, für diejenigen Daten haben, die wir dynamisch im Datensegment anliegen, also zum Beispiel mit New oder mit Melloc.
+[00:00:17.240 --> 00:00:25.840]  Und dann eben auch intern verwalten, dafür gibt es normalerweise Bibliotheksfunktionen, die das für uns tun,
+[00:00:26.340 --> 00:00:37.280]  haben wir als Zweites das Paging angeschaut, also die Frage, wie eigentlich das Betriebssystem heute in modernen Computersystemen
+[00:00:37.280 --> 00:00:45.200]  die verschiedenen virtuellen Adressraumräume der einzelnen laufenden Prozesse auf den physisch zur Verfügung stehen,
+[00:00:45.200 --> 00:00:47.320]  den Hauptspeicher abbilden kann.
+[00:00:47.320 --> 00:00:54.200]  Und historisch gab es dann natürlich viele verschiedene Mechanismen, insbesondere
+[00:00:56.200 --> 00:01:03.200]  haben wir dort die Möglichkeit, Teile einzeln auszutauschen.
+[00:01:03.200 --> 00:01:10.200]  Das hat allerdings das Problem, dass wir dann eben immer gucken müssen, wo ist gerade Platz und wo nicht.
+[00:01:10.200 --> 00:01:19.200]  Und dann Löcher sozusagen bekommen können, wenn die Teile unterschiedlich groß sind, man nennt das externe Fragmentierung.
+[00:01:19.200 --> 00:01:28.200]  Und als eine Lösung, die eben heute typischerweise dafür im Einsatz ist, ist das Paging verwendet worden oder eingeführt worden.
+[00:01:28.200 --> 00:01:31.200]  Lass ich gleich nochmal ein bisschen genauer erkläre.
+[00:01:31.200 --> 00:01:42.200]  Paging funktioniert ja im Wesentlichen so, dass wir den zur Verfügung stehenden Hauptspeicher, der also für dieses Paging genutzt werden sollen,
+[00:01:42.200 --> 00:01:52.200]  in gleich große Kacheln, sogenannte Page Frames einteilen, in die dann eben immer ein Stück der laufenden Prozesse eingesetzt werden kann,
+[00:01:52.200 --> 00:01:54.200]  die sogenannten Pages.
+[00:01:54.200 --> 00:02:02.200]  Und deswegen teilen wir grundsätzlich den virtuellen Adressraum, den wir zur Verfügung haben, in ebenso große Blöcke ein,
+[00:02:02.200 --> 00:02:05.200]  also Page Größe, gleich Page Frame Größe.
+[00:02:06.200 --> 00:02:15.200]  Und dann kann das Betriebssystem sich, wenn eine Page in den Hauptspeicher geladen werden soll, wenn wir sie also benutzen wollen für den laufenden Prozess,
+[00:02:15.200 --> 00:02:25.200]  einfach einen freien Page Frame suchen und dort die entsprechenden Daten einladen von der Festplatte oder der SSD,
+[00:02:25.200 --> 00:02:28.200]  also eben unserem Massenspeicher, den wir zur Verfügung haben.
+[00:02:29.200 --> 00:02:38.200]  Und in einer sogenannten Page Tabelle wird vermerkt, in welchem Page Frame diese Page denn nun gelandet ist.
+[00:02:38.200 --> 00:02:50.200]  Und den Index in diese Tabelle können wir berechnen, indem wir die virtuelle Adresse einfach durch diese Page Größe, also durch unsere festgelegtes Raster, dividieren.
+[00:02:51.200 --> 00:03:03.200]  Und das geht natürlich auf der Maschinebene relativ effizient, wenn wir dafür sorgen, dass die Page Größe eine Zweierpotenz ist und deswegen wird das entsprechend gemacht.
+[00:03:03.200 --> 00:03:11.200]  Eine ganz typische Zahl ist dort zwei hoch zwölf, also 4096 bytes oder wie hier oben steht, vier kibiebyte.
+[00:03:12.200 --> 00:03:28.200]  Und dann können wir die Division einfach dadurch realisieren, dass wir die untersten zwölf Bits abschneiden, also bei der Indizierung in die Tabelle einfach überspringen und ab dem 13. Bitt anfangen, das als Index in die Tabelle zu betrachten.
+[00:03:28.200 --> 00:03:39.200]  Und dieser Eintrag hat dann entweder ein Bitt, das vermerkt, diese Page gibt es noch gar nicht im Hauptspeicher, also es gibt keinen Page Frame, der diesen Inhalt enthält.
+[00:03:40.200 --> 00:03:52.200]  Oder aber dort steht "Velid", also der Eintrag zeigt wirklich auf einen Page Frame im Hauptspeicher, dann wird dort die Nummer dieses Page Frames stehen.
+[00:03:52.200 --> 00:04:01.200]  Und wenn wir diese Nummer wiederum mit 4096 multiplizieren, dann haben wir die Anfangsadresse des Page Frames, in dem sich ja die Page befindet.
+[00:04:02.200 --> 00:04:15.200]  Und der Offset zu der Speicherstelle, an der wir interessiert sind, der ergibt sich ja dadurch, dass wir noch die untersten Bits, also in diesem Beispiel zwölf Bits haben, die wir einfach wieder einblenden können.
+[00:04:15.200 --> 00:04:25.200]  Das heißt, also wir addieren eigentlich den Rest unserer Ganzzahldivision anschließend wieder drauf und haben dann die entsprechende Adresse im Hauptspeicher festgestellt.
+[00:04:25.200 --> 00:04:34.200]  Das ist rechts in der Grafik noch einmal schrittweise dargestellt, aber anhand einer 6-Bit-Langen-Adresse jetzt, damit es ein kleines bisschen übersichtlicher ist.
+[00:04:34.200 --> 00:04:42.200]  Also diese binäre Vier bei unserer Page Nummer sagt, dass wir in dem Page Table Entry mit dem Index Vier schauen.
+[00:04:42.200 --> 00:04:50.200]  Dort in diesem Beispiel ist vielleicht gesagt, dass im Hauptspeicher in Page Frame 1 die entsprechenden Daten stehen.
+[00:04:50.200 --> 00:04:53.200]  Und insofern würden wir die 1 dort an der Stelle ersetzen.
+[00:04:53.200 --> 00:05:00.200]  Und die untersten 3 Bits in diesem Beispiel bleiben gleich, die werden eben einfach übernommen.
+[00:05:00.200 --> 00:05:07.200]  Und das realisiert heute typischerweise ein Hardware-Bausstein, die Memory Management Unit.
+[00:05:07.200 --> 00:05:18.200]  Und da habe ich gesagt, können wir immer, wenn wir die Seite im Hauptspeicher finden, sehr effizient in Hardware diesen Mechanismus realisieren.
+[00:05:18.200 --> 00:05:26.200]  Und das Hauptproblem, in das wir laufen können, ist, dass alle Page Frames im Hauptspeicher belegt sind.
+[00:05:26.200 --> 00:05:33.200]  Beziehungsweise vielleicht eben das, was wir gerade suchen, noch nicht vorhanden ist.
+[00:05:33.200 --> 00:05:37.200]  Und dann kann die Memory Management Unit erstmal nichts tun.
+[00:05:37.200 --> 00:05:47.200]  Dann würde sie einen Trap auslösen, den sogenannten Page Fault, der zum einen Jahr den Aufruf des entsprechenden Betriebssystems kurz zum Behandeln.
+[00:05:47.200 --> 00:05:52.200]  Dieses Page Fault, den Crap-Händler, dafür aufruft.
+[00:05:52.200 --> 00:05:57.200]  Und zum anderen, den laufenden Prozess, der ja gerade nicht weiterlaufen kann,
+[00:05:57.200 --> 00:06:03.200]  weil ihm die entsprechenden Daten im Hauptspeicher nicht zur Verfügung stehen, erst einmal unter Bericht.
+[00:06:03.200 --> 00:06:11.200]  Und typischerweise, das Betriebssystem, in dem dann auch Schlafen liegt, so lange, bis dieser Page Fault abgehandelt ist.
+[00:06:11.200 --> 00:06:13.200]  Und das kann auf 2 Arten gehen.
+[00:06:13.200 --> 00:06:25.200]  Das eine ist, wir finden einen leeren Page Frame, dann kann das Betriebssystem dort einfach den Code bzw. die Daten, die der Prozess gerade benötigt, hineinladen.
+[00:06:25.200 --> 00:06:34.200]  Und anschließend den Prozess wahrscheinlich wieder aufwecken, weil für das Nachladen das dauert ja eine Weile, weil die Festplatte relativ langsam ist.
+[00:06:34.200 --> 00:06:52.200]  Dann wieder normal ins Scheduling aufnehmen und dann wird der Prozess normalerweise die Seite im Hauptspeicher auffinden und kann dann entsprechend mit der Abbildung auf die physische Adresse fortfahren.
+[00:06:52.200 --> 00:07:13.200]  Wenn allerdings wir keinen leeren Page Frame haben, dann muss das Betriebssystem entscheiden, welche belegter Page Frame, wo ja ein anderer Prozess oder derselbe Prozess möglicherweise irgendwelche, ja, seine Daten liegen hat, dann freigemacht werden muss,
+[00:07:13.200 --> 00:07:16.200]  und das ist in dem Sinne, dass die Daten überschrieben werden.
+[00:07:16.200 --> 00:07:33.200]  Aber wenn der Prozess, der da gerade diesen Page Frame benutzt, seine Daten, die dort liegen geändert hat, als sich vielleicht um globale Variablen oder um den Stack handelt, dann müssten natürlich diese Daten erst einmal zwischengespeichert werden,
+[00:07:33.200 --> 00:07:38.200]  damit sie bei der nächsten Benutzung dieser Page dann auch wieder hergestellt werden können.
+[00:07:38.200 --> 00:07:46.200]  Und jetzt ist eben die Frage, welcher Page Frame würde am besten freigemacht werden.
+[00:07:46.200 --> 00:07:51.200]  Und das wollen wir uns in dieser Vorlesung ein bisschen anschauen.
+[00:07:51.200 --> 00:08:01.200]  Also die Frage, wenn wir eine Page aus dem Hauptspeicher herauswerfen müssen, welche würde man denn am besten benutzen.
+[00:08:01.200 --> 00:08:14.200]  Und da hatte ich ja gesagt, dass wir den Page Frame eigentlich die Grundannahme zugrunde legen, dass wohlstrukturierte Prozesse einen Working Set besitzen, also ein Stück Speicher oder,
+[00:08:14.200 --> 00:08:25.200]  wie gesagt, mehrere Stücke speichern, nämlich das Teil aus dem Code-Segment, möglicherweise ein Teil aus dem Datensegment und eben aus dem Stack-Segment,
+[00:08:25.200 --> 00:08:32.200]  und sich da so langsam durchbewegt, vielleicht auch mal wieder zurückbewegt, wenn es Schleifen gibt.
+[00:08:32.200 --> 00:08:40.200]  Und die Frage ist, welche Teile davon werden jetzt im nächsten Moment benötigt und welche vielleicht gar nicht mehr,
+[00:08:40.200 --> 00:08:50.200]  zum Beispiel, weil sie Code enthalten, der eine Initialisierung gemacht hat für irgendwelche Dinge dieser Prozess tut und nie wieder angesprungen werden.
+[00:08:50.200 --> 00:08:53.200]  Und idealerweise würde man diese Dinge herauswerfen.
+[00:08:53.200 --> 00:09:02.200]  Aber wir werden jetzt nicht anfangen, unser Programm Code zu anotieren mit Hinweisen für das Betriebssystem, was noch gebraucht wird oder nicht,
+[00:09:02.200 --> 00:09:10.200]  sondern ein gutes Betriebssystem bzw. ein guter Algorithmus versucht das selbst so ein bisschen herauszufinden.
+[00:09:10.200 --> 00:09:13.200]  Aber sie können natürlich nicht in die Zukunft sehen.
+[00:09:13.200 --> 00:09:20.200]  Das heißt, wir prognostizieren eigentlich immer aus dem Verhalten, was ein Prozess bisher benutzt hat.
+[00:09:20.200 --> 00:09:27.200]  Und zusammen mit dieser Annahme über das Lokalitätsprinzip würden wir jetzt vielleicht versuchen herauszufinden,
+[00:09:27.200 --> 00:09:31.200]  welche dieser Pages dann doch nicht mehr so wichtig sind.
+[00:09:31.200 --> 00:09:39.200]  Das ist immer noch besser als zufällig, eine auszuwählen, weil wir dann natürlich mit hoher Wahrscheinlichkeit auch einfach falsch liegen können.
+[00:09:39.200 --> 00:09:48.200]  Das heißt also, wir sagen, was bisher geschah, soll uns einen Hinweis darauf geben, was der Prozess als Nächstes tut.
+[00:09:48.200 --> 00:10:00.200]  Wenn wir damit schlecht liegen, dann haben wir das Problem, dass vielleicht Teile des Working Sets eines laufenden Prozesses gerade nicht im Hauptspeicher sind
+[00:10:00.200 --> 00:10:03.200]  und wir immer wieder in PageFold laufen.
+[00:10:03.200 --> 00:10:08.200]  Da hatte ich ja gerade gesagt, ein PageFold ist insofern etwas unangenehm, weil er lange dauert.
+[00:10:08.200 --> 00:10:13.200]  Er bedeutet immer, dass das Betriebssystem für Kibibite von der Platte laden muss
+[00:10:13.200 --> 00:10:18.200]  und um das zu tun, möglicherweise eben auch erstmal versuchen muss herauszufinden,
+[00:10:18.200 --> 00:10:23.200]  welcher PageFame ist jetzt frei und vielleicht einen frei machen, wiederum durch Verdrängung,
+[00:10:23.200 --> 00:10:29.200]  was wiederum bedeuten kann, dass Daten von den Betreffenden PageFame erstmal rausgeschrieben werden müssen.
+[00:10:29.200 --> 00:10:42.200]  Das heißt also, wir möchten schon in eine Situation kommen, wo die Working Sets der laufenden Prozesse möglichst komplett im Hauptspeicher sind.
+[00:10:42.200 --> 00:10:52.200]  Wenn wir viel zu viel in den Hauptspeicher laden, dann laden wir eben möglichst vier Pages eines jeden Prozesses ein,
+[00:10:52.200 --> 00:11:00.200]  dann haben wir zum einen großen Platzbedarf, das kann okay sein, je nach Anzahl der laufenden Prozesse,
+[00:11:00.200 --> 00:11:08.200]  aber wenn die dann steigt, dann kann es wiederum sein, dass wir deswegen wegen der neuen Prozesse wiederum mehr PageFold bekommen.
+[00:11:08.200 --> 00:11:11.200]  Das ist also auch etwas unangenehm.
+[00:11:11.200 --> 00:11:18.200]  Wenn man das als Grafik sich versucht zu verdeutlichen, dann haben wir auf der X-Achse irgendwie vielleicht die Anzahl
+[00:11:18.200 --> 00:11:27.200]  der im Moment belegten PageFrames und auf der Y-Achse die Anzahl der auftretenden PageFolds.
+[00:11:27.200 --> 00:11:36.200]  Und wir möchten eigentlich in einem Bereich landen, wo die Anzahl der belegten PageFrames und vor allen Dingen die Qualität,
+[00:11:36.200 --> 00:11:47.200]  was wir da in den PageFrames an Pages drin haben, für die laufenden Prozesse eine akzeptable Anzahl an PageFolds bedeutet.
+[00:11:47.200 --> 00:11:53.200]  Also wenn der WorkingSet über eine PageGrenze hinausgeht, werden wir offensichtlich einen PageFold bekommen und nachladen müssen.
+[00:11:53.200 --> 00:11:56.200]  Das akzeptieren wir aber.
+[00:11:56.200 --> 00:12:07.200]  Es gibt irgendwo eine Grenze, wo wir mehr PageFrames belegen können, aber die PageFoldrate jetzt nicht unbedingt noch viel weiter sinkt.
+[00:12:07.200 --> 00:12:09.200]  Das heißt also, der Bereich ist nicht so interessant.
+[00:12:09.200 --> 00:12:14.200]  Und dann gibt es links einen Bereich, der besonders kritisch ist.
+[00:12:14.200 --> 00:12:27.200]  Denn wenn wir praktisch sehr viele PageFolds bekommen, aber eigentlich zu wenig nützliche Pages im Hauptspeicher in den belegten PageFrames haben,
+[00:12:27.200 --> 00:12:36.200]  dann wird das System etwas instabil, weil wir dann wahrscheinlich viel zu oft Dinge von der Platte nachladen bzw.
+[00:12:36.200 --> 00:12:40.200]  eben veränderte Daten dort speichern müssen und damit das System ausbremsen.
+[00:12:40.200 --> 00:12:45.200]  Das heißt also, den Bereich hier unten möchte man also überhaupt nicht erreichen.
+[00:12:45.200 --> 00:12:52.200]  So, und ein Problem ist, wie bei allen Algorithmen, wenn das Betriebssystem Ressourcen verwalten soll,
+[00:12:52.200 --> 00:13:01.200]  dass wir natürlich nicht zu viel overhead durch diese Prognose, diesen Prognose-Algorithmus haben wollen.
+[00:13:01.200 --> 00:13:05.200]  Es soll also wirklich schnell und unkompliziert vonstatten gehen.
+[00:13:05.200 --> 00:13:14.200]  Und dann lieber mal falsch liegen, als das Berechnen innerhalb des Betriebssystems einfach zu viel der Ressourcen selber verbraucht.
+[00:13:14.200 --> 00:13:27.200]  So grundsätzlich können wir sagen, wir verdrängen immer dann, wenn ein PageFold auftritt und wir keinen freien PageFrame zur Verfügung haben.
+[00:13:27.200 --> 00:13:31.200]  Man nennt das Verdrängung bei Bedarf oder On-Demand.
+[00:13:31.200 --> 00:13:37.200]  Also das machen wir offensichtlich immer dann, wenn wir nichts Besseres wissen.
+[00:13:37.200 --> 00:13:48.200]  Und das andere, das ein Betriebssystem im normalen, stabilen Betriebszustand versucht, ist immer ein bisschen freispeicherer Reserve vorzusehen.
+[00:13:48.200 --> 00:13:56.200]  Das heißt also, schon mal ein paar alte PageFrames freizumachen, indem die Pages, die sich da drin befinden, verdrängt werden,
+[00:13:56.200 --> 00:14:05.200]  um ganz schnell, wenn ein PageFold auftritt, dann auch sofort diesen freien PageFrame belegen zu können.
+[00:14:05.200 --> 00:14:11.200]  Das heißt also, wir müssen Verdrängung und Demand in dem Fall nur dann machen,
+[00:14:11.200 --> 00:14:20.200]  wenn wir hier diese freie Speicherhäuser, wenn die leer wird, wenn wir da also nicht mehr genug zur Verfügung haben.
+[00:14:20.200 --> 00:14:29.200]  Und wenn wir eben schon mal PageFrames frei vorhalten können, hat das den Vorteil, dass wir beim PageFold schneller reagieren können,
+[00:14:29.200 --> 00:14:37.200]  weil zum einen, wenn nicht erst suchen müssen, jedes durchsuchen, irgendeiner Freispeicherliste, da dauert natürlich.
+[00:14:37.200 --> 00:14:43.200]  Und vor allen Dingen dieses wegschreiben geänderter Daten möglicherweise schon passiert ist.
+[00:14:43.200 --> 00:14:49.200]  Das kann man dann ja zwischendurch immer mal machen, wenn es dann unnötig war, weil der PageFrame gar nicht frei wird.
+[00:14:49.200 --> 00:14:57.200]  Ja gut, dann ist das auch nicht so schlimm, weil man dann zumindest die laufenden Prozesse nicht weiter ausgebremst hat.
+[00:14:57.200 --> 00:15:06.200]  So, und die Frage ist jetzt eben nach dem Algorithmus, wie schätze ich ab, was denn der aktuelle Working Set eines Prozesses sein könnte,
+[00:15:06.200 --> 00:15:10.200]  mit Blick auf das, was bisher bekam, passiert ist.
+[00:15:10.200 --> 00:15:21.200]  Und so einen naiven Ansatz kann man natürlich immer machen, dass man sagt, wir machen FIFO, also FirstIn, FirstOut.
+[00:15:21.200 --> 00:15:30.200]  Was zuerst eingeladen worden ist, ist ja schon relativ lange für Working Set und wird deswegen möglicherweise nicht mehr benutzt,
+[00:15:30.200 --> 00:15:37.200]  also dass gerade erst dazu kam, das wird jetzt offensichtlich von einem Prozess aktuell benutzt.
+[00:15:37.200 --> 00:15:43.200]  Und insofern ist dieser Ansatz gar nicht so schlecht, also das älteste fliegt bei diesem Mechanismus immer raus.
+[00:15:43.200 --> 00:15:51.200]  Und das Nette ist, das kann man als lineare Liste sehr schnell realisieren, also FIFO ist immer einfach implementiert.
+[00:15:51.200 --> 00:15:58.200]  Auf die eine Seite hängt man neue Dinge an und auf der anderen Seite würde man Sachen rauswerfen.
+[00:15:58.200 --> 00:16:04.200]  So das Problem ist natürlich, das bildet jetzt die Art von Prozessen ab.
+[00:16:04.200 --> 00:16:08.200]  Die starten kurz was tun und sich dann wieder beenden.
+[00:16:08.200 --> 00:16:12.200]  Das ist aber ja in einem laufenden System nicht notwendigerweise der Fall.
+[00:16:12.200 --> 00:16:21.200]  Also wenn ich bei starten meines Rechners den Webbrowser erst mal starten lasse,
+[00:16:21.200 --> 00:16:26.200]  in meinem Autostart und meinen E-Mail-Reader und ähnliches, dann laufen die ja die ganze Zeit.
+[00:16:26.200 --> 00:16:30.200]  Das heißt aber, sie sind sehr lange schon aktiv,
+[00:16:30.200 --> 00:16:38.200]  aber die Teile oder große Teile von den Pages, die benutzt worden sind, werden auch in Zukunft wieder benutzt.
+[00:16:38.200 --> 00:16:43.200]  Weil der E-Mail-Reader dann eben immer mal wieder schaut, habe ich neue E-Mails bekommen
+[00:16:43.200 --> 00:16:48.200]  und die Nutzerin am Rechner schreibt irgendwas, der Webbrowser wird immer mal benutzt
+[00:16:48.200 --> 00:16:51.200]  oder lädt im Hintergrund Dinge nach.
+[00:16:51.200 --> 00:16:58.200]  Das heißt also für alles, was regelmäßig läuft, ist FIFO eigentlich nicht so besonders gut geeignet,
+[00:16:58.200 --> 00:17:03.200]  weil die Seiten immer wieder rausfliegen würden und anschließend wieder reingeladen werden müssen.
+[00:17:03.200 --> 00:17:08.200]  Und das gibt schon einen Hinweis, dass wir vielleicht einfach mitzählen sollten,
+[00:17:08.200 --> 00:17:12.200]  wie oft eigentlich auf eine Page zugegriffen wird.
+[00:17:12.200 --> 00:17:19.200]  Und das könnte man natürlich jetzt machen, wenn etwas sehr häufig benutzt worden ist,
+[00:17:19.200 --> 00:17:24.200]  dann muss das offenbar ziemlich wichtig sein und wir wollen es immer vorhalten.
+[00:17:24.200 --> 00:17:32.200]  Und wenn etwas lange oder selten benutzt wird, dann erfüllt das diese Eigenschaft.
+[00:17:32.200 --> 00:17:35.200]  Das ist ein Prozess, der regelmäßig Dinge tut offensichtlich nicht.
+[00:17:35.200 --> 00:17:45.200]  Das ist der Ansatz LFU oder Least Frequently Used, also das, was selten benutzt wird, soll entfernt werden.
+[00:17:45.200 --> 00:17:52.200]  Und da haben wir natürlich das Problem, dass ein Prozess, eine vier Kiebi-Weitgroße Page,
+[00:17:52.200 --> 00:17:56.200]  potenziell relativ häufig über die Laufzeit benutzt.
+[00:17:56.200 --> 00:18:04.200]  Das heißt also, wir müssen dort einen Zugriffszeler haben, der relativ große Werte zulässt,
+[00:18:04.200 --> 00:18:09.200]  weil wir ja auch keinen Überlauf haben wollen, dann ist auch immer die Seitenbenutzung wieder bei null.
+[00:18:09.200 --> 00:18:17.200]  Und das würde bedeuten, wir bekommen eine recht große Tabelle für diesen Zeler,
+[00:18:17.200 --> 00:18:23.200]  wo wir bei jedem Speicherzugriff für jede Page, die gerade in sich in einem Page-Frame befindet,
+[00:18:23.200 --> 00:18:29.200]  mitführen müssen, die Informationen darüber, der wurde jetzt einmal mehr benutzt.
+[00:18:29.200 --> 00:18:35.200]  Und da kann man sich leicht überlegen, wie viele Pages passen in den Hauptspeicher
+[00:18:35.200 --> 00:18:45.200]  und vier Kiebi-Weit ist also eine Million, das heißt, für relativ kleinen Speicherplatz
+[00:18:45.200 --> 00:18:51.200]  hätten wir bereits eine Million Zäler, die wir in einer Tabelle mit verwalten müssen.
+[00:18:51.200 --> 00:18:58.200]  Wenn jeder Zäler mindestens vier Weit hat, was wahrscheinlich eine eher geringe Zahl ist für Prozesse, die lange laufen,
+[00:18:58.200 --> 00:19:03.200]  dann wären wir dann schon bei einer Tabelle mit vier Megabyte Größe
+[00:19:03.200 --> 00:19:06.200]  und die muss offensichtlich auch irgendwo liegen.
+[00:19:06.200 --> 00:19:11.200]  Das heißt, da haben wir wiederum Hauptspeicherzugriffe nur für diese Tabelle,
+[00:19:11.200 --> 00:19:16.200]  weil wir nicht für die Tabelle allein eine vier Megabyte großen Kähsbaustein noch irgendwo vorsehen werden.
+[00:19:16.200 --> 00:19:23.200]  Und damit ist dieser Ansatz LFU eigentlich zu ineffizient
+[00:19:23.200 --> 00:19:32.200]  und würde jetzt bedeuten, dass wir da recht schnell unser System auch wieder durch die Verwaltung
+[00:19:32.200 --> 00:19:34.200]  ausbremsen würden.
+[00:19:34.200 --> 00:19:40.200]  Und wenn man ganz genau hinschaut, dann ist diese Annahme, wir zählen einfach möglicherweise auch falsch,
+[00:19:40.200 --> 00:19:45.200]  denn wenn ein Prozess neu startet bzw. der Working Set sich so verschiebt,
+[00:19:45.200 --> 00:19:50.200]  dass wir eine neue Page einladen müssen, dann ist der Zugriffszäler dort ja bei eins.
+[00:19:50.200 --> 00:19:57.200]  Das heißt, alles, was frisch hinzukommt, ist eigentlich in dem Moment wiederum ein Kandidat,
+[00:19:57.200 --> 00:19:59.200]  sofort wieder rauszufliegen bei LFU.
+[00:19:59.200 --> 00:20:05.200]  Das kann nicht nützlich sein und deswegen ist das vielleicht nicht der beste Ansatz.
+[00:20:05.200 --> 00:20:16.200]  Man könnte jetzt versuchen, diesen Zählermichanismus vielleicht ein kleines bisschen besser zu strukturieren.
+[00:20:16.200 --> 00:20:21.200]  Dieser Ansatz wird in der Literatur Aging, also Veralterung, bezeichnet,
+[00:20:21.200 --> 00:20:26.200]  wo man sagt, wir bilden einfach Klassen.
+[00:20:26.200 --> 00:20:33.200]  Wir teilen, also wir schauen nicht, wie oft wurde eine Page über die Gesamtdauer,
+[00:20:33.200 --> 00:20:38.200]  seit sie eingeladen worden, als absolute Zahl betrachtet,
+[00:20:38.200 --> 00:20:47.200]  sondern wir gucken einfach periodisch nach und zählen praktisch die Zugriffe in diesem letzten Zeitraum.
+[00:20:47.200 --> 00:20:52.200]  Und wenn wir den, wie das hier angedeutet ist, in der Tabelle auch noch ein bisschen strukturieren,
+[00:20:52.200 --> 00:20:56.200]  vielleicht als eine Liste oder ein Array mit fünf Elementen,
+[00:20:56.200 --> 00:21:05.200]  wo wir praktisch die letzten fünf dieser Zeiträume immer betrachten und nur dort kumuliert zählen und alles, was noch älter ist,
+[00:21:05.200 --> 00:21:08.200]  da beschließen wir, das kann dann wirklich raus.
+[00:21:08.200 --> 00:21:13.200]  Die Einträge sind dann so alt, dass sie potenziell nicht mehr im Working Set sind.
+[00:21:13.200 --> 00:21:22.200]  Dann könnten wir nachschauen, was war eigentlich im letzten Zeitintervall die Seite, die die meisten oder die wenigsten Zugriffe hatte
+[00:21:22.200 --> 00:21:26.200]  und dann könnte man vielleicht darüber Schlüsse ziehen.
+[00:21:26.200 --> 00:21:31.200]  Wohlgemerkt wieder mit dem Problem, frische Seiten haben da natürlich einen geringen Wert,
+[00:21:31.200 --> 00:21:36.200]  da muss man also dann auch ein bisschen aufpassen.
+[00:21:36.200 --> 00:21:45.200]  So nach dem, was ich gerade erzählt habe, scheint auch der Zeitpunkt, wann Pages benutzt worden sind, irgendwie eine Rolle zu spielen.
+[00:21:45.200 --> 00:21:52.200]  Also wenn ich eine Seite frisch eingeladen habe, dann kann ich mir ziemlich sicher sein, dass die im Working Set ihres Prozesses ist,
+[00:21:52.200 --> 00:21:57.200]  denn sie wurde ja gerade erst benötigt und ihr könnt davon ausgehen.
+[00:21:57.200 --> 00:22:08.200]  Bei unserem Grundannahme "Lokalitätsprinzip", das ist die wenigsten Seiten wirklich nur einmal, also die der vier Kiebi-weit große Block nur einmal genutzt wird,
+[00:22:08.200 --> 00:22:14.200]  das mag gelegentlich vorkommen, das nehmen wir in Kauf, ist eben der seltenere Fall.
+[00:22:14.200 --> 00:22:26.200]  So das heißt, wenn wir den Zugriffzeitpunkt anschauen und da anschauen, was ist eigentlich die Page, wo der letzte Zugriff am längsten her ist,
+[00:22:26.200 --> 00:22:39.200]  dann kommen wir zu dem Ansatz "LRU - Least Recently Used" und würden die Seite rauswerfen, wo dieser letzte Zugriff am längsten her ist.
+[00:22:39.200 --> 00:22:50.200]  Also "Least Recently" heißt ja, so "Reasonly" ist ja kürzlich benutzt und "Least" ist eben das, was davon am längsten vorbei ist.
+[00:22:50.200 --> 00:23:03.200]  So, es zeigt sich, dass bei wohlstrukturierten Prozessen, wo dieses Lokalitätsprinzip recht gut umgesetzt ist, dieser Mechanismus ziemlich ideal ist.
+[00:23:03.200 --> 00:23:10.200]  Auch da gibt es natürlich Gegenbeispiele, wenn ich eine Schleife sehr lang mache, dass die praktisch zwischen zwei Pages hin und her springt
+[00:23:10.200 --> 00:23:22.200]  oder vielleicht sogar noch weiter oder ich eben sehr große Datenbanken habe, die ich im Speicher halte, wo ich aber gelegentlich an jeder Stelle mal nachgucken möchte,
+[00:23:22.200 --> 00:23:32.200]  dann finde ich Gegenbeispiele, wo LRU nicht optimal ist, aber vielleicht nehme ich das in Kauf, um die größte Zahl der laufenden Prozesse ganz gut zu erfassen.
+[00:23:32.200 --> 00:23:43.200]  Das wäre also das, was wir mit Prognosen, die wir aus der Vergangenheit ableiten, noch am besten erreichen können und hat allerdings ein kleines Problem,
+[00:23:43.200 --> 00:23:49.200]  denn die Speicherzugriffe sind ja relativ schnell und relativ häufig.
+[00:23:49.200 --> 00:24:01.200]  Das bedeutet, wir brauchen einen ziemlich hochauflösenden Zeitstempel, den wir an jede Page, beziehungsweise den Page Frame, der diese Page and Hatch rankleben können
+[00:24:01.200 --> 00:24:07.200]  und haben damit wiederum viele Daten, die anfallen in dem Moment, wo ein Seitenzugriff stattfindet.
+[00:24:07.200 --> 00:24:18.200]  Und ich hatte gerade gesagt, wir haben ja bei laufenden Prozessen sehr viele Seitenzugriffe in sehr kurzer Zeit und bräuchten jetzt im Prinzip ein Hardware-Baustein,
+[00:24:18.200 --> 00:24:26.200]  der eine gut funktionierende Uhr enthält und dann eben immer die entsprechenden Daten an die Page schreibt
+[00:24:26.200 --> 00:24:34.200]  und je höher die Auflösung unserer Uhr des Dome-Meer-Bits müssen wir natürlich auch für diesen Zeitstempel vorsehen
+[00:24:34.200 --> 00:24:43.200]  und das ist natürlich eher zu aufwendig, um es jetzt in normalen Computern einzubauen
+[00:24:43.200 --> 00:24:51.200]  und deswegen werden heute eigentlich Annäherungen an diesen optimalen Algorithmus umgesetzt,
+[00:24:51.200 --> 00:24:56.200]  die mit einfacheren Mitteln den gleichen Effekt versuchen zu erzielen.
+[00:24:56.200 --> 00:25:08.200]  Und dazu kommen wir gleich als Beispiel, um nochmal zu zeigen, wie sich diese drei Algorithmen verhalten, bevor wir dann zu dem etwas komplexeren Vierten kommen.
+[00:25:08.200 --> 00:25:18.200]  Noch mal gezeigt, wir haben jetzt hier drei Situationen, einmal für jeden Algorithmus, drei Page Trames, die hier als A, B und C bezeichnet sind
+[00:25:18.200 --> 00:25:27.200]  und dann praktisch hier auch über die X-Achse gibt es Zeiteinheiten, die jetzt nicht weiter spezifiziert sind.
+[00:25:27.200 --> 00:25:35.200]  In jeder dieser Einheit sagen wir mal, findet ein Zugriff auf eine Page mit der Nummer, die hier oben genannt ist, statt.
+[00:25:35.200 --> 00:25:44.200]  Also ein Prozess greift erst auf Page 1 zu, dann mehrfach auf Page 2, dann wieder auf Page 1 und anschließend auf Page 3.
+[00:25:44.200 --> 00:25:53.200]  Solange wir freie Page Trames haben, können wir mit jeder neuen Page auf die zugegriffen wird, also im ersten Schritt zum Beispiel die Page 1,
+[00:25:53.200 --> 00:25:59.200]  die Page einfach in einen Page Frame laden, das ist hier mit einem roten Kreis nochmal markiert, um deutlich zu machen.
+[00:25:59.200 --> 00:26:06.200]  Dort findet ein Page Vault statt, weil das Betriebssystem echt arbeiten muss.
+[00:26:06.200 --> 00:26:16.200]  Und bei weiteren Zugriffen, hier im Page Frame B für Page 2 ist das zu sehen, wenn dort mehrfach auf diese Page 2 zugegriffen wird,
+[00:26:16.200 --> 00:26:23.200]  dann ist das relativ schnell innerhalb der MMO abzuhandeln und fällt nicht weiter ins Gewicht.
+[00:26:23.200 --> 00:26:31.200]  Anschließend kommt dann noch die Page 3 hinzu und offensichtlich, weil wir immer noch freie Page Trames haben,
+[00:26:31.200 --> 00:26:36.200]  haben wir für alle drei Algorithmen hier erstmal die gleiche Ausgangssituation
+[00:26:36.200 --> 00:26:44.200]  und sie unterscheiden sich eigentlich erst dann, wenn Pages verdrängt werden müssen, was ja klar ist, weil wir über Verrängungsmechanismen reden.
+[00:26:44.200 --> 00:26:55.200]  Jetzt kommt also eine vierte Page hinzu und wir müssen für jeden dieser Algorithmen entscheiden, in welchen Page Frame soll diese neue Page geladen werden.
+[00:26:55.200 --> 00:27:00.200]  Das heißt also, welche andere Page von 1 bis 3 fliegt raus.
+[00:27:00.200 --> 00:27:03.200]  Was wäre das bei FIFO?
+[00:27:03.200 --> 00:27:06.200]  Ja?
+[00:27:06.200 --> 00:27:09.200]  Ja, sorry, genau du.
+[00:27:09.200 --> 00:27:15.200]  Ah, genau, weil 1 ja als erstes reinkam.
+[00:27:15.200 --> 00:27:18.200]  LFU?
+[00:27:18.200 --> 00:27:21.200]  Ja, kurz vor dem...
+[00:27:21.200 --> 00:27:23.200]  C.
+[00:27:23.200 --> 00:27:33.200]  C sagst du, mal eben zählen, 1 wurde zweimal benutzt, sieht man hier oben, also die durchgehenden Ziffern sagen hier,
+[00:27:33.200 --> 00:27:41.200]  liegt immer noch drin, diese Page, sondern zählen wir, Page Frame A, also mit der Page 1 wurde zweimal benutzt,
+[00:27:41.200 --> 00:27:49.200]  die 2 wurde ganz oft benutzt und die 3 nur einmal, das heißt du, das Recht muss in C landen, soweit sind wir.
+[00:27:49.200 --> 00:27:57.200]  So, bei LRU müssen wir jetzt schauen, wann wurde zuletzt darauf zugegriffen.
+[00:27:57.200 --> 00:28:15.200]  Also, Page 3 wurde gerade erst benutzt, davor Page 1 und davor Page 2, das heißt, wir müssen hier unsere Page 4 in den Page Frame B einladen aus dieser Idee heraus.
+[00:28:15.200 --> 00:28:22.200]  So, das kann man jetzt fortführen, für weitere Pages würde sich dann irgendeine Grafik ergeben.
+[00:28:22.200 --> 00:28:29.200]  Das sind natürlich jetzt relativ kleine Spielbeispiele, die Metrik, die jetzt hier interessant wäre, um abzuschätzen,
+[00:28:29.200 --> 00:28:37.200]  ist das ein guter Algorithmus oder nicht, wäre das Zählen der roten Kreise, wo Festplattenzugriffe stattfinden,
+[00:28:37.200 --> 00:28:41.200]  also eben ein Page-vollen Auftrag und der musste dann behandelt werden.
+[00:28:41.200 --> 00:28:49.200]  Offensichtlich muss die Zahl mindestens 5 betragen, weil wir ja 5 Seiten eingeladen haben und die Frage ist jetzt eigentlich,
+[00:28:49.200 --> 00:29:00.200]  wie viel wurde darüber hinaus noch geladen und hier oben sehen wir, da mussten wir eine Page 1 nochmal wieder einladen,
+[00:29:00.200 --> 00:29:04.200]  weil sie später noch benutzt worden ist, das heißt, wir kommen auf 6 Zugriffe.
+[00:29:04.200 --> 00:29:10.200]  Bei LRU hatten wir Glück, wir sind bei 5 geblieben, also den Optimalfall für dieses Szenario,
+[00:29:10.200 --> 00:29:14.200]  und bei LRU haben wir auch 5.
+[00:29:14.200 --> 00:29:20.200]  Bei großen Beispielen, wenn man das dann durchspielt, mag es deutlichere Unterschiede geben,
+[00:29:20.200 --> 00:29:28.200]  das ist auf dem Papieren ein bisschen schwierig, deswegen machen wir das dort eben immer nur so ein bisschen zum groben abschätzen
+[00:29:28.200 --> 00:29:35.200]  und versuchen eher über die Qualität zu argumentieren, als über diese quantitativ messbaren Zahlen.
+[00:29:35.200 --> 00:29:42.200]  Aber fürs Tutorium eine entsprechende kleine Aufgabe mit etwas anders verteilten Zugriffen,
+[00:29:42.200 --> 00:29:47.200]  die dann eben vielleicht noch andere Resultate bringen könnten.
+[00:29:47.200 --> 00:29:54.200]  Typischerweise wäre eigentlich zu erwarten, dass LRU mit das beste Ergebnis liefert,
+[00:29:54.200 --> 00:30:01.200]  aber wie gesagt, Beispielwerten mit so kleinen, wenigen Page-Frams kann das natürlich auch mal anders aussehen.
+[00:30:01.200 --> 00:30:07.200]  So, die Frage ist jetzt, was machen wir denn jetzt, wenn wir LRU so erstmal nicht implementieren können,
+[00:30:07.200 --> 00:30:13.200]  weil es zu aufwendig ist, aber eigentlich glauben, dass dieser Algorithmus das ist, was wir haben wollen.
+[00:30:13.200 --> 00:30:19.200]  Wir möchten also unterscheiden, welche Seiten wurden gerade noch benutzt,
+[00:30:19.200 --> 00:30:22.200]  von denen glauben wir, dass sie im Working-Set sind,
+[00:30:22.200 --> 00:30:28.200]  und welche sind so lange her, dass wir sie vielleicht nicht mehr brauchen.
+[00:30:28.200 --> 00:30:37.200]  Das heißt, was wir machen wollen, ist eigentlich dieses Aging von vorhin auf ein Bit zu konvenzieren,
+[00:30:37.200 --> 00:30:43.200]  wo wir sagen, ist neu oder ist nicht neu, also neu im Sinne von ist noch Teil des Working-Sets.
+[00:30:43.200 --> 00:30:52.200]  So, und offensichtlich müssen wir schauen, dass wir dieses Zusammenschrumpfen auf ein Bit so machen,
+[00:30:52.200 --> 00:31:00.200]  dass wir die Relation, etwas gehört zum Working-Set oder nicht, damit relativ gut abbilden können.
+[00:31:00.200 --> 00:31:05.200]  Der Algorithmus der das tut, heißt "not recently used NRU".
+[00:31:05.200 --> 00:31:10.200]  Es gibt noch in der Literatur etwas, das "second chance" FIFO heißt,
+[00:31:10.200 --> 00:31:16.200]  und das hat tatsächlich auch Einfluss auf die Implementierung, die nachher benutzt wird.
+[00:31:16.200 --> 00:31:23.200]  Das wäre ein FIFO, wo man sich noch merkt, wo man praktisch immer durchgeht und guckt,
+[00:31:23.200 --> 00:31:26.200]  wurde die Seite eigentlich benutzt oder nicht.
+[00:31:26.200 --> 00:31:31.200]  Wenn ja, dann sortiert man praktisch seine FIFO-Liste so ein bisschen um,
+[00:31:31.200 --> 00:31:37.200]  dass zuerst diejenigen Seiten rausfliegen, die in diesem letzten Intervall nicht benutzt worden sind.
+[00:31:37.200 --> 00:31:39.200]  So könnte man sich das vorstellen.
+[00:31:39.200 --> 00:31:43.200]  Und die beiden zusammen werden nachher auch unsere typische Implementierung,
+[00:31:43.200 --> 00:31:47.200]  den Clockhand Algorithmus dann sehr ähnlich sehen.
+[00:31:47.200 --> 00:31:56.200]  Also NRU bedeutet, wir merken uns einfach, wenn eine Page benutzt worden ist.
+[00:31:56.200 --> 00:32:00.200]  Das kriegen wir ja mit, beziehungsweise die MMO kriegt das sehr schnell mit,
+[00:32:00.200 --> 00:32:05.200]  weil ihr jeweils diese Adressumsetzung, diese Berechnung der physischen Adresse
+[00:32:05.200 --> 00:32:12.200]  aus der virtuellen, Hauptspeicher virtuellen Adressraumadresse des Prozesses realisieren muss,
+[00:32:12.200 --> 00:32:18.200]  und dabei kann die einfach mal eben, wenn sie in den Page-Table-Eintrag sowieso schauen muss
+[00:32:18.200 --> 00:32:21.200]  für diese Umsetzung dann eben auch dieses eine Bit setzen.
+[00:32:21.200 --> 00:32:26.200]  Und das können wir relativ gut in Hardware realisieren,
+[00:32:26.200 --> 00:32:30.200]  beziehungsweise wenn wir Page-Table-Einträge verändern,
+[00:32:30.200 --> 00:32:33.200]  dann kann man da natürlich auch einmal eben dieses Bit anfassen.
+[00:32:33.200 --> 00:32:38.200]  So, dieser Alterungsprozess hatte ich schon gesagt, wie beim Aging,
+[00:32:38.200 --> 00:32:43.200]  nur dass wir jetzt regelmäßige Intervalle haben, indem wir nicht ein Zähler raufsetzen,
+[00:32:43.200 --> 00:32:48.200]  sondern wir setzen stumpf dieses Bit auf Null, ja, für Reference.
+[00:32:48.200 --> 00:32:53.200]  Also auch eine sehr kostengünstige Operation.
+[00:32:53.200 --> 00:32:56.200]  Wir müssen es ja nicht mal abfragen, wenn vorher eine Null drin steht,
+[00:32:56.200 --> 00:32:58.200]  na ja gut, dann haben wir jetzt wieder eine Null reingeschrieben,
+[00:32:58.200 --> 00:33:02.200]  aber das Bitlöschen ist eben sehr kostengünstig.
+[00:33:02.200 --> 00:33:08.200]  Und wenn jetzt eine Seite wiederum zugegriffen wird,
+[00:33:08.200 --> 00:33:11.200]  weil wir zum Beispiel durch eine Zeichenkette durchgehen
+[00:33:11.200 --> 00:33:15.200]  oder wenn in der Page im Hauptspeicher ein Stück Programmkode steht,
+[00:33:15.200 --> 00:33:18.200]  dann gehen wir da ja Instruktion für Instruktionen durch,
+[00:33:18.200 --> 00:33:22.200]  dann würde eben immer wieder das Reference Bit gesetzt
+[00:33:22.200 --> 00:33:25.200]  bei der Umsetzung der Speicheradresse
+[00:33:25.200 --> 00:33:30.200]  und irgendwann losgelöst, davon immer mal wieder gelöscht.
+[00:33:30.200 --> 00:33:33.200]  So, das ist also eine Schleife, die sich immer wieder holt.
+[00:33:33.200 --> 00:33:38.200]  Und wenn es jetzt dazu kommt, dass dieser Algorithmus
+[00:33:38.200 --> 00:33:41.200]  einen freien Page-Stream erzeugen muss, indem es eine Page,
+[00:33:41.200 --> 00:33:44.200]  die bereits irgendwo liegt, verdrängen muss,
+[00:33:44.200 --> 00:33:50.200]  dann würde sie sich jetzt diese Pagetabel-Einträge anschauen,
+[00:33:50.200 --> 00:33:56.200]  die deren Airbit nicht wieder gesetzt worden ist, die also auf Null sind.
+[00:33:56.200 --> 00:34:02.200]  Das bedeutet ja, dass die entsprechende Seite länger nicht benötigt worden ist.
+[00:34:02.200 --> 00:34:05.200]  Sondern bei NRU sagt jetzt nur, wenn ihr irgend eine davon,
+[00:34:05.200 --> 00:34:10.200]  das ist natürlich letztendlich implementierungsabhängig von dem Algorithmus,
+[00:34:10.200 --> 00:34:13.200]  wie er eigentlich die Information darüber,
+[00:34:13.200 --> 00:34:19.200]  welche Page-Streams gerade, dass das Reference Bit auf Null haben,
+[00:34:19.200 --> 00:34:24.200]  wo die sich wirklich befinden.
+[00:34:24.200 --> 00:34:32.200]  Das heißt, da kann die Implementierung vielleicht LRU-mäßig durchgehen.
+[00:34:32.200 --> 00:34:38.200]  Das heißt, wir haben eine Freispeicherliste, die so angeordnet ist,
+[00:34:38.200 --> 00:34:44.200]  dass die Seiten, deren Airbit zuerst auf Null gesetzt worden ist,
+[00:34:44.200 --> 00:34:49.200]  dann auch die sind, die vielleicht als erstes verdrängt werden würden.
+[00:34:49.200 --> 00:34:52.200]  Da kann man in einer einfach verketterten Liste nach dem FIFO-Prinzip
+[00:34:52.200 --> 00:34:55.200]  ja relativ schnell realisieren.
+[00:34:55.200 --> 00:35:00.200]  So, in UNIX-artigen Betriebssystemen wird NRU implementiert
+[00:35:00.200 --> 00:35:06.200]  mit einem Algorithmus, der Clockhand-Algorithmus heißt, also Uhrzeiger-Algorithmus.
+[00:35:06.200 --> 00:35:11.200]  Und dieser Name stammt daher, dass man sagt,
+[00:35:11.200 --> 00:35:15.200]  wir werden unsere Page-Streams einfach züglich,
+[00:35:15.200 --> 00:35:18.200]  wie das Ziffernblatt einer Uhr anordnen.
+[00:35:18.200 --> 00:35:20.200]  Das heißt, also wir gehen einfach immer durch.
+[00:35:20.200 --> 00:35:24.200]  Und wenn wir am Ende angekommen sind, geht es am Anfang wieder los.
+[00:35:24.200 --> 00:35:30.200]  Und das Durchgehen wird hier modelliert über einen Uhrzeiger,
+[00:35:30.200 --> 00:35:33.200]  der eben immer auf eine Ziffer auf diesem Zifferblatt zeigt.
+[00:35:33.200 --> 00:35:35.200]  Daher der Name.
+[00:35:35.200 --> 00:35:42.200]  Und der setzt eigentlich das Airbit auf Null,
+[00:35:42.200 --> 00:35:47.200]  aber jetzt kommt tatsächlich eine kleine Abweichung von dem, was ich gesagt habe.
+[00:35:47.200 --> 00:35:51.200]  Wenn das Airbit bereits Null war,
+[00:35:51.200 --> 00:35:56.200]  dann würde dieser Clockhand-Algorithmus diesen Page-Stream als frei vermerkt.
+[00:35:56.200 --> 00:36:04.200]  Das heißt, der geht einmal rum, setzt alle Einsbits auf Null.
+[00:36:04.200 --> 00:36:08.200]  Und wenn er wieder kommt an einer Page,
+[00:36:08.200 --> 00:36:13.200]  die vorher einmal das Einsbit auf Null gesetzt hat
+[00:36:13.200 --> 00:36:17.200]  und in der Zwischenzeit diese Page nicht benutzt worden ist,
+[00:36:17.200 --> 00:36:21.200]  würde das bedeuten, dass Airbit immer noch auf Null gesetzt ist.
+[00:36:21.200 --> 00:36:24.200]  Und dann weiß dieser Algorithmus,
+[00:36:24.200 --> 00:36:27.200]  in der Zwischenzeit hat kein Page-Zugriff stattgefunden.
+[00:36:27.200 --> 00:36:29.200]  Deswegen nehmen wir einfach mal an,
+[00:36:29.200 --> 00:36:35.200]  dass diese Page sich nicht im Working-Set befindet.
+[00:36:35.200 --> 00:36:39.200]  Habt ihr eine Idee, was da schiefgehen kann?
+[00:36:39.200 --> 00:36:43.200]  Also, was ist sozusagen das Kriterium,
+[00:36:43.200 --> 00:36:46.200]  dass diesen Algorithmus gut oder schlecht macht?
+[00:36:46.200 --> 00:36:58.200]  Also, wenn er zu schnell ist,
+[00:36:58.200 --> 00:37:04.200]  dann macht er, markiert er Page-Streams als potenziell frei,
+[00:37:04.200 --> 00:37:09.200]  die sich noch im Working-Set befindet.
+[00:37:09.200 --> 00:37:13.200]  Das heißt, wir würden beim nächsten Verdrängen, beim nächsten Page-Fold
+[00:37:13.200 --> 00:37:18.200]  möglicherweise Dinge eines Prozesses rauswerfen, die die Working-Set sind.
+[00:37:18.200 --> 00:37:22.200]  Das heißt, also zu schnell sollte dieser Zeiger eigentlich nicht vorgehen,
+[00:37:22.200 --> 00:37:26.200]  sondern eine gute Balance haben,
+[00:37:26.200 --> 00:37:30.200]  dass das mit der Geschwindigkeit einer Prozessabarbeitung
+[00:37:30.200 --> 00:37:33.200]  einigermaßen gut übereinstimmt.
+[00:37:33.200 --> 00:37:35.200]  Wenn er allerdings zu langsam ist,
+[00:37:35.200 --> 00:37:40.200]  würde das bedeuten, dass wir zu eine zu geringe Freispeicherreserve
+[00:37:40.200 --> 00:37:46.200]  uns erzeugen und deswegen möglicherweise wiederum Page-Folds bekommen,
+[00:37:46.200 --> 00:37:48.200]  deren Abarbeitung recht lange dauert,
+[00:37:48.200 --> 00:37:52.200]  weil wir dann in dem Moment natürlich Paging und Demand machen müssten.
+[00:37:52.200 --> 00:37:56.200]  Denn in dem Moment muss ein freier Page-Stream gefunden werden.
+[00:37:56.200 --> 00:38:00.200]  Und das würde bedeuten, wir lassen den Zeiger so lange weiterlaufen,
+[00:38:00.200 --> 00:38:04.200]  bis er dann wirklich mal wieder eine Page findet,
+[00:38:04.200 --> 00:38:08.200]  die nicht in der Zwischenzeit nicht referenziert worden ist.
+[00:38:08.200 --> 00:38:12.200]  Das ist eine eher teure Operation, die würde man vielleicht verhindern.
+[00:38:12.200 --> 00:38:16.200]  Man kann sich so ein bisschen behelfen, indem man sich überlegt,
+[00:38:16.200 --> 00:38:21.200]  dass der Eintrag in unsere Freispeicherliste,
+[00:38:21.200 --> 00:38:26.200]  also in die Liste der Page-Frames, deren Erbit zum zweiten Mal 0 ist,
+[00:38:26.200 --> 00:38:29.200]  als der Clockhand-Zeiger da vorbeikam,
+[00:38:29.200 --> 00:38:34.200]  natürlich noch den Inhalt enthalten, den sie vorher enthielten.
+[00:38:34.200 --> 00:38:38.200]  Wenn wir also Glück haben und diese Page wird dann doch wieder benutzt,
+[00:38:38.200 --> 00:38:43.200]  bevor sie verdrängt worden ist, dann können wir sie einfach zurückklaemen.
+[00:38:43.200 --> 00:38:45.200]  Dann machen wir ein Reclaim und sagen,
+[00:38:45.200 --> 00:38:47.200]  "Ne, nee, die ist doch nicht frei"
+[00:38:47.200 --> 00:38:50.200]  und haben zumindest die teure Festplattenoperationen gespart.
+[00:38:50.200 --> 00:38:59.200]  So, das wäre der Mechanismus, der eben heute typischerweise implementiert ist.
+[00:38:59.200 --> 00:39:01.200]  Mit diesen beiden Parametern,
+[00:39:01.200 --> 00:39:05.200]  wir müssen schauen, dass wir weder zu langsam noch zu schnell arbeiten
+[00:39:05.200 --> 00:39:09.200]  und haben immerhin die Situation, dass wir mir zu schnell verdrängt haben,
+[00:39:09.200 --> 00:39:14.200]  dass wir Glück haben können und über Reclaim dann eben Pages,
+[00:39:14.200 --> 00:39:16.200]  die noch nicht rausgeflogen sind,
+[00:39:16.200 --> 00:39:19.200]  weil deren Daten dann ja wirklich noch am Hauptspeicher unverändert stehen,
+[00:39:19.200 --> 00:39:24.200]  weil sie noch nicht verdrängt worden sind, dann eben wieder reclaimen.
+[00:39:24.200 --> 00:39:29.200]  Also ganz wichtig, wenn wir von Page freimachen sprechen,
+[00:39:29.200 --> 00:39:33.200]  bedeutet das nur, dass wir uns merken, dass wir die Daten überschreiben können,
+[00:39:33.200 --> 00:39:37.200]  aber wir überschreiben sie natürlich erst dann, wenn es wirklich nötig ist.
+[00:39:37.200 --> 00:39:38.200]  Das machen wir nicht auf Vorrat
+[00:39:38.200 --> 00:39:42.200]  und das bedeutet, dass dieser Reclaim nur glücklich ist.
+[00:39:42.200 --> 00:39:44.200]  So, ich hatte gesagt,
+[00:39:44.200 --> 00:39:49.200]  wir wollen eben mit unserer Geschwindigkeit in einem Bereich bleiben,
+[00:39:49.200 --> 00:39:57.200]  der praktisch diesen Teil der Linearenkurve hier so ein bisschen mehr erreicht,
+[00:39:57.200 --> 00:40:02.200]  also zu viele freie Page Frames ergeben wenig Sinn.
+[00:40:02.200 --> 00:40:05.200]  Dann müssen wir unter Umständen viel reclaimen
+[00:40:05.200 --> 00:40:08.200]  und kann mal Pech haben, dass wir gerade den Page rausgeworfen,
+[00:40:08.200 --> 00:40:12.200]  die Page rausgeworfen haben, die jetzt weiter benutzt wird.
+[00:40:12.200 --> 00:40:19.200]  Und wenn wir zu schnell sind, dann, sorry, wenn wir zu langsam sind,
+[00:40:19.200 --> 00:40:22.200]  dann haben wir vielleicht irgendwann zu wenig freie Page Frames
+[00:40:22.200 --> 00:40:27.200]  und müssen auf einmal auf Paging und Demand zurückgreifen.
+[00:40:27.200 --> 00:40:30.200]  Und man kann natürlich jetzt diese Zeigergeschwindigkeit,
+[00:40:30.200 --> 00:40:34.200]  die ja völlig entkoppelt ist beim Clockhand Algorithmus,
+[00:40:34.200 --> 00:40:38.200]  von den eigentlichen Page-Zugriffen jetzt auch so ein bisschen steuern.
+[00:40:38.200 --> 00:40:45.200]  Wenn wir also feststellen, dass wir auf eine sehr große Freispeicherreserve
+[00:40:45.200 --> 00:40:47.200]  inzwischen angesammelt haben,
+[00:40:47.200 --> 00:40:52.200]  dann läuft der Zeiger vielleicht langsamer oder gar nicht mehr weiter.
+[00:40:52.200 --> 00:40:56.200]  Und wenn wir aber feststellen, dass unsere Freispeicherreserve
+[00:40:56.200 --> 00:41:00.200]  einen bestimmten Schwellwert unterschreitet,
+[00:41:00.200 --> 00:41:02.200]  dann müssen wir ein bisschen Gas geben.
+[00:41:02.200 --> 00:41:04.200]  Dann muss der einmal schneller laufen,
+[00:41:04.200 --> 00:41:06.200]  dann muss der einmal schneller laufen.
+[00:41:06.200 --> 00:41:08.200]  Und dann muss der einmal schneller laufen.
+[00:41:08.200 --> 00:41:10.200]  Und dann muss der einmal schneller laufen.
+[00:41:10.200 --> 00:41:12.200]  Und dann muss der mal schneller laufen.
+[00:41:12.200 --> 00:41:14.200]  Und dann muss der mal schneller laufen.
+[00:41:14.200 --> 00:41:16.200]  Und dann muss der mal schneller laufen.
+[00:41:16.200 --> 00:41:18.200]  Und dann muss der mal schneller laufen.
+[00:41:18.200 --> 00:41:20.200]  Und dann muss der mal schneller laufen.
+[00:41:20.200 --> 00:41:22.200]  Und dann muss der mal schneller laufen.
+[00:41:22.200 --> 00:41:24.200]  Und dann muss der mal schneller laufen.
+[00:41:24.200 --> 00:41:26.200]  Und dann muss der mal schneller laufen.
+[00:41:26.200 --> 00:41:28.200]  Und dann muss der mal schneller laufen.
+[00:41:28.200 --> 00:41:30.200]  Und dann muss der mal schneller laufen.
+[00:41:30.200 --> 00:41:32.200]  Und dann muss der mal schneller laufen.
+[00:41:32.200 --> 00:41:34.200]  Und dann muss der mal schneller laufen.
+[00:41:34.200 --> 00:41:36.200]  Und dann muss der mal schneller laufen.
+[00:41:36.200 --> 00:41:38.200]  Und dann muss der mal schneller laufen.
+[00:41:38.200 --> 00:41:40.200]  Und dann muss der mal schneller laufen.
+[00:41:40.200 --> 00:41:42.200]  Und dann muss der mal schneller laufen.
+[00:41:42.200 --> 00:41:44.200]  Und dann muss der mal schneller laufen.
+[00:41:44.200 --> 00:41:46.200]  Und dann muss der mal schneller laufen.
+[00:41:46.200 --> 00:41:48.200]  Und dann muss der mal schneller laufen.
+[00:41:48.200 --> 00:41:50.200]  Und dann muss der mal schneller laufen.
+[00:41:50.200 --> 00:41:52.200]  Und dann muss der mal schneller laufen.
+[00:41:52.200 --> 00:41:54.200]  Und dann muss der mal schneller laufen.
+[00:41:54.200 --> 00:41:56.200]  Und dann muss der mal schneller laufen.
+[00:41:56.200 --> 00:41:58.200]  Und dann muss der mal schneller laufen.
+[00:41:58.200 --> 00:42:00.200]  Und dann muss der mal schneller laufen.
+[00:42:00.200 --> 00:42:02.200]  Und dann muss der mal schneller laufen.
+[00:42:02.200 --> 00:42:04.200]  Und dann muss der mal schneller laufen.
+[00:42:04.200 --> 00:42:06.200]  Und dann muss der mal schneller laufen.
+[00:42:06.200 --> 00:42:08.200]  Und dann muss der mal schneller laufen.
+[00:42:08.200 --> 00:42:10.200]  Und dann muss der mal schneller laufen.
+[00:42:10.200 --> 00:42:12.200]  Und dann muss der mal schneller laufen.
+[00:42:12.200 --> 00:42:14.200]  Und dann muss der mal schneller laufen.
+[00:42:14.200 --> 00:42:16.200]  Und dann muss der mal schneller laufen.
+[00:42:16.200 --> 00:42:18.200]  Und dann muss der mal schneller laufen.
+[00:42:18.200 --> 00:42:20.200]  Und dann muss der mal schneller laufen.
+[00:42:20.200 --> 00:42:22.200]  Und dann muss der mal schneller laufen.
+[00:42:22.200 --> 00:42:24.200]  Und dann muss der mal schneller laufen.
+[00:42:24.200 --> 00:42:26.200]  Und dann muss der mal schneller laufen.
+[00:42:26.200 --> 00:42:28.200]  Und dann muss der mal schneller laufen.
+[00:42:28.200 --> 00:42:30.200]  Und dann muss der mal schneller laufen.
+[00:42:30.200 --> 00:42:32.200]  Und dann muss der mal schneller laufen.
+[00:42:32.200 --> 00:42:34.200]  Und dann muss der mal schneller laufen.
+[00:42:34.200 --> 00:42:36.200]  Und dann muss der mal schneller laufen.
+[00:42:36.200 --> 00:42:38.200]  Und dann muss der mal schneller laufen.
+[00:42:38.200 --> 00:42:40.200]  Und dann muss der mal schneller laufen.
+[00:42:40.200 --> 00:42:42.200]  Und dann muss der mal schneller laufen.
+[00:42:42.200 --> 00:42:44.200]  Und dann muss der mal schneller laufen.
+[00:42:44.200 --> 00:42:46.200]  Und dann muss der mal schneller laufen.
+[00:42:46.200 --> 00:42:48.200]  Und dann muss der mal schneller laufen.
+[00:42:48.200 --> 00:42:50.200]  Und dann muss der mal schneller laufen.
+[00:42:50.200 --> 00:42:52.200]  Und dann muss der mal schneller laufen.
+[00:42:52.200 --> 00:42:54.200]  Und dann muss der mal schneller laufen.
+[00:42:54.200 --> 00:42:56.200]  Und dann muss der mal schneller laufen.
+[00:42:56.200 --> 00:42:58.200]  Und dann muss der mal schneller laufen.
+[00:42:58.200 --> 00:43:00.200]  Und dann muss der mal schneller laufen.
+[00:43:00.200 --> 00:43:02.200]  Und dann muss der mal schneller laufen.
+[00:43:02.200 --> 00:43:04.200]  Und dann muss der mal schneller laufen.
+[00:43:04.200 --> 00:43:06.200]  Und dann muss der mal schneller laufen.
+[00:43:06.200 --> 00:43:08.200]  Und dann muss der mal schneller laufen.
+[00:43:08.200 --> 00:43:10.200]  Und dann muss der mal schneller laufen.
+[00:43:10.200 --> 00:43:12.200]  Und dann muss der mal schneller laufen.
+[00:43:12.200 --> 00:43:14.200]  Und dann muss der mal schneller laufen.
+[00:43:14.200 --> 00:43:16.200]  Und dann muss der mal schneller laufen.
+[00:43:16.200 --> 00:43:18.200]  Und dann muss der mal schneller laufen.
+[00:43:18.200 --> 00:43:20.200]  Und dann muss der mal schneller laufen.
+[00:43:20.200 --> 00:43:22.200]  Und dann muss der mal schneller laufen.
+[00:43:22.200 --> 00:43:24.200]  Und dann muss der mal schneller laufen.
+[00:43:24.200 --> 00:43:26.200]  Und dann muss der mal schneller laufen.
+[00:43:26.200 --> 00:43:28.200]  Und dann muss der mal schneller laufen.
+[00:43:28.200 --> 00:43:30.200]  Und dann muss der mal schneller laufen.
+[00:43:30.200 --> 00:43:32.200]  Und dann muss der mal schneller laufen.
+[00:43:32.200 --> 00:43:34.200]  Und dann muss der mal schneller laufen.
+[00:43:34.200 --> 00:43:36.200]  Und dann muss der mal schneller laufen.
+[00:43:36.200 --> 00:43:38.200]  Und dann muss der mal schneller laufen.
+[00:43:38.200 --> 00:43:40.200]  Und dann muss der mal schneller laufen.
+[00:43:40.200 --> 00:43:42.200]  Und dann muss der mal schneller laufen.
+[00:43:42.200 --> 00:43:44.200]  Und dann muss der mal schneller laufen.
+[00:43:44.200 --> 00:43:46.200]  Und dann muss der mal schneller laufen.
+[00:43:46.200 --> 00:43:48.200]  Und dann muss der mal schneller laufen.
+[00:43:48.200 --> 00:43:50.200]  Und dann muss der mal schneller laufen.
+[00:43:50.200 --> 00:43:52.200]  Und dann muss der mal schneller laufen.
+[00:43:52.200 --> 00:43:54.200]  Und dann muss der mal schneller laufen.
+[00:43:54.200 --> 00:43:56.200]  Und dann muss der mal schneller laufen.
+[00:43:56.200 --> 00:43:58.200]  Und dann muss der mal schneller laufen.
+[00:43:58.200 --> 00:44:00.200]  Und dann muss der mal schneller laufen.
+[00:44:00.200 --> 00:44:02.200]  Und dann muss der mal schneller laufen.
+[00:44:02.200 --> 00:44:04.200]  Und dann muss der mal schneller laufen.
+[00:44:04.200 --> 00:44:06.200]  Und dann muss der mal schneller laufen.
+[00:44:06.200 --> 00:44:08.200]  Und dann muss der mal schneller laufen.
+[00:44:08.200 --> 00:44:10.200]  Und dann muss der mal schneller laufen.
+[00:44:10.200 --> 00:44:12.200]  Und dann muss der mal schneller laufen.
+[00:44:12.200 --> 00:44:14.200]  Und dann muss der mal schneller laufen.
+[00:44:14.200 --> 00:44:16.200]  Und dann muss der mal schneller laufen.
+[00:44:16.200 --> 00:44:18.200]  Und dann muss der mal schneller laufen.
+[00:44:18.200 --> 00:44:20.200]  Und dann muss der mal schneller laufen.
+[00:44:20.200 --> 00:44:22.200]  Und dann muss der mal schneller laufen.
+[00:44:22.200 --> 00:44:24.200]  Und dann muss der mal schneller laufen.
+[00:44:24.200 --> 00:44:26.200]  Und dann muss der mal schneller laufen.
+[00:44:26.200 --> 00:44:28.200]  Und dann muss der mal schneller laufen.
+[00:44:28.200 --> 00:44:30.200]  Und dann muss der mal schneller laufen.
+[00:44:30.200 --> 00:44:32.200]  Und dann muss der mal schneller laufen.
+[00:44:32.200 --> 00:44:34.200]  Und dann muss der mal schneller laufen.
+[00:44:34.200 --> 00:44:36.200]  Und dann muss der mal schneller laufen.
+[00:44:36.200 --> 00:44:38.200]  Und dann muss der mal schneller laufen.
+[00:44:38.200 --> 00:44:40.200]  Und dann muss der mal schneller laufen.
+[00:44:40.200 --> 00:44:42.200]  Und dann muss der mal schneller laufen.
+[00:44:42.200 --> 00:44:44.200]  Und dann muss der mal schneller laufen.
+[00:44:44.200 --> 00:44:46.200]  Und dann muss der mal schneller laufen.
+[00:44:46.200 --> 00:44:48.200]  Und dann muss der mal schneller laufen.
+[00:44:48.200 --> 00:44:50.200]  Und dann muss der mal schneller laufen.
+[00:44:50.200 --> 00:44:52.200]  Und dann muss der mal schneller laufen.
+[00:44:52.200 --> 00:44:54.200]  Und dann muss der mal schneller laufen.
+[00:44:54.200 --> 00:44:56.200]  Und dann muss der mal schneller laufen.
+[00:44:56.200 --> 00:44:58.200]  Und dann muss der mal schneller laufen.
+[00:44:58.200 --> 00:45:00.200]  Und dann muss der mal schneller laufen.
+[00:45:00.200 --> 00:45:02.200]  Und dann muss der mal schneller laufen.
+[00:45:02.200 --> 00:45:04.200]  Und dann muss der mal schneller laufen.
+[00:45:04.200 --> 00:45:06.200]  Und dann muss der mal schneller laufen.
+[00:45:06.200 --> 00:45:08.200]  Und dann muss der mal schneller laufen.
+[00:45:08.200 --> 00:45:10.200]  Und dann muss der mal schneller laufen.
+[00:45:10.200 --> 00:45:12.200]  Und dann muss der mal schneller laufen.
+[00:45:12.200 --> 00:45:14.200]  Und dann muss der mal schneller laufen.
+[00:45:14.200 --> 00:45:16.200]  Und dann muss der mal schneller laufen.
+[00:45:16.200 --> 00:45:18.200]  Und dann muss der mal schneller laufen.
+[00:45:18.200 --> 00:45:20.200]  Und dann muss der mal schneller laufen.
+[00:45:20.200 --> 00:45:22.200]  Und dann muss der mal schneller laufen.
+[00:45:22.200 --> 00:45:24.200]  Und dann muss der mal schneller laufen.
+[00:45:24.200 --> 00:45:26.200]  Und dann muss der mal schneller laufen.
+[00:45:26.200 --> 00:45:28.200]  Und dann muss der mal schneller laufen.
+[00:45:28.200 --> 00:45:30.200]  Und dann muss der mal schneller laufen.
+[00:45:30.200 --> 00:45:32.200]  Und dann muss der mal schneller laufen.
+[00:45:32.200 --> 00:45:34.200]  Und dann muss der mal schneller laufen.
+[00:45:34.200 --> 00:45:36.200]  Und dann muss der mal schneller laufen.
+[00:45:36.200 --> 00:45:38.200]  Und dann muss der mal schneller laufen.
+[00:45:38.200 --> 00:45:40.200]  Und dann muss der mal schneller laufen.
+[00:45:40.200 --> 00:45:42.200]  Und dann muss der mal schneller laufen.
+[00:45:42.200 --> 00:45:44.200]  Und dann muss der mal schneller laufen.
+[00:45:44.200 --> 00:45:46.200]  Und dann muss der mal schneller laufen.
+[00:45:46.200 --> 00:45:48.200]  Und dann muss der mal schneller laufen.
+[00:45:48.200 --> 00:45:50.200]  Und dann muss der mal schneller laufen.
+[00:45:50.200 --> 00:45:52.200]  Und dann muss der mal schneller laufen.
+[00:45:52.200 --> 00:45:54.200]  Und dann muss der mal schneller laufen.
+[00:45:54.200 --> 00:45:56.200]  Und dann muss der mal schneller laufen.
+[00:45:56.200 --> 00:45:58.200]  Und dann muss der mal schneller laufen.
+[00:45:58.200 --> 00:46:00.200]  Und dann muss der mal schneller laufen.
+[00:46:00.200 --> 00:46:02.200]  Und dann muss der mal schneller laufen.
+[00:46:02.200 --> 00:46:04.200]  Und dann muss der mal schneller laufen.
+[00:46:04.200 --> 00:46:06.200]  Und dann muss der mal schneller laufen.
+[00:46:06.200 --> 00:46:08.200]  Und dann muss der mal schneller laufen.
+[00:46:08.200 --> 00:46:10.200]  Und dann muss der mal schneller laufen.
+[00:46:10.200 --> 00:46:12.200]  Und dann muss der mal schneller laufen.
+[00:46:12.200 --> 00:46:14.200]  Und dann muss der mal schneller laufen.
+[00:46:14.200 --> 00:46:16.200]  Und dann muss der mal schneller laufen.
+[00:46:16.200 --> 00:46:18.200]  Und dann muss der mal schneller laufen.
+[00:46:18.200 --> 00:46:20.200]  Und dann muss der mal schneller laufen.
+[00:46:20.200 --> 00:46:22.200]  Und dann muss der mal schneller laufen.
+[00:46:22.200 --> 00:46:24.200]  Und dann muss der mal schneller laufen.
+[00:46:24.200 --> 00:46:26.200]  Und dann muss der mal schneller laufen.
+[00:46:26.200 --> 00:46:28.200]  Und dann muss der mal schneller laufen.
+[00:46:28.200 --> 00:46:30.200]  Und dann muss der mal schneller laufen.
+[00:46:30.200 --> 00:46:32.200]  Und dann muss der mal schneller laufen.
+[00:46:32.200 --> 00:46:34.200]  Und dann muss der mal schneller laufen.
+[00:46:34.200 --> 00:46:36.200]  Und dann muss der mal schneller laufen.
+[00:46:36.200 --> 00:46:38.200]  Und dann muss der mal schneller laufen.
+[00:46:38.200 --> 00:46:40.200]  Und dann muss der mal schneller laufen.
+[00:46:40.200 --> 00:46:42.200]  Und dann muss der mal schneller laufen.
+[00:46:42.200 --> 00:46:44.200]  Und dann muss der mal schneller laufen.
+[00:46:44.200 --> 00:46:46.200]  Und dann muss der mal schneller laufen.
+[00:46:46.200 --> 00:46:48.200]  Und dann muss der mal schneller laufen.
+[00:46:48.200 --> 00:46:50.200]  Und dann muss der mal schneller laufen.
+[00:46:50.200 --> 00:46:52.200]  Und dann muss der mal schneller laufen.
+[00:46:52.200 --> 00:46:54.200]  Und dann muss der mal schneller laufen.
+[00:46:54.200 --> 00:46:56.200]  Und dann muss der mal schneller laufen.
+[00:46:56.200 --> 00:46:58.200]  Und dann muss der mal schneller laufen.
+[00:46:58.200 --> 00:47:00.200]  Und dann muss der mal schneller laufen.
+[00:47:00.200 --> 00:47:02.200]  Und dann muss der mal schneller laufen.
+[00:47:02.200 --> 00:47:04.200]  Und dann muss der mal schneller laufen.
+[00:47:04.200 --> 00:47:06.200]  Und dann muss der mal schneller laufen.
+[00:47:06.200 --> 00:47:08.200]  Und dann muss der mal schneller laufen.
+[00:47:08.200 --> 00:47:12.200]  Und da ist es eben so, das ist natürlich im Sinne,
+[00:47:12.200 --> 00:47:14.200]  dieses Algorithmus ist,
+[00:47:14.200 --> 00:47:17.200]  dass da realistische Werte bei rauskommen.
+[00:47:17.200 --> 00:47:20.200]  Der Algorithmus will ja einfach nur dafür sorgen,
+[00:47:20.200 --> 00:47:22.200]  dass PageFolds schneller behandelt werden.
+[00:47:22.200 --> 00:47:25.200]  Und es wäre unsinnig jetzt zu viele Seiten,
+[00:47:25.200 --> 00:47:27.200]  als frei zu markieren,
+[00:47:27.200 --> 00:47:30.200]  wenn sie dann doch eigentlich Teil des Working Sets sind.
+[00:47:30.200 --> 00:47:32.200]  Also das ist eine Sache,
+[00:47:32.200 --> 00:47:34.200]  die dann eben immer wieder,
+[00:47:34.200 --> 00:47:36.200]  je nach Auslastung des Systems,
+[00:47:36.200 --> 00:47:38.200]  die dann so ein bisschen angepasst wird.
+[00:47:38.200 --> 00:47:44.200]  So, ich hatte schon gesagt,
+[00:47:44.200 --> 00:47:48.200]  wir müssen uns dazu ein paar Daten merken.
+[00:47:48.200 --> 00:47:53.200]  Also in jedem Eintrag unserer PageStabelle.
+[00:47:53.200 --> 00:47:56.200]  Also jeder Prozess hat eine PageStabelle,
+[00:47:56.200 --> 00:48:00.200]  in der wir ja die PageStreams verwalten,
+[00:48:00.200 --> 00:48:03.200]  die von diesem Prozess gerade benutzt wird.
+[00:48:03.200 --> 00:48:07.200]  Also die PageStabelle sagt im Prinzip für jede Page,
+[00:48:07.200 --> 00:48:13.200]  befindet sich die Daten dieser Page gerade im Hauptspeicher.
+[00:48:13.200 --> 00:48:15.200]  Das ist das Welled-Bit.
+[00:48:15.200 --> 00:48:18.200]  Und wenn ja, dann ist der Eintrag,
+[00:48:18.200 --> 00:48:20.200]  der die PageStream-Nummer enthält,
+[00:48:20.200 --> 00:48:22.200]  ein sinnvoller Eintrag.
+[00:48:22.200 --> 00:48:25.200]  Das heißt also ansonsten ignorieren wir den.
+[00:48:25.200 --> 00:48:28.200]  Und dann haben wir das Modified-Bit,
+[00:48:28.200 --> 00:48:32.200]  das eben in der Literatur oft auch Dirty-Bit heißt,
+[00:48:32.200 --> 00:48:34.200]  das wird also gesetzt,
+[00:48:34.200 --> 00:48:37.200]  wenn ein schreibender Zugriff in eine Page stattfindet.
+[00:48:37.200 --> 00:48:39.200]  Denn dann weiß das Betriebssystem,
+[00:48:39.200 --> 00:48:41.200]  wenn diese Page verdrängt werden soll,
+[00:48:41.200 --> 00:48:43.200]  um den PageStream anders zu benutzen,
+[00:48:43.200 --> 00:48:46.200]  dann müssen wir die Daten erst zwischenspeichern,
+[00:48:46.200 --> 00:48:50.200]  damit sie, wenn der Prozess dann weiter machen kann
+[00:48:50.200 --> 00:48:54.200]  und diese Page wieder benutzt, eben auch verfügbar sind.
+[00:48:54.200 --> 00:48:56.200]  Wenn er sie nie wieder benutzt,
+[00:48:56.200 --> 00:48:59.200]  na ja gut, dann haben wir sie irgendwo hingespeichert.
+[00:48:59.200 --> 00:49:03.200]  Das ist dann eben so, ist eben auch nicht so schlimm.
+[00:49:03.200 --> 00:49:05.200]  Und dann hatte ich bereits darauf hingewiesen,
+[00:49:05.200 --> 00:49:09.200]  in modernen Betriebssystemen haben wir noch so ein paar Schutzbits,
+[00:49:09.200 --> 00:49:16.200]  die angeben, ob eine Page als, ob die überhaupt beschreibbar sein darf.
+[00:49:16.200 --> 00:49:20.200]  Lesbar sollte sie sein, sonst ist das nicht so besonders nützlich,
+[00:49:20.200 --> 00:49:22.200]  aber im Prinzip kann man auch das steuern.
+[00:49:22.200 --> 00:49:27.200]  Und dann sollen nur Pages, die auch Programmcode enthalten,
+[00:49:27.200 --> 00:49:29.200]  von denen ausgeführt werden dürfen.
+[00:49:29.200 --> 00:49:33.200]  Sodass ein, insbesondere, wer nicht vielleicht anfangen,
+[00:49:33.200 --> 00:49:38.200]  ja, ein System zu programmieren, wo jemand Code einschleusen kann,
+[00:49:38.200 --> 00:49:41.200]  der bei uns in der lokalen Variablen auf den Stack landet
+[00:49:41.200 --> 00:49:43.200]  und dann auch noch ausgeführt wird.
+[00:49:43.200 --> 00:49:46.200]  Also wiederum ein Sicherheitsmechanismus,
+[00:49:46.200 --> 00:49:50.200]  der verhindert, dass unser Programm versehentlich
+[00:49:50.200 --> 00:49:55.200]  oder zufällig Code ausführt, den wir so nicht haben wollten.
+[00:49:55.200 --> 00:50:04.200]  Für die PageRAMES muss sich das System in einer Abbildung
+[00:50:04.200 --> 00:50:08.200]  für den Kernspeicher, deswegen heißt das hier "Core",
+[00:50:08.200 --> 00:50:12.200]  also für den Hauptspeicher, merken, ob dieser PageRAMES
+[00:50:12.200 --> 00:50:16.200]  gerade belegt ist und ob er als freimarkiert worden ist
+[00:50:16.200 --> 00:50:19.200]  und dann kann man vielleicht auch Pages haben,
+[00:50:19.200 --> 00:50:22.200]  die gar nicht den, oder PageRAMES haben,
+[00:50:22.200 --> 00:50:25.200]  mit Pages, die gar nicht den Paging unterliegen sollen.
+[00:50:25.200 --> 00:50:29.200]  Das macht zum Beispiel Sinn, wenn man sehr spezialisierte Systeme hat,
+[00:50:29.200 --> 00:50:34.200]  vielleicht eine Datenbank, wo man zwar selten Zugriffe hat,
+[00:50:34.200 --> 00:50:37.200]  aber wenn dieser Zugriff stattfindet,
+[00:50:37.200 --> 00:50:39.200]  dann möchte man ihn aus dem Hauptspeicher bedienen können,
+[00:50:39.200 --> 00:50:41.200]  damit das System schneller ist.
+[00:50:41.200 --> 00:50:45.200]  Also da würde man dann den Betriebssystem sagen,
+[00:50:45.200 --> 00:50:51.200]  das lad ich jetzt in Pages ein und die bitte nicht raus Paging.
+[00:50:51.200 --> 00:50:55.200]  So, dann hatte ich schon immer gesagt, irgendwie müssen wir Dinge auslagern
+[00:50:55.200 --> 00:51:00.200]  und dafür sieht das Betriebssystem eben in unserem Massenspeicher,
+[00:51:00.200 --> 00:51:03.200]  also dort, wo wir Sachen Persistent speichern können,
+[00:51:03.200 --> 00:51:07.200]  dann etwas Platz vor, wo es alle Pages reinlädt,
+[00:51:07.200 --> 00:51:11.200]  die vor allen Dingen eben dieses Modified-Bit gesetzt haben
+[00:51:11.200 --> 00:51:13.200]  und erstmal zwischengeschweichert werden müssen,
+[00:51:13.200 --> 00:51:16.200]  bis der Prozess sich dann vielleicht wieder benutzen will,
+[00:51:16.200 --> 00:51:19.200]  damit weiterarbeiten zu können.
+[00:51:19.200 --> 00:51:23.200]  Das heißt, also da müssen wir uns dann merken, was drin steht.
+[00:51:23.200 --> 00:51:26.200]  Alles andere, für alles andere haben wir ja typischerweise
+[00:51:26.200 --> 00:51:33.200]  bereits das Abbild als Programm in unserer Aout- oder Elf-Datei auf der Festplatte.
+[00:51:33.200 --> 00:51:35.200]  Die müssen wir natürlich nicht nochmal umkopieren,
+[00:51:35.200 --> 00:51:38.200]  sondern da kann das Programm sich das im Prinzip merken.
+[00:51:38.200 --> 00:51:40.200]  Mit der kleinen Besonderheit,
+[00:51:40.200 --> 00:51:44.200]  dass sich so eine Datei natürlich während der Laufzeit des Prozesses ändern kann,
+[00:51:44.200 --> 00:51:48.200]  das heißt also auch da würde das Betriebssystem schon dafür sorgen müssen,
+[00:51:48.200 --> 00:51:54.200]  dass wenn eine Page mal in Benutzung war, sie dann eben auch so ausgelagert wird,
+[00:51:54.200 --> 00:52:00.200]  dass anschließend nicht auf einmal was anderes drin steht.
+[00:52:00.200 --> 00:52:05.200]  So, Referenz-Bit in dieser Implementierung taucht hier gar nicht auf.
+[00:52:05.200 --> 00:52:09.200]  Das kann man über das Valid-Bit dann letztendlich simulieren.
+[00:52:09.200 --> 00:52:13.200]  Das heißt also, in diesem Fall, wenn man das so eindampfen würde,
+[00:52:13.200 --> 00:52:15.200]  könnte der Clockhand-Algorithmus,
+[00:52:15.200 --> 00:52:20.200]  als das Valid-Bit für einen Page-Stabil-Eintrag setzen oder zurücksetzen.
+[00:52:20.200 --> 00:52:23.200]  Das kann man wohl hinkriegen.
+[00:52:23.200 --> 00:52:33.200]  Okay, zusammenfassend, es gibt einen Prozess,
+[00:52:33.200 --> 00:52:36.200]  der heißt auf Unix-Systemen Page-Demen,
+[00:52:36.200 --> 00:52:38.200]  Page-D als Programmname,
+[00:52:38.200 --> 00:52:44.200]  und der würde jetzt im Prinzip mit jeder weiter schalten,
+[00:52:44.200 --> 00:52:47.200]  mit das, was wir Clock-Tick nennen,
+[00:52:47.200 --> 00:52:50.200]  also jetzt nicht im Sinne unserer Systemuhr,
+[00:52:50.200 --> 00:52:53.200]  sondern in den regelmäßigen Abständen,
+[00:52:53.200 --> 00:52:59.200]  in denen dieser Page-Demen dann aktiv wird, den nächsten Page-Stabil anschauen.
+[00:52:59.200 --> 00:53:03.200]  Und die Entscheidungen treffen, finden wir,
+[00:53:03.200 --> 00:53:08.200]  Valid, dann machen wir nichts, wird nur auf 0 zurückgesetzt,
+[00:53:08.200 --> 00:53:12.200]  oder wenn das das Valid-Bit nicht mehr gesetzt ist,
+[00:53:12.200 --> 00:53:16.200]  dann wird dieser Page-Stabil in die Freispeicherliste,
+[00:53:16.200 --> 00:53:18.200]  in dieser Core-Map markiert,
+[00:53:18.200 --> 00:53:25.200]  und gegebenenfalls eben auch wird unser Page-Table Entry aktualisiert,
+[00:53:25.200 --> 00:53:28.200]  um die Page-Stabil-Nummer dort schon mal rauszunehmen.
+[00:53:28.200 --> 00:53:31.200]  Das wäre eine Möglichkeit, wie man das implementieren kann.
+[00:53:31.200 --> 00:53:37.200]  Und dann gibt es eben den großen Bereich, ein Page-Fault-Tritt auf.
+[00:53:37.200 --> 00:53:41.200]  Das passiert ja dann, wenn beim Zugriff auf eine Page,
+[00:53:41.200 --> 00:53:46.200]  die MMO feststellt, dass dieses Valid-Bit gelöscht ist,
+[00:53:46.200 --> 00:53:53.200]  gesagt wird, es gibt keinen Page-Frame im Hauptspeicher, der diese Page enthält,
+[00:53:53.200 --> 00:53:56.200]  und würde dann eben diese Trap auslösen,
+[00:53:56.200 --> 00:54:03.200]  die Page-Fault, um im Betriebssystem Kern die Behandlungsroutine dafür anzuspringen.
+[00:54:03.200 --> 00:54:07.200]  Und die kann jetzt bei dieser Optimierung nachschauen,
+[00:54:07.200 --> 00:54:12.200]  haben wir eine Page-Frame-Nummer,
+[00:54:12.200 --> 00:54:18.200]  also hätten wir praktisch die Page-Frame-Nummer,
+[00:54:18.200 --> 00:54:24.200]  die dort ja drinstehen müsste, eigentlich mit dieser Page belegt,
+[00:54:24.200 --> 00:54:28.200]  dann kann man es abkürzen, das Valid-Bit widersetzen, und es geht weiter.
+[00:54:28.200 --> 00:54:31.200]  Aber wenn nicht, dann müssten wir eben schauen,
+[00:54:31.200 --> 00:54:36.200]  dass wir ein Reclaim machen, entsprechend updaten,
+[00:54:36.200 --> 00:54:41.200]  oder der längste Zweig, der dann eben wirklich ernsthaft lange dauert,
+[00:54:41.200 --> 00:54:46.200]  ist, dass wir wirklich die Page nachladen müssen.
+[00:54:46.200 --> 00:54:49.200]  Dazu müssen wir einen freien Page-Frame finden.
+[00:54:49.200 --> 00:54:53.200]  Gegebenenfalls müssen wir da arbeiten,
+[00:54:53.200 --> 00:55:02.200]  wenn wir gerade was verdrängen oder die Verdrängen bei der Verdrängung,
+[00:55:02.200 --> 00:55:06.200]  da sogar das Modified-Bit oder hier Dirty-Bit genannt gesetzt war,
+[00:55:06.200 --> 00:55:08.200]  müssen noch Dinge rausgeschrieben werden.
+[00:55:08.200 --> 00:55:12.200]  Und dann könnten wir das von der Festplatte oder der SSD,
+[00:55:12.200 --> 00:55:15.200]  also von unserem Massenspeicher, nachladen,
+[00:55:15.200 --> 00:55:17.200]  was in diesen Page-Frame hinein soll,
+[00:55:17.200 --> 00:55:21.200]  was der Prozess gerade benötigt, die entsprechende Page,
+[00:55:21.200 --> 00:55:25.200]  und den Prozess solange schlafen legen, bis das passiert ist.
+[00:55:25.200 --> 00:55:28.200]  Wie gesagt, Massenspeicher, Zugriffen sind immer lange.
+[00:55:28.200 --> 00:55:31.200]  In der Zeit kann die CPU natürlich sehr schön andere Dinge tun.
+[00:55:31.200 --> 00:55:36.200]  Und letztendlich hat der Page-Fold-Händler hier auch gerade nicht so viel zu tun,
+[00:55:36.200 --> 00:55:39.200]  weil er ja auch warten muss, bis die Daten da sind.
+[00:55:39.200 --> 00:55:44.200]  Und wenn ja, dann müssen wir im Prinzip nochmal prüfen,
+[00:55:44.200 --> 00:55:48.200]  hat nicht dummerweise ein anderer Page-Fold an anderer Stelle
+[00:55:48.200 --> 00:55:51.200]  das gerade schon unsere Situation schon wieder so verändert,
+[00:55:51.200 --> 00:55:55.200]  dass der Page-Frame, den wir vorgesehen haben, gar nicht mehr frei ist dafür.
+[00:55:55.200 --> 00:55:58.200]  Dann müssten wir das so lange wiederholen,
+[00:55:58.200 --> 00:56:03.200]  bis wir dann eben wirklich die Page dann auch in einem Page-Frame haben,
+[00:56:03.200 --> 00:56:07.200]  können den in den Page-Stabellen-Eintrag, also können den aktualisieren.
+[00:56:07.200 --> 00:56:12.200]  Und dann geht eben der normale Prozessablauf weiter,
+[00:56:12.200 --> 00:56:18.200]  weil wir ihn dann eben wieder über den Zustand ready to run schedule können.
+[00:56:18.200 --> 00:56:20.200]  Und irgendwann wird er auch running.
+[00:56:20.200 --> 00:56:24.200]  So, das ist also eine relativ teure Operation.
+[00:56:24.200 --> 00:56:29.200]  Und deswegen natürlich immer der Fall, den man quasi vermeiden möchte.
+[00:56:29.200 --> 00:56:33.200]  Natürlich kommt er immer wieder vor, allein schon deswegen,
+[00:56:33.200 --> 00:56:36.200]  weil sich der Working-Set laufender Prozesse ja auch ständig ändert.
+[00:56:36.200 --> 00:56:41.200]  Aber je seltener es vorkommt, desto schneller reagiert unser System.
+[00:56:41.200 --> 00:56:47.200]  Das sind also die Zweige, die man hauptsächlich erreichen möchte,
+[00:56:47.200 --> 00:56:51.200]  hier in Rot gezeigt, also sozusagen die sehr kurzen Wege,
+[00:56:51.200 --> 00:56:55.200]  insbesondere eben darüber realisiert,
+[00:56:55.200 --> 00:56:59.200]  dass man, wenn eine Page nicht schnell genug, also das Well-It-Bit nicht schnell genug,
+[00:56:59.200 --> 00:57:05.200]  wie da eins gesetzt worden ist, man vielleicht zumindest über ein Reklame kommen kann,
+[00:57:05.200 --> 00:57:08.200]  beziehungsweise hier eben festgestellt hat, naja,
+[00:57:08.200 --> 00:57:15.200]  die Page hat eigentlich ihre Pageframe-Nummer sowieso noch in den Page-Table-Eintrag
+[00:57:15.200 --> 00:57:18.200]  und ist noch gar nicht behandelt worden weiter.
+[00:57:18.200 --> 00:57:20.200]  Das wäre eine Möglichkeit.
+[00:57:20.200 --> 00:57:24.200]  Ansonsten machen wir den Umweg über den Reklame.
+[00:57:24.200 --> 00:57:29.200]  So, und das war der teure Weg.
+[00:57:29.200 --> 00:57:36.200]  So, ich hatte schon gesagt, es gibt Situationen,
+[00:57:36.200 --> 00:57:44.200]  wo unser Paging an seine Grenzen stößt, beziehungsweise das Seiten verdrängen
+[00:57:44.200 --> 00:57:51.200]  und das passiert im Prinzip dann, wenn wir viele Prozesse haben,
+[00:57:51.200 --> 00:57:57.200]  deren Summe oder wo die Summe ihrer Working-Sets nicht mehr vollständig in den Speicher passt.
+[00:57:57.200 --> 00:58:01.200]  Das bedeutet ja, dass sie immer wieder Seiten zugreifen,
+[00:58:01.200 --> 00:58:05.200]  die vorher möglicherweise gerade verdrängt worden sind.
+[00:58:05.200 --> 00:58:10.200]  Das bedeutet also, die Page-Faultrate steigt,
+[00:58:10.200 --> 00:58:14.200]  wir müssen immer wieder Dinge aus unserem Massenspeicher besorgen.
+[00:58:14.200 --> 00:58:18.200]  Ich hatte gerade schon mehrfach erwähnt, das ist teuer, das dauert lange.
+[00:58:18.200 --> 00:58:23.200]  Und wenn wir das tun, kann sogar noch währenddessen,
+[00:58:23.200 --> 00:58:29.200]  aber zweifel ansonsten kurz nachdem diese Page dann auch benutzt worden ist,
+[00:58:29.200 --> 00:58:32.200]  sie vielleicht schon wieder rausfliegen.
+[00:58:32.200 --> 00:58:37.200]  Man nennt das Seitenflattern, weil eben dadurch, dass wir ja viele Prozesse haben,
+[00:58:37.200 --> 00:58:41.200]  die das betrifft, deren benutzte Seiten immer wieder rausfliegen,
+[00:58:41.200 --> 00:58:43.200]  immer wieder reingeladen werden müssen.
+[00:58:43.200 --> 00:58:48.200]  Und das natürlich dadurch, dass diese Prozesse dann ja auch immer in den Slipzustand gehen,
+[00:58:48.200 --> 00:58:52.200]  bis dieses Nachladen passiert ist, dann dazu führt,
+[00:58:52.200 --> 00:58:55.200]  dass das System eigentlich nur noch Festplattenoperationen,
+[00:58:55.200 --> 00:58:59.200]  zum Beispiel in massenspeicher Operationen macht.
+[00:58:59.200 --> 00:59:04.200]  So, und das Schlimme ist, weil massenspeicher langsam ist,
+[00:59:04.200 --> 00:59:10.200]  kommen wir nicht hinterher und bremsen das gesamte System damit aus,
+[00:59:10.200 --> 00:59:14.200]  dass es ja alle diese laufenden Prozesse, die irgendwas tun wollen,
+[00:59:14.200 --> 00:59:17.200]  nicht mehr so schnell abarbeiten kann.
+[00:59:17.200 --> 00:59:23.200]  Und ja, damit eben die Festplatten,
+[00:59:23.200 --> 00:59:27.200]  es gibt ja manchmal so eine LED, die zeigt, dass gerade ein Festplattenzugriff stattfindet,
+[00:59:27.200 --> 00:59:32.200]  die hört gar nicht mehr auf zu blinken, bzw. blinkt so schnell,
+[00:59:32.200 --> 00:59:34.200]  dass das dann eigentlich durchgehend an ist.
+[00:59:34.200 --> 00:59:38.200]  Daran sieht man, dass diese Situation eingetreten ist
+[00:59:38.200 --> 00:59:41.200]  und das Betriebssystem muss jetzt irgendwie versuchen,
+[00:59:41.200 --> 00:59:45.200]  dafür zu sorgen, dass das System wieder stabil läuft.
+[00:59:45.200 --> 00:59:48.200]  Denn in der Zeit betrifft das ja unter Umständen,
+[00:59:48.200 --> 00:59:51.200]  auch zum Beispiel die Prozesse für Nutzerinteraktionen.
+[00:59:51.200 --> 00:59:55.200]  Die werden ja letztendlich genauso behandelt wie die anderen laufenden Prozesse.
+[00:59:55.200 --> 00:59:59.200]  Das heißt, wenn ich versuche, im Prozess abzubrechen
+[00:59:59.200 --> 01:00:07.200]  oder mit der Maus auf das Widget zum Schließen meiner Anwendung zu gehen,
+[01:00:07.200 --> 01:00:12.200]  dann eben nur noch sehr träge reagiert, weil das System nicht hinterherkommt.
+[01:00:12.200 --> 01:00:15.200]  Und die einzige Abhilfe, die man hier schaffen kann,
+[01:00:15.200 --> 01:00:21.200]  ist die Anzahl dieser Prozesse, die gerade das System lahmlegen, runterzufahren.
+[01:00:21.200 --> 01:00:25.200]  Ein Beispiel habe ich genannt, wenn ich als Nutzerin sehe,
+[01:00:25.200 --> 01:00:27.200]  dass mein System nicht mehr reagiert,
+[01:00:27.200 --> 01:00:30.200]  dann versuche ich vielleicht, Prozesse abzubrechen.
+[01:00:30.200 --> 01:00:35.200]  Aber das Betriebssystem kann diesen Vorgang auch unterstützen,
+[01:00:35.200 --> 01:00:40.200]  indem es eben dafür sorgt, dass bestimmte Prozesse ausgelagert werden.
+[01:00:40.200 --> 01:00:44.200]  Das heißt, also die werden erst mal gar nicht wieder aufgeweckt nach ihrem PageFold.
+[01:00:44.200 --> 01:00:49.200]  Und das bedeutet auch, dass die PageTrams, die sie belegen würden,
+[01:00:49.200 --> 01:00:52.200]  nach kurzer Zeit als freimarkiert werden.
+[01:00:52.200 --> 01:00:57.200]  Und dann eben für die anderen Prozesse, die noch weiterlaufen dürfen,
+[01:00:57.200 --> 01:01:03.200]  dann ja so ein bisschen Ausweichplatz geben,
+[01:01:03.200 --> 01:01:06.200]  wo wir dann vielleicht, wenn wir das lang genug machen,
+[01:01:06.200 --> 01:01:10.200]  die WorkingSets, der noch dann wirklich betrachteten Prozesse,
+[01:01:10.200 --> 01:01:13.200]  die also wirklich dann immer noch ready to run,
+[01:01:13.200 --> 01:01:16.200]  beziehungsweise running sind, dann auch ausreichen.
+[01:01:16.200 --> 01:01:19.200]  Man nennt diesen Mechanismus Swapping,
+[01:01:19.200 --> 01:01:25.200]  also gesamte Prozesse, die eigentlich ready to run sind,
+[01:01:25.200 --> 01:01:31.200]  aber nicht mehr mit allen ihren WorkingSets in den Hauptspeicher passen,
+[01:01:31.200 --> 01:01:37.200]  davon dann eben einzelne Prozesse ausgelagert und ausgebremst werden.
+[01:01:37.200 --> 01:01:39.200]  Also was kann man da machen,
+[01:01:39.200 --> 01:01:43.200]  wenn Prozesse im Prinzip noch laufen
+[01:01:43.200 --> 01:01:46.200]  und irgendwie auch so viel tun,
+[01:01:46.200 --> 01:01:55.200]  dass die Pages, also die WorkingSet noch als aktiv erscheinen.
+[01:01:55.200 --> 01:01:58.200]  Wenn die also irgendwie länger inaktiv waren,
+[01:01:58.200 --> 01:02:02.200]  dann kann man vielleicht versuchen, die als Erstes raus zu swappen.
+[01:02:02.200 --> 01:02:08.200]  Man könnte sagen, wenn ein Prozess sehr viele PageTrams belegt hat,
+[01:02:08.200 --> 01:02:10.200]  also im Speicher sehr großes im Moment,
+[01:02:10.200 --> 01:02:14.200]  wenn man den mal kurz unterbrechen würde
+[01:02:14.200 --> 01:02:16.200]  und erst später weiterlaufen lässt,
+[01:02:16.200 --> 01:02:18.200]  dann hat man auf einmal viele freie PageTrams.
+[01:02:18.200 --> 01:02:20.200]  Das kann also nützlich sein.
+[01:02:20.200 --> 01:02:22.200]  Hat aber eben das Problem,
+[01:02:22.200 --> 01:02:24.200]  dass wir natürlich gerade als Menschen,
+[01:02:24.200 --> 01:02:26.200]  die vor dem Computer sitzen,
+[01:02:26.200 --> 01:02:29.200]  erwarten, dass ein System nicht träge erscheint.
+[01:02:29.200 --> 01:02:34.200]  Das heißt also, die Prozesse, die für Nutzerinnen Interaktion sorgen,
+[01:02:34.200 --> 01:02:39.200]  die sollten eigentlich zumindest schnell genug antworten können,
+[01:02:39.200 --> 01:02:43.200]  also die komplett raus zu pagen, ist vielleicht nicht so gut.
+[01:02:43.200 --> 01:02:45.200]  Das bedeutet eben auch,
+[01:02:45.200 --> 01:02:47.200]  dass man das schlecht vorhersehen kann,
+[01:02:47.200 --> 01:02:52.200]  dass das Betriebssystem Vennis dieses Swapping macht,
+[01:02:52.200 --> 01:02:57.200]  die ausgelagerten Prozesse dann auch tatsächlich nicht gelegentlich mal ändert,
+[01:02:57.200 --> 01:03:01.200]  damit das System trotzdem irgendwie weiterläuft.
+[01:03:04.200 --> 01:03:10.200]  So, damit haben wir eine Ergänzung zu unserer Grafik der Prozesszustände.
+[01:03:10.200 --> 01:03:13.200]  Die war schon relativ voll, also alles, was wir hier oben hatten,
+[01:03:13.200 --> 01:03:15.200]  haben wir im Prinzip schon gesehen.
+[01:03:15.200 --> 01:03:19.200]  Und wir haben jetzt letztendlich unseren,
+[01:03:19.200 --> 01:03:24.200]  noch eine Ergänzung hier.
+[01:03:24.200 --> 01:03:28.200]  Prozesse können jetzt nicht nur blocked oder es liebt sein,
+[01:03:28.200 --> 01:03:30.200]  weil sie auf ein Ereignis warten,
+[01:03:30.200 --> 01:03:35.200]  sondern sie können eben als Swap markiert werden,
+[01:03:35.200 --> 01:03:38.200]  wenn das Betriebssystem sie rausswappen musste,
+[01:03:38.200 --> 01:03:42.200]  um dieses Seitenflattern oder Frushing in den Griff zu kriegen.
+[01:03:42.200 --> 01:03:45.200]  Und wenn sie dann wieder aufgeweckt werden,
+[01:03:45.200 --> 01:03:48.200]  dann sind sie natürlich erstmal ready to run,
+[01:03:48.200 --> 01:03:52.200]  aber sind ja komplett immer noch ausgelagert.
+[01:03:52.200 --> 01:03:57.200]  Das heißt also, ein nächster Schritt wäre dann eben das Swap in,
+[01:03:57.200 --> 01:04:01.200]  um sie dann auch wirklich in die Run Queue zu übernehmen.
+[01:04:01.200 --> 01:04:05.200]  Und auch da kann es natürlich sein, im ungünstigsten Falle,
+[01:04:05.200 --> 01:04:10.200]  dass wir das Seitenflattern bekommen und auch Prozesse,
+[01:04:10.200 --> 01:04:13.200]  die gerade in der Run Queue sind,
+[01:04:13.200 --> 01:04:15.200]  die also eigentlich gescalierelt werden sollten,
+[01:04:15.200 --> 01:04:17.200]  ausswappen müssen,
+[01:04:17.200 --> 01:04:21.200]  dann werden die eben als ready to run,
+[01:04:21.200 --> 01:04:26.200]  Swap auch gekennzeichnet sind in dem Zustand und sobald das System wieder geht,
+[01:04:26.200 --> 01:04:29.200]  das System wieder genügend Ressourcen zur Verfügung hat,
+[01:04:29.200 --> 01:04:33.200]  um die Working Sets im Hauptspeicher unterzubringen,
+[01:04:33.200 --> 01:04:37.200]  kann man natürlich die dann auch direkt wieder reinswappen,
+[01:04:37.200 --> 01:04:39.200]  also wieder dafür sorgen,
+[01:04:39.200 --> 01:04:42.200]  dass sie dann auch am Scheduling teilnehmen.
+[01:04:42.200 --> 01:04:49.200]  So ein Wort noch zur Seitengröße,
+[01:04:49.200 --> 01:04:52.200]  ich habe einfach immer gesagt, für Kibibite,
+[01:04:52.200 --> 01:04:56.200]  das hat letztendlich historische Gründe,
+[01:04:56.200 --> 01:05:01.200]  wenn wir relativ kleine Prozesse haben,
+[01:05:01.200 --> 01:05:03.200]  würde das ja bedeuten,
+[01:05:03.200 --> 01:05:07.200]  dass wir Pages in den Hauptspeicher laden,
+[01:05:07.200 --> 01:05:09.200]  die vielleicht gar nicht voll sind,
+[01:05:09.200 --> 01:05:13.200]  das heißt, da hätten wir dann auf einmal interne Fragmentierung.
+[01:05:13.200 --> 01:05:15.200]  Ein kleines Hello World,
+[01:05:15.200 --> 01:05:19.200]  hat ein Datensegment, wo dann eben die Zeichenkette Hello World drin steht,
+[01:05:19.200 --> 01:05:24.200]  denen da vielleicht noch ein paar globale Daten für die Ausgabe auf der Konsole,
+[01:05:24.200 --> 01:05:27.200]  aber im Großen und Ganzen war es das dann auch schon,
+[01:05:27.200 --> 01:05:30.200]  das sind bei Weitem keine 4000 Bytes,
+[01:05:30.200 --> 01:05:32.200]  und da könnte man auf die Idee kommen,
+[01:05:32.200 --> 01:05:36.200]  dass man die Page Größe eigentlich kleiner machen möchte,
+[01:05:36.200 --> 01:05:38.200]  hat dann aber natürlich das Problem,
+[01:05:38.200 --> 01:05:42.200]  bei kleinerer Page Größe hat man automatisch ja auch eine kleinere Page Frame Größe,
+[01:05:42.200 --> 01:05:44.200]  weil das System nur funktioniert,
+[01:05:44.200 --> 01:05:47.200]  wenn diese beiden Werte gleich sind,
+[01:05:47.200 --> 01:05:49.200]  und sehr lange tabellen,
+[01:05:49.200 --> 01:05:52.200]  und natürlich auch für den Clockhand Algorithmus,
+[01:05:52.200 --> 01:05:55.200]  sehr viele, ja,
+[01:05:55.200 --> 01:05:58.200]  durch sehr viele Page Frames dann auf einmal durchgehen,
+[01:05:58.200 --> 01:06:02.200]  und potenziell eben auch mehr Platteninteraktionen machen,
+[01:06:02.200 --> 01:06:07.200]  weil man dann eben kleinere Blöcke bei Bedarf rauswirft
+[01:06:07.200 --> 01:06:09.200]  und wieder nachladen muss.
+[01:06:09.200 --> 01:06:14.200]  Das heißt also, zu klein sollte die Seitengröße am besten nicht sein,
+[01:06:14.200 --> 01:06:19.200]  wenn wir sie zu groß machen, habe ich gerade schon gesagt,
+[01:06:19.200 --> 01:06:22.200]  dann bekommen wir interne Fragmentierung,
+[01:06:22.200 --> 01:06:25.200]  bzw. die bekommen wir eigentlich sowieso,
+[01:06:25.200 --> 01:06:28.200]  weil natürlich nicht immer jede Page komplett ausgefüllt ist,
+[01:06:28.200 --> 01:06:32.200]  aber der Prozentsatz des verschenkten Speicherplatzes,
+[01:06:32.200 --> 01:06:34.200]  der würde dann steigen,
+[01:06:34.200 --> 01:06:40.200]  und wir eben relativ viele Teile unseres Programms
+[01:06:40.200 --> 01:06:42.200]  gerade in einer Page haben,
+[01:06:42.200 --> 01:06:45.200]  die gar nicht zum Working Set gehören.
+[01:06:45.200 --> 01:06:48.200]  Das heißt, da muss man so ein bisschen auch,
+[01:06:48.200 --> 01:06:51.200]  je nachdem, was das System denn tun soll,
+[01:06:51.200 --> 01:06:53.200]  da haben manchmal spezialisierte Systeme,
+[01:06:53.200 --> 01:06:55.200]  irgendwelche Server, die im Netz sind,
+[01:06:55.200 --> 01:06:58.200]  die können vielleicht dann andere Seitengrößen haben,
+[01:06:58.200 --> 01:07:01.200]  als wer auf unserem Laptop von dem nicht so ganz klar ist,
+[01:07:01.200 --> 01:07:04.200]  was für Arten von Prozessen da jetzt ständig laufen,
+[01:07:04.200 --> 01:07:09.200]  aber da könnte man dann natürlich eben auch über andere Seitengrößen nachdenken,
+[01:07:09.200 --> 01:07:12.200]  wo es gerade sinnvoll ist.
+[01:07:12.200 --> 01:07:16.200]  Also weniger als 4 Kibibytes sehen wir selten,
+[01:07:16.200 --> 01:07:21.200]  und mehr eigentlich normalerweise auch nicht so oft,
+[01:07:21.200 --> 01:07:23.200]  denn ein weiterer Aspekt ist,
+[01:07:23.200 --> 01:07:27.200]  dass wir demnächst noch ein bisschen mehr
+[01:07:27.200 --> 01:07:29.200]  über den Massenspeicher und die Organisation
+[01:07:29.200 --> 01:07:33.200]  unserer Dateien für Massenspeicher sprechen.
+[01:07:33.200 --> 01:07:37.200]  Und dort ist es so, dass die Blockgröße,
+[01:07:37.200 --> 01:07:41.200]  also die logische Strukturierungseinheit,
+[01:07:41.200 --> 01:07:43.200]  die oft benutzt wird,
+[01:07:43.200 --> 01:07:46.200]  um Daten auf Massenspeicher zu speichern,
+[01:07:46.200 --> 01:07:51.200]  auch gerne 4 Kibibytes beträgt,
+[01:07:51.200 --> 01:07:54.200]  sodass wir da eine sehr gute Korrelation zwischen
+[01:07:54.200 --> 01:07:57.200]  Page-Größe und Blockgröße auf dem Massenspeicher haben,
+[01:07:57.200 --> 01:08:00.200]  das natürlich die Verwaltung wiederum der Daten,
+[01:08:00.200 --> 01:08:03.200]  die wir auf dem Massenspeicher auslagern müssen,
+[01:08:03.200 --> 01:08:05.200]  auch vereinfacht.
+[01:08:05.200 --> 01:08:07.200]  Deswegen wählt man das gerne gleich
+[01:08:07.200 --> 01:08:09.200]  und der Betriebssystemchode in Linux zum Beispiel,
+[01:08:09.200 --> 01:08:14.200]  der ist sehr eng mit genau dieser Blockgröße verknüpft.
+[01:08:14.200 --> 01:08:20.200]  So, dann kann man auch darüber nachdenken,
+[01:08:20.200 --> 01:08:26.200]  wie man das ganze System noch ein kleines bisschen optimieren kann.
+[01:08:26.200 --> 01:08:28.200]  Ich hatte schon gesagt,
+[01:08:28.200 --> 01:08:31.200]  wenn wir keine freispeichere Reserve,
+[01:08:31.200 --> 01:08:33.200]  also keine Reserve,
+[01:08:33.200 --> 01:08:37.200]  von als freimarkierten Page Frames uns anlegen
+[01:08:37.200 --> 01:08:40.200]  oder so viel Bedarf gerade besteht,
+[01:08:40.200 --> 01:08:42.200]  dass der unser Clockhand nicht hinterhergekommen ist,
+[01:08:42.200 --> 01:08:45.200]  auch genügend freizumarkieren,
+[01:08:45.200 --> 01:08:47.200]  dann haben wir die Situation,
+[01:08:47.200 --> 01:08:50.200]  dass wir bei Bedarf, also on-demand Paging, müssen.
+[01:08:50.200 --> 01:08:52.200]  Also, wenn der Page Vault auftritt,
+[01:08:52.200 --> 01:08:55.200]  wir haben keinen freien Page Frame in unserer Liste,
+[01:08:55.200 --> 01:08:58.200]  dann müssen wir so lange weiter Clockhand durchgehen
+[01:08:58.200 --> 01:09:00.200]  und valid-bit-slöschen,
+[01:09:00.200 --> 01:09:05.200]  bis wir dann auch ein Page Frame als frei erkennen
+[01:09:05.200 --> 01:09:08.200]  und würden den dann eben freimachen müssen.
+[01:09:08.200 --> 01:09:10.200]  Das ist ja die Situation,
+[01:09:10.200 --> 01:09:11.200]  von der ich gesagt hatte,
+[01:09:11.200 --> 01:09:13.200]  dass wir sie eigentlich vermeiden möchten.
+[01:09:13.200 --> 01:09:17.200]  Was man machen kann,
+[01:09:17.200 --> 01:09:21.200]  ist, dass wenn genügend Page Frames frei sind,
+[01:09:21.200 --> 01:09:22.200]  man davon ausgeht,
+[01:09:22.200 --> 01:09:25.200]  wenn sich so ein Working Set durch das Textsegment,
+[01:09:25.200 --> 01:09:28.200]  also durch den Programmcode, wühlt,
+[01:09:28.200 --> 01:09:30.200]  dass man dann, was in der nächsten Page kommt,
+[01:09:30.200 --> 01:09:32.200]  vielleicht auch benötigt,
+[01:09:32.200 --> 01:09:34.200]  dann kann man die natürlich schon mal laden.
+[01:09:34.200 --> 01:09:36.200]  Pre-Fetching für das Datensegment
+[01:09:36.200 --> 01:09:40.200]  und für den Stack möglicherweise auch sinnvoll nutzbar.
+[01:09:40.200 --> 01:09:43.200]  Also, wenn wir feststellen,
+[01:09:43.200 --> 01:09:45.200]  System ist wenig belastet,
+[01:09:45.200 --> 01:09:49.200]  wir kommen eigentlich auf eine relativ hohe Freispeicher-Reserve,
+[01:09:49.200 --> 01:09:52.200]  dann kann man einfach mal mehr Pages
+[01:09:52.200 --> 01:09:55.200]  für das, für den laufenden Prozess mit einladen,
+[01:09:55.200 --> 01:10:00.200]  als man eigentlich nach diesem Mechanismus gerade bräuchte.
+[01:10:00.200 --> 01:10:05.200]  Und im Prinzip, wenn man Seitenflattern hatte
+[01:10:05.200 --> 01:10:10.200]  und ein Prozess, nachdem er rausgeswobbt worden ist,
+[01:10:10.200 --> 01:10:11.200]  jetzt wieder reinlädt,
+[01:10:11.200 --> 01:10:14.200]  dann kann man natürlich das so machen,
+[01:10:14.200 --> 01:10:16.200]  dass man nicht auf den Page-Fault wartet,
+[01:10:16.200 --> 01:10:17.200]  sondern weiß,
+[01:10:17.200 --> 01:10:19.200]  dass was ich rausgeworfen habe,
+[01:10:19.200 --> 01:10:21.200]  war ja vorher, Working Set, dieses Prozesses
+[01:10:21.200 --> 01:10:25.200]  und ist dann quasi auch komplett wieder einladen,
+[01:10:25.200 --> 01:10:28.200]  das sogenannte Pre-Paging, was praktisch steht.
+[01:10:28.200 --> 01:10:32.200]  Unwillkürlich auftreten den Page-Faults
+[01:10:32.200 --> 01:10:35.200]  für den nächsten Moment, wenn dieser Prozess arbeitet,
+[01:10:35.200 --> 01:10:39.200]  dann ja so ein bisschen hilft zu minimieren.
+[01:10:39.200 --> 01:10:46.200]  So, dann hatte ich gesagt, Betriebssystem hat natürlich
+[01:10:46.200 --> 01:10:49.200]  Datenstrukturen, die nicht im Paging unterliegen sollten,
+[01:10:49.200 --> 01:10:52.200]  da würde man Pages dann, oder Bereiche,
+[01:10:52.200 --> 01:10:56.200]  als nicht dem Paging unterliegend markieren,
+[01:10:56.200 --> 01:10:59.200]  dann vielleicht alle Dinge,
+[01:10:59.200 --> 01:11:02.200]  die im Betriebssystem gerade benutzt werden,
+[01:11:02.200 --> 01:11:05.200]  um zum Beispiel mit dem Massenspeicher zu interagieren.
+[01:11:05.200 --> 01:11:06.200]  Da gibt es Puffer,
+[01:11:06.200 --> 01:11:08.200]  weil wir im Anwendungsprogramm
+[01:11:08.200 --> 01:11:10.200]  typischerweise in den Schnittstelle haben,
+[01:11:10.200 --> 01:11:12.200]  die einen Weitstrom übergibt.
+[01:11:12.200 --> 01:11:14.200]  Aber wie ich gerade schon gesagt habe,
+[01:11:14.200 --> 01:11:16.200]  unser Dateisystem so organisiert ist,
+[01:11:16.200 --> 01:11:19.200]  dass wir dort Blockweise lesen und schreiben,
+[01:11:19.200 --> 01:11:22.200]  und deswegen braucht das Betriebssystem interne Puffer,
+[01:11:22.200 --> 01:11:24.200]  um diese Abbildung vornehmen zu können,
+[01:11:24.200 --> 01:11:27.200]  und die will man natürlich auch nicht rauspagen.
+[01:11:27.200 --> 01:11:30.200]  Und dann eben diese Spezialbeispiele,
+[01:11:30.200 --> 01:11:34.200]  die ich genannt habe, für Daten, Banken oder ähnliches,
+[01:11:34.200 --> 01:11:36.200]  möchte man das möglicherweise auch eben
+[01:11:36.200 --> 01:11:40.200]  seiten als nicht dem Paging unterliegend markieren.
+[01:11:40.200 --> 01:11:45.200]  So, und schließlich noch eine Klinik,
+[01:11:45.200 --> 01:11:47.200]  eine kleine technische Betrachtung.
+[01:11:47.200 --> 01:11:50.200]  Ich habe gesagt, Page-Stabellen werden ziemlich lang.
+[01:11:50.200 --> 01:11:52.200]  Und das bedeutet natürlich,
+[01:11:52.200 --> 01:11:57.200]  dass wir sie im Hauptspeicher unterbringen müssen
+[01:11:57.200 --> 01:12:02.200]  und für jede Manipulation einer Page-Stabelle
+[01:12:02.200 --> 01:12:04.200]  einen zusätzlichen Speicherzugriff bekommen,
+[01:12:04.200 --> 01:12:05.200]  oder sogar mehrere,
+[01:12:05.200 --> 01:12:07.200]  wenn wir erst lesen und dann schreiben müssen.
+[01:12:07.200 --> 01:12:09.200]  Und das ist natürlich langsam.
+[01:12:09.200 --> 01:12:11.200]  Da hatte ich schon angedeutet,
+[01:12:11.200 --> 01:12:15.200]  vielleicht kann man bestimmte Hardware-Bausteine,
+[01:12:15.200 --> 01:12:18.200]  Caches für so etwas nutzen.
+[01:12:18.200 --> 01:12:21.200]  Und da ist natürlich so ein bisschen das Problem.
+[01:12:21.200 --> 01:12:26.200]  Alle Page-Stabellen für alle Prozesse sind relativ groß.
+[01:12:26.200 --> 01:12:28.200]  Wir hatten gerade schon überlegt,
+[01:12:28.200 --> 01:12:31.200]  wie praktisch die Einträge für Page-Films sein könnten.
+[01:12:31.200 --> 01:12:33.200]  Der virtuelle Adressraum eines Prozesses
+[01:12:33.200 --> 01:12:36.200]  ist natürlich im Prinzip beliebig groß
+[01:12:36.200 --> 01:12:39.200]  bei 64-Bit-Adressierwarkheit, die wir haben.
+[01:12:39.200 --> 01:12:42.200]  Das heißt, wir würden praktisch einen Cash haben,
+[01:12:42.200 --> 01:12:44.200]  der immer wieder befüllt wird
+[01:12:44.200 --> 01:12:46.200]  oder sukzessive befüllt wird,
+[01:12:46.200 --> 01:12:51.200]  wenn der Kontext eines Prozesses zu einem anderen gewechselt wird.
+[01:12:51.200 --> 01:12:55.200]  Das würde man dann entsprechend dort mit abdecken.
+[01:12:55.200 --> 01:13:03.200]  Und kann aber eben auch hier das Lokalitätsprinzip letztendlich
+[01:13:03.200 --> 01:13:06.200]  sich zu Nutze machen, weil natürlich auch da gilt,
+[01:13:06.200 --> 01:13:10.200]  die gesamte Page-Stabelle ist ja eigentlich nie in Benutzung,
+[01:13:10.200 --> 01:13:12.200]  sondern immer nur der Teil,
+[01:13:12.200 --> 01:13:15.200]  der für die betreffenden Seiten gerade relevant ist.
+[01:13:15.200 --> 01:13:19.200]  Und das könnte man sich jetzt eben letztendlich so vorstellen,
+[01:13:19.200 --> 01:13:21.200]  wie ein Cash, der von der MMO,
+[01:13:21.200 --> 01:13:25.200]  immer wenn es einen Zugriff auf eine Adresse gibt,
+[01:13:25.200 --> 01:13:27.200]  letztendlich verwendet wird,
+[01:13:27.200 --> 01:13:31.200]  wenn wir den Eintrag in unserem Cash haben,
+[01:13:31.200 --> 01:13:34.200]  den Page-Stabelleneintrag, um den es gerade geht,
+[01:13:34.200 --> 01:13:36.200]  dann sind wir fertig.
+[01:13:36.200 --> 01:13:39.200]  Dann passiert diese sehr einfache Adressberechnung,
+[01:13:39.200 --> 01:13:44.200]  der einfach nur den Anteil der Page-Nummer
+[01:13:44.200 --> 01:13:46.200]  in meinem Page-Stabelleneintrag
+[01:13:46.200 --> 01:13:52.200]  gegen den der Page-Fremdnummer ersetzen muss.
+[01:13:52.200 --> 01:13:54.200]  Wenn wir das nicht haben,
+[01:13:54.200 --> 01:13:58.200]  dann bleibt nichts anderes als ein Hauptspeicherzugriff zu machen,
+[01:13:58.200 --> 01:14:03.200]  um den Eintrag aus der Page-Stabelle zu bekommen,
+[01:14:03.200 --> 01:14:05.200]  den wir benötigen.
+[01:14:05.200 --> 01:14:07.200]  Und dann müsste man jetzt im Prinzip überlegen,
+[01:14:07.200 --> 01:14:09.200]  wie geht das wieder rum?
+[01:14:09.200 --> 01:14:12.200]  Also was muss man da eigentlich verdrängen?
+[01:14:12.200 --> 01:14:14.200]  Wie muss man damit jetzt umgehen,
+[01:14:14.200 --> 01:14:16.200]  dass man einen neuen Eintrag braucht,
+[01:14:16.200 --> 01:14:18.200]  aber gar nicht in den Cash schreibt,
+[01:14:18.200 --> 01:14:20.200]  aber gar nicht weiß,
+[01:14:20.200 --> 01:14:21.200]  welches die Einträge sind,
+[01:14:21.200 --> 01:14:24.200]  die man anschließend nicht mehr braucht.
+[01:14:24.200 --> 01:14:27.200]  Was man deswegen hat,
+[01:14:27.200 --> 01:14:30.200]  ist ein speziellen Speicherbaustein,
+[01:14:30.200 --> 01:14:32.200]  den Translation Localsite Buffer,
+[01:14:32.200 --> 01:14:36.200]  der als Assoziativspeicher arbeitet,
+[01:14:36.200 --> 01:14:38.200]  wo man letztendlich nicht über die,
+[01:14:38.200 --> 01:14:40.200]  nicht eine Tabelle hat,
+[01:14:40.200 --> 01:14:43.200]  die man über die Seitennummer allein indiziert,
+[01:14:43.200 --> 01:14:45.200]  und dann hätte man entsprechend viele Einträge,
+[01:14:45.200 --> 01:14:48.200]  sondern ein Assoziativspeicher,
+[01:14:48.200 --> 01:14:51.200]  der man eine bestimmte Seitennummer befragt,
+[01:14:51.200 --> 01:14:55.200]  praktisch auf alle Einträge gleichzeitig guckt,
+[01:14:55.200 --> 01:14:57.200]  und mir den liefert,
+[01:14:57.200 --> 01:14:59.200]  wo dann eben in einem Teil dieses Eintrags,
+[01:14:59.200 --> 01:15:01.200]  die entsprechende gesuchte Seitennummer steht,
+[01:15:01.200 --> 01:15:04.200]  das wäre dann so ähnlich wie eine Hashmap,
+[01:15:04.200 --> 01:15:07.200]  die macht das ja über Schlüsselberechnungen und schaut nach,
+[01:15:07.200 --> 01:15:10.200]  und das können wir im Prinzip in Hardware nachbauen,
+[01:15:10.200 --> 01:15:13.200]  und würden dann bei diesem Eintrag,
+[01:15:13.200 --> 01:15:15.200]  quasi über diesen Filter,
+[01:15:15.200 --> 01:15:21.200]  genau die Zeile bekommen mit ihren restlichen Einträgen,
+[01:15:21.200 --> 01:15:23.200]  wo die entsprechende Seitennummer
+[01:15:23.200 --> 01:15:29.200]  dann eben ein Teil dieser Cashline ausgemacht hat.
+[01:15:29.200 --> 01:15:33.200]  Translation, Look-a-Side-Buffer oder TLB.
+[01:15:33.200 --> 01:15:40.200]  So nochmal ein kurzer Rückblick.
+[01:15:40.200 --> 01:15:45.200]  Wir hatten ja angefangen mit der Segmentierung,
+[01:15:45.200 --> 01:15:50.200]  und die haben wir irgendwie beim Paging im Hinterkopf auch noch gehabt,
+[01:15:50.200 --> 01:15:54.200]  weil wir gesagt haben, unser Working-Set besteht ja normalerweise
+[01:15:54.200 --> 01:15:56.200]  aus mehreren Teilen,
+[01:15:56.200 --> 01:15:59.200]  nämlich Teilen für den Programm-Code aus dem Text-Segment,
+[01:15:59.200 --> 01:16:01.200]  der gerade ausgeführt wird,
+[01:16:01.200 --> 01:16:06.200]  eventuell benutztem Daten aus dem Datensegment,
+[01:16:06.200 --> 01:16:10.200]  und dann ganz natürlich noch den aktuellen Stack-Frame,
+[01:16:10.200 --> 01:16:14.200]  beziehungsweise die Teile, die gerade eben auf dem Stack liegen,
+[01:16:14.200 --> 01:16:18.200]  und dafür deswegen für das Programm interessant sind.
+[01:16:18.200 --> 01:16:23.200]  Und diese Unterscheidung haben wir ja eigentlich
+[01:16:23.200 --> 01:16:27.200]  durch das Aufteilen in feste Seitengrößen,
+[01:16:27.200 --> 01:16:31.200]  wo wir eben dieses vier-kebibyte-Raster hier einmal drübergelegt haben,
+[01:16:31.200 --> 01:16:33.200]  ja wiederum unterbrochen.
+[01:16:33.200 --> 01:16:37.200]  Das heißt also, zum einen bekommen wir Grenzen,
+[01:16:37.200 --> 01:16:39.200]  wo dann auf einmal Text-Segment und Datensegment
+[01:16:39.200 --> 01:16:42.200]  vielleicht gemeinsam in so einer Page liegen,
+[01:16:42.200 --> 01:16:45.200]  dann eben Teile wie hier, die nicht ausgefüllt sind,
+[01:16:45.200 --> 01:16:47.200]  oder da oben bei dem Stack auch.
+[01:16:47.200 --> 01:16:50.200]  Das heißt also, die ganze Logik ist damit
+[01:16:50.200 --> 01:16:53.200]  erst mal wieder aufgegeben worden.
+[01:16:53.200 --> 01:16:57.200]  Und das nutzt man jetzt wiederum aus,
+[01:16:57.200 --> 01:17:00.200]  um unsere langen Adressen,
+[01:17:00.200 --> 01:17:03.200]  ich hatte gesagt, auf modernen 64-Bit-Prozessoren
+[01:17:03.200 --> 01:17:08.200]  haben wir typischerweise eben auch eine Adressgröße von 64-Bit,
+[01:17:08.200 --> 01:17:11.200]  dann eben ein bisschen unterstrukturieren zu können.
+[01:17:11.200 --> 01:17:14.200]  Und sprünglich gehen wir ja davon aus,
+[01:17:14.200 --> 01:17:17.200]  wir haben einen Teil Seitennummer
+[01:17:17.200 --> 01:17:22.200]  und einen Teil des Offsets innerhalb der Seite,
+[01:17:22.200 --> 01:17:28.200]  die untersten 12-Bit bei 4096-Bit-Page-Größe.
+[01:17:28.200 --> 01:17:32.200]  Letztendlich könnte man jetzt diese Seitennummer
+[01:17:32.200 --> 01:17:35.200]  noch ein kleines bisschen unterstrukturieren,
+[01:17:35.200 --> 01:17:37.200]  um dann nicht in eine Page-Stabelle
+[01:17:37.200 --> 01:17:39.200]  für diesen Prozess gucken zu müssen,
+[01:17:39.200 --> 01:17:41.200]  sondern erst mal die Tabelle auszuwählen,
+[01:17:41.200 --> 01:17:45.200]  die für die jeweilige Region sinnvoll ist.
+[01:17:45.200 --> 01:17:48.200]  Also letztendlich haben wir auch hier eine durchgehende Nummer,
+[01:17:48.200 --> 01:17:51.200]  aber wir können zum Beispiel die obersten 10-Bits
+[01:17:51.200 --> 01:17:55.200]  als Region interpretieren,
+[01:17:55.200 --> 01:18:00.200]  also eben vielleicht für Stack, Daten und Textsegment.
+[01:18:00.200 --> 01:18:04.200]  Und die mittleren Bits, also das von der Seitennummer,
+[01:18:04.200 --> 01:18:06.200]  dann die unteren 10-Bits in diesem Beispiel,
+[01:18:06.200 --> 01:18:09.200]  weil wir mit 32-Bit-Adressen dort gerade arbeiten,
+[01:18:09.200 --> 01:18:13.200]  hätten wir dann eben als Seite innerhalb der Region,
+[01:18:13.200 --> 01:18:16.200]  also als Index in die Tabelle,
+[01:18:16.200 --> 01:18:19.200]  die wir für diese jeweilige Region führen.
+[01:18:19.200 --> 01:18:21.200]  Und das würde eben bedeuten,
+[01:18:21.200 --> 01:18:23.200]  dass wir nicht eine Tabelle haben,
+[01:18:23.200 --> 01:18:25.200]  die hier ganz viele Einträge hat,
+[01:18:25.200 --> 01:18:27.200]  die sowieso die ganze Zeit leer bleiben werden,
+[01:18:27.200 --> 01:18:30.200]  sondern ein paar Einträge für die drei Teile,
+[01:18:30.200 --> 01:18:32.200]  die wir unterscheiden wollen.
+[01:18:32.200 --> 01:18:38.200]  Das ist ein bisschen bessere Strukturierung
+[01:18:38.200 --> 01:18:40.200]  für unsere Speicherzuteilung.
+[01:18:40.200 --> 01:18:42.200]  Das könnte dann eben so aussehen.
+[01:18:42.200 --> 01:18:45.200]  Dass wir dort die entsprechenden Teile genutzt haben
+[01:18:45.200 --> 01:18:47.200]  in den jeweiligen Regionen,
+[01:18:47.200 --> 01:18:49.200]  die wir da unterscheiden wollen.
+[01:18:49.200 --> 01:18:52.200]  Und bei der Adressberechnung
+[01:18:52.200 --> 01:18:56.200]  schauen wir also erst die obersten Bits an,
+[01:18:56.200 --> 01:18:58.200]  in dem Beispiel waren das 10-Bits,
+[01:18:58.200 --> 01:19:00.200]  um überhaupt rauszufinden,
+[01:19:00.200 --> 01:19:03.200]  in welche Tabelle wollen wir schauen,
+[01:19:03.200 --> 01:19:06.200]  um die eigentliche Page nachzuschauen.
+[01:19:06.200 --> 01:19:09.200]  Das heißt, wenn wir diese Region-Tabelle schauen,
+[01:19:09.200 --> 01:19:11.200]  schauen wir in den Index,
+[01:19:11.200 --> 01:19:14.200]  kommen dann auf die entsprechende Page-Tabelle,
+[01:19:14.200 --> 01:19:16.200]  die uns interessiert, die für diese Region
+[01:19:16.200 --> 01:19:18.200]  jetzt die Einträge enthält.
+[01:19:18.200 --> 01:19:21.200]  Und dort wäre der Look-up genauso wie vorher
+[01:19:21.200 --> 01:19:23.200]  in dem Rechenbeispiel gezeigt,
+[01:19:23.200 --> 01:19:25.200]  um auf den eigentlichen Page-Frame
+[01:19:25.200 --> 01:19:29.200]  und die Adresse Page-Frame-Nummer-Mahl,
+[01:19:29.200 --> 01:19:32.200]  Page-Frame-Größe, also mal 4096,
+[01:19:32.200 --> 01:19:35.200]  plus unser Offset,
+[01:19:35.200 --> 01:19:37.200]  den wir innerhalb der Seite haben,
+[01:19:37.200 --> 01:19:39.200]  berechnen zu können.
+[01:19:39.200 --> 01:19:50.200]  So, Fogg macht ja, wie vorletzte Woche besprochen,
+[01:19:50.200 --> 01:19:53.200]  einen neuen Adressraum,
+[01:19:53.200 --> 01:19:56.200]  in dem ein Klon des Vaterprozesses erzeugt wird.
+[01:19:56.200 --> 01:20:01.200]  Also letztendlich kopieren wir diesen Adressraum erst einmal.
+[01:20:01.200 --> 01:20:04.200]  Und das hat natürlich auch so ein bisschen Auswirkungen
+[01:20:04.200 --> 01:20:07.200]  auf die Behandlung in der Page-Tabelle.
+[01:20:07.200 --> 01:20:12.200]  Also als erstes, wenn wir diese Kopie machen,
+[01:20:12.200 --> 01:20:15.200]  würde das ja bedeuten, dass die Pages,
+[01:20:15.200 --> 01:20:19.200]  die in diesem Prozess eine Rolle spielen,
+[01:20:19.200 --> 01:20:21.200]  genau den gleichen Inhalt haben.
+[01:20:21.200 --> 01:20:23.200]  Das heißt, wir können also im Prinzip auch einfach
+[01:20:23.200 --> 01:20:25.200]  die Page-Tabelle kopieren.
+[01:20:25.200 --> 01:20:28.200]  Dann haben wir im Hauptspeicher auf einmal unsere Page-Frames
+[01:20:28.200 --> 01:20:32.200]  mit Inhalten zu dem Working-Set dieses Prozesses.
+[01:20:32.200 --> 01:20:35.200]  Und sowohl die Page-Tabelle des Vaterprozesses
+[01:20:35.200 --> 01:20:37.200]  zeigt auf diese Pages
+[01:20:37.200 --> 01:20:40.200]  als auch die Page-Tabelle des Kindprozesses.
+[01:20:40.200 --> 01:20:42.200]  Das ist natürlich wunderbar effizient,
+[01:20:42.200 --> 01:20:44.200]  weil wir jetzt nicht anfangen müssen,
+[01:20:44.200 --> 01:20:47.200]  wirklich Pages bei jedem Fogg sofort zu kopieren.
+[01:20:47.200 --> 01:20:54.200]  Aber sobald der Kindprozess etwas anderes macht
+[01:20:54.200 --> 01:20:56.200]  als der Vaterprozess,
+[01:20:56.200 --> 01:20:59.200]  müssen wir natürlich
+[01:20:59.200 --> 01:21:04.200]  wirklich die Page, um die es dann geht, auch kopieren.
+[01:21:04.200 --> 01:21:07.200]  Ein Beispiel, wir haben eine Page im Datensegment
+[01:21:07.200 --> 01:21:09.200]  mit einer globalen Variablen
+[01:21:09.200 --> 01:21:12.200]  und jetzt schreibt der Kindprozess in diese globale Variable.
+[01:21:12.200 --> 01:21:15.200]  Und damit würden sich ja der Inhalt dieser Page
+[01:21:15.200 --> 01:21:18.200]  vom Vaterprozess und vom Kindprozess unterscheiden.
+[01:21:18.200 --> 01:21:19.200]  Und das bedeutet,
+[01:21:19.200 --> 01:21:22.200]  dass sobald eine Schreiboperation stattfindet,
+[01:21:22.200 --> 01:21:26.200]  würde die Page kopiert werden.
+[01:21:26.200 --> 01:21:28.200]  Das bedeutet aber auch,
+[01:21:28.200 --> 01:21:30.200]  sie befindet sich nicht im Hauptspeicher,
+[01:21:30.200 --> 01:21:34.200]  sondern müsste also diese Schreibaktivität
+[01:21:34.200 --> 01:21:36.200]  einen Page-Fold auslösen,
+[01:21:36.200 --> 01:21:38.200]  der dazu führt,
+[01:21:38.200 --> 01:21:41.200]  dass das Betriebssystem im Page-Fold-Händler
+[01:21:41.200 --> 01:21:43.200]  einen neuen Page-Frame findet,
+[01:21:43.200 --> 01:21:47.200]  eine Kopie der ursprünglichen Page realisiert
+[01:21:47.200 --> 01:21:51.200]  und auf den neuen Page-Frame dann eben der Eintrag
+[01:21:51.200 --> 01:21:54.200]  in die Page-Tabelle des Kindprozesses beschrieben wird.
+[01:21:54.200 --> 01:21:57.200]  "Copy on write", also immer dann,
+[01:21:57.200 --> 01:21:59.200]  wenn sich wirklich Änderungen ergeben.
+[01:21:59.200 --> 01:22:02.200]  Der Rest kann netterweise erst mal gleich bleiben
+[01:22:02.200 --> 01:22:05.200]  und da helfen uns natürlich auch so ein bisschen die Schutzbits.
+[01:22:05.200 --> 01:22:08.200]  Wenn wir irgendwie eine Page haben,
+[01:22:08.200 --> 01:22:11.200]  wo in dem nur der Programmcode im Textsegment steht,
+[01:22:11.200 --> 01:22:13.200]  dann wird da ja nie geschrieben.
+[01:22:13.200 --> 01:22:16.200]  Das heißt, da müssen wir eigentlich auch nie eine Kopie erzeugen,
+[01:22:16.200 --> 01:22:20.200]  was unser ganzes System ja auch wieder ein kleines bisschen effizienter macht.
+[01:22:21.200 --> 01:22:24.200]  So, es gibt dann noch Varianten,
+[01:22:24.200 --> 01:22:26.200]  wo man eben steuern kann,
+[01:22:26.200 --> 01:22:29.200]  zum Beispiel, wenn der Vaterprozess gerade nichts zu tun hat,
+[01:22:29.200 --> 01:22:33.200]  da muss man vielleicht die Page-Tabelle auch nicht kopieren
+[01:22:33.200 --> 01:22:36.200]  und ganz oft haben wir ja die Situation,
+[01:22:36.200 --> 01:22:40.200]  dass sofort nach dem Forg der Kindprozess feststellt,
+[01:22:40.200 --> 01:22:44.200]  das ging ja über das Abfragen des Rückgabewerts von Forg,
+[01:22:44.200 --> 01:22:46.200]  wenn der Null ist, weiß der Kindprozess,
+[01:22:46.200 --> 01:22:48.200]  ich bin der Kindprozess.
+[01:22:48.200 --> 01:22:52.200]  Und ganz oft würde dann sofort ein exec gemacht,
+[01:22:52.200 --> 01:22:55.200]  um ein ganz anderes Programm auszuführen
+[01:22:55.200 --> 01:22:59.200]  und anstatt jetzt einmal die Page-Tabelle komplett zu kopieren
+[01:22:59.200 --> 01:23:02.200]  und sie anschließend sowieso zu verändern,
+[01:23:02.200 --> 01:23:05.200]  weil exec ja den gesamten Adressraum austauscht
+[01:23:05.200 --> 01:23:09.200]  und damit auch die Page-Tabellen-Einträge im Prinzip alle ungültig werden,
+[01:23:09.200 --> 01:23:12.200]  sondern neue geschrieben werden müssen.
+[01:23:12.200 --> 01:23:17.200]  Kann eben dieses Vforg ein bisschen helfen in dieser Situation,
+[01:23:17.200 --> 01:23:20.200]  dass die Page-Tabelle nicht kopiert werden muss,
+[01:23:20.200 --> 01:23:23.200]  der Vater erst mal nichts tut
+[01:23:23.200 --> 01:23:27.200]  und dann würde dann das Kind exec aufrufen
+[01:23:27.200 --> 01:23:30.200]  oder sich sogar irgendwie terminieren.
+[01:23:30.200 --> 01:23:34.200]  Und die Realisierung ist eben so,
+[01:23:34.200 --> 01:23:38.200]  dass das Kind für kurze Zeit diesen Adressraum nutzt,
+[01:23:38.200 --> 01:23:41.200]  weil es dann auch nicht so viel zu tun hat,
+[01:23:41.200 --> 01:23:43.200]  dass der Adressraum nutzt,
+[01:23:43.200 --> 01:23:46.200]  weil ja auch mindestens der Programmcode weiterläuft
+[01:23:46.200 --> 01:23:51.200]  und vielleicht eben schreibende Zugriffe auf das Datensegment
+[01:23:51.200 --> 01:23:54.200]  und auf den Stack-Zufassieren sollen
+[01:23:54.200 --> 01:23:58.200]  und dann aber eben der Kindprozess andere Dinge tun
+[01:23:58.200 --> 01:24:02.200]  und dann kann der Vaterprozess einfach mit seiner Page-Tabelle
+[01:24:02.200 --> 01:24:06.200]  und den unveränderten Daten dann weiterarbeiten.
+[01:24:09.200 --> 01:24:11.200]  So, zusammenfassend,
+[01:24:11.200 --> 01:24:17.200]  Montag hatten wir die Prozessinternis-Speicherverwaltung angeschaut
+[01:24:17.200 --> 01:24:20.200]  und ein bisschen Paging und jetzt eben nochmal Paging vertieft,
+[01:24:20.200 --> 01:24:24.200]  die drei Algorithmen oder vier eigentlich Algorithmen
+[01:24:24.200 --> 01:24:26.200]  aus der Literatur angeschaut,
+[01:24:26.200 --> 01:24:28.200]  einfachster Einsatz ist FIFO,
+[01:24:28.200 --> 01:24:30.200]  dann hatten wir eben das Least Frequently Used,
+[01:24:30.200 --> 01:24:33.200]  wo man Zugriffe mitzählen würde,
+[01:24:33.200 --> 01:24:36.200]  was nicht unbedingt sinnvoll ist
+[01:24:36.200 --> 01:24:41.200]  und auch sehr aufwendig als Optimum eigentlich Least Recently Used
+[01:24:41.200 --> 01:24:44.200]  identifiziert, weil das für besonders viele Prozesse
+[01:24:44.200 --> 01:24:47.200]  die Situation widerspiegelt,
+[01:24:47.200 --> 01:24:51.200]  dass der Working Set gerade benutzt worden ist
+[01:24:51.200 --> 01:24:53.200]  und das vielleicht auch mehrfach
+[01:24:53.200 --> 01:24:56.200]  und wenn man häufig nicht auf eine Page zugegriffen hat
+[01:24:56.200 --> 01:24:59.200]  oder die letzten Zugriffe lange her sind,
+[01:24:59.200 --> 01:25:02.200]  dann sind sie möglicherweise eben nicht mehr im Working Set
+[01:25:02.200 --> 01:25:06.200]  und NRU hat das auf statt da einen ganzen Zähler mitzuführen,
+[01:25:06.200 --> 01:25:10.200]  eigentlich auf ein Bit reduziert, das einfach nur sagt,
+[01:25:10.200 --> 01:25:12.200]  glauben wir gerade,
+[01:25:12.200 --> 01:25:15.200]  dass eine Page sich im Working Set befindet oder nicht
+[01:25:15.200 --> 01:25:20.200]  und die gängigste Implementierung dieses Algorithmus
+[01:25:20.200 --> 01:25:23.200]  ist der sogenannte Clock Hand Algorithmus,
+[01:25:23.200 --> 01:25:27.200]  der eben zyklisch durch alle unsere Page Frames durchgeht
+[01:25:27.200 --> 01:25:31.200]  und nachguckt bzw. eben dafür sorgt,
+[01:25:31.200 --> 01:25:34.200]  dass wenn eine Page seit dem letzten Durchgang
+[01:25:34.200 --> 01:25:36.200]  nicht mehr benutzt worden ist,
+[01:25:36.200 --> 01:25:40.200]  dann wird sie in einer Freispeicherliste als frei vermerkt,
+[01:25:40.200 --> 01:25:44.200]  um bei Bedarf, sobald ein freier Page Frame benutzt wird,
+[01:25:44.200 --> 01:25:47.200]  dann eben verdrängt zu werden.
+[01:25:47.200 --> 01:25:51.200]  Also das ist sozusagen der Seitenverdrängungsmechanismus,
+[01:25:51.200 --> 01:25:55.200]  den wir in unixartigen Betriebssystemen heute haben.
+[01:25:55.200 --> 01:25:58.200]  An die Grenzen kommen wir immer dann,
+[01:25:58.200 --> 01:26:03.200]  wenn die Summe der Working Sets der gerade laufenden Prozesse
+[01:26:03.200 --> 01:26:08.200]  zu groß ist für den Hauptspeicher bzw. den Teil des Speichers,
+[01:26:08.200 --> 01:26:12.200]  den wir nicht für Betriebssystem-Code benötigen.
+[01:26:12.200 --> 01:26:16.200]  Und da gibt es dann einen dynamischen Mechanismus,
+[01:26:16.200 --> 01:26:20.200]  der einfach von diesen Prozessen, die eigentlich ready to run sind
+[01:26:20.200 --> 01:26:23.200]  oder zumindest es liebt und auf ein Ereignis warten,
+[01:26:23.200 --> 01:26:26.200]  sind wieder in die Run Queue zu gelangen,
+[01:26:26.200 --> 01:26:29.200]  dann welche auswählt und rausnimmt,
+[01:26:29.200 --> 01:26:34.200]  die erst mal in den Zustand swapped versetzt werden,
+[01:26:34.200 --> 01:26:38.200]  also ausgelagert mit sands aller Pages,
+[01:26:38.200 --> 01:26:41.200]  die gerade im Hauptspeicher befanden,
+[01:26:41.200 --> 01:26:46.200]  um damit die Systemlast zu senken und eben Page Frames frei zu machen,
+[01:26:46.200 --> 01:26:51.200]  um dann bei nächster Gelegenheit diesen Prozess wieder reinnehmen zu können.
+[01:26:51.200 --> 01:26:54.200]  Wenn es noch nicht genug Abhilfe geschaffen hat,
+[01:26:54.200 --> 01:26:56.200]  vielleicht einen anderen rauszuswoppen.
+[01:26:56.200 --> 01:27:00.200]  So lange bis die Systemlast wieder soweit gesunken ist,
+[01:27:00.200 --> 01:27:02.200]  dass auch alle Prozesse mit ihren Working Sets
+[01:27:02.200 --> 01:27:06.200]  dann auch gleichzeitig in den Hauptspeicher passen.
+[01:27:06.200 --> 01:27:09.200]  Um nicht mit riesigen Page-Stabellen arbeiten zu müssen,
+[01:27:09.200 --> 01:27:15.200]  konnte man dann sich die Struktur, die wir über die Segmentierung haben,
+[01:27:15.200 --> 01:27:18.200]  so ein bisschen zu Nutze machen, um Hauptspeicheradress,
+[01:27:18.200 --> 01:27:23.200]  virtuelle Adressen, sorry, in Regionen aufzuteilen,
+[01:27:23.200 --> 01:27:28.200]  ganz typisch eben die drei Regionen für Text, Daten und Stack,
+[01:27:28.200 --> 01:27:31.200]  um dann eben Teile, kleinere Tabellen zu haben,
+[01:27:31.200 --> 01:27:35.200]  die wir dann je nach Region, in der wir uns reinrechnerisch befinden,
+[01:27:35.200 --> 01:27:38.200]  dann eben nachschauen zu können
+[01:27:38.200 --> 01:27:42.200]  und die Page-Tabelle dann eben so zu behandeln,
+[01:27:42.200 --> 01:27:47.200]  als wäre sie für den gesamten virtuellen Adressraum.
+[01:27:47.200 --> 01:27:50.200]  Dann halten wir noch zum Schluss Optimierungen angeguckt
+[01:27:50.200 --> 01:27:54.200]  für den typischen Fall, dass ein Kindprozess erzeugt wird,
+[01:27:54.200 --> 01:27:58.200]  der anschließend sowieso exek aufruft, wenn alles gut geht.
+[01:27:58.200 --> 01:28:02.200]  Und deswegen werden wir eben eigentlich keine Kopie der Page-Tabelle
+[01:28:02.200 --> 01:28:05.200]  des Vaterprozesses erzeugen müssen.

@@ -1,0 +1,41 @@
+T I 2 Podcast, Folge 3: Prozesse aus Nutzersicht und die Shell (Stapel 3).
+
+
+Kernidee.
+
+Ein Prozess ist ein Programm in Ausführung, das vom Betriebssystem verwaltet wird. Auch die Shell ist nur ein Prozess: Sie liest ein Kommando, erzeugt dafür einen Kindprozess und wartet (oder nicht). So entsteht eine Prozesshierarchie (Baum: init , also login , also bash , also Kinder ...). Nur wenige Kommandos laufen in der Shell selbst, zum Beispiel cd, weil es den Zustand der Shell (ihr Arbeitsverzeichnis) ändern muss. Ein Kindprozess könnte das nicht.
+
+Vordergrund und Hintergrund.
+
+Vordergrund (date): Die Shell gibt die Kontrolle über die Tastatur an das Kind ab und wartet auf dessen Ende. Erst dann erscheint wieder der Prompt $. Es läuft immer nur ein Kommando, was zum Beispiel bei einem langen Compilerlauf lästig ist.
+Hintergrund (cc prog.c &): Die Shell gibt sofort wieder einen Prompt aus. Die Shell hat dann mehrere Kinder gleichzeitig.
+Hintergrund passt nur für Programme, die nicht von der Tastatur lesen (ein sort & ohne Datei wird angehalten, weil es keine Tastatur bekommt) und möglichst nicht auf den Bildschirm schreiben (sonst mischen sich die Ausgaben). In Fenstersystemen bekommt jedes Programm ein eigenes Fenster, damit entschärft sich das Problem.
+
+Prozessverwaltung an der Shell.
+
+Ctrl-Z schickt das Signal SIGSTOP oder SIGTSTP: Der Vordergrundprozess wird angehalten (nicht beendet). Ctrl-C schickt SIGINT und bricht ihn typischerweise ab (was genau passiert, entscheidet der Prozess). Danach bekommt die Shell die Tastatur zurück. Das Kind meldet sich mit SIGCHLD beim Vater, der dadurch wieder aktiv wird.
+fg / bg setzen einen gestoppten Job im Vorder- beziehungsweise Hintergrund fort (die Shell schickt SIGCONT). wait wartet, bis alle Hintergrundkinder fertig sind.
+Zwei Nummernräume: Die Jobnummer (jobs, %2) gehört der Shell. Die PID (ps) vergibt der Unix-Kern. ps -e zeigt alle Prozesse, -f zusätzlich Besitzer, Startzeit und PPID (daraus ergibt sich der Baum), -l zeigt Zustand, Priorität, Größe und so weiter.
+kill -STOP %1 beziehungsweise kill -KILL 4711 schickt einem Prozess ein Signal.
+
+Signale (erste Sicht).
+
+Ein Signal ist die Meldung einer Ausnahmesituation an einen Prozess, also eine sehr einfache Form der Interprozesskommunikation. Der Empfänger bekommt eine Information und wird zu einer Reaktion veranlasst (abbrechen, anhalten, weitermachen). Normale Zeichen von der Tastatur gehen an den Vordergrundprozess. Steuersequenzen fängt das Betriebssystem ab und wandelt sie in Signale um.
+
+Pipes.
+
+Ziel: Die Ausgabe von date soll die Eingabe von lpr werden. Schlechte Lösungen sind abtippen oder der Umweg über eine Datei (date größer blubb; lpr kleiner blubb). Die gute Lösung ist date | lpr: ein Kommunikationskanal im Kern. Der eine Prozess schreibt sequenziell hinein (write), der andere liest sequenziell heraus (read). Lesen kann schon beginnen, bevor das Schreiben fertig ist. Es lässt sich aber nur lesen, was schon drin ist. Pipes lassen sich mit Umlenkung kombinieren, zum Beispiel cat f1 f2 | sort größer f3.
+
+Effizient mit der Shell arbeiten (Stapel 3.3).
+
+History: history, Pfeiltasten, !! (letztes Kommando), !n, !-2, !r (letztes Kommando, das mit r beginnt), !!:2 (Token 2 des vorigen Kommandos; Token 0 ist der Kommandoname, $ der letzte Parameter).
+Wildcards: * steht für eine beliebige Zeichenfolge (auch leer), ? für genau ein Zeichen, [abc] und [a-z] für Alternativen, ~ für das Heimverzeichnis. Beispiel: mv .c C verschiebt alle C-Dateien. Sonderzeichen und Leerzeichen in Dateinamen schützt man mit "..." oder \.
+Umgebungsvariablen: h=rechner.uni-bremen.de, später ssh $h. Man legt sie in .bash profile ab, und sie werden an Kindprozesse vererbt (zum Beispiel der Standarddrucker).
+Shellskripte: Eine Datei mit Kommandos wird mit chmod +x zu einem neuen Kommando. Parameter heißen $1, $2, es gibt while und case. Sogar cc ist ein Shellskript (Compiler , also as , also ld mit crt0.o und -lc).
+
+Prüferfrage.
+
+„Was passiert, wenn ich in der Shell date eintippe?“.
+Die Shell (selbst ein Prozess) liest die Zeile und erzeugt mit fork einen Kindprozess. Das Kind lädt mit exec das Programm date, und die Shell wartet mit wait. date schreibt per write auf das Terminal und terminiert mit exit. Die Shell wird wieder aktiv und gibt den Prompt aus. Mit & würde die Shell nicht warten.
+
+Ende der Folge.

@@ -1,0 +1,81 @@
+Der vorige Folienstapel enthielt einen sehr oberflächlichen Überblick über die Welt der Rechnernetze.
+In diesem Folienstapel wollen wir nun exemplarisch mal ein bisschen mehr in die Tiefe gehen.
+Diese exemplarische Betrachtung zerfällt in vier Teile.
+Wir beginnen mit einem etwas ausführlicheren Blick in unsere Kommunikationsarchitekturen, also unsere Hierarchie von Protokollen.
+Ein zentrales Element unserer Internet-Kommunikationsarchitektur ist das Protokoll IP, das sogenannte Internet-Protokoll.
+Er stellt praktisch eine Schnittstelle zwischen Anwendungen und Netztypen bereit.
+Durch die Nutzung von IP können verschiedene Netztechnologien hier in diesem Bild ein paar Beispiele dafür, die sehr unterschiedliche Eigenschaften haben, zu den Anwendungen hin mit einer einheitlichen Schnittstelle versehen werden.
+IP abstrahiert also in gewisser Weise nach oben von den Eigenheiten dieser verschiedenen Netztechnologien.
+Dazu bietet das Protokoll eine netzübergreifende Adressierung der einzelnen Rechner in unserer Netzkopplung an und andererseits die Möglichkeit, Paketströme, also Nachrichtenströme zwischen den kommunizierenden Anwendungen auszutauschen.
+Diese kommunizierenden Anwendungen können sehr vielgestaltig sein. Wir können also im Grundsatz beliebige Anwendungen, die beliebige Arten von Medienströmen, unter sich austauschen, auf beliebige Netze und Netzkopplungen abbilden.
+Sobald die Grundidee in Wirklichkeit ist alles ein kleines bisschen komplizierter, da die verschiedenen Netztypen hier in dem Bildchen, was so ein bisschen aussieht wie eine Eieruhr, in Schwarz angegeben, sehr unterschiedliche Eigenschaften haben, muss man unter Umständen ein bisschen Klebstoff hier in Rot angegeben, darauf noch aufsetzen, bevor man darauf dann IP aufsetzen kann.
+Auf der anderen Seite haben unsere verschiedenen Anwendungen hier in Blau angegeben, auch wieder sehr unterschiedliche Kommunikationsbedarfe. Man braucht also unter Umständen ein bisschen Klebstoff hier in Braun angegeben als Transportschicht, um diese Anwendungsbedarfe tatsächlich erfüllen zu können, obwohl die darunter liegenden Netze dies möglicherweise noch nicht tun.
+Das Diagramm benennt also auf jeder dieser Art von Ebenen verschiedene Beispiele, die mehr oder weniger bekannt sein mögen, enthält eine ganze Menge Abkürzung, die auch mehr oder weniger vielleicht schon bekannt sein mögen. Aber natürlich können wir in so einem Überblickstermin wie diesem hier nicht alle diese Varianten wirklich durchsprechen.
+Stattdessen konzentrieren wir uns im Folgenden auf ein Szenario, und zwar eine einzelne Nachricht in einer Web-Kommunikation. Dazu wird in unserem Beispiel das Anwendungsprotokoll HTTP verwendet.
+Um den gewünschten Webserver adressieren zu können, wird außerdem vom Browser das Protokoll DNS verwendet. Um HTTP auf IP abzubilden, wird das Transportprotokoll TCP verwendet.
+Außerdem wird wie eigentlich immer ein Internet-Kommunikation das Protokoll IP benötigt. Um dieses auf das verwendete Subnetz abzubilden, wird man normalerweise noch einen Mapping-Protokoll verwenden, was je nach Kontext ARP oder Neighbor-Discovery, also ND, heißt.
+Und unser verwendeter Subnetz sei ein Ethernet. Die eben aufgelisteten Protokolle werden wir uns also im Folgenden anschauen mit Ausnahme von ARP-ND. Das wird da ein bisschen zu weit führen.
+Allerdings wird dies nur in Auszügen geschehen. Wir werden also nicht alle Aspekte von all diesen Protokollen betrachten können.
+Die verwendeten Folien stammen allerdings größtenteils aus der Veranstaltung gerechener Netze.
+Es sind also Originalfolien, die hier und dort noch deutlich über das hinausgehen, was ich jetzt in diesem Kontext dazu sagen will.
+Sie sind also nicht perfekt auf genau diesen etwas oberflächlicheren Überblick über diese Protokolle zugeschnitten.
+Bevor wir uns dann gleich im Folgenden die einzelnen Protokolle ein bisschen anschauen, zunächst einmal ein Überblick darüber, wie sie eigentlich zusammenspielen in dieser Hierarchie von Protokollen.
+Letztlich soll in unserem Beispiel-Szenario ein Web-Client eine Nachricht an ein Webserver schicken.
+Dazu hängen Web-Client und Webserver in unserem Beispiel jeweils an einem lokalen Ethernet, allerdings nicht am selben Ethernet, sondern dazwischen befindet sich eine unbekannte Menge irgendwelcher anderen Netze, die über ruter Knoten miteinander verbunden sind.
+Die Ethernet-Protokolle umfassen Kommunikationsregeln für die beiden unteren Schichten des OSI-Modells, den Physical Layer, der in der Lage ist, Bitströme zu übertragen und einen Bit-Takt sicherzustellen und den Data Link Layer, der in der Ethernet-Welt auch Media Access Control genannt wird.
+Abgekürzt MAC. In diesem Protokoll werden Nachrichtenströme übertragen. Jede Nachricht hat einen Anfang und einen Änder, beginnt mit einer Menge von sogenannten Steuerinformationen und endet auch damit.
+Diese Nachrichten seien in dem Bildchen als die kleinen Kästchen angedeutet, die jeweils mit einem grünen Beiken beginnen und enden, das sind eben die Steuerinformationen dieses Protokolls.
+Die Eigenschaften der Protokolle in den anderen verwendeten Netzen zwischen diesen Ethernets sind jetzt hier nicht weiter bekannt.
+Die Routerknoten müssen aber in der Lage sein, zwischen den Ethernet-Protokollen und den jeweils anderen Protokollen zu vermitteln, also die potentiellen Unterschiede zwischen diesen Protokollen auszugleichen und darüber hinaus sind sie für die Wegewahl in dieser Netzkopplung zuständig.
+Die Bit-Übertragensschicht unseres Ethernets werden wir uns nicht weiter anschauen, gehen also davon aus, dass das irgendwie geregelt ist.
+Im weiteren Verlauf dieses Folien-Teils kommt dann noch eine Folie zur MAC-Schicht.
+Oberhalb der MAC-Schicht befindet sich in all unseren Kommunikationsknoten, also sowohl den Endsystemen als auch den Routern, eine IP-Implementierung.
+Das heißt, unser Kleidensystem setzt für die Übertragung unserer Webnachricht ein IP-Paket auf, gegebenenfalls so ein mehrere.
+Dieses IP-Paket wird zum nächsten Router geschickt, der ist zum nächsten Router schickt, der ist zum nächsten Router schickt, solange bis es irgendwann im entfernten Endsystem, also unserem Webserver ankommt.
+Auch das IP-Paket hat irgendwelche Steuernformationen, wie in Braun angedeutet, gefolgt von den eigentlichen Nutzinformationen.
+Zur Übertragung wird das IP-Paket in ein darunter liegendes Ethernet-Paket verpackt, also mit den grünen Ethernet-Steuereinformationen versehen über die tatsächlich vorhandene Ethernet-Leitung übertragen.
+Beim nächsten Router wieder ausgepackt, auf IP-Ebene analysiert und dann entsprechend der Subnetz-Protokolle des nächsten Netztypes wieder neu verpackt und weiter geschickt.
+Bei den Nutzinformationen dieses IP-Pakets handelt es sich um ein TCP-Paket, gegebenenfalls auch mehrere.
+Auch dieses besteht aus Steuernformationen, hier in blau angedeutet, und den eigentlichen zu übertragenden Daten.
+Die TCP-Kommunikation ist end zu end, also findet nur zwischen den Endsystemen statt, die Router sind darin nicht mehr involviert.
+Das heißt, sie schauen in die Daten ihrer IP-Pakete nicht mehr rein, sondern schauen nur die Steuereinformationen an.
+Bei den Inhalten des TCP-Pakets handelt es sich um ein HTTP-Paket, gegebenenfalls auch nur ein Teil der eigentlichen HTTP-Nachricht.
+Auch die HTTP-Nachricht besteht aus Steuernformationen, hier in rot angedeutet, und den eigentlichen Daten.
+Allerdings kann es sein, dass unser WebClient die IP-Adresse des WebService zunächst mal noch gar nicht kennt und damit gar kein IP-Paket mit der richtigen Adresse des Empfängersystems aufgesetzt werden kann.
+Dazu bedient sich unser WebClient möglicherweise eines weiteren Protokolls, das DNS heißt, steht für Domain Name Service.
+Er würde eine weitere Anfrage an einen DNS-Server stellen mit dem Namen des WebService, dessen Adresse er haben möchte und bekommt als Antwort eben jene IP-Adresse zurück, jedenfalls in einem einfachen Szenario.
+Hier behandelt es sich allerdings um eine völlig eigene Kommunikationsbeziehung, die im Grundsatz wieder ganz ähnlich hierarchisch aufgebaut ist, wie diese Diverz hier gerade mit der Web-Kommunikation betrachten.
+Bleibt noch die Frage, was eigentlich die Daten in unserer HTTP-Nachricht sind, dazu nehmen wir in unserem Beispiel an, dass es sich um eine sogenannte Put-Operation handelt, dass unser WebClient also eine neue Website auf den Server hinterlegen möchte.
+Die Kodierung dieses Inhalts wird dann eben als Daten dieser Anfrage mitgegeben.
+Dabei handelt es sich zum einfachsten Falle um ein sogenanntes HTML-Dokument.
+Der Name dieser WebResource soll Bla.html sein.
+Bezogen auf die zu übertragenen Informationen, können wir uns unserer Protokoll-Hierarchie wie das Eintüten eines Briefs in mehrere ineinander gepackte Umschläge vorstellen.
+Ganz in unser eigentliches Dokument, hier jetzt in HTML kodiert, der erste Umschlag kommt in Form von einem HTTP-Header dazu.
+Der Begriff des Headers bezeichnet Steuereinformationen eines Protokolls am Anfang einer Nachricht.
+Das Ganze kommt dann in einen TCP-Umschlag und wird ebenfalls diesmal mit einem TCP-Header versehen.
+Die so zusammengebauten Nachricht kommt in einen IP-Umschlag mit IP-Header versehen.
+Und dieser landet dann in einem Ethernet-Umschlag und da gibt es sogar am Anfang und Ende Steuereinformationen, also einen Ethernet-Header und einen sogenannten Ethernet-Trailer.
+Letztlich ergibt sich daraus ein Bitstrom, der zum anderen System geschickt wird.
+Dort kommen also als erstes die Ethernet-Header-Bits an, dann die IP-Header-Bits, dann die TCP-Header-Bits und so weiter.
+Im Empfängersystem werden all diese Umschläge auf den entsprechenden Schichten der Reihe nach wieder entfernt und die entsprechenden Steuereinformationen analysiert, gemäß den Regeln des zugrunde liegenden Protokolls.
+Der Rest, also der Inhalt des jeweiligen Umschlags, wird dann der nächste höheren Schicht zur Analyse übergeben.
+Auf der HTTP-Ebene landet also letztlich die HTTP-Nachricht mit Header und dem eigentlichen Inhalt, unserem HTML-Dokument.
+Schauen wir uns also zunächst mal kurz die Internetkommunikation an.
+Wie bereits erwähnt, die darunter legende Bit-Übertragungsschicht nehmen wir als gegeben an, d.h. die Situationen sind in der Lage Bitströme zu übertragen.
+Topologisch war ein Ethernet früher ein Bus, heutzutage ist es meistens ein Stern oder Baum.
+Auf diesem Medium werden Paketströme übertragen, dazu muss aus den Bitströmen erst einmal ein Paketstrom werden.
+D.h. die Nachrichten brauchen einen eindeutigen Anfang und ein eindeutiges Ende, einen sogenannten Startdilimiter und Enddilimiter.
+Dieses Paket enthält am Ende eine Prüfsummer, die 32 Bit lang ist und über ein Verfahren gebildet wird, was CRC genannt wird, Cyclic Redundancy Check.
+Pakete mit fehlerhafter Prüfsummer werden verworfen, es findet keine Fehlerbehebung statt.
+Alle Ethernet-Pakete enthalten eine Quelladresse und eine Zieladresse, da dieser Netstyp verbindungslos arbeitet.
+Diese Adressen sind jeweils 48 Bit lang.
+Das erste übertragende Bit gibt an, ob es sich um die Adresse einer einzelnen Zielstation handelt oder um eine Gruppenadresse.
+48 1 Bit stehen für die Broadcast-Adresse innerhalb dieses Netzes.
+Das aus diesem Bausteinen zusammengesetzte Paketformat ist hier im Bild hier nochmal angedeutet.
+Jedes Paket beginnt erst einmal mit einer sogenannten Preamble, einem regelmäßigen Signalmuster, was dabei hilft, den Bit-Takt besser zu erkennen.
+Dann kommt der Startdilimiter, dann die beiden Adressen, dann noch ein 16 Bit Typfeld, was heutzutage dafür verwendet wird,
+dem jeweiligen Empfängersystem mitzuteilen, welche Art von Informationen jetzt eigentlich in den Daten steckt.
+Denn bei den darauf folgenden Bits handelt es sich ja um den Header des nächsten höheren Protokolls.
+Ein klassisches Ethernet-Paket kann bis zu 1500 Bytes an Daten enthalten, dann kommt der 32 Bit Prüfwert und am Schluss der Enddilimiter.
+Dies soll als kleiner Eindruck über das Subnetz-Protokoll, was jetzt hier verwendet wird, den Ethernet ausreichen.
+Und hier nun die Verständnisfragen zu diesem Teil.

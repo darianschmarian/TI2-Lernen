@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:10.5pt;line-height:1.45;color:#222;margin:0}
+h1{font-size:18pt;border-bottom:3px solid #2b6cb0;padding-bottom:4px;color:#1a365d}
+h2{font-size:14pt;color:#2b6cb0;margin-top:18px} h3{font-size:12pt;color:#2c5282}
+code{background:#f1f5f9;padding:1px 3px;border-radius:3px;font-size:9.5pt}
+pre{background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:9pt;line-height:1.25;page-break-inside:avoid}
+table{border-collapse:collapse;margin:8px 0;page-break-inside:avoid} td,th{border:1px solid #cbd5e1;padding:3px 6px;vertical-align:top}
+th{background:#e2e8f0} blockquote{border-left:4px solid #38a169;background:#f0fff4;margin:8px 0;padding:4px 10px}
+.fig{border:2px solid #2b6cb0;border-radius:6px;padding:8px;margin:12px 0;page-break-inside:avoid;text-align:center}
+.fig b{display:block;color:#1a365d;margin-bottom:4px} svg text{font-family:Segoe UI,Arial;font-size:13px}
+@page{size:A4;margin:16mm 15mm}
+</style><h1>Folge 6: Prozesse: Begriff, Eigenschaften, Zustände</h1><h3>Kernidee</h3>
+<p>Ein <strong>Prozess ist ein Programm in Ausführung</strong>, das vom Betriebssystem verwaltet wird. Das Programm ist nur die Datei (der Code); der Prozess ist die laufende Instanz mit eigenem Zustand. Das Betriebssystem vermittelt <strong>jeden</strong> Zugriff des Prozesses auf Betriebsmittel (CPU, Speicher, Dateien, Geräte) über Systemaufrufe.</p>
+<h3>Was gehört zu einem Prozess? (= „Eigenschaften“, danach wurde gefragt)</h3>
+<ul>
+<li><strong>Eigener virtueller Adressraum</strong>: Text- (Code), Daten- und Stacksegment. Jeder Prozess „glaubt“, den ganzen Adressraum für sich zu haben.</li>
+<li><strong>Verwaltungsdaten im Kern</strong>: Eintrag in der <strong>Prozesstabelle</strong> (proc-Struktur: PID, Zustand, Priorität, Vaterprozess (PPID), Signale …) und die <strong>User Area</strong> (geöffnete Dateien, aktuelles Verzeichnis, gesicherter Kontext …).</li>
+<li><strong>Prozess-ID (PID)</strong> und Platz in der <strong>Prozesshierarchie</strong> (jeder Prozess hat einen Vater; Urahn ist <code>init</code> mit PID 1).</li>
+<li><strong>Zustand</strong> (siehe unten), <strong>Priorität</strong> (nice-Wert + CPU-Konto).</li>
+<li>Geöffnete Dateien, Umgebungsvariablen, Kommunikationsobjekte (Pipes).</li>
+</ul>
+<div class="fig"><b>Skizze: Prozesszustände (Unix) und Übergänge</b><svg width="680" height="330" viewBox="0 0 680 330"><defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#333"/></marker></defs><rect x="20" y="20" width="120" height="40" rx="8" fill="#f7fafc" stroke="#2b6cb0"/><text x="80.0" y="45.0" text-anchor="middle">created</text><rect x="260" y="20" width="150" height="40" rx="8" fill="#ebf8ff" stroke="#2b6cb0"/><text x="335.0" y="45.0" text-anchor="middle">ready to run</text><rect x="520" y="20" width="140" height="40" rx="8" fill="#f0fff4" stroke="#2b6cb0"/><text x="590.0" y="45.0" text-anchor="middle">user running</text><rect x="260" y="150" width="150" height="40" rx="8" fill="#fffaf0" stroke="#2b6cb0"/><text x="335.0" y="175.0" text-anchor="middle">kernel running</text><rect x="20" y="150" width="120" height="40" rx="8" fill="#fff5f5" stroke="#2b6cb0"/><text x="80.0" y="175.0" text-anchor="middle">asleep</text><rect x="520" y="150" width="140" height="40" rx="8" fill="#edf2f7" stroke="#2b6cb0"/><text x="590.0" y="175.0" text-anchor="middle">zombie</text><rect x="260" y="270" width="150" height="40" rx="8" fill="#edf2f7" stroke="#2b6cb0"/><text x="335.0" y="295.0" text-anchor="middle">stopped</text><line x1="140" y1="40" x2="258" y2="40" stroke="#333" marker-end="url(#a)"/><text x="199.0" y="34.0" text-anchor="middle" font-size="11" fill="#555">fork</text><line x1="290" y1="60" x2="290" y2="148" stroke="#333" marker-end="url(#a)"/><line x1="315" y1="148" x2="315" y2="62" stroke="#333" marker-end="url(#a)"/><line x1="410" y1="160" x2="520" y2="50" stroke="#333" marker-end="url(#a)"/><line x1="560" y1="60" x2="420" y2="155" stroke="#333" marker-end="url(#a)"/><line x1="260" y1="175" x2="142" y2="175" stroke="#333" marker-end="url(#a)"/><text x="201.0" y="169.0" text-anchor="middle" font-size="11" fill="#555">sleep (wartet)</text><line x1="80" y1="148" x2="270" y2="62" stroke="#333" marker-end="url(#a)"/><text x="145.0" y="110.0" text-anchor="middle" font-size="11" fill="#555">wakeup</text><line x1="410" y1="180" x2="518" y2="175" stroke="#333" marker-end="url(#a)"/><text x="464.0" y="192.5" text-anchor="middle" font-size="11" fill="#555">exit</text><line x1="320" y1="190" x2="320" y2="268" stroke="#333" marker-end="url(#a)"/><text x="285.0" y="229.0" text-anchor="middle" font-size="11" fill="#555">SIGSTOP</text><line x1="360" y1="268" x2="360" y2="192" stroke="#333" marker-end="url(#a)"/><text x="398.0" y="230.0" text-anchor="middle" font-size="11" fill="#555">SIGCONT</text><text x="285" y="105" text-anchor="end" font-size="11" fill="#555">Scheduler wählt</text><text x="320" y="80" text-anchor="start" font-size="11" fill="#555">Zeitscheibe weg</text><text x="425" y="140" text-anchor="end" font-size="11" fill="#555">Rückkehr in User-Code</text><text x="565" y="112" text-anchor="start" font-size="11" fill="#555">Trap / Interrupt</text></svg></div><h3>Prozesszustände (Unix-Modell, zusammengesetzt aus Stapel 5, 6, 7)</h3>
+<table>
+<thead>
+<tr>
+<th>Zustand</th>
+<th>Bedeutung</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>created</strong></td>
+<td>gerade durch <code>fork</code> entstanden, geht sofort über nach ready to run</td>
+</tr>
+<tr>
+<td><strong>ready to run</strong></td>
+<td>lauffähig, wartet nur auf die CPU; steht in der <strong>Run Queue</strong></td>
+</tr>
+<tr>
+<td><strong>kernel running</strong></td>
+<td>läuft gerade und führt Kern-Code aus (Systemaufruf, Trap, Interrupt)</td>
+</tr>
+<tr>
+<td><strong>user running</strong></td>
+<td>läuft gerade und führt eigenen Programmcode aus</td>
+</tr>
+<tr>
+<td><strong>asleep</strong> (sleep)</td>
+<td>wartet auf ein Ereignis (Eingabe, Platte, Kindtermination); steht in der <strong>Sleep Queue</strong></td>
+</tr>
+<tr>
+<td><strong>stopped</strong></td>
+<td>durch SIGSTOP (Ctrl-Z) angehalten, wird anders verwaltet als sleep; weiter mit SIGCONT</td>
+</tr>
+<tr>
+<td><strong>zombie</strong></td>
+<td>terminiert, nur noch proc-Struktur mit Exit-Status übrig, bis der Vater <code>wait</code> aufruft</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Übergänge, die du erklären können musst:</strong></p>
+<ul>
+<li><em>user running → kernel running</em>: durch <strong>Systemaufruf/Trap</strong> (der Prozess selbst löst ihn aus) oder <strong>Interrupt</strong> (von außen, z. B. Clock).</li>
+<li><em>kernel running → asleep</em>: Prozess muss warten → ruft kernintern <code>sleep(Ereignis)</code> auf, gibt CPU per <code>switch</code> ab.</li>
+<li><em>asleep → ready to run</em>: das Ereignis tritt ein (oft in einem Interrupt-Handler erkannt) → <code>wakeup</code> holt <strong>alle</strong> auf diesem Ereignis schlafenden Prozesse aus der Sleep Queue in die Run Queue.</li>
+<li><em>kernel running → ready to run</em>: <strong>Preemption</strong>: Zeitscheibe abgelaufen oder ein höher priorisierter Prozess ist lauffähig geworden → <code>qswitch</code>, der Prozess bleibt in der Run Queue.</li>
+<li><em>ready to run → kernel running → user running</em>: der <strong>Scheduler</strong> wählt ihn aus (höchste Priorität), Kontextumschaltung durch <code>resume</code>, dann Rücksprung in den User-Mode.</li>
+<li><em>→ zombie</em>: <code>exit</code> oder nicht abgefangenes Signal.</li>
+</ul>
+<p><strong>Warum gibt es überhaupt Zustände?</strong> Weil es (vereinfacht) nur eine CPU gibt, aber viele Prozesse. Das BS muss wissen, wer die CPU <em>gebrauchen könnte</em> (ready), wer sie <em>gerade hat</em> (running) und wer sie <em>gar nicht nutzen kann</em>, weil er wartet (sleep). Ein wartender Prozess soll keine CPU verschwenden.</p>
+<h3>Prüferfrage (kam bei beiden Kommilitonen dran!)</h3>
+<p><strong>„Wie kommt ein Prozess von ready to run nach running? Wer entscheidet das?“</strong></p>
+<blockquote>
+<p>Alle lauffähigen Prozesse stehen in der Run Queue. Der <strong>Scheduler</strong> entscheidet anhand der Priorität, wer als Nächstes die CPU bekommt. Jeder Prozess bekommt eine <strong>Zeitscheibe</strong> (einige Clock Ticks, Größenordnung 10–100 ms). Bei jedem <strong>Clock-Interrupt</strong> prüft der Kern, ob die Zeitscheibe abgelaufen ist; wenn ja, werden die Prioritäten neu berechnet. Hat jetzt ein anderer Prozess eine bessere Priorität, wird ein Flag (<em>runrun</em>) gesetzt. Kurz vor dem Rücksprung in den User-Mode prüft der Prozess dieses Flag und gibt die CPU ab (Preemption, <code>qswitch</code>): er bleibt ready to run, der ausgewählte Prozess wird per <code>resume</code> (Kontext sichern/wiederherstellen) fortgesetzt. Ein Prozess kann die CPU auch früher abgeben, wenn er auf etwas warten muss (<code>sleep</code>), dann geht er nach asleep statt nach ready.</p>
+</blockquote>
+<hr /></html>

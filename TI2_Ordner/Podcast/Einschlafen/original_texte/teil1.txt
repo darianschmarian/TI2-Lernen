@@ -1,0 +1,137 @@
+Hallo. Schön, dass du da bist.
+
+Mach es dir bequem. Leg dich hin, zieh die Decke ein Stück höher, und atme einmal tief ein. Und wieder aus.
+
+Diese Folge ist zum Einschlafen gedacht. Du musst nichts mitschreiben, nichts aufsagen und nichts behalten wollen. Ich erzähle dir einfach noch einmal in Ruhe den ganzen Stoff aus Technische Informatik 2, so wie Olaf Bergmann ihn in der Vorlesung erklärt. Wenn du dabei wegdämmerst, ist das völlig in Ordnung. Dein Kopf hört trotzdem ein bisschen mit.
+
+Wir gehen den Stoff in einer ruhigen Reihenfolge durch. Zuerst das Betriebssystem und seine Aufgaben. Dann Prozesse, ihre Zustände, den Scheduler, und fork, exec und wait. Danach die Festplatte und die SSD. Dann kommt der Speicher: Paging, der Page Fault und die Clock-Hand. Danach die Nebenläufigkeit: der kritische Abschnitt, der Mutex, Erzeuger und Verbraucher, Semaphore, Leser und Schreiber, die speisenden Philosophen und die Petrinetze. Und zum Schluss die sichere E-Mail, IP und das Internet, und das World Wide Web.
+
+Lass uns anfangen.
+
+Kapitel eins. Das Betriebssystem.
+
+Ein Betriebssystem, abgekürzt BS, hat zwei Hauptaufgaben.
+
+Die erste Aufgabe ist: Es verwaltet die Betriebsmittel. Betriebsmittel, das sind die Dinge, die sich die Programme teilen müssen. Die CPU, also die Central Processing Unit, der Prozessor. Der Hauptspeicher. Und die Geräte, zum Beispiel die Platte, die Tastatur oder die Netzwerkkarte.
+
+Die zweite Aufgabe ist: Es stellt den Programmen eine abstrakte Maschine bereit. Statt nackter Hardware sieht ein Programm Prozesse, virtuelle Adressräume und Dateien. Das ist viel bequemer. Kein Programm muss selbst wissen, wie man einen Plattencontroller anspricht.
+
+Aus diesen zwei Aufgaben ergeben sich die Funktionen des Betriebssystems. Die Prozessverwaltung mit dem Scheduling. Die Speicherverwaltung mit dem Paging. Das Dateisystem, das Dateien und Verzeichnisse auf Plattenblöcke abbildet. Die Ein- und Ausgabe über Gerätetreiber und Interrupts. Die Synchronisation und Kommunikation, also Locks, Semaphore, Pipes und Sockets. Und der Schutz.
+
+Beim Schutz bleiben wir kurz. Woran merkt man, dass das Betriebssystem schützt? An drei Stellen. Erstens am Modus: Privilegierte Befehle gehen nur im Kernel-Mode. Zweitens am Speicher: Jeder Prozess hat eigene Seitentabellen und kommt nicht an fremde Page Frames heran. Drittens an den Zugriffsrechten im Dateisystem. Versucht ein Programm trotzdem etwas Unerlaubtes, gibt es einen Trap, und der Kern beendet den Prozess, zum Beispiel mit dem Signal SIGSEGV. Das steht für Signal Segmentation Violation, bekannt als Segmentation Fault.
+
+Kapitel zwei. User-Mode, Kernel-Mode, Trap und Interrupt.
+
+Der Prozessor kennt zwei Modi. Im User-Mode darf ein Programm keine privilegierten Befehle ausführen, und es kommt nur an seinen eigenen Adressraum. Im Kernel-Mode darf der Kern alles. Nur der Kern darf Ein- und Ausgabe machen, die MMU umstellen oder Interrupts sperren. So schützt sich das System vor fehlerhaften Programmen.
+
+Wenn ein Programm einen Dienst vom Kern braucht, macht es einen Systemaufruf. Das läuft so ab. Das Programm ruft eine Funktion aus der libc auf, der C-Standardbibliothek. Die legt die Nummer des Systemaufrufs und die Parameter in Register. Dann kommt der Trap-Befehl. Die CPU schaltet in den Kernel-Mode und springt an eine feste Stelle im Kern. Der Kern schaut in der Systemaufruf-Tabelle nach, prüft die Parameter und führt den Dienst aus. Dabei kann der Prozess auch blockieren, zum Beispiel bei einem read. Am Ende kehrt er mit dem Ergebnis in den User-Mode zurück.
+
+Und nun der Unterschied zwischen Trap und Interrupt. Ein Trap kommt synchron vom gerade laufenden Befehl. Er ist also vorhersagbar, an genau diesem Befehl. Beispiele sind ein Systemaufruf, eine Division durch null, ein ungültiger Speicherzugriff, oder ein Page Fault. Ein Interrupt dagegen kommt asynchron von der Hardware, also irgendwann, von außen. Zum Beispiel vom Timer, wenn die Zeitscheibe abgelaufen ist, oder von der Platte, wenn die Daten da sind.
+
+Ist ein Page Fault ein Trap oder ein Interrupt? Ein Trap. Denn ihn löst der laufende Befehl selbst aus.
+
+Dazu passen noch die Signale. Ein Signal ist eine Benachrichtigung an einen Prozess. Zum Beispiel SIGINT, wenn du Steuerung und C drückst. SIGCHLD, wenn ein Kindprozess beendet ist. Oder SIGKILL. Ein Prozess kann für ein Signal einen Handler installieren, es ignorieren, oder die Standardaktion laufen lassen. Nur SIGKILL und SIGSTOP kann er nicht abfangen.
+
+Kapitel drei. Was ist ein Prozess?
+
+Ein Prozess ist ein Programm in Ausführung.
+
+Das Programm ist die passive Datei auf der Platte. Wie ein Rezept. Der Prozess ist die aktive Ausführung. Wie das Kochen. Aus einem Programm können mehrere Prozesse entstehen, zum Beispiel zwei Shells, die gleichzeitig laufen.
+
+Ein Prozess hat einen eigenen virtuellen Adressraum, mit Code, Daten, Heap und Stack. Und er hat einen Ausführungszustand, also die Register und den Befehlszähler. Durch den eigenen Adressraum sind Prozesse voneinander geschützt. Jeder Prozess glaubt, er hätte die Maschine für sich allein.
+
+Der Kern verwaltet zu jedem Prozess einiges. Die PID, das ist die Prozess-ID, also die Prozessnummer. Den Vaterprozess, mit seiner PPID, der Parent PID. Prozesse bilden so einen Baum. Den Zustand. Die Priorität für den Scheduler. Und Betriebsmittel wie offene Dateien, das aktuelle Verzeichnis und die Signal-Handler.
+
+In Unix liegen diese Verwaltungsdaten in zwei Strukturen. Die Proc-Struktur liegt immer im Hauptspeicher. Darin stehen PID, Zustand, Priorität und der Wartekanal. Die User-Struktur dagegen darf ausgelagert werden. Darin stehen die Deskriptortabelle, also die offenen Dateien, die gesicherten Register und der Kernel-Stack.
+
+Warum diese Trennung? Die Proc-Struktur braucht der Kern auch dann, wenn der Prozess gar nicht läuft. Zum Beispiel, um ihn zu wecken oder ihm ein Signal zuzustellen. Also muss sie immer im Speicher liegen. Die User-Struktur braucht man nur, wenn der Prozess läuft. Sie darf mit ausgelagert werden. Das spart Hauptspeicher.
+
+Und was ist ein Thread? Threads sind Ausführungsstränge innerhalb eines Prozesses. Sie teilen sich den Adressraum und die offenen Dateien. Aber jeder Thread hat eigene Register, einen eigenen Befehlszähler und einen eigenen Stack. Ein Thread-Wechsel ist billiger als ein Prozesswechsel. Aber weil Threads Daten teilen, brauchen sie Synchronisation, also Locks.
+
+Kapitel vier. Die Prozesszustände.
+
+Ein Prozess ist entweder laufend, bereit oder blockiert. Dazu kommen noch neu, und beendet, also Zombie.
+
+Bereit heißt: Er könnte rechnen und wartet nur noch auf die CPU.
+
+Blockiert heißt: Er wartet auf ein Ereignis. Zum Beispiel auf Ein- und Ausgabe, auf ein sleep, oder darauf, dass ein Lock frei wird.
+
+Stell dir drei Kästen vor, im Dreieck. Bereit links, laufend rechts, blockiert unten.
+
+Von bereit nach laufend kommt ein Prozess, wenn der Scheduler ihn auswählt. Der Scheduler nimmt aus der Run-Queue den bereiten Prozess mit der höchsten Priorität.
+
+Von laufend zurück nach bereit kommt er, wenn seine Zeitscheibe abgelaufen ist. Dann verdrängt ihn der Timer-Interrupt. Oder wenn ein Prozess mit höherer Priorität bereit wird.
+
+Von laufend nach blockiert kommt er, wenn er auf ein Ereignis warten muss.
+
+Und von blockiert nach bereit kommt er, wenn das Ereignis eintritt. Zum Beispiel meldet der Plattencontroller per Interrupt, dass die Daten da sind. Der Interrupt-Handler ruft dann wakeup auf.
+
+Und jetzt der wichtigste Satz dieses Kapitels. Ein blockierter Prozess geht nie direkt nach laufend. Immer erst nach bereit. Denn wer rechnen darf, entscheidet immer der Scheduler. Nach genau diesem Übergang fragt Bergmann gern.
+
+Dazu gehören noch die Queues. Bereite Prozesse stehen in der Run-Queue. Die ist nach Priorität in mehrere Listen geteilt, damit man schnell den besten Prozess findet. Blockierte Prozesse stehen in der Sleep-Queue. Das ist eine Hashtabelle über den Wartekanal. So findet wakeup schnell genau die Prozesse, die auf dieses eine Ereignis warten. wakeup holt sie aus der Sleep-Queue und stellt sie zurück in die Run-Queue.
+
+In Unix heißen die Zustände so. SIDL, der Prozess wird gerade erzeugt. SRUN, er ist bereit oder laufend und steht in der Run-Queue. SSLEEP, er schläft auf ein Ereignis. SSTOP, er ist angehalten, zum Beispiel mit Steuerung und Z, und läuft mit SIGCONT weiter. Und SZOMB, er ist beendet, aber sein Exit-Status wurde noch nicht abgeholt.
+
+Warum gibt es den Zustand blockiert überhaupt? Ein Plattenzugriff dauert Millisekunden. Das sind Millionen von Befehlen. Würde der Prozess so lange die CPU behalten, wäre sie verschwendet. Also legt er sich schlafen, und ein anderer rechnet. Genau deshalb lohnt sich der Mehrprogrammbetrieb.
+
+Kapitel fünf. Der Scheduler.
+
+Der Scheduler entscheidet, welcher bereite Prozess die CPU bekommt. In Unix geschieht das nach Priorität.
+
+Jeder Prozess darf höchstens eine Zeitscheibe lang rechnen, zum Beispiel hundert Millisekunden. Dann kommt der Timer-Interrupt, und der nächste ist dran. Ohne Zeitscheiben könnte ein Prozess mit einer Endlosschleife die CPU für immer behalten. So aber bekommen alle bereiten Prozesse abwechselnd die CPU. Das nennt man Quasi-Parallelität.
+
+Beim Umschalten passiert ein Kontextwechsel. Der Kern sichert die Register und den Befehlszähler des alten Prozesses. Der Scheduler wählt den neuen. Dann lädt der Kern dessen Register und schaltet den Adressraum um, also die Seitentabelle. Das kostet Zeit. Darum macht man Zeitscheiben nicht beliebig klein.
+
+Es gibt mehrere Gründe für eine Umschaltung. Die Zeitscheibe ist abgelaufen. Der Prozess blockiert. Der Prozess endet. Ein höher priorisierter Prozess wird bereit. Oder der Prozess gibt die CPU freiwillig ab.
+
+Wie wählt Unix aus? Die Priorität ergibt sich aus einer Basispriorität, dem nice-Wert, plus einem CPU-Konto. Wer viel rechnet, bekommt ein höheres Konto und damit eine schlechtere Priorität. Das Konto wird regelmäßig halbiert. Das nennt man Alterung.
+
+Das Ergebnis ist schön: Prozesse, die viel Ein- und Ausgabe machen, rechnen nur kurz und blockieren dann. Die werden bevorzugt. Dadurch starten sie ihre nächste Ein- und Ausgabe früh, die Geräte bleiben ausgelastet, und interaktive Programme reagieren sofort. Und die rechenintensiven Prozesse verhungern trotzdem nicht.
+
+Die Ziele eines Schedulers sind Fairness, hohe CPU-Auslastung, kurze Antwortzeiten, hoher Durchsatz, kein Verhungern und wenig Verwaltungsaufwand. Diese Ziele widersprechen sich teilweise. Deshalb gibt es Kompromisse, wie Prioritäten mit Alterung.
+
+Kapitel sechs. fork, exec und wait.
+
+Mit fork kopiert sich ein Prozess. Danach gibt es zwei fast gleiche Prozesse. Der Unterschied liegt im Rückgabewert. Das Kind bekommt null zurück. Der Vater bekommt die PID des Kindes. Bei einem Fehler gibt es minus eins.
+
+Kopiert wird übrigens geschickt, mit Copy-on-Write, kurz COW. Die Seiten werden erst dann wirklich kopiert, wenn einer der beiden hineinschreibt.
+
+Dann ruft das Kind meistens exec auf. exec ersetzt das Programm im Prozess durch ein neues. Die PID bleibt, und auch die offenen Dateien bleiben. exec kehrt bei Erfolg nie zurück. Warum? Weil das alte Programm, in das es zurückkehren könnte, gar nicht mehr existiert.
+
+Der Vater wartet mit wait auf das Ende des Kindes und holt dessen Exit-Status ab. Zusätzlich bekommt er das Signal SIGCHLD.
+
+Bis der Vater wait aufruft, ist das beendete Kind ein Zombie. Sein Speicher ist schon frei, aber der Eintrag in der Prozesstabelle mit dem Exit-Status bleibt. Sonst ginge der Exit-Status verloren.
+
+Und wenn der Vater zuerst stirbt? Dann ist das Kind eine Waise, und init adoptiert es. init ruft später wait auf.
+
+Warum gibt es überhaupt zwei Aufrufe, fork und exec, statt einem? Weil das Kind dazwischen seine Umgebung einrichten kann. Zum Beispiel kann es die Ausgabe umlenken. So funktionieren Umlenkung und Pipes.
+
+Ein Beispiel: In der Shell tippst du l s, größer als, datei. Die Shell ruft fork auf, das Kind ist eine Kopie der Shell. Das Kind lenkt seine Standardausgabe, stdout, auf die Datei um. Dann ruft das Kind exec mit ls auf. Jetzt läuft ls, und weil die offenen Dateien erhalten bleiben, schreibt es in die Datei. Der Vater, die Shell, ruft wait auf und wartet, bis ls fertig ist.
+
+Und wenn du hinter ein Kommando ein kaufmännisches Und schreibst, dann wartet die Shell nicht. Das Programm läuft im Hintergrund, und die Shell nimmt sofort neue Kommandos an.
+
+Kapitel sieben. Festplatte und SSD.
+
+Dieses Thema kam schon in mehreren Prüfungen dran.
+
+Eine Festplatte hat rotierende Scheiben und einen beweglichen Arm mit dem Schreib-Lese-Kopf. Die Scheiben sind in Spuren geteilt, die Spuren in Sektoren. Übereinanderliegende Spuren auf allen Scheiben bilden einen Zylinder.
+
+Die Zugriffszeit besteht aus drei Teilen. Erstens die Positionierzeit: Der Arm fährt zur richtigen Spur. Zweitens die Rotationsverzögerung: Man wartet, bis der richtige Sektor unter den Kopf gedreht ist. Und drittens die Übertragungszeit. Die Mechanik dominiert. Deshalb ist wahlfreier Zugriff viel langsamer als sequentieller.
+
+Darum optimiert das Betriebssystem. Zum Beispiel mit dem Fahrstuhlalgorithmus, auch SCAN genannt. Der Arm fährt in eine Richtung und bedient alle Anfragen, die auf dem Weg liegen. Dann dreht er um, wie ein Fahrstuhl. Das spart Armbewegung gegenüber FCFS, First Come First Served, wo man streng der Reihe nach bedient. Und es lässt niemanden verhungern, anders als SSTF, Shortest Seek Time First, wo immer die nächstgelegene Anfrage zuerst kommt.
+
+Eine zweite Optimierung ist das Fast File System. Zusammengehöriges wird nah beieinander gespeichert, in Zylindergruppen. Inode, Daten und Verzeichnis liegen in derselben Gruppe. Und man nimmt größere Blöcke.
+
+Und jetzt die SSD, das Solid State Drive. Sie ist Flash-Speicher und hat keine Mechanik. Es gibt also keine Positionierzeit und keine Rotationsverzögerung. Wahlfreier Zugriff ist fast so schnell wie sequentieller.
+
+Dafür hat Flash eigene Eigenheiten. Eine SSD kann nur leere Pages beschreiben. Und sie kann nur ganze Blöcke löschen, die sogenannten Erase-Blöcke, die viele Pages enthalten. Wird eine Page geändert, schreibt der Controller sie woanders hin, und die alte Page gilt als veraltet. Später räumt er blockweise auf.
+
+Außerdem verschleißen die Zellen. Sie vertragen nur begrenzt viele Lösch- und Schreibzyklen. Würde man immer dieselben Blöcke beschreiben, zum Beispiel Verzeichnisblöcke, wären die schnell kaputt. Deshalb verteilt der Controller die Schreibzugriffe gleichmäßig. Das heißt Wear Leveling.
+
+Der Controller bildet mit der FTL, der Flash Translation Layer, logische Blöcke auf physische ab. Und mit dem Befehl TRIM sagt das Betriebssystem der SSD, welche Blöcke frei sind.
+
+Braucht die SSD einen Fahrstuhlalgorithmus? Nein. Sie hat keinen Arm, also gibt es keine Armbewegung zu sparen.
+
+Zum Abschluss dieses Kapitels noch die Speicherhierarchie. Schneller Speicher ist teuer und klein. Billiger Speicher ist groß und langsam. Weil Programme lokal zugreifen, reicht es, den gerade benutzten Teil im schnellen Speicher zu halten. Lokal heißt zweierlei. Zeitlich: Dieselbe Adresse wird bald wieder benutzt. Und räumlich: Nachbaradressen werden auch bald benutzt. So ergibt sich die Hierarchie: Register, Cache, Hauptspeicher, und dann SSD oder Platte.
+
+Atme einmal ruhig durch. Der erste Teil ist geschafft.

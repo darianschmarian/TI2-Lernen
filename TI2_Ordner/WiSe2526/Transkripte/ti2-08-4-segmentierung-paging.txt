@@ -1,0 +1,236 @@
+In diesem Teil soll es nur um zwei Verfeinerungen der Relocation-Idee gehen, die wir im vorigen
+Teil betrachtet haben.
+Bei dem bisher betrachteten Relocation-Pordell wurden die gesamten Prozessadressräume in
+einem Stück in den Hauptspeicher geladen.
+Dafür mag dieser vielleicht gar nicht groß genug sein und im Übrigen wissen wir ja aus
+der Diskussion des Lokalitätsprinzips, dass vielleicht gar nicht der gesamte Adressraum
+auf einmal benötigt wird.
+Dies spricht dafür, die Abbildung von Adressräumen auf den Hauptspeicher in kleineren Einheiten
+vorzunehmen.
+Auf den ersten Blick bieten sich da erstmal die Sekmente an, die unsere Prozessadressräume
+ja in mehrere Teile strukturieren.
+Wenn wir jeden dieser Teile nun unabhängig von den anderen in den Hauptspeicher laden,
+können wir erstens sehr viel kleinere Freispeicherbereiche nutzen, wir ermöglichen einen weitergehenden
+Schutz, weil wir zusätzliche Informationen für diese verschiedenen Teile ablegen könnten,
+zum Beispiel ob nur lesend auf sie zugegriffen werden darf oder auch schreitend.
+Teile des Adressraums könnten eventuell auch durch mehrere Prozesse gleichzeitig genutzt
+werden, im Sinne eines Shared Memory Concepts.
+Relativ offensichtlich ist das für das Textsegment, das der normalerweise sich nicht verändert.
+Wenn mehrere Prozesse gleichzeitig laufen, die dieselbe Bibliothek verwenden, muss man
+sie nur einmal laden.
+Vielleicht laufen aber auch mehrere Shell-Programme gleichzeitig, dann muss man den ganzen Shell-Code
+nur einmal laden.
+Vielleicht nutzen aber auch mehrere Prozesse Teile des Datensegmentes gemeinsam, um darüber
+kommunizieren zu können.
+Lassen und liest und vielleicht sogar das Wichtigste von allem zurzeit nicht benutzte Teile unseres
+Adressraums können aus dem Hauptspeicher komplett ausgelagert werden, so dass wir hier
+auch das Lokalitätsprinzip berücksichtigen können.
+Beispiel wäre zum Beispiel ein Programm, das aus mehreren Modulen zusammengesetzt ist,
+die nacheinander zum Tragen kommen, so dass man so im Moment nur den Teil braucht, der
+gerade in Ausführung ist.
+Die Idee klingt erstmal sehr bestechend, andererseits haben wir dadurch nun einen deutlich höheren
+Verwaltungsaufwand bei der Abbildung der virtuellen Adressen auf die Hauptspeicheradressen.
+Das kann man sich an einem einfachen Beispiel verdeutlichen, wie es hier angedeutet ist.
+Der Adressraum unseres Prozesses A besteht aus fünf Segmenten, von denen sich drei an
+ganz unterschiedlichen Stellen im Hauptspeicher befinden, durch die Lila Pfeile angedeutet,
+während zwei weitere gerade überhaupt gar nicht in Nutzung sind und deshalb nur auf
+der Platte existieren.
+Für die Abbildung von virtuellen Adressen auf Hauptspeicheradressen reicht nun nicht mehr
+ein einzelnes Basisregister und ein einzelnes Grenzregister, sondern wir benötigen diese
+beiden Informationen jetzt gewässermaßen für jedes einzelne Segment.
+Dies können wir uns als eine Art Segment-Tabelle vorstellen, die in dem Bildchen zwischen dem
+Prozessadressraum und dem Hauptspeicher eingezeichnet ist.
+Für jedes Segment des Prozessadressraums gibt es nun einen Eintrag in dieser Segment-Tabelle,
+der angibt, ob sich dieses Segment gerade im Hauptspeicher befindet und dann auf die
+entsprechende Anfangsadresse verweist, also quasi so eine Art Segment spezifisches Basisregister
+darstellt, sowie eine Längenangabe, denn die verschiedenen Segmenten können ja unterschiedlich
+lang sein.
+Hier durch die Ls angedeutet.
+Bei jedem Zugriff auf eine virtuelle Adresse muss nun also berechnet werden, zu welchem
+Segment sie eigentlich gehört, wobei natürlich die Längenangabe der Segmenten einbezogen
+werden muss.
+Erst dann kann die richtige Anfangsadresse des Segmentes im Hauptspeicher ermittelt
+werden und die eigentliche Adressumrechnung vonstatten gehen.
+Allerdings haben wir jetzt vielleicht noch Platz genug in unserem Hauptspeicher, ob noch
+einige Segmenten des Prozesses B ebenfalls aufzunehmen.
+Auch Prozess B hat natürlich eine solche Segment-Tabelle, über die diese Abbildung dann vonstatten
+geht.
+In diesem Beispiel eingezeichnet ist ein Segment, was tatsächlich von beiden Prozessen gleicher
+Maßen genutzt wird und hier als Schert bezeichnet wird.
+Was die bisherigen Ausführungen zur Segmentierung vielleicht deutlich gemacht haben, die Speicherverwaltung
+durch Segmentierung ist relativ aufwendig, bedingt letztlich durch die unterschiedliche
+Länge von Segmenten und die Probleme der externen Fragmentierung, die hier natürlich
+auch weiterhin tragen kommen, da die Freispeicherbereiche sehr unterschiedlich groß sein können.
+Und ich erst mal einen passenden Bereich finden muss, wo das nächste Segment, was ich laden
+muss, dann auch wirklich reinpasst.
+Diese Probleme haben dazu geführt, dass man ziemlich schnell von einem reinen Segmentierungsmodell
+bei der Abbildung der Prozessadressräume auf den Hauptspeichern wieder Abstand genommen
+hat.
+Diese Grundidee, den Adressraum in kleinere Teile zu zerteilen und unabhängig voneinander
+in den Hauptspeicher laden zu können, ist natürlich trotzdem bestechend, wird aber heutzutage
+auf der Basis einer sogenannten Paging-Modells umgesetzt.
+Die Grundprinzipien sind gar nicht so anders, was also auch weiterhin eine solche flexible
+Zuteilung von Hauptspeicherbereichen und ein Sharing von Teilen des Adressraums zwischen
+mehreren Prozessen ermöglicht.
+Der wesentliche Unterschied besteht darin, dass nun die Abbildung in Einheiten vorgenommen
+wird, die alle gleich groß sind.
+Dazu wird der Hauptspeicher erst mal in sogenannte Kracheln oder Englisch Page Frames
+unterteilt, die eine feste Größe haben.
+Ein typischer Wert könnte 2 hoch 12 Bytes sein, also 4096 Byte oder 4 Kibie Byte.
+Unsere Prozessadressräume werden nun in Seiten Englisch Pages unterteilt, die dieselbe Größe
+haben.
+Damit passt immer eine Page genau in einen Page Frame, ohne jeglichen Verschnitt, wir
+haben also keine externe Fragmentierung mehr.
+Allerdings wird die Größe unseres belegten Bereichs im Prozessadressraum häufig nicht
+genau einem Vielfachen der Page Größe entsprechen, sodass es jetzt plötzlich wieder interne
+Fragmentierung geben kann.
+Das heißt, in der Regel werden nicht alle Seiten des Prozessadressraums komplett gefüllt
+sein.
+Ein großer Nachteil des Pages ist allerdings, dass die starre Seitenaufteilung, die logische
+Aufteilung des Adressraums in verschiedenen Segmenten nicht berücksichtigt.
+So kann es zum Beispiel Pages geben, die teilweise zum Textsegment gehören und damit wahrscheinlich
+nicht überschreibbar sein sollten und teilweise zum Datensegment und dabei natürlich sehr
+wohl überschreibbar sein sollten, wie die Page in dem Bildchen, auf die der Pfeil deutet.
+Und es kann natürlich auch mehrere Seiten geben, die teilweise belegt sind und teilweise
+nicht.
+Im Bildchen zum Beispiel die zweite Page des Segmentes.
+Im nächsten Folienstapel werden wir noch sehen, wie man auch dieses Problem beheben kann.
+Die Seitengröße ist also immer eine Zweierpotenz an Bytes, hat also die Form 2 hoch p, wobei
+in unserem Beispielen, wenn wir von 4 Gibi-Baltgroßen Pages ausgehen, also p dann in diesem Falle 12
+ist.
+Die virtuellen Adressen haben eine Länge von N-Bits, wobei wir bei unseren Rechenbeispielen
+davon ausgehen, dass N32 ist, wir also 32-Bit lange Adressen haben.
+Diese Adressen können wir nun in zwei Teile zerteilen.
+Die linken N-P-Bits geben eine Seitennummer an, die rechten P-Bits die Adresse innerhalb
+der Seite.
+Die Seitennummer ist ein Index in einer prozessspezifischen Page-Tabelle, für jede
+solche Seitennummer muss also einen entsprechenden Eintrag geben, insgesamt zwei hoch N-P-Einträge
+und jeder Eintrag sagt, wo sich diese Seite gerade befindet und was für ein Zustand sie
+hat.
+Wer findet sie sich gerade im Hauptspeicher, steht in dem Page-Tabellen Eintrag die Nummer
+des Page Frames, wo diese Seite gerade ist.
+Bei der Abbildung von virtuellen Adressen auf Hauptspeicheradressen muss also im Wesentlichen
+die Seitennummer genommen werden, der richtige Eintrag der Page-Tabelle dabei gefunden werden
+und dann die Page-Frame-Nummer ausgelesen werden und mit der Adresse in der Seite verknüpft
+werden.
+Da die Seitengröße eine Zweierpotenz an Weitz ist, ist diese Verknüpfung sehr einfach.
+Man muss Page-Frame-Nummer und Adresse innerhalb der Seite lediglich zusammenfügen zu einer
+neuen Adresse, die jetzt eben eine Hauptspeicheradresse ist.
+Das ist in dem rechten Bildchen jetzt mal angedeutet für einen Nummernraum, der nur drei
+Bits jeweils lang ist in jedem dieser beiden Teile.
+Wenn unsere virtuelle Adresse also 1.0.0.1.1 heißt, dann besagen die linken drei Bits,
+dass das sich um den Page-Tabellen Eintrag Nummer 4 handelt.
+Dort mag gerade drinstehen, dass die Seite in Page-Frame 1 sich gerade befindet.
+Die Adresse innerhalb der Seite hat sich natürlich überhaupt nicht verändert, bei
+dem die Pages und Page-Frames gleich groß sind.
+Das heißt, bei der Adresseumwandlung ist hier also aus 1.0.0.1.1 ein 0.0.1.0.1 geworden.
+Diese Umrechnung muss bei allen Instruktionen erfolgen, wo es um einen Sprung geht oder
+um einen Datenzugriff und muss entsprechend schnell vonstatten gehen können.
+Deshalb verwendet man da heutzutage eine spezielle Hardware für die Memory-Management-Unit
+genannt wird oder auch abgekürzt MMO.
+Bevor wir uns den Ablauf einer solchen Adressumsetzung noch etwas genauer anschauen, hier noch ein
+paar ergänzende Informationen zu dem Paging-Konzept.
+Die Page-Tabellen-Einträge, die man übrigens auch manchmal PTE nennt, Page-Table-Entry,
+enthalten also die Nummer des Frames im Hauptspeicher oder einen Verweis auf den entsprechenden Hintergrundspeicher,
+wenn sich die Informationen gerade nicht im Hauptspeicher befindet.
+Typischerweise sind auch Schutzbits enthalten, also darf man auf dieser Seite nur lesen oder
+darf man auch schreiben.
+Und auch typischerweise noch einige Zustandsbits ist dieser Page-Tabellen-Eintrag gerade gültig,
+wurde die Page möglicherweise modifiziert, seit sie das letzte Mal vom Hintergrundspeicher
+eingelesen wurde oder ähnliches.
+Da jeder Prozess seine eigene Page-Tabelle hat und auch nur auf die zugreifen kann, kann
+auch nur auf die Seiten zugreifen, die darüber erreichbar sind, also die Seiten des eigenen
+Adressraums.
+Auch hier kann man wie bei der Segmentierung natürlich einen Shared-Memory-Konzept umsetzen,
+also dafür sorgen, dass Page-Tabellen-Einträge von Page-Tabellen verschiedener Prozesse trotzdem
+auf denselben Page-Frame verweisen, zum Beispiel für gemeinsame Code-Anteiler, aber natürlich
+auch für gemeinsame Datenobjekte.
+Und nun der Ablauf einer Umsetzung einer virtuellen Adresse in die Hauptspeicheradresse noch etwas
+genauer.
+Es beginnt also mit der virtuellen Adresse, ganz oben im Bild angedeutet, bestehend aus
+einer Seitennummer und der Adresse in der Seite.
+Die Prozesseigende Page-Tabelle wird mit der Seitennummer indiziert, es wird geprüft,
+ob sich die Seite gerade im Hauptspeicher befindet.
+Ist dies der Fall, kann man die Page-Frame-Nummer aus diesem Page-Tabellen-Eintrag ermitteln
+und statt der Seitennummer vor die Adresse in der Seite schreiben und damit die Hauptspeicheradresse
+bilden und dann letztlich den Speicherzugriff durchführen.
+Soweit hatten wir es uns im Prinzip ja auch schon angeschaut, kommen wir jetzt auf den
+anderen Zweig.
+Der Page-Tabellen-Eintrag deutet an, dass sich die Seite gerade nicht im Hauptspeicher
+befindet.
+Dann muss sie sich offensichtlich auf dem Hintergrundspeicher befinden, also der Festplatte
+oder SSD oder was immer dieses System jetzt haben mag und muss für einen Zugriff jetzt
+erst mal in den Hauptspeicher nachgeladen werden.
+An dieser Stelle wird nun ein Page-Fold ausgelöst, was ein Trap ist, das Betriebssystem wird
+aktiviert und der entsprechende Trap-Händler im Betriebssystem Kern schaut jetzt erst mal
+ob es gerade einen leeren Page-Frame gibt, wenn ja, prima, dann können wir jetzt das
+Nachladen anstoßen, also einen entsprechenden Auftrag an die Platte absetzen.
+Da dies bekanntlich eine ganze Weile dauert, wird der Prozess an dieser Stelle erst mal
+ins Lieb aufrufen, bis der entsprechende Inhalt jetzt nun tatsächlich nachgeladen worden
+ist.
+Und natürlich auch der entsprechende Page-Tabellen-Eintrag aktualisiert worden ist.
+Dann wird unser Prozess wieder aufgeweckt, wird irgendwann die CPU erhalten, nämlich
+dann, wenn er die beste Priorität jetzt hat, das kann natürlich eine Weile dauern, hängt
+immer so ein bisschen davon ab, wie es mit den anderen Prozessen und deren Prioritäten
+gerade so aussieht.
+Insofern könnte es sogar sein, dass die eben nachgeladene Seite sich dann gar nicht mehr
+im Hauptspeicher befindet, wenn der Prozess das nächste Mal dran kommt, weil vielleicht
+Platz für einen anderen Prozess benötigt wurde.
+Zu diesem Zweig werden wir dann gleich noch kommen.
+Es erklärt aber vielleicht, warum dann nachdem wieder aufwecken, erst nochmal wieder gefragt
+wird, ob sich die Seite jetzt nun wirklich im Hauptspeicher befindet und nur dann der
+Zugriff dann auch wirklich angeschoben wird durch die Adressumrechnung.
+Kommen wir nun noch zu dem Zweig ganz rechts.
+Die Seite ist nicht im Hauptspeicher und es gibt auch gerade keinen leeren Pageframe.
+Wir brauchen diese Inhalte aber jetzt, um unseren Prozess weiterlaufen lassen zu können, also
+müssen wir jetzt irgendwie einen Pageframe frei machen und uns dabei für irgendein der
+derzeit belegten Pageframes entscheiden.
+Wir brauchen also eine Verdrängungsstrategie.
+Verschiedene Verdrängungsstrategien werden wir uns im nächsten Folienstapel noch genauer
+anschauen.
+Wenn wir uns jetzt für irgendeine Seite entschieden haben, müssen wir noch nachschauen, ob sie
+möglicherweise seit dem letzten Laden modifiziert worden ist, dann müsste sie neu wieder auf
+den Hintergrundspeicher rausgeschrieben werden, was natürlich einen weiteren Platteninteraktionsvorgang
+nach sich zieht.
+Auch der dauert wieder Zeit, sodass unser Prozess sich uns auch hier erst mal schlafen
+legen würde, bis dieses Rausschreiben abgeschlossen ist.
+Ob da auch hier nicht klar ist, wie lange das dauert und was zwischendurch so alles
+passiert sein könnte, wird nachdem wieder aufwecken, erneut nachgefragt, ob es denn
+jetzt wirklich einen leeren Pageframe gibt.
+Vielleicht hat hier ein anderer Prozess ihn mittlerweile schon wieder voll gemacht.
+Nebenwärmen, das hat alles geklappt, dann können wir jetzt endlich das Nachladen unserer
+Seite, die wir eigentlich gerade haben wollen, anstoßen und uns dann erneut schlafen legen.
+Das ist ja der Zweig, den wir vorhin schon angeschaut haben.
+War der alte Inhalt des Pageframes nicht modifiziert, kann natürlich sofort das Nachladen angestoben
+werden.
+Das ist hier ein Bild, hier nicht nochmal explizit angedeutet.
+Der beschriebene Ablauf kann klar in zwei Phasen unterteilt werden, hier durch die Ellipsen
+angedeutet.
+In der linken oberen Ellipse geht es um die eigentliche Adressumrechnung, die durch Hardware,
+also durch die MMU durchgeführt wird, die oft natürlich durchgeführt werden muss, nämlich
+jedes Mal, wenn ich in meinem Programmablauf auf eine virtuelle Adresse stoße, die in
+einer Hardwareadresse umgewandelt werden muss, was wie gesagt möglichst schnell von
+statten gehen sollte, um das System nicht runter zu bremsen.
+Nur wenn sich die Seite nicht im Hauptspeicher befindet, wird der Page Vault ausgelöst und
+das Betriebssystem aktiviert, also alles was in der rechten unteren Ellipse passiert,
+ist Betriebssystemaktivität.
+Das sollte bei einem gut umgesetzten Lokalitätsprinzip selten passieren, kann also entsprechend auch
+langsamer sein, wird also in Software, wie gesagt, im Rahmen des Betriebssystems umgesetzt.
+Hier nun die Verständnisfragen zu Teil 4.
+In diesem Folienstapel haben wir uns zunächst mal mit der Speicherverwaltung innerhalb
+eines Prozesses beschäftigt, dabei verschiedene einfache Algorithmen kennengelernt, nämlich
+First-Wit, Next-Wit, Best-Wit und den Buddy-Algorithmus, sowie eine Unterscheidung zwischen externer
+und interner Fragmentierung getroffen.
+Anschließend haben wir die Abbildung des virtuellen Adressforms eines Prozesses auf
+den Hauptspeicher betrachtet, haben das Konzept der Speicherhierarchie angeschaut und dabei
+einen kleinen Exkurs in die Welt der Maßeinheiten genommen, haben das Lokalitätsprinzip kennengelernt
+und den Begriff des aktuellen Working-Sets eines Prozesses kennengelernt und haben uns
+dann ausgehend von einem einfachen Relocation-Modell über ein Segmentierungsmodell zu dem Paging-Modell
+heutiger Systeme vorgearbeitet.
+Haben dabei die Begriffe Pages und Page Frames kennengelernt und wie im Grundsatz eine Adressabbildung
+über eine MMU, eine Memory Management Unit, funktioniert auf der Basis einer Prozesseigenen
+Page-Tabelle.
+Sind die erforderlichen Informationen gerade nicht im Hauptspeicher, wird ein Trap ausgelöst,
+der Page Vault genannt wird und an dieser Stelle kommt jetzt auch das Betriebssystem
+ins Spiel.
+Und hier nochmal alle Verständnisfragen dieses Folienstabels zusammengefasst.

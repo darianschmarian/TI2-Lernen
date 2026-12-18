@@ -1,0 +1,68 @@
+In diesem Teil soll es nun um die Implementierung von Semaphoren gehen, also um die Frage,
+wie eigentlich P und V programmiert sein müssen, um die gewünschte Funktionalität zu erreichen.
+Auch dies wollen wir schrittweise aufbauen.
+Zunächst einmal benötigen SEMA-Objekte ganz offensichtlich intern.
+Eine Integer-Variable, die den aktuellen Zählerwert des Semaphors beinhaltet.
+Da die klassischen Dykstra-Semaphoren fair gearbeitet haben, benötigen sie außerdem eine Warteschlange,
+also ein Objekt Q der Klasse Q.
+Die nehmen einem Konstruktor auch die beiden Methoden NQ und DQ zum Anfügen eines weiteren Elements,
+bzw. entnehmen des ersten Elements enthalten, sowie eine Methode MT, mit der man abfragen kann,
+ob die Warteschlange gerade leer ist.
+Unsere Klasse SEMA benötigt nun als Methode einerseits den Konstruktor,
+den man als Parameter den initialen Zählerwert übergibt
+und natürlich eben jene beiden Methoden P und V, die wir uns ja vorher in der Anwendung mal angeschaut haben.
+Die Implementierung dieser beiden Methoden könnte ungefähr wie folgt aussehen.
+Im P muss zunächst gefragt werden, ob der aktuelle Zählerwert vielleicht gerade 0 ist.
+Dann muss dieser Prozess oder Threadedness P aufruft blockiert werden, also wird das NQ auf dieser Warteschlange Q aufgerufen.
+Andernfalls kann der Zählerwert runtergezählt werden und P damit wieder beendet werden.
+Dass sich um eine faire SEMA-Fore jetzt hier im Moment handeln soll, würde das V jetzt nicht einfach den Zählerwert wieder hochsetzen,
+sondern zunächst einmal abfragen, ob es vielleicht Prozesse gibt, die gerade in der Warteschlange warten.
+Der erste, darin, wartet schon am längsten und soll jetzt der nächste sein, der seinen P nun zu Ende ausführen kann.
+Deshalb wird der jetzt aus der Warteschlange entfernt und damit wieder aufgeweckt.
+Der Zähler bleibt jetzt 0, weil neu hinzukommende Prozesse jetzt diesen nicht überholen sollen.
+Nur wenn gerade keiner erwartet, kann man den Zähler hochsetzen.
+Dabei stellt sich die Frage, inwieweit sich nun eigentlich dieser SEMA-Fore Implementierung von der Implementierung blockierender LOX unterscheidet.
+Dazu schauen wir uns als Vergleich beide mal nebeneinander an.
+Der erste Unterschied besteht darin, dass in der Block-Lock-Implementierung ja eine bultsche Schlossvariable verwendet wird.
+In der SEMA-Fore Implementierung hingegen ein Integer-Zähler.
+Für die bultsche Variable gibt es diese Spezialoperationen wie Test and Set,
+sodass man also in einem Schritt abfragen und verändern kann und damit an dieser Stelle keine weitere Nebenläufigkeit erzeugt.
+Das hingegen gibt es in der SEMA-Fore Implementierung nicht.
+Im P findet die Abfrage des Zählers auf 0 an einer ganz anderen Stelle statt, als das Runterzählen des Zählers.
+Und das Runterzählen selber, wissen wir ja auch, ist auch eine nebenläufige Operation, weil es mehrere gleichzeitig könnten.
+Die Implementierung von P&V stellen also mal wieder selber kritische Abschnitte dar, müssen also auch gegeneinander geschützt werden.
+Der zweite Unterschied dieser beiden Implementierung besteht darin, dass die Block-Lock-Implementierung direkt auf Sleep und Wake Up abgebildet wird
+und damit nicht fair umgesetzt ist, während die SEMA-Fore Implementierung auf dieser Folie ja in einer fairen Form modelliert ist,
+d.h. mit einer Fifo-Warteschlange arbeitet.
+Dies führt zu dem dritten Unterschied der beiden Implementierung.
+Wenn dem V festgestellt wird, dass es wartende Prozesse gibt, wird in dem DQ der erste davon wieder aus der Warteschlange entfernt, also reaktiviert.
+Sobald dieser jetzt also die CPU wieder erhält, muss er nicht nochmal wieder nachfragen, aber jetzt wirklich in den geschützten Bereich eintreten darf,
+sondern es ist klar, dass er der einzige ist, der das jetzt darf.
+Deshalb gibt es im P jetzt einfach nur eine Fallunterscheidung, also ein einfaches if-then-else.
+Wenn man in dieser Abfrage im Wenn-Teil gelandet war und erst mal warten wurde und dann reaktiviert wurde, kann man direkt in den geschützten Bereich eintreten.
+Benötigt also keine weitere Abfrage.
+Ganz anders bei der Implementierung des Block-Locks auf dieser Folie,
+dadurch, dass hier sleep and wake-up verwendet wird, wird bei dem Wake-up dafür gesorgt, dass alle Prozesse wieder aufgeweckt werden, die möglicherweise auf diesem Ereignis schlafen.
+Es kann also mehrere reaktivierte Prozesse geben und damit wird in dem Moment, wo einer davon die CPU bekommt, der tatsächlich diese Abfrage nochmal neu machen müssen, ob der negritische Abschnitt nun jetzt wirklich frei ist,
+weil es ja sein kann, dass ein anderer ihm da schon wieder zuvor gekommen ist.
+Deshalb ist das in Form einer Weilschleife implementiert.
+Soweit also zu den Unterschieden zwischen der bisher vorgestellten Block-Lock-Implementierung und dieser ersten vorgestellten Simmer vor Implementierung.
+Die potenziellen Nebenläufigkeitsprobleme in der Counter-Verwaltung hatte ich ja vorhin schon erwähnt.
+Und auch hier gibt es genauso wie in der Block-Lock-Implementierung die potenzielle Gefahr eines Last-Wake-Up in dem Moment, wo man feststellt in dem P, dass der Counter auf 0 ist.
+Aber bevor man sich schlafen gelegt hat, könnte ein Prozesswechsel stattfinden.
+Und der andere Prozess macht jetzt ein entsprechendes V und zählt den Counter hoch.
+Was unser erster Prozess aber nicht weiß, der würde sich jetzt also schlafen legen.
+Und wenn dann tatsächlich nie wieder einer kommt, der ein V ausführt, könnte dieser Prozess auch nicht wieder aufgeweckt werden.
+Unsere PV-Implementierung braucht also auch noch einen Nebenläufigkeitsschutz.
+Glücklicherweise hatten wir für seinen solchen Nebenläufigkeitsschutz ja bereits verschiedene Verfahren kennengelernt, als wir uns die Block-Lock-Implementierung angeschaut haben.
+Diese Verfahren sind nun ganz analog auch in der Implementierung der Simmerforen einsetzbar.
+Eine Simmerforemplementierung im UNIX-Kern kann in einem Einprozessor UNIX dann, wenn man diese Simmerforemplementierung nicht auch noch für Interrupt-Händler verwenden will,
+einfach direkt so, wie sie bisher da standverwendet werden, weil es dann wegen der Nicht-Prehensionen keine weitere Nebenläufigkeit geben könnte.
+Soll noch Interrupt-Händler einbezogen werden, brauchen wir wieder den Interrupt-Ausschluss.
+Wir befinden uns im Kern eines Mehrprozessor-UNIX-Systems, müssen wir die Implementierung mit Spin-Locks umschließen
+und benötigen einen Blockierungsverfahren, der sowas ähnliches anbietet wie bei dem Sleep-L, also dass dieser Spin-Lock dann auch wieder freigegeben wird.
+Rechtzeitig, bevor man dann wirklich den Prozessor abgibt, sollen dann außerdem noch die Interrupt-Händler mitspielen, brauchen wir noch einen zusätzlichen Interrupt-Ausschluss.
+Und bei einer Implementierung im User-Mode muss man so ähnlich agieren, wie bei dem Mehrprozessor UNIX ohne Interrupt-Händler, also mit Spin-Locks und so eine Art Sleep-L-Variante arbeiten.
+Auf dieser Folie sind diese Ergänzungen nun vorgenommen worden.
+Wir haben also in unseren SEMA-Objekten zusätzlich noch diesen Spin-S und unsere Queueimplementierung sorgt dafür, dass bei dem Enqueue etwas verwendet wird, was sich so ein bisschen anders Sleep-L anlehnt.
+Also in der Lage ist, innerhalb des Enqueues diesen Spin wieder abzugeben und unsere eigentliche Implementierung wird mit einem Disable-Enable-Interrupts umschlossen und einem Spin-Lock bzw. Spin-Anlock.

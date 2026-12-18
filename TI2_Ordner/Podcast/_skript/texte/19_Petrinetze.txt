@@ -1,0 +1,50 @@
+T I 2 Podcast, Folge 19: Petrinetze (Stapel 20, kam in der Prüfung dran: Netz zum kritischen Abschnitt erklären!).
+
+
+Wozu?.
+
+Locks, Semaphore und so weiter beantworten, wie man ein Problem löst. Petrinetze beschreiben, was erlaubt und was verboten sein soll, also die Synchronisationsbedingungen selbst, grafisch. (Carl Adam Petri, ab 1962. Im Kurs nur pragmatisch, keine Theorie.).
+
+Bestandteile (die Begriffe musst du sicher benutzen).
+
+Stelle (Kreis) gleich Zustand beziehungsweise Bedingung („vor A“, „im kritischen Abschnitt“, „Puffer hat ein Element“).
+Transition (Rechteck oder Balken) gleich Zustandsübergang, Aktion (Funktion A, lock, unlock).
+Kanten (Pfeile): immer Stelle , also Transition oder Transition , also Stelle (Stellen und Transitionen wechseln sich ab, gerichteter Graph). Eingangsstellen / Ausgangsstellen einer Transition.
+Marken (Token) (schwarze Punkte) gleich aktueller Zustand (Markierung). Mehrere Marken in einer Stelle gleich zum Beispiel mehrere Prozesse im selben Zustand.
+Schalten oder Feuern: Eine Transition ist aktiviert, wenn alle Eingangsstellen mindestens eine Marke haben. Beim Schalten wird aus jeder Eingangsstelle eine Marke abgezogen und in jede Ausgangsstelle eine Marke gelegt (Schalten dauert „null Zeit“). Die Markenzahl muss dabei nicht gleich bleiben.
+Kantengewichte: so viele Marken werden abgezogen beziehungsweise hinzugefügt.
+Kapazität einer Stelle: maximal so viele Marken , also zusätzliche, implizite Schaltbedingung (Transition kann nicht schalten, wenn die Ausgangsstelle überlaufen würde).
+Lebendig: Es gibt immer mindestens eine Transition, die schalten kann. Todesgefährdet (verklemmungsgefährdet): Man kann in eine Markierung geraten, in der keine Transition mehr schalten kann (= Deadlock).
+
+Die drei Synchronisationsbausteine.
+
+1. Sequenz / einseitige Synchronisation: Stelle zwischen A (Thread 1) und B (Thread 2), anfangs ohne Marke. Erst wenn A geschaltet hat, liegt dort eine Marke und B kann schalten. , also Semaphor mit 0: V nach A, P vor B.
+2. Alternative / gegenseitiger Ausschluss: gemeinsame Eingangsstelle für A und B mit genau einer Marke , also entweder A oder B. , also Semaphor mit 1.
+3. Beschränkte Nebenläufigkeit: gemeinsame Stelle mit n Marken , also höchstens n gleichzeitig. , also Semaphor mit n.
+
+Das Netz zum kritischen Abschnitt (so zeichnet es der Prüfer).
+
+Im Skript steht an dieser Stelle ein Code- oder Skizzenbeispiel; schau es dir dort nochmal an.
+So erklärst du es:
+Jeder Prozess ist eine Kette aus Stellen und Transitionen (lock , also kritischer Abschnitt , also unlock). Die Marke in seiner Kette zeigt, wo er gerade ist.
+In der Mitte liegt die gemeinsame Stelle „kritischer Abschnitt frei“ mit genau einer Marke. Sie ist Eingangsstelle von beiden lock-Transitionen und Ausgangsstelle von beiden unlock-Transitionen.
+lock1 kann nur schalten, wenn Prozess 1 „vor lock“ ist und die Mittelmarke da ist. Beim Schalten wird die Mittelmarke verbraucht.
+Warum nur einer im kritischen Abschnitt? Es gibt nur eine Mittelmarke. Hat lock1 sie genommen, fehlt lock2 eine Eingangsmarke, lock2 ist nicht aktiviert, Prozess 2 muss warten. Erst unlock1 legt die Marke zurück, danach kann lock2 schalten. Die Summe aus „Mittelmarke“ plus „Prozesse im kritischen Abschnitt“ ist immer genau 1 (Invariante).
+Wollen beide gleichzeitig, ist nicht festgelegt, welche Transition schaltet (Nichtdeterminismus gleich der Scheduler).
+Läuft das Ganze in einer Schleife, geht die Marke in jedem Prozess im Kreis zurück nach „vor lock“. Das Netz ist lebendig, keine Verklemmung.
+Umsetzung in Code: Semaphor mit 1 (beziehungsweise Mutex), P gleich lock, V gleich unlock.
+
+Weitere Netze aus der Vorlesung.
+
+Leser oder Schreiber: gemeinsame Stelle mit N Marken (N gleich max. Leserzahl). Ein Leser zieht 1 Marke ab und legt sie beim Austritt zurück; ein Schreiber braucht alle N (Kantengewicht N) , also solange auch nur ein Leser liest, kann kein Schreiber schalten; schreibt einer, bleibt keine Marke für Leser. Leser werden bevorzugt (Schreiber kann verhungern).
+Erzeuger oder Verbraucher (3 Prozesse: einlesen , also verbuchen , also drucken): zwischen benachbarten Prozessen je eine Pufferstelle, anfangs leer. „Ablegen“ legt eine Marke hinein, „Abnehmen“ braucht eine. Begrenzter Puffer gleich Kapazität an der Pufferstelle (zum Beispiel 4).
+Philosophen: Stellen „Stäbchen i liegt auf dem Tisch“; Transition „beide Stäbchen nehmen“ hat beide Stäbchen-Stellen als Eingang und schaltet atomar , also kein Deadlock (die Bedingung „ich habe schon eins und warte aufs zweite“ entfällt). Das modelliert das Wunschverhalten; mit Semaphoren lässt sich „zwei auf einmal nehmen“ nicht direkt umsetzen (dafür die 4-Stühle-Lösung).
+Grenzen: Netze werden bei realen Systemen groß und unübersichtlich, keine Zeitaussagen in der Grundform.
+Exkurs Pfadausdrücke (textuell): ; gleich Sequenz (erzeuge; verbrauche), n: gleich höchstens n nebenläufig (5:(erzeuge; verbrauche) gleich 5 Pufferplätze), plus gleich entweder oder oder. Leser oder Schreiber: beliebig viele Leser alternativ zu einem Schreiber.
+
+Prüferfrage.
+
+„Was passiert, wenn die mittlere Stelle zwei Marken hätte?“.
+Dann könnten beide lock-Transitionen schalten und beide Prozesse wären gleichzeitig im kritischen Abschnitt. Der gegenseitige Ausschluss wäre weg. Mit zwei Marken beschreibt das Netz beschränkte Nebenläufigkeit (höchstens zwei gleichzeitig), das entspräche einem Semaphor mit 2. Mit null Marken könnte nie jemand eintreten, das Netz wäre sofort tot.
+
+Ende der Folge.

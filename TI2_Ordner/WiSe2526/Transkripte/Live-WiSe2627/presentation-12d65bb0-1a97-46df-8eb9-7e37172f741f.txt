@@ -1,0 +1,1081 @@
+﻿[00:00:00.000 --> 00:00:05.000]  Also Thema für heute, Speicherverwaltung.
+[00:00:05.000 --> 00:00:28.000]  Und insbesondere geht es darum, dass wir ja zuletzt uns angeschaut haben, dass die wesentliche Abstraktion eines Betriebssystems um Programme auszuführen, der Prozess ist, und haben angeschaut, wie mehrere Prozesse sich die CPU teilen können.
+[00:00:28.000 --> 00:00:41.000]  Sie regelmäßig Rechenzeit bekommen, aber sie brauchen nicht nur Rechenzeit, sondern auch Speicher, weil natürlich sowohl Programmkode als auch Daten irgendwo im System abgelegt werden müssen.
+[00:00:41.000 --> 00:01:02.000]  Und heutige Systeme sind typischerweise so aufgebaut, dass das auszuführende Programm sich im Hauptspeicher befinden muss, weil der eben viel schneller ist als der Massenspeicher und deswegen brauchen sie zur Laufzeit oder braucht der FetchExecuteCycle zur Laufzeit eben Programmkode und Daten im Hauptspeicher.
+[00:01:02.000 --> 00:01:19.000]  So, und wenn wir uns noch einmal anschauen, wie typischerweise der virtuelle Adressraum, also die Sicht eines Prozesses auf das System aufgebaut ist, bzw. in diesem Fall auf seinen Speicher,
+[00:01:19.000 --> 00:01:36.000]  Adressraum heißt immer, das ist der Über-Prointer, die wir normalerweise nicht direkt sehen, aber natürlich in einem Programm und auf Maschinenebene dann wiederum identifizieren können, adressierbare Speicherplatz.
+[00:01:36.000 --> 00:01:46.000]  Da drin befinden sich das Textsegment, also der Programmkode, dort werden ja immer die einzeln auszuführenden Programminstruktionen in die CPU geladen.
+[00:01:46.000 --> 00:02:02.000]  Dann gibt es Daten für die globalen Variablen und die Dinge, die auf dem sogenannten Hieb landen, darüber hatten wir in einem früheren Termin gesprochen, dass immer wenn mit "new" ein Objekt neu angelegt wird oder wenn mit "melloc" in der Programmiersprache "c"
+[00:02:02.000 --> 00:02:20.000]  einfach ein neues Stück Speicher reserviert wird, dann landet das ganz oft oder typischerweise im Datensegment und dann gibt es eben auch noch den Speicher, der insbesondere dann immer angelegt wird, wenn eine Funktion angesprungen wird,
+[00:02:20.000 --> 00:02:41.000]  nämlich der Stack und jede Funktion kann sich dort einen Stackframe anlegen und wie dieses Stück Speicher verwaltet wird, das kam ja auch schon vor, nämlich indem einfach die Funktionen, wenn sie Platz auf dem Stack braucht, den Stack-Prointer um einen bestimmten Betrag, nämlich die Anzahl der Bytes, die es haben möchte, verringert.
+[00:02:41.000 --> 00:02:49.000]  Das heißt, dieses Segment wächst nach unten in Richtung Datensegment und sobald es den nicht mehr braucht, kann es den ja freigeben.
+[00:02:49.000 --> 00:03:08.000]  Es gibt eine sehr strikte Reihenfolge in der Stackframes angelegt und wieder freigegeben werden, da wir aber oder da das dem entsprechend der Verschachtelung der sich selbst oder der aufgerufenen Funktionen entspricht,
+[00:03:08.000 --> 00:03:12.000]  ist das kein Problem, das so zu realisieren.
+[00:03:12.000 --> 00:03:24.000]  Gucken wir auf den Arbeitsspeicher, den ein Betriebssystem komplett verwalten soll, dann muss es da natürlich auch noch Platz für seinen eigenen Code vorsehen.
+[00:03:24.000 --> 00:03:43.000]  Also Betriebssystem-Code, auch hier wieder als Textsegment Daten des Betriebssystems, dynamisch oder statisch als globale Variablen verwalten möchte und dann den Kernel-Stack für die Dinge, die eben intern passieren bzw. gegebenenfalls im Kernel-Running-Mode.
+[00:03:43.000 --> 00:04:01.000]  So, diese beiden Dinge müssen mindestens zur Laufzeit eines Programms im Speicher untergebracht werden, also einmal der Betriebssystem-Code, weil es ineffizient wäre, den immer wieder nachladen oder woanders herbekommen zu müssen.
+[00:04:01.000 --> 00:04:10.000]  Und dann natürlich mindestens das, was ein laufender Prozess in dem Moment, wo er Running ist, im System erwartet.
+[00:04:10.000 --> 00:04:29.000]  Und daraus könnt ihr schon erschließen, dass wenn wir mehr als einen Prozessor kehren oder mehr als einen Prozessor haben, dann müssen offensichtlich auch parallel mehrere User-Adress-Räume von den Prozessen gleichzeitig im Hauptspeicher sein können, weil sie ja alle Running sind.
+[00:04:29.000 --> 00:04:58.000]  Das heißt also, dort kommt eine gewisse Verwaltungsaufgabe auf das Betriebssystem zu und aus Effizienzgründen, das kann ich schon vorwegnehmen, dadurch, dass sehr viele Prozesse sich in sehr kurzen Abständen ablösen sollen, sind normalerweise eben auch noch deutlich mehr Adressräume von Anwendungen, die gerade laufen, gleichzeitig im Hauptspeicher und müssen entsprechend so untergebracht werden, dass sich die einzelnen Prozesse nicht in die Quere kommen können.
+[00:04:58.000 --> 00:05:07.000]  Darüber hinaus hatte ich schon kurz angesprochen, dass diese Segmenten unter Umständen auch verschiedene Eigenschaften aufweisen können.
+[00:05:07.000 --> 00:05:19.000]  Also zum Beispiel ist heutzutage der Programmcode oder das Segment für den Programmcode als Read-Only ausgewiesen und hat noch ein Bit, das sagt, beziehungsweise in diesem Fall ist das Bit nicht gesetzt.
+[00:05:19.000 --> 00:05:31.000]  Dadurch ist der Programm oder sind die, letztendlich die Bit-Folgen, die hier gespeichert sind, als Programmcode als Maschineninstruktionen ausführbar.
+[00:05:31.000 --> 00:05:44.000]  Anders ist es bei Daten und Stacks, die sind eben mit einem sogenannten NX Bit versehen, das sagt, not executable, der Code oder das, was dort steht, darf nicht als ausführbarer Code interpretiert werden.
+[00:05:44.000 --> 00:05:49.000]  Daten und Stacks sind typischerweise lesbar und schreibbar.
+[00:05:49.000 --> 00:06:04.000]  Moderne Compiler erzeugen meistens noch ein weiteres Datensegment für Konstanten, die dann als Read-Only gekennzeichnet werden, damit man sich nicht versehentlich aus irgendwelchen Gründen Programmierfehler dann seine Konstanten überschreibt.
+[00:06:04.000 --> 00:06:18.000]  So, das alles möchte verwaltet werden und man kann jetzt natürlich noch weiter unterteilen, was wir typischerweise für die grundsätzlichen Verwaltungsaufgaben, die hier anstehen, nicht tun müssen.
+[00:06:18.000 --> 00:06:27.000]  Wichtig ist eben, dass klar sein muss, welche Teile des Hauptspeichers im Moment zu welchem Prozess oder zum Betriebssystem gehören.
+[00:06:27.000 --> 00:06:44.000]  So, und da ist jetzt schon die Frage, wenn ein Prozesswechsel stattfindet, das ist hier einmal angedeutet, dadurch, dass ein Prozess, der gerade läuft, mittels FROG einen Klon von sich erzeugt und in dem Moment ja auch der gesamte Adressraum geklonen wird.
+[00:06:44.000 --> 00:06:47.000]  Das ist nicht so schlimm, der befindet sich hier.
+[00:06:47.000 --> 00:06:52.000]  Ich hatte gesagt, dass Datensegment und Stack dort copy on write sind.
+[00:06:52.000 --> 00:07:16.000]  Das heißt also, in dem Moment, wo der Kindprozess von dem Elternprozess abweichende Dinge tut und das beginnt meistens ja schon mit dem Statement, in dem das FROG aufgerufen wird selbst, weil das typische Muster ja ist, dass dann einer lokalen Variablen der Rückgabewert von FROG zugewiesen wird, der für den Elternprozess, die Prozess-ID des neu erzeugten Kindprozesses,
+[00:07:16.000 --> 00:07:24.000]  ist, für den Kindprozess, um mitzuteilen, dass er gerade neu erzeugt worden ist als Kindprozess, ist das der Wert Null.
+[00:07:24.000 --> 00:07:27.000]  Das heißt, in diesem Moment unterscheidet sich schon das Stack-Signal.
+[00:07:27.000 --> 00:07:36.000]  Und muss entsprechend natürlich in der User-Area des geklonen Prozesses neu vorgesehen werden.
+[00:07:36.000 --> 00:07:44.000]  Aber wenn ich sage, in der User-Area des neu erzeugten Prozesses, die muss natürlich eben irgendwo im Hauptspeicher untergebracht werden.
+[00:07:44.000 --> 00:07:55.000]  Und letztendlich gilt das gleiche vor allen Dingen für das Datensegment und spätestens in dem Moment, wo Exec aufgerufen wird, auch für das Textsegment.
+[00:07:55.000 --> 00:08:03.000]  Das heißt also, dieser zweite Prozess braucht im Prinzip ungefähr genauso viel Platz wie der erste Prozess.
+[00:08:03.000 --> 00:08:09.000]  Das heißt also, Sie haben nur noch die Hälfte des vorher zur Verfügung stehenden Platz sozusagen zur Verfügung.
+[00:08:09.000 --> 00:08:16.000]  Je nachdem, was für ein Programm da ausgeführt wird mittels Exec, kann sich die Größe sogar deutlich unterscheiden.
+[00:08:16.000 --> 00:08:27.000]  Also ein Programm Date braucht sicherlich deutlich weniger Platz als eine ganze Schellimplementierung oder ein PDF-Reader oder gar Video-Bearbeitung Software.
+[00:08:27.000 --> 00:08:46.000]  Das heißt also, wenn das Programm gestartet wird mittels Exec typischerweise, dann wird der virtuelle Adressraum, der in der Datei auf dem Massenspeicher liegt,
+[00:08:46.000 --> 00:08:56.000]  oder das Programm abgelegt ist, das jetzt gestartet werden soll, letztendlich in den Hauptspeicher kopiert oder, für wir gleich oder später sehen werden,
+[00:08:56.000 --> 00:09:05.000]  Teile davon werden in den Hauptspeicher kopiert, um sie dort für den Fetch Exec-Auto-Zeikel verfügbar zu machen.
+[00:09:05.000 --> 00:09:17.000]  Diese ganzen Vorgänge sind vollkommen transparent für das ausgeführte Programm. Erinnert euch an die Elektzungen vom Quechot zum ausführbaren Programm.
+[00:09:17.000 --> 00:09:24.000]  Dort hieß es, dass wenn die Objektdateien erzeugt werden und letztendlich auch zu einem ausführbaren Programm zusammengelingt werden,
+[00:09:24.000 --> 00:09:32.000]  dass die Adressen alle relativ zu Beginn dieses Programms berechnet werden, also praktisch zu einem Offset Null
+[00:09:32.000 --> 00:09:42.000]  und damit nicht den realen Adressen im Hauptspeicher entsprechen, wenn ihr euch an das Bild vorhin erinnert, wo unter Umständen eben inzwischen Betriebssystem-Code liegt
+[00:09:42.000 --> 00:09:49.000]  oder wie in der Überlegung hier jetzt weitere Programme auftauchen können.
+[00:09:53.000 --> 00:10:02.000]  So, für den Stack, außer dass der Stack-Pointer initial einen entsprechenden Wert benötigt, der nicht mit anderen Stacks,
+[00:10:02.000 --> 00:10:13.000]  die sich gerade von laufenden Prozessen im Hauptspeicher befinden und dort in die Quere kommt, funktioniert diese Verwaltung sehr gut implizit,
+[00:10:13.000 --> 00:10:23.000]  weil alle Speicherverwaltungsoperationen, die ein Programm vornimmt, in der Manipulation des Stack-Pointers sich bewegen
+[00:10:23.000 --> 00:10:29.000]  und jede Funktion dafür verantwortlich ist, auch nur in ihrem Stack-Frame zu arbeiten.
+[00:10:29.000 --> 00:10:36.000]  Das heißt, also hier ist im Prinzip erstmal kein unmittelbares Problem zu sehen.
+[00:10:36.000 --> 00:10:48.000]  In meinem Datensegment ist es ein kleines bisschen schwieriger, allerdings ist es auch dort so, dass das Datensegment nur vergrößert werden kann,
+[00:10:48.000 --> 00:10:58.000]  indem ein Systemaufruf abgesetzt wird, der heißt typischerweise Break, und mit diesem Systemaufruf wird das Betriebssystem einfach gebeten,
+[00:10:58.000 --> 00:11:09.000]  das Datensegment um einen bestimmten Betrag zu vergrößern und würde jetzt im Prinzip dann als Ergebnis zurückliefern, ob das funktioniert hat
+[00:11:09.000 --> 00:11:17.000]  und welche Adresse dann als obere Grenze normalerweise des Datensegments erzeugt worden ist.
+[00:11:17.000 --> 00:11:26.000]  Das heißt, also das Wachsen und letztendlich auch Schrumpfen des Datensegments funktioniert im Prinzip so wie beim Stack.
+[00:11:26.000 --> 00:11:35.000]  Der einzige Unterschied ist, dass der Inhalt letztendlich unstrukturiert ist, also vor allen Dingen der Inhalt dieses neu erzeugten Bereichs.
+[00:11:35.000 --> 00:11:41.000]  Da gibt es keine Konvention, dass jetzt Funktionen da irgendwie ihren Frame anlegen, wie es beim Stack der Fall ist,
+[00:11:41.000 --> 00:11:49.000]  sondern weil ja Objekte angelegt werden sollen oder einfach ein Block Speicher mittels Mellok,
+[00:11:49.000 --> 00:12:01.000]  ist der Prozess selber, also das laufende Anwendungsprogramm für die Verwaltung des Hiebs, also des dynamischen Teils des Datensegments zuständig.
+[00:12:01.000 --> 00:12:07.000]  Muss ich also überlegen, wie bringe ich meine Daten da unter und dafür gibt es natürlich Bibliotheksfunktionen,
+[00:12:07.000 --> 00:12:15.000]  die das machen und die dann letztendlich auch dafür sorgen können, dass Speicher wieder aufgeräumt wird
+[00:12:15.000 --> 00:12:21.000]  und unter Umständen das Datensegment verkleinert wird, wenn es nicht mehr gebraucht wird.
+[00:12:21.000 --> 00:12:28.000]  Das ist aber eher selten der Fall, dass das wirklich gemacht wird.
+[00:12:28.000 --> 00:12:39.000]  So, damit also noch einmal zu sehen, Datensegmenten werden größer und wachsen gegen den Stack.
+[00:12:39.000 --> 00:12:45.000]  So, um das Datensegment oder ein Inhalt des Datensegments jetzt verwalten zu können,
+[00:12:45.000 --> 00:12:51.000]  nochmal ein Blick auf diesen Teil des virtuellen Adressraums, der Stack ist jetzt hier weggelassen.
+[00:12:51.000 --> 00:13:00.000]  Initial in dieser ausführbaren Datei, unabhängig ob es jetzt im Outformat oder im Elfformat oder auch in Dorf zum Beispiel vorliebt,
+[00:13:00.000 --> 00:13:06.000]  ist es so, dass wir einen statischen Teil haben, Textsegment und dann eben die globalen Variablen
+[00:13:06.000 --> 00:13:12.000]  und alles, was mit Break erzeugt wird, kommt dynamisch obendrauf in einem oder mehreren Schritten
+[00:13:12.000 --> 00:13:16.000]  und muss von dem laufenden Prozess eben verwaltet werden.
+[00:13:16.000 --> 00:13:23.000]  Und was man natürlich verhindern möchte, ist, dass da irgendwelche Lücken entstehen,
+[00:13:23.000 --> 00:13:29.000]  was tatsächlich theoretisch passieren könnte, wenn man die Verwaltung nicht clever genug macht.
+[00:13:29.000 --> 00:13:39.000]  Und das ist natürlich einigermaßen schwierig, also der Systemaufruf Break würde es nicht erlauben,
+[00:13:39.000 --> 00:13:45.000]  diesen Speicher jetzt wieder freizugeben, weil ähnlich wie beim Stack hier wirklich ein strengen,
+[00:13:45.000 --> 00:13:50.000]  lineares Vorgehen vorliegt. Also man kann obendrauf mehr Speicher bekommen
+[00:13:50.000 --> 00:13:57.000]  und von oben die Größe des Datensegments verringern, aber nicht mittendrin irgendwelche Blöcke freigeben.
+[00:13:57.000 --> 00:14:02.000]  Das heißt also, das was hier gerade grau gezeichnet ist, ist rein prozessintern
+[00:14:02.000 --> 00:14:05.000]  und muss rein prozessintern verwaltet werden.
+[00:14:05.000 --> 00:14:12.000]  Das heißt also, wenn Objekte, die nicht mehr existieren, in C++ würden sie explizit mit Delet wieder freigegeben werden,
+[00:14:12.000 --> 00:14:17.000]  dann muss sich praktisch die prozessinterne Speicherverwaltung merken,
+[00:14:17.000 --> 00:14:23.000]  dass hier jetzt ein Speicherblock einer bestimmten Größe zur Verfügung steht
+[00:14:23.000 --> 00:14:28.000]  und kann den zum Beispiel für ein Objekt das neu mit New auf dem Hieb angelegt wird,
+[00:14:28.000 --> 00:14:35.000]  verwenden anstatt Middles Break wieder zu versuchen, obendrauf nochmal vom Betriebssystem Speicherplatz zu bekommen.
+[00:14:35.000 --> 00:14:38.000]  Denn, darauf hatte ich auch schon mehrfach hingewiesen,
+[00:14:38.000 --> 00:14:43.000]  an irgendeiner Stelle wird eine Obergrenze, die im Betriebssystem konfigurierbar ist,
+[00:14:43.000 --> 00:14:50.000]  zuschlagen und sagen, dieser Prozess hat jetzt seinen Kontingent an verfügbarem Speicher ausgeschöpft.
+[00:14:50.000 --> 00:14:52.000]  Mehr kriegt er nicht.
+[00:14:52.000 --> 00:14:58.000]  Und deswegen ist natürlich eine prozessinternische Speicherverwaltung sehr wichtig.
+[00:14:58.000 --> 00:15:00.000]  So, nochmal die Übersicht.
+[00:15:00.000 --> 00:15:06.000]  Ganz oft spreche ich von Melloc und Free, weil das einfach die C-Funktionen sind,
+[00:15:06.000 --> 00:15:11.000]  die letztendlich das Fundament der Speicherverwaltung bieten.
+[00:15:11.000 --> 00:15:16.000]  Melloc funktioniert so, dass einfach ein zusammenhängender Block der angeforderten Größe
+[00:15:16.000 --> 00:15:21.000]  oder der mindestens die angeforderte Größe hat, da gibt man einfach als Argument eine Zahl an,
+[00:15:21.000 --> 00:15:27.000]  die eben als Speichergröße in Beiz oder als gewünschte Speichergröße in Beiz interpretiert wird.
+[00:15:27.000 --> 00:15:34.000]  Und wenn das Betriebssystem dem zustimmt und diesen Speicherbereich zuweisen kann,
+[00:15:34.000 --> 00:15:43.000]  dann liefert Melloc einfach die Adresse dieses Blocks, der da neu angefordert worden ist, zurück.
+[00:15:43.000 --> 00:15:47.000]  Intern kann es eben sein, dass die Implementierung von Melloc Break aufrufen muss.
+[00:15:47.000 --> 00:15:53.000]  Und das wäre auch der Grund, warum vielleicht mal diese Speicheranforderung viel schlagen könnte,
+[00:15:53.000 --> 00:15:57.000]  wenn nämlich dem Prozess nicht mehr Speicher zur Verfügung steht.
+[00:15:57.000 --> 00:16:02.000]  Und dann würde diese Funktion Null als Rückgabewert liefern.
+[00:16:02.000 --> 00:16:05.000]  Daher kommt auch dann der Begriff Null-Pointer.
+[00:16:05.000 --> 00:16:13.000]  Das heißt, also ein robust programmiertes C-Programm würde das Ergebnis von Melloc immer darauf hinüberprüfen,
+[00:16:13.000 --> 00:16:18.000]  ob da zufällig Null das Ergebnis war und dann diesen Fehler irgendwie behandeln.
+[00:16:18.000 --> 00:16:26.000]  Und ansonsten eben sich darauf verlassen können, dass die zurückgelieferte Adresse,
+[00:16:26.000 --> 00:16:32.000]  ein Speicherbereich, der die gewünschte Größe hat, dann eben auch wirklich als Beizsequenz,
+[00:16:32.000 --> 00:16:36.000]  die lückenlos im Speicher liegen, verwenden kann.
+[00:16:36.000 --> 00:16:41.000]  Es kann sich sogar auch noch ein bisschen mehr verlassen, nämlich dass das Alignment so ist,
+[00:16:41.000 --> 00:16:48.000]  dass alle Datentypen, die in diesem Programm relevant sein könnten, damit auch adressiert werden können,
+[00:16:48.000 --> 00:16:50.000]  wenn sie an dieser Adresse beginnen.
+[00:16:50.000 --> 00:16:58.000]  Also, es gibt kein Problem mit dem Alignment, was auf manchen Prozessor-Architekturen ansonsten passieren könnte,
+[00:16:58.000 --> 00:17:02.000]  weil zum Beispiel IntelliJar nicht auf unraden Adressen liegen dürfen.
+[00:17:02.000 --> 00:17:07.000]  Das macht die Melloc-Implementierung automatisch richtig.
+[00:17:07.000 --> 00:17:15.000]  So, und anders als im Programmiersprachen, wo es einen Gabic-Collector gibt, also zum Beispiel in Java oder in vielen Skriptsprachen,
+[00:17:15.000 --> 00:17:21.000]  die anhand einer dynamischen Analyse des Programms herausfinden können,
+[00:17:21.000 --> 00:17:29.000]  dass solche Objekte über ihre Referenzen, bzw. eben über ihre Pointer nicht mehr erreichbar sind
+[00:17:29.000 --> 00:17:37.000]  und die dann automatisch freigeben würde, ist das bei Systemnaheprogrammierung in C oder C++-Aufgabe der Entwicklerinnen dafür zu sorgen,
+[00:17:37.000 --> 00:17:42.000]  dass diese Objekte wieder freigegeben werden und selber eben auch diese Analyse durchzuführen
+[00:17:42.000 --> 00:17:48.000]  und wirklich festzustellen, dieses Objekt wird nicht mehr gebraucht und kann deswegen freigegeben werden.
+[00:17:48.000 --> 00:17:54.000]  Diese Adresse, mit der gearbeitet wird, die steht natürlich immer noch in der Variablin,
+[00:17:54.000 --> 00:17:57.000]  in der man zum Beispiel den Rückgabewert von Melloc gespeichert hat.
+[00:17:57.000 --> 00:18:01.000]  Deswegen muss man da natürlich so ein bisschen aufpassen, wenn da "free" aufgerufen worden ist,
+[00:18:01.000 --> 00:18:08.000]  dann hat man auf einmal eine ungültige Adresse erzeugt, die aber eben, wenn man das nicht ansehen kann,
+[00:18:08.000 --> 00:18:15.000]  das ist ein typischer Programmierfehler oder ein Problem, das im Programm, wenn sie ein bisschen komplexer werden,
+[00:18:15.000 --> 00:18:20.000]  dann kann man das nicht mal auftreten, wenn die Freigabe an einer Stelle geschieht,
+[00:18:20.000 --> 00:18:27.000]  wo das ein bisschen eingekapselt ist und bei einer aufrufenden Funktion hat man gar nicht mitgekriegt,
+[00:18:27.000 --> 00:18:30.000]  dass jetzt die Freigabe schon passiert ist.
+[00:18:30.000 --> 00:18:33.000]  Dann gibt es dieses sogenannte Use-after-free-Problem,
+[00:18:33.000 --> 00:18:40.000]  eines der typischen Dinge, die zum Glück mit statischer Codeanalyse relativ gut aufgedeckt werden kann.
+[00:18:40.000 --> 00:18:44.000]  Wie gesagt, bei Programmen mit garbagecollector ist das kein Problem,
+[00:18:44.000 --> 00:18:48.000]  sondern es gibt eher andere Probleme, nämlich wenn man zyklische Listen hat,
+[00:18:48.000 --> 00:18:51.000]  dann kann es passieren, dass der garbagecollector eben nicht rausfindet,
+[00:18:51.000 --> 00:18:55.000]  dass diese Liste komplett gar nicht mehr benutzt wird.
+[00:18:55.000 --> 00:19:01.000]  So, also zusammengefasst, Melloc schaut eben letztendlich, gibt es genug Speicher
+[00:19:01.000 --> 00:19:04.000]  und würde dann die Adresse zurückliefern.
+[00:19:04.000 --> 00:19:09.000]  So, das Interessante ist jetzt, was eigentlich intern in dieser Bibliothek,
+[00:19:09.000 --> 00:19:15.000]  diese Speicherverwaltung auf dem Hieb machen soll, in dem Free tut.
+[00:19:15.000 --> 00:19:22.000]  Dann typischerweise behält der Prozess, diesen Chunk sagt man,
+[00:19:22.000 --> 00:19:26.000]  also dieses Stück Speicher, das vorher mittels Melloc angefordert worden ist,
+[00:19:26.000 --> 00:19:31.000]  nach der Freigabe, um es für einen nächsten Aufruf von Melloc zur Verfügung zu haben
+[00:19:31.000 --> 00:19:33.000]  und bereitstellen zu können.
+[00:19:33.000 --> 00:19:38.000]  Ganz einfach aus dem Grund, weil eben dieses nicht sichergestellt ist,
+[00:19:38.000 --> 00:19:41.000]  dass das Objekt an der Oberkante des Datensegments liegt
+[00:19:41.000 --> 00:19:43.000]  und man es dann eben mit Break auch wirklich,
+[00:19:43.000 --> 00:19:46.000]  das ist das ganze Block wieder freigeben könnte,
+[00:19:46.000 --> 00:19:50.000]  sondern der Prozess, der einmal vom Betriebssystem diesen Speicher bekommt,
+[00:19:50.000 --> 00:19:56.000]  behält ihn auch erst mal und wird ihn in einer Freispeicherliste anhängen.
+[00:19:56.000 --> 00:20:01.000]  Also die Implementierung merkt sich, welche Teile des ihm zur Verfügung stehen
+[00:20:01.000 --> 00:20:04.000]  in Hiebspeichers frei sind.
+[00:20:04.000 --> 00:20:10.000]  Und wenn mittels Free, was auch einfach die Anfangsadresse,
+[00:20:10.000 --> 00:20:14.000]  die damals von Melloc zurückgegeben worden ist, als Argument erhält,
+[00:20:14.000 --> 00:20:19.000]  würde dann eben den Block, der an dieser Adresse beginnt, freigeben
+[00:20:19.000 --> 00:20:22.000]  und intern die Speicherverwaltung weiß, wie groß der war.
+[00:20:22.000 --> 00:20:27.000]  Und das bedeutet aber auch, dass eben nur diese Größe, die initial belegt worden ist,
+[00:20:27.000 --> 00:20:30.000]  durch Melloc wieder freigegeben wird.
+[00:20:30.000 --> 00:20:33.000]  Und andere Objekte, die später angelegt werden sollen,
+[00:20:33.000 --> 00:20:35.000]  können natürlich kleiner oder größer sein.
+[00:20:35.000 --> 00:20:42.000]  Das heißt also mit Speicherverwaltung muss dann eben auch aus den verschiedenen großen Blöcken,
+[00:20:42.000 --> 00:20:45.000]  die vielleicht in einer verketteten Liste, wie in diesem Beispiel gezeigt,
+[00:20:45.000 --> 00:20:52.000]  verwaltet werden, einen gut passenden Block für eine nachfolgende Anfrage auswählen können.
+[00:20:52.000 --> 00:20:57.000]  Und wenn da keiner gefunden wird, dann nehmen wir in diesem Fall einfach mal an,
+[00:20:57.000 --> 00:21:00.000]  würde Melloc null zurückliefern.
+[00:21:00.000 --> 00:21:05.000]  In der Praxis würde erstmal versucht das Datensegment zu vergrößern,
+[00:21:05.000 --> 00:21:10.000]  aber auch da kommt natürlich irgendwann der Fall, wo die Speicheranforderung nicht mehr erfüllbar ist.
+[00:21:10.000 --> 00:21:16.000]  So war also mit Melloc oder eben auch mit Neo, wenn Objekte belegt werden sollen,
+[00:21:16.000 --> 00:21:19.000]  immer eine zusammenhängende Folge von Beitz benötigt wird,
+[00:21:19.000 --> 00:21:21.000]  muss auf die Blockgröße geschaut werden.
+[00:21:21.000 --> 00:21:25.000]  Das bedeutet, in dieser Freitschweicherliste gibt es eben auch immer einen Eintrag,
+[00:21:25.000 --> 00:21:30.000]  der hier mit Groß L gekennzeichnet ist, der einfach die Länge dieses Blocks,
+[00:21:30.000 --> 00:21:34.000]  dieses Chancs an Daten, dann kändlich macht.
+[00:21:34.000 --> 00:21:41.000]  Wenn jetzt Melloc aufgerufen wird, gibt es natürlich verschiedene Strategien,
+[00:21:41.000 --> 00:21:47.000]  Algorithmen, wie der best passende Block gefunden werden kann.
+[00:21:47.000 --> 00:21:52.000]  Und auch hier gilt natürlich wie alle, für alle Mechanismen zum Verwalten von Ressourcen,
+[00:21:52.000 --> 00:21:57.000]  dass der Algorithmus selber natürlich nicht zu viel Zeit in Anspruch nehmen sollte.
+[00:21:57.000 --> 00:22:02.000]  Und das möchte ich anhand einiger Algorithmen ein kleines bisschen illustrieren.
+[00:22:02.000 --> 00:22:11.000]  Dafür habe ich jetzt mehrere Einheiten, die durch wiederholtes Aufrufen von Melloc und Free entstanden sein können,
+[00:22:11.000 --> 00:22:18.000]  einmal aufgelistet, also wir gucken also praktisch jetzt mitten in das laufende Programm hinein,
+[00:22:18.000 --> 00:22:23.000]  zur besseren kändlichen Machung und um mich jetzt nicht mit komplizierten Adressen arbeiten zu müssen,
+[00:22:23.000 --> 00:22:27.000]  habe ich die einfach mal ABCD und so weiter genannt bis G.
+[00:22:27.000 --> 00:22:30.000]  Und die Größe steht jeweils in dem Block selber.
+[00:22:30.000 --> 00:22:36.000]  Und das sind irgendwelche Einheiten, also das wird nicht beiz sein, das könnte ein Kilo beiz sein,
+[00:22:36.000 --> 00:22:40.000]  wahrscheinlich ist es aber irgendein Faktor dazwischen, das habe ich jetzt so gemacht,
+[00:22:40.000 --> 00:22:44.000]  um vor allen Dingen mit den Zahlen etwas besser arbeiten zu können.
+[00:22:44.000 --> 00:22:49.000]  Und man muss sich besser die Größenverhältnisse einschätzen kann.
+[00:22:49.000 --> 00:22:58.000]  So, also das was man als erstes macht ist sozusagen der FIFO Ansatz, der in diesem Fall "First Fit" heißt.
+[00:22:58.000 --> 00:23:06.000]  Also wir gehen unsere verkettete Liste vom Anfang an durch und nehmen für eine Speicher-Anforderung,
+[00:23:06.000 --> 00:23:12.000]  und hier werden vier Einheiten angefordert, den ersten Block in der verketteten Liste,
+[00:23:12.000 --> 00:23:14.000]  den wir finden, der groß genug ist.
+[00:23:14.000 --> 00:23:18.000]  Das ist hier der Block C mit acht Einheiten.
+[00:23:18.000 --> 00:23:25.000]  Das heißt also, wir haben vier Einheiten, die wirklich gebraucht werden,
+[00:23:25.000 --> 00:23:28.000]  und vier sind eigentlich über, das heißt man kann diesen Block teilen,
+[00:23:28.000 --> 00:23:32.000]  und wird das Programm effizienterweise auch tun.
+[00:23:32.000 --> 00:23:39.000]  Insbesondere deswegen, weil die Implementierung für eine solche Speicherverwaltung normalerweise so vorgeht,
+[00:23:39.000 --> 00:23:46.000]  dass sie sich zu Beginn des Programms oder zumindest in dem Moment, wo zum ersten Mal mein Block aufgerufen wird,
+[00:23:46.000 --> 00:23:50.000]  einen sehr großen Block vom Betriebssystem geben lässt.
+[00:23:50.000 --> 00:23:54.000]  Man nennt das Arena, in der dann anschließend gearbeitet wird,
+[00:23:54.000 --> 00:24:00.000]  und in der Folge nur noch in dieser Arena arbeitet und die immer weiter aufteilt.
+[00:24:00.000 --> 00:24:07.000]  Die kann dann bei Bedarf vergrößert werden, ist aber eben in vielen Programmen nicht unbedingt nötig.
+[00:24:07.000 --> 00:24:14.000]  Um diesen Teil möglichst effizient zu nutzen, wird also dieser Block C aufgeteilt in einen vier Einheiten,
+[00:24:14.000 --> 00:24:22.000]  großen Block, dessen Anfangsadresse anschließend der aufrufenden Funktion von unserer Speicherverwaltung,
+[00:24:22.000 --> 00:24:25.000]  also von unserer Variante, von Mellock zurückgegeben wird,
+[00:24:25.000 --> 00:24:29.000]  und dann einen Block, der in der Freispeicherliste verbleibt,
+[00:24:29.000 --> 00:24:34.000]  und dann eben als ein etwas kleinerer Chunk noch zur Verfügung steht,
+[00:24:34.000 --> 00:24:40.000]  den man dann anschließend für weitere Aufrufe verwenden kann.
+[00:24:40.000 --> 00:24:47.000]  Wenn man ganz genau hinschaut, dann kann das natürlich in dieser Ansatz ein bisschen zu Problemen führen.
+[00:24:47.000 --> 00:24:53.000]  Also das eine ist, anschließend steht dann offensichtlich kein Block mehr zur Verfügung,
+[00:24:53.000 --> 00:24:58.000]  der die maximal Größe, die hier verfügbar ist, acht Speichereinheiten hat.
+[00:24:58.000 --> 00:25:06.000]  Wenn man für diese Anforderung von vier Einheiten einen der etwas kleineren Blöcke, zum Beispiel im Block F,
+[00:25:06.000 --> 00:25:12.000]  mit fünf Einheiten genommen hätte, dann hätte man die größeren eben übrig behalten.
+[00:25:12.000 --> 00:25:19.000]  Das ist die eine Beobachtung, und die andere Beobachtung ist, da First Fit immer am Anfang der Liste beginnt,
+[00:25:19.000 --> 00:25:25.000]  kriegen wir die kleingestückelten relativ weit links bleiben.
+[00:25:25.000 --> 00:25:30.000]  Das heißt also, für größere Speicheranforderungen muss immer länger gesucht werden,
+[00:25:30.000 --> 00:25:37.000]  und letztendlich, da die Stücke immer kleiner werden für die kleineren Anforderungen oder mittleren, dann irgendwann auch.
+[00:25:37.000 --> 00:25:44.000]  Das heißt also, in dieser Form ist dieser Algorithmus First Fit einigermaßen ineffizient,
+[00:25:44.000 --> 00:25:49.000]  bei vielen kleinen Anforderungen, die vielleicht auch in der Größe nicht zu stark voneinander abweichen,
+[00:25:49.000 --> 00:25:52.000]  vor allen Dingen unter der Annahme, dass ab und zu auch mal wieder was freigegeben wird,
+[00:25:52.000 --> 00:25:58.000]  ist das natürlich ein sehr effizienter Ansatz, der wahrscheinlich ganz gut funktioniert.
+[00:25:58.000 --> 00:26:04.000]  Um das Ganze ein bisschen, also vor allen Dingen diese Zerstückelung, über die Liste ein bisschen zu verteilen,
+[00:26:04.000 --> 00:26:08.000]  kann man sich natürlich auch überlegen, dass man First Fit ein bisschen abwandelt,
+[00:26:08.000 --> 00:26:18.000]  und einfach sich die Anfangsadresse der Liste auf den Block zeigen lässt,
+[00:26:18.000 --> 00:26:25.000]  der nach der zuletzt erfüllten Anforderung beispielsweise entstanden ist.
+[00:26:25.000 --> 00:26:34.000]  Next Fit heißt dieser Algorithmus, das heißt also, wir fassen unsere Liste jetzt als ringförmig vergettete Liste auf,
+[00:26:34.000 --> 00:26:41.000]  das heißt, das Ende zeigt wieder auf den Anfang, und dann kann man eben den Kopf,
+[00:26:41.000 --> 00:26:46.000]  also die Variable, die die Adresse des Listenkopfes speichert, einfach immer dorthin zeigen lassen,
+[00:26:46.000 --> 00:26:49.000]  wo man zuletzt bei der letzten Anforderung aufgehört hat.
+[00:26:49.000 --> 00:26:58.000]  Also das wäre jetzt ein Beispiel, nehmen wir an, dass wir jetzt bei Next Fit gerade auf d zeigen,
+[00:26:58.000 --> 00:27:04.000]  dann kommt diese Einforderung von vier Einheiten, das heißt, also es würde bei d angefangen weiterzusuchen,
+[00:27:04.000 --> 00:27:11.000]  dann werden wir bei e und können dann eben diesen sechs Einheiten großen Block zerteilen,
+[00:27:11.000 --> 00:27:17.000]  und dann würde man wahrscheinlich den Pointer anschließend auf das neu entstandene,
+[00:27:17.000 --> 00:27:21.000]  auf den neu entstandenen Block oder auf den Folgeblock zeigen lassen.
+[00:27:21.000 --> 00:27:27.000]  Das ist jetzt eine Implementierungsfrage, und bei etwaigen Übungsaufgaben steht das in der Dokumentation,
+[00:27:27.000 --> 00:27:31.000]  welcher da gemeint ist, bzw. die Tutoren wissen das.
+[00:27:31.000 --> 00:27:37.000]  So, damit hat man First Fit ein kleines bisschen dahingehend optimiert,
+[00:27:37.000 --> 00:27:43.000]  dass die Zerteilung der Liste ein kleines bisschen besser verteilt ist.
+[00:27:43.000 --> 00:27:51.000]  Man hat aber das Grundproblem, dass große Blöcke sofort zack werden, wenn sie gefunden werden, nicht entschärft.
+[00:27:51.000 --> 00:27:58.000]  Man hat lediglich die Wahrscheinlichkeit, einen besser passenden Block zu finden, etwas erhöht, je nachdem, wo er sich befindet.
+[00:27:58.000 --> 00:28:06.000]  Aber letztendlich ist Next Fit nicht viel besser als Best Fit, aber dafür auch nicht viel Implementierungsaufwendiger.
+[00:28:06.000 --> 00:28:15.000]  Möchte man jetzt schauen, ob, oder praktisch den optimalen Block finden,
+[00:28:15.000 --> 00:28:19.000]  dann gibt es natürlich den Algorithmus, der die gesamte Liste anschaut,
+[00:28:19.000 --> 00:28:27.000]  und dann immer schaut, von welchen passenden Blöcken oder von den passenden Blöcken würde er das Minimum nehmen.
+[00:28:27.000 --> 00:28:32.000]  Was natürlich den Nachteil bei so einer einfach verketteten Liste hat,
+[00:28:32.000 --> 00:28:38.000]  dass, wenn kein Block genau passend ist, natürlich die Liste bis zum Ende durchsucht werden muss,
+[00:28:38.000 --> 00:28:42.000]  weil der Algorithmus ja nicht weiß ob weiter hinten noch ein passender Block kommt.
+[00:28:42.000 --> 00:28:47.000]  Das heißt also, in diesem Fall würde zwar sehr schön der Block F gefunden,
+[00:28:47.000 --> 00:28:51.000]  aber eben mit dem Aufwand einmal komplett durchgehen zu müssen.
+[00:28:51.000 --> 00:28:55.000]  Das heißt also praktisch lineare Aufwand eigentlich immer.
+[00:28:55.000 --> 00:29:01.000]  Der Vorteil von Best Fit ist, dass weniger Blöcke unnötig zahackt werden zu dem Preis,
+[00:29:01.000 --> 00:29:04.000]  dass das Suchen etwas länger dauert.
+[00:29:04.000 --> 00:29:10.000]  So, und das kann man ein bisschen optimieren, hat dann natürlich auch wieder entsprechenden Aufwand,
+[00:29:10.000 --> 00:29:16.000]  wenn man jetzt die Liste so ein bisschen nach Größen sortieren würde.
+[00:29:16.000 --> 00:29:20.000]  Und in der Praxis bei der Implementierung von Melloc wird es auch so gemacht,
+[00:29:20.000 --> 00:29:27.000]  dass für eine andere Variante Algorithmus einfach mehrere Listen existieren,
+[00:29:27.000 --> 00:29:32.000]  in denen Blöcke verschiedene Größenordnungen aufgenommen werden,
+[00:29:32.000 --> 00:29:35.000]  sodass man eben an der Speicheranforderung schon sehen kann,
+[00:29:35.000 --> 00:29:38.000]  in welcher Liste es sich eigentlich lohnt zu suchen.
+[00:29:38.000 --> 00:29:42.000]  Das ist dann eine der Optimierungen, die relativ wenig kosten
+[00:29:42.000 --> 00:29:47.000]  und sehr effizient oder einen deutlichen Effizienzgewinn bringen.
+[00:29:47.000 --> 00:29:54.000]  Bei diesem Zerstöckeln in immer kleinere Teile, die sich in dieser Liste dann ansammeln,
+[00:29:54.000 --> 00:29:58.000]  spricht man übrigens von Fragmentierung.
+[00:29:58.000 --> 00:30:02.000]  Und diese Fragmentierung, wie Sie hier zu sehen,
+[00:30:02.000 --> 00:30:04.000]  ist, wenn wir da auf die Liste drauf gucken,
+[00:30:04.000 --> 00:30:10.000]  zeigt sich direkt an den verfügbaren Blöcken, also an den, und den Lücken dazwischen.
+[00:30:10.000 --> 00:30:14.000]  Also das Problem, das hier jetzt sozusagen nur implizit dargestellt ist,
+[00:30:14.000 --> 00:30:21.000]  ist, dass diese Blöcke nicht notwendigerweise an aufeinanderfolgenden Adressen liegen.
+[00:30:21.000 --> 00:30:24.000]  Das heißt also, wir können jetzt nicht ohne weiteres davon ausgehen,
+[00:30:24.000 --> 00:30:29.000]  dass dann zum Block E und F verschmolzen werden könnten,
+[00:30:29.000 --> 00:30:35.000]  zu einem Block, der dann eben die Summe der Größen hat, also in diesem Fall 11 Einheiten.
+[00:30:35.000 --> 00:30:42.000]  Und dadurch, dass das in der Liste eben diese Information nicht enthalten ist,
+[00:30:42.000 --> 00:30:47.000]  wäre es relativ ineffizient, immer wieder durch die Liste durchzugehen
+[00:30:47.000 --> 00:30:51.000]  und zu versuchen, Dinge zu finden, die man miteinander verschmelzen kann.
+[00:30:51.000 --> 00:30:54.000]  Und das ging ja auch eben nur mit den freien Blöcken,
+[00:30:54.000 --> 00:31:01.000]  weil bei den benutzten Blöcken, wenn man dann die Adressen praktisch dieser Blöcke ändern will,
+[00:31:01.000 --> 00:31:04.000]  dann müsste man die Daten, die sich da drin befinden
+[00:31:04.000 --> 00:31:08.000]  und eben die ganzen Verweise da drauf aktualisieren, also die Daten umkopieren,
+[00:31:08.000 --> 00:31:12.000]  verweise aktualisieren. Es gibt Gabelcollector, die das machen.
+[00:31:12.000 --> 00:31:18.000]  Also die würden tatsächlich gelegentlich durch das Umkopieren von Objekten effizientere
+[00:31:18.000 --> 00:31:23.000]  Speicherdarstellungen finden, wo diese Fragmentierung defragmentiert wird,
+[00:31:23.000 --> 00:31:27.000]  wo also praktisch durch verschieben dafür gesorgt wird,
+[00:31:27.000 --> 00:31:32.000]  dass viele freie Blöcke nebeneinander liegen und anschließend dann zu einem großen,
+[00:31:32.000 --> 00:31:35.000]  freien Block zusammengefasst werden können.
+[00:31:35.000 --> 00:31:42.000]  Das läuft im Hintergrund und ist eben ein etwas rechenintensiver Prozess
+[00:31:42.000 --> 00:31:48.000]  und funktioniert eben auch nur dann in Sprachen, wo nicht direkt mit den Adressen gearbeitet wird,
+[00:31:48.000 --> 00:31:54.000]  sondern mit Objekten, die dann entsprechend in einer Liste verwaltet werden,
+[00:31:54.000 --> 00:32:00.000]  wo man dann die echten Adressen oder wo der Gabelcollector die echten Adressen dann anschließend anpassen kann
+[00:32:00.000 --> 00:32:05.000]  und mit Maschinen nahen Sprachen, die wirklich direkt in den Speicherschreiben funktioniert es nicht,
+[00:32:05.000 --> 00:32:10.000]  sondern deswegen haben wir das normalerweise im Betriebssystem umfeldlich.
+[00:32:10.000 --> 00:32:18.000]  Also die gezeigten Algorithmen haben die Aufgabe für jede Anforderung
+[00:32:18.000 --> 00:32:23.000]  erst mal einen geeigneten Freispeicherblock zu finden, den Anteil zu belegen
+[00:32:23.000 --> 00:32:26.000]  und dann den Rest idealerweise abzuspalten
+[00:32:26.000 --> 00:32:30.000]  und dadurch ergibt sich diese sogenannte externe Fragmentierung,
+[00:32:30.000 --> 00:32:35.000]  also die Fragmentierung unseres Datensegment oder überhaupt des verfügbaren Speichers,
+[00:32:35.000 --> 00:32:42.000]  der hier betrachtet wird, wo die Freiräume erkennbar zwischen den belegten Blöcken liegen.
+[00:32:42.000 --> 00:32:49.000]  So, diese Algorithmen funktionieren für einfache Anwendungen wunderbar.
+[00:32:49.000 --> 00:32:53.000]  Natürlich kann man sich überlegen, zum einen, wie gesagt,
+[00:32:53.000 --> 00:32:58.000]  das Verschmelzen ist relativ, eine relativ teure Operation.
+[00:32:58.000 --> 00:33:02.000]  In einfachen Fällen kann so ein Algorithmus das natürlich machen,
+[00:33:02.000 --> 00:33:05.000]  wenn die freigegebenen oder wenn ein Schank freigegeben wird,
+[00:33:05.000 --> 00:33:08.000]  der zufällig an der Grenze zu einem anderen liegt.
+[00:33:08.000 --> 00:33:13.000]  Was wiederum bedeutet, dass die gesamte Liste natürlich angeschaut werden muss,
+[00:33:13.000 --> 00:33:14.000]  um den jeweils zu finden.
+[00:33:14.000 --> 00:33:18.000]  Es sei denn, man macht sich die Mühe, die Liste entsprechend zu sortieren.
+[00:33:18.000 --> 00:33:27.000]  Deswegen wird normalerweise dieser Prozess nicht durchgeführt.
+[00:33:27.000 --> 00:33:33.000]  Also die Fragmentierung bleibt über die Programmlaufzeit typischerweise bestehen.
+[00:33:33.000 --> 00:33:38.000]  Oder man nimmt einen anderen Algorithmus, und das wird zusammen mit dem,
+[00:33:38.000 --> 00:33:43.000]  was ich vorhin sagte, dass man eben vielleicht auch einfach mehrere Listen pflegen kann,
+[00:33:43.000 --> 00:33:44.000]  gerne gemacht.
+[00:33:44.000 --> 00:33:47.000]  Und der jetzt vorgestellte Body Algorithmus hat den Vorteil,
+[00:33:47.000 --> 00:33:50.000]  dass er überhaupt keine externe Fragmentierung hat.
+[00:33:50.000 --> 00:33:56.000]  Und das macht man, indem man einfach sagt, wir haben Blöcke,
+[00:33:56.000 --> 00:34:02.000]  die eine feste Minimalgröße haben, also die man nicht weiter verteilen würde.
+[00:34:02.000 --> 00:34:11.000]  Und außerdem verteilt man nur Blöcke, als die eine Größe von Zweierpotenzen haben.
+[00:34:11.000 --> 00:34:13.000]  So nun kommt die Anforderung von drei Einheiten,
+[00:34:13.000 --> 00:34:15.000]  bis nun mal irgendwie keine Zweierpotenz ist,
+[00:34:15.000 --> 00:34:19.000]  jedenfalls nicht so lange wir mit der Ganzzahlarithmetik arbeiten.
+[00:34:19.000 --> 00:34:23.000]  Das bedeutet, man wird einfach ein bisschen Platz verschenken.
+[00:34:23.000 --> 00:34:27.000]  Also die Idee, wir haben eine Arena, die 16 Einheiten groß ist,
+[00:34:27.000 --> 00:34:30.000]  und dort bislang alles frei ist.
+[00:34:30.000 --> 00:34:36.000]  Und jetzt sollen drei Speichereinheiten davon verwendet werden.
+[00:34:36.000 --> 00:34:44.000]  Und man fängt jetzt an, Blöcke oder die Arena so lange,
+[00:34:44.000 --> 00:34:47.000]  oder Blöcke aus dieser Arena so lange zu zerteilen,
+[00:34:47.000 --> 00:34:50.000]  bis man sie nicht weiter zerteilen kann,
+[00:34:50.000 --> 00:34:54.000]  ohne dass dann sie nicht mehr für diese Speicheranforderung geeignet sind.
+[00:34:54.000 --> 00:34:56.000]  Also bei der Anforderung von drei Einheiten
+[00:34:56.000 --> 00:35:01.000]  würden wir unsere 16 Einheiten große Arena in zwei Blöcke zerteilen,
+[00:35:01.000 --> 00:35:03.000]  die beide acht Einheiten groß sind.
+[00:35:03.000 --> 00:35:06.000]  Von dem einen wissen wir, der bleibt komplett frei,
+[00:35:06.000 --> 00:35:08.000]  und der behält diese Größe.
+[00:35:08.000 --> 00:35:11.000]  Auf der linken Seite gibt es eben einen Block,
+[00:35:11.000 --> 00:35:16.000]  der so groß ist, dass er noch einmal zerteilt werden kann.
+[00:35:16.000 --> 00:35:18.000]  Und dann haben wir immer noch einen Block über,
+[00:35:18.000 --> 00:35:21.000]  der diese Anforderung von drei Einheiten erfüllen kann.
+[00:35:21.000 --> 00:35:27.000]  Das heißt also, wir haben unsere ursprünglich 16 Einheiten große Arena zerteilt
+[00:35:27.000 --> 00:35:30.000]  in zwei freie Blöcke, der eines acht Einheiten groß,
+[00:35:30.000 --> 00:35:32.000]  der andere vier Einheiten.
+[00:35:32.000 --> 00:35:37.000]  Und die Adressen liegen eben so, dass wir relativ leicht bestimmen können,
+[00:35:37.000 --> 00:35:41.000]  dadurch, dass es durch das Zerteilen in zwei gleichgroße Teile entstanden ist,
+[00:35:41.000 --> 00:35:45.000]  wissen wir praktisch genau, an welchen Grenzen diese Adressen liegen.
+[00:35:45.000 --> 00:35:50.000]  Und letztendlich, wenn man jetzt praktisch von einer Wurzel ausgehen würde,
+[00:35:50.000 --> 00:35:55.000]  die die gesamte Arena repräsentiert,
+[00:35:55.000 --> 00:35:59.000]  dann würden praktisch die einzelnen Teile, die gekennzeichnet sind,
+[00:35:59.000 --> 00:36:01.000]  als Kindknoten.
+[00:36:01.000 --> 00:36:04.000]  Man hätte ein Binnährbaum, der immer genau zwei Kindknoten hat,
+[00:36:04.000 --> 00:36:07.000]  von denen man sich eben merken kann, ist er frei oder ist er belegt,
+[00:36:07.000 --> 00:36:09.000]  oder hat der eben weitere Kindknoten,
+[00:36:09.000 --> 00:36:14.000]  würde sich praktisch logisch durch dieses Zerteilen ergeben.
+[00:36:14.000 --> 00:36:18.000]  So, diese Anforderung von drei Einheiten würde man jetzt einfach erfüllen,
+[00:36:18.000 --> 00:36:23.000]  indem die Anfangsadresse dieses vier Einheiten groß in Blocks zurückgegeben wird.
+[00:36:23.000 --> 00:36:26.000]  Und der aufrufenden Funktion wird gar nicht verraten,
+[00:36:26.000 --> 00:36:31.000]  dass man eigentlich mehr Platz beschafft hat, als angefordert waren.
+[00:36:31.000 --> 00:36:35.000]  Und der schraffierte Bereich, der jetzt eine Einheit groß ist,
+[00:36:35.000 --> 00:36:38.000]  weil drei von diesen vier Einheiten ja belegt werden,
+[00:36:38.000 --> 00:36:41.000]  der ist dann eben einfach ungenutzt.
+[00:36:41.000 --> 00:36:47.000]  Das ist auch ein Grund dafür, dass bei Programmierfehlern in C,
+[00:36:47.000 --> 00:36:54.000]  wenn man praktisch über Array-Grenzen eines Arrays auf dem Hieb hinaus schreibt,
+[00:36:54.000 --> 00:36:57.000]  man zum einen nicht sofort andere Daten überschreibt,
+[00:36:57.000 --> 00:36:59.000]  und zum anderen das Programm nicht unbedingt "crashed",
+[00:36:59.000 --> 00:37:01.000]  weil man dann einfach in diesem Bereich landet,
+[00:37:01.000 --> 00:37:04.000]  der formal zu dem Block noch dazugehört,
+[00:37:04.000 --> 00:37:07.000]  nur eben bisher nicht benutzt worden ist.
+[00:37:07.000 --> 00:37:11.000]  So, und es macht sich normalerweise kein Laufzeitsystem,
+[00:37:11.000 --> 00:37:15.000]  die Mühe, das zu überprüfen, zumindest nicht für C.
+[00:37:15.000 --> 00:37:19.000]  So, wir haben also weiterhin Verschnitt,
+[00:37:19.000 --> 00:37:24.000]  vorher bei den Algorithmen First Fit, Next Fit und Best Fit,
+[00:37:24.000 --> 00:37:27.000]  war das an der externen Fragmentierung zu sehen,
+[00:37:27.000 --> 00:37:30.000]  weil alles, was abgespalten ist, da zu sehen war,
+[00:37:30.000 --> 00:37:33.000]  da würde man übrigens auch eine bestimmte Minimalgröße vorsehen,
+[00:37:33.000 --> 00:37:37.000]  um nicht Listen von irgendwie ein weit großen Blocken zu verwalten,
+[00:37:37.000 --> 00:37:43.000]  oder was Ähnliches, aber alles eben extern sichtbar.
+[00:37:43.000 --> 00:37:47.000]  Und hier ist dieser verschenkte Platz nur intern,
+[00:37:47.000 --> 00:37:50.000]  und von außen sehen sie aus,
+[00:37:50.000 --> 00:37:53.000]  dass sie entweder belegt oder frei sind,
+[00:37:53.000 --> 00:37:55.000]  immer das Innerhalb der Blöcke was frei ist,
+[00:37:55.000 --> 00:37:58.000]  das ist nicht erkennbar, deswegen spricht man hier
+[00:37:58.000 --> 00:38:00.000]  von interner Fragmentierung.
+[00:38:00.000 --> 00:38:03.000]  Das haben wir zum einen hier bei den Algorithmus,
+[00:38:03.000 --> 00:38:06.000]  das wird uns zum anderen gleich beim sogenannten Paging
+[00:38:06.000 --> 00:38:08.000]  für die Hauptspeicherverwaltung wieder begegnen,
+[00:38:08.000 --> 00:38:12.000]  und auch bei Dateisystemen, wo eben auch in Blöcken gearbeitet wird,
+[00:38:12.000 --> 00:38:15.000]  weil massenspeicher blockorientierte Geräte sind,
+[00:38:15.000 --> 00:38:17.000]  werden wir diesen Effekt auch finden,
+[00:38:17.000 --> 00:38:19.000]  dass manchmal Blöcke nicht ganz ausgefüllt sind,
+[00:38:19.000 --> 00:38:23.000]  und man auch dort interne Fragmentierung beobachten kann.
+[00:38:23.000 --> 00:38:29.000]  So, und Buddy-Algorithmus heißt dieser Mechanismus,
+[00:38:29.000 --> 00:38:34.000]  weil das Zerteilen eines Blocks automatisch
+[00:38:34.000 --> 00:38:36.000]  zwei nebeneinander liegende Blöcke erzeugt,
+[00:38:36.000 --> 00:38:38.000]  und weil die nebeneinander liegen,
+[00:38:38.000 --> 00:38:41.000]  werden sie hier Buddies oder Nachbarn genannt.
+[00:38:41.000 --> 00:38:46.000]  Sondern, hätte ich gesagt, können wir für verschiedene Verfahren
+[00:38:46.000 --> 00:38:50.000]  und eben auch für die Implementierung des Buddy-Algorithmus
+[00:38:50.000 --> 00:38:52.000]  eine Optimierung vorsehen,
+[00:38:52.000 --> 00:38:56.000]  wenn man es jetzt nicht als Baum, als Benährbaum repräsentieren möchte,
+[00:38:56.000 --> 00:38:58.000]  dann verwaltet man einfach Listen,
+[00:38:58.000 --> 00:39:04.000]  in der die Buddies für die jeweilige Größe eingetragen werden.
+[00:39:04.000 --> 00:39:09.000]  Und so kann man durch eine einfache Rechnung
+[00:39:09.000 --> 00:39:11.000]  schnell feststellen, wenn eine bestimmte Anzahl
+[00:39:11.000 --> 00:39:13.000]  an Speichereinheiten angefordert ist,
+[00:39:13.000 --> 00:39:15.000]  in welcher Liste nachgeschaut werden muss,
+[00:39:15.000 --> 00:39:18.000]  und da kann man natürlich einfach den ersten Block nehmen.
+[00:39:18.000 --> 00:39:24.000]  Das Einzige ist, wenn die Liste mit den kleinen Teilen
+[00:39:24.000 --> 00:39:27.000]  noch nicht angefangen ist,
+[00:39:27.000 --> 00:39:30.000]  dann würde man für eine Speicheranforderung
+[00:39:30.000 --> 00:39:35.000]  die zu groß oder die zu klein ist für die freie Schankgröße
+[00:39:35.000 --> 00:39:38.000]  eben einen Schank aus der Liste rausnehmen,
+[00:39:38.000 --> 00:39:43.000]  in zwei Teile und dann entsprechend in die kleinere Liste einhängen.
+[00:39:43.000 --> 00:39:46.000]  So, das wäre eine Möglichkeit.
+[00:39:46.000 --> 00:39:50.000]  Und das Verschmelzen ist jetzt zumindest deutlich vereinfacht.
+[00:39:50.000 --> 00:39:53.000]  Wenn also ein Block freigegeben wird,
+[00:39:53.000 --> 00:39:56.000]  dann ist schon mal klar, in welcher Liste
+[00:39:56.000 --> 00:40:02.000]  das danebenliegende andere Block sein müsste,
+[00:40:02.000 --> 00:40:04.000]  also der Buddy sozusagen.
+[00:40:04.000 --> 00:40:09.000]  Und da ist eben wichtig, dass nur diejenigen Chunks
+[00:40:09.000 --> 00:40:11.000]  als Buddies angesehen werden,
+[00:40:11.000 --> 00:40:14.000]  die durch das Zerteilen eines größeren Blocks
+[00:40:14.000 --> 00:40:16.000]  unmittelbar entstanden sind.
+[00:40:16.000 --> 00:40:19.000]  Also in der Repräsentation als Bineerbaum würde das bedeuten,
+[00:40:19.000 --> 00:40:22.000]  beide Knoten, also der gerade freigegebene
+[00:40:22.000 --> 00:40:25.000]  und der gefundenen Buddy müssen denselben Elternknoten haben.
+[00:40:25.000 --> 00:40:30.000]  Ansonsten würden die normalerweise nicht
+[00:40:30.000 --> 00:40:32.000]  zu einem größeren Block verschmolzen werden.
+[00:40:32.000 --> 00:40:36.000]  Wenn aber ein Buddy gefunden worden ist,
+[00:40:36.000 --> 00:40:40.000]  und jetzt beispielsweise, um eben in dem Beispiel zu bleiben,
+[00:40:40.000 --> 00:40:42.000]  mit unseren drei Einheiten,
+[00:40:42.000 --> 00:40:45.000]  der in einem vier Einheiten großen Block war,
+[00:40:45.000 --> 00:40:48.000]  wenn dessen Nachbarknoten gefunden worden ist,
+[00:40:48.000 --> 00:40:52.000]  dann können die ohne weiteres Prüfen der Adressen,
+[00:40:52.000 --> 00:40:54.000]  ob die aneinander angrenzen,
+[00:40:54.000 --> 00:40:55.000]  weil das ja bekannt ist,
+[00:40:55.000 --> 00:40:58.000]  dadurch, dass ein Block vorher zerteilt worden ist,
+[00:40:58.000 --> 00:41:03.000]  in einen freien Achteinheitengroßen Block zusammengefasst werden.
+[00:41:03.000 --> 00:41:08.000]  Und wenn dieser Achteinheitengroße Block wiederum ein Buddy hat,
+[00:41:08.000 --> 00:41:13.000]  der durch das Aufteilen eines 16 Einheitengroßen Blocks
+[00:41:13.000 --> 00:41:15.000]  vorher entstanden ist,
+[00:41:15.000 --> 00:41:19.000]  dann können die beiden wiederum zu dem größeren Block,
+[00:41:19.000 --> 00:41:21.000]  16 Einheiten zusammengefasst werden.
+[00:41:21.000 --> 00:41:24.000]  Das heißt also, wir haben hier eine Schleife,
+[00:41:24.000 --> 00:41:26.000]  dieses Verschmelzen beim Buddy-Algorithmus,
+[00:41:26.000 --> 00:41:27.000]  wird so lange fortgeführt.
+[00:41:27.000 --> 00:41:31.000]  Bis alle wirklich nebeneinander liegenden Blöcke
+[00:41:31.000 --> 00:41:33.000]  auch miteinander verschmelzen sind.
+[00:41:33.000 --> 00:41:37.000]  Und dadurch ergeben sich mit vergleichsweise geringem Aufwand
+[00:41:37.000 --> 00:41:40.000]  dann wiederum sehr große Arenen,
+[00:41:40.000 --> 00:41:43.000]  wenn entsprechend oder sehr große Teile in der Arena,
+[00:41:43.000 --> 00:41:47.000]  wenn dann auch wieder Speicher freigegeben wird.
+[00:41:47.000 --> 00:41:53.000]  So, das kann man, wie schon angedeutet, ein bisschen optimieren.
+[00:41:53.000 --> 00:41:58.000]  In Melok würde man versuchen,
+[00:41:58.000 --> 00:42:01.000]  so ein bisschen nach Größe zu sortieren
+[00:42:01.000 --> 00:42:05.000]  und bei bestimmten Größen dann vielleicht First
+[00:42:05.000 --> 00:42:08.000]  oder Nextfit verwenden.
+[00:42:08.000 --> 00:42:13.000]  Bei kleinen Blöcken würde man vielleicht sogar sagen,
+[00:42:13.000 --> 00:42:15.000]  wir haben feste Blockgrößen,
+[00:42:15.000 --> 00:42:17.000]  verschenken dort unter Umständen,
+[00:42:17.000 --> 00:42:20.000]  eben interne Fragmentierung, ein bisschen Platz,
+[00:42:20.000 --> 00:42:23.000]  verzichten aber auf das Verschmelzen,
+[00:42:23.000 --> 00:42:26.000]  was durch den Buddy-Algorithmus passiert.
+[00:42:26.000 --> 00:42:30.000]  Es gibt jetzt sozusagen keine feste Regel,
+[00:42:30.000 --> 00:42:33.000]  wie die Implementierung hinter Melok wirklich arbeitet.
+[00:42:33.000 --> 00:42:37.000]  Das ist von System zu System und Bibliothek zu Bibliothek
+[00:42:37.000 --> 00:42:39.000]  ein bisschen unterschiedlich.
+[00:42:39.000 --> 00:42:44.000]  So, im Tutorium könnt ihr dann auch den Buddy-Algorithmus
+[00:42:44.000 --> 00:42:49.000]  anhand einiger Beispiele noch einmal anschauen.
+[00:42:49.000 --> 00:42:52.000]  Es kann natürlich passieren, je nach Anfragen,
+[00:42:52.000 --> 00:42:56.000]  die vorgenommen werden, dass auch mal Anfragen kommen,
+[00:42:56.000 --> 00:42:59.000]  am Ende steht zum Beispiel eine 15, die dann nicht erfüllbar sind.
+[00:42:59.000 --> 00:43:02.000]  Da kann der Buddy-Algorithmus auch nichts tun.
+[00:43:02.000 --> 00:43:04.000]  Der würde jetzt nicht anfangen,
+[00:43:04.000 --> 00:43:06.000]  irgendwelche freien Chancen zu verschieben,
+[00:43:06.000 --> 00:43:10.000]  was auch hier nicht geht, um diese Anfrage zu erfüllen,
+[00:43:10.000 --> 00:43:14.000]  sondern die Blöcke dieser Größe müssen schon da sein.
+[00:43:14.000 --> 00:43:17.000]  Wenn die nicht da sind, dann kann man eine Anfrage nicht erfüllen
+[00:43:17.000 --> 00:43:20.000]  und dann würde auch das Melok, was den Buddy-Algorithmus verwendet,
+[00:43:20.000 --> 00:43:23.000]  dann 0-Pointer zurückgeben.
+[00:43:23.000 --> 00:43:29.000]  So, das war die Prozessinternisch bei der Verwaltung.
+[00:43:29.000 --> 00:43:32.000]  Also die Algorithmen, die ich gerade vorgestellt habe,
+[00:43:32.000 --> 00:43:35.000]  gelten vor allen Dingen für Dinge, die auf dem Hieb passieren,
+[00:43:35.000 --> 00:43:39.000]  also für die Aufrufe von New und Melok.
+[00:43:39.000 --> 00:43:42.000]  Und was aber da noch nicht enthalten ist,
+[00:43:42.000 --> 00:43:46.000]  ist, wie denn eigentlich das Betriebssystem jetzt dafür sorgt,
+[00:43:46.000 --> 00:43:49.000]  dass die virtuellen Adressräume eines Prozesses
+[00:43:49.000 --> 00:43:52.000]  sinnvoll auf den wirklich physischen Adressraum
+[00:43:52.000 --> 00:43:56.000]  auf den Hauptspeicher abgebildet werden.
+[00:43:56.000 --> 00:43:59.000]  Das ist hier noch mal eine Übersicht gezeigt.
+[00:43:59.000 --> 00:44:03.000]  Also mehrere Prozesse haben ihre eigene Sicht auf das System
+[00:44:03.000 --> 00:44:09.000]  und arbeiten so, als würde der gesamte physische Speicher,
+[00:44:09.000 --> 00:44:12.000]  den dieses System bietet, Ihnen gehören.
+[00:44:12.000 --> 00:44:15.000]  Und sie kümmern sich eben bei der Adressierung auch nicht darum,
+[00:44:15.000 --> 00:44:19.000]  wo eigentlich der Prozess dann im Hauptspeicher liegt.
+[00:44:19.000 --> 00:44:21.000]  Wir hatten gerade schon gesehen,
+[00:44:21.000 --> 00:44:23.000]  einen Teil wird zum Beispiel auch das Betriebssystem
+[00:44:23.000 --> 00:44:25.000]  für sich beanspruchen.
+[00:44:25.000 --> 00:44:28.000]  Oder eben, wie wir gleich sehen werden, auch andere Prozesse.
+[00:44:28.000 --> 00:44:31.000]  Und innerhalb dieser abgeschotteten Weltsicht,
+[00:44:31.000 --> 00:44:34.000]  deswegen virtuell, weil das wirklich nur
+[00:44:34.000 --> 00:44:37.000]  eine Modellsicht des Prozesses ist
+[00:44:37.000 --> 00:44:42.000]  und mit unserem physischen Rahmen nichts unmittelbar zu tun hat,
+[00:44:42.000 --> 00:44:45.000]  kann dieser Prozess eben seine eigene Freispeicherverwaltung
+[00:44:45.000 --> 00:44:48.000]  für den Hieb machen, macht seine eigene Speicherverwaltung
+[00:44:48.000 --> 00:44:52.000]  auf dem Stack durch das endende Stack-Pointers.
+[00:44:52.000 --> 00:44:55.000]  Gelegentlich muss das Datensegment vergrößert werden,
+[00:44:55.000 --> 00:44:58.000]  indem eben ein Systemaufruf stattfindet.
+[00:44:58.000 --> 00:45:02.000]  Aber die Adresse, die dieser Systemaufruf Break zurückliefert,
+[00:45:02.000 --> 00:45:05.000]  die ist eben wieder die Speicheradresse,
+[00:45:05.000 --> 00:45:08.000]  die hier im virtuellen Adressraum relevant ist.
+[00:45:10.000 --> 00:45:12.000]  So, die Frage ist,
+[00:45:12.000 --> 00:45:16.000]  wie kriegt man das jetzt auf physische Adressen übersetzt?
+[00:45:16.000 --> 00:45:19.000]  Ursprünglich in der Anfangszeit der Rechnersysteme
+[00:45:19.000 --> 00:45:22.000]  und heute bei einfachen Embedded Systems,
+[00:45:22.000 --> 00:45:24.000]  ist das auch immer noch so,
+[00:45:24.000 --> 00:45:27.000]  hat man einfach direkt die Hauptspeicheradressen verwendet.
+[00:45:27.000 --> 00:45:29.000]  Da gab es die Abstraktion,
+[00:45:29.000 --> 00:45:31.000]  dass man mehrere Prozesse hat einfach nicht,
+[00:45:31.000 --> 00:45:34.000]  sondern da wurde dann zum Beispiel Stapelverarbeitung gemacht.
+[00:45:34.000 --> 00:45:36.000]  Algorithmen wie FIFO,
+[00:45:36.000 --> 00:45:38.000]  oder Shortlist Job First,
+[00:45:38.000 --> 00:45:40.000]  die dann eben dafür gesorgt haben,
+[00:45:40.000 --> 00:45:43.000]  dass der verfügbare physische Hauptspeicher,
+[00:45:43.000 --> 00:45:45.000]  das RAM des Computers,
+[00:45:45.000 --> 00:45:49.000]  komplett diesen Prozess zumindest in den Grenzen,
+[00:45:49.000 --> 00:45:51.000]  die das Betriebssystem gerade nicht für sich beansprucht,
+[00:45:51.000 --> 00:45:53.000]  dann verwendet werden kann.
+[00:45:53.000 --> 00:45:56.000]  Und die Übersetzung der Programme letztendlich auch so funktionierte,
+[00:45:56.000 --> 00:45:59.000]  dass sie praktisch direkt mit Hauptspeicheradressen gearbeitet hat.
+[00:45:59.000 --> 00:46:05.000]  In dem Moment, wo man nicht genügend
+[00:46:05.000 --> 00:46:08.000]  Hauptspeicher hat, um sein Programm unterzubringen,
+[00:46:08.000 --> 00:46:10.000]  ist das ein Problem.
+[00:46:10.000 --> 00:46:12.000]  Ein Beispiel Video Bearbeitung,
+[00:46:12.000 --> 00:46:14.000]  die natürlich dann irgendwann aufkam.
+[00:46:14.000 --> 00:46:17.000]  Und Videos sind relativ groß.
+[00:46:17.000 --> 00:46:20.000]  Das heißt also ein Programm muss sich entweder überlegen,
+[00:46:20.000 --> 00:46:23.000]  wie ist es sinnvoll in kleinen Teile unterteilt,
+[00:46:23.000 --> 00:46:26.000]  oder man braucht entsprechend viel Hauptspeicher,
+[00:46:26.000 --> 00:46:30.000]  aber da kam man dann relativ schnell mit bei Systemen,
+[00:46:30.000 --> 00:46:33.000]  die vielleicht nur ein, zwei Gigabyte Hauptspeicher hatte,
+[00:46:33.000 --> 00:46:37.000]  an die Grenzen, wo dann solche komplexen Operationen
+[00:46:37.000 --> 00:46:40.000]  wie Video Bearbeitung nicht mehr gut funktionierten.
+[00:46:40.000 --> 00:46:44.000]  Und das andere ist natürlich, zu der Zeit kamen auch Systeme auf,
+[00:46:44.000 --> 00:46:49.000]  die es erlauben, dass mehr als ein Prozess gleichzeitig ausgeführt wird,
+[00:46:49.000 --> 00:46:51.000]  also immer nur einer Running,
+[00:46:51.000 --> 00:46:53.000]  aber mehrere vielleicht ready to run
+[00:46:53.000 --> 00:46:55.000]  und die sollen dann eben am Ende ihrer Zeitscheibe
+[00:46:55.000 --> 00:46:59.000]  oder am Ende der Zeitscheibe dann eben auch mal die CPU bekommen.
+[00:46:59.000 --> 00:47:01.000]  Und dann erwarten Sie natürlich,
+[00:47:01.000 --> 00:47:04.000]  dass Sie Ihre Daten im Speicher vorfinden.
+[00:47:04.000 --> 00:47:07.000]  Also einmal die, alles was auf dem Hieb steht,
+[00:47:07.000 --> 00:47:09.000]  die globalen Variablen im Datensegment,
+[00:47:09.000 --> 00:47:12.000]  aber natürlich auch zum Beispiel den Programmchord im Textsegment,
+[00:47:12.000 --> 00:47:14.000]  der muss ja auch im Hauptspeicher sein.
+[00:47:14.000 --> 00:47:20.000]  Und das hat man dann als nächsten Schritt eben einfach dynamisch
+[00:47:20.000 --> 00:47:24.000]  so ein bisschen beim Entwickeln des Programms festgelegt,
+[00:47:24.000 --> 00:47:26.000]  weil natürlich, wenn man ein Programm designt,
+[00:47:26.000 --> 00:47:29.000]  kann man auch bestimmen, welche Teile wann gebraucht werden.
+[00:47:29.000 --> 00:47:32.000]  Und dann hat man solche sogenannten Overlays erzeugt,
+[00:47:32.000 --> 00:47:37.000]  wo ein praktisch ein Stück Steuercode immer im Speicher war.
+[00:47:37.000 --> 00:47:40.000]  Und je nachdem, in welchem Zustand,
+[00:47:40.000 --> 00:47:43.000]  oder Verarbeitungszustand sich jetzt die Anwendung,
+[00:47:43.000 --> 00:47:45.000]  je nach Anwendungslogik befand,
+[00:47:45.000 --> 00:47:49.000]  konnte man andere Teile dann dynamisch ersetzen.
+[00:47:49.000 --> 00:47:52.000]  Also zum Beispiel Sachen nachladen.
+[00:47:52.000 --> 00:47:58.000]  Das hat man gerne mal, wenn man zum Beispiel in einem Videospiel
+[00:47:58.000 --> 00:48:01.000]  eine neue Szene betritt, dann kommt der Ladebildschirm
+[00:48:01.000 --> 00:48:04.000]  und das ist dann der Moment, wo eben andere Dinge
+[00:48:04.000 --> 00:48:06.000]  in den Speicher getan werden.
+[00:48:06.000 --> 00:48:08.000]  Und das, was vorher gebraucht worden ist,
+[00:48:08.000 --> 00:48:10.000]  die Welt, in der man sich befand oder ähnlich ist,
+[00:48:10.000 --> 00:48:12.000]  die fliegt dann für den Moment raus
+[00:48:12.000 --> 00:48:15.000]  und müsste, wenn man zurückgeht, dann nachgeladen werden.
+[00:48:15.000 --> 00:48:17.000]  Und das kann man natürlich auch mit anderen Programmen machen.
+[00:48:17.000 --> 00:48:19.000]  Das geht nicht nur mit Spielen.
+[00:48:19.000 --> 00:48:26.000]  Das ist eben eine Sache, wie man damit sehr gut umgehen kann.
+[00:48:26.000 --> 00:48:30.000]  Und das auch heute teilweise noch macht in Systemen,
+[00:48:30.000 --> 00:48:34.000]  wo sichergestellt sein soll aus Effizienzgründen,
+[00:48:34.000 --> 00:48:36.000]  also zum Beispiel bei bestimmten Datenbanksystemen,
+[00:48:36.000 --> 00:48:40.000]  dass bestimmte Tabellen sich immer im Hauptspeicher befinden.
+[00:48:40.000 --> 00:48:44.000]  Da würde man die dann eben wirklich anpinnen,
+[00:48:44.000 --> 00:48:47.000]  sozusagen, und andere Teile ersetzbar machen.
+[00:48:47.000 --> 00:48:54.000]  So, die große Aufgabe einer sinnvollen Speicherverwaltung
+[00:48:54.000 --> 00:48:58.000]  für solche mehr Prozesssysteme,
+[00:48:58.000 --> 00:49:01.000]  also multitasking Systeme, wo man viele Prozesse hat,
+[00:49:01.000 --> 00:49:04.000]  die sich wahrscheinlich im Timesharing-Scheduling
+[00:49:04.000 --> 00:49:06.000]  abwechseln können,
+[00:49:06.000 --> 00:49:09.000]  ist diese virtuellen Adressen, die jeder Prozess
+[00:49:09.000 --> 00:49:13.000]  als sich in seiner virtuellen Welt wahrnimmt,
+[00:49:13.000 --> 00:49:17.000]  auf die physischen Adressen im Hauptspeicher abzubilden.
+[00:49:17.000 --> 00:49:21.000]  Und dazu haben wir zum einen die Adressen,
+[00:49:21.000 --> 00:49:23.000]  an denen die Maschinenstrukturen liegen.
+[00:49:23.000 --> 00:49:26.000]  Und zum anderen natürlich die Daten, die verwendet werden.
+[00:49:26.000 --> 00:49:29.000]  Ein schließlich Stack, der muss ja auch eben wirklich
+[00:49:29.000 --> 00:49:31.000]  im Hauptspeicher physisch liegen.
+[00:49:31.000 --> 00:49:37.000]  Das heißt also, diese Aufgabe ist wichtig.
+[00:49:37.000 --> 00:49:40.000]  Alles, was nicht im Hauptspeicher liegt,
+[00:49:40.000 --> 00:49:42.000]  soll natürlich nicht verloren gehen.
+[00:49:42.000 --> 00:49:46.000]  Das heißt also, wenn Daten verändert worden sind
+[00:49:46.000 --> 00:49:49.000]  und gerade nicht im Hauptspeicher sein dürfen,
+[00:49:49.000 --> 00:49:53.000]  dann müssen die natürlich auf den Massenspeicher abgelegt werden.
+[00:49:53.000 --> 00:49:57.000]  Oder hier ist der Hintergrund-Speicher genannt.
+[00:49:57.000 --> 00:50:01.000]  Hat das kleine Problem, dass der langsamer ist.
+[00:50:01.000 --> 00:50:03.000]  Wir haben ja eine Speicherhierarchie,
+[00:50:03.000 --> 00:50:08.000]  in der die schnellste Speicherart im Prozessor liegt,
+[00:50:08.000 --> 00:50:12.000]  die Register und Prozessor nahe die Caches.
+[00:50:12.000 --> 00:50:14.000]  Die sind eben in einer Technologie geschaffen,
+[00:50:14.000 --> 00:50:18.000]  die im Prozessor Taktdaten speichern und lesen kann.
+[00:50:18.000 --> 00:50:21.000]  Das ist aber aufwendig und teuer.
+[00:50:21.000 --> 00:50:24.000]  Deswegen wird im Hauptspeicher normalerweise
+[00:50:24.000 --> 00:50:27.000]  eine andere Technologie verwendet,
+[00:50:27.000 --> 00:50:29.000]  die ein paar andere Eigenschaften hat.
+[00:50:29.000 --> 00:50:32.000]  Insbesondere ist sie relativ kostengünstig
+[00:50:32.000 --> 00:50:34.000]  und nimmt physisch weniger Platz ein,
+[00:50:34.000 --> 00:50:39.000]  sodass man auf sehr kleinen Chips sehr viel Speicher unterbringen kann.
+[00:50:39.000 --> 00:50:42.000]  Deswegen können wir eben im Hauptspeicher
+[00:50:42.000 --> 00:50:47.000]  sehr großen Speichervorsehen, sehr hohe Speicherdichte.
+[00:50:47.000 --> 00:50:50.000]  Und es ist vergleichsweise kostengünstig.
+[00:50:50.000 --> 00:50:54.000]  Und dann gibt es natürlich noch das Fundament der Speicherhierarchie,
+[00:50:54.000 --> 00:50:58.000]  der Massenspeicher oder hier auch Hintergrundspeicher genannt,
+[00:50:58.000 --> 00:51:00.000]  der auf anderen Medien erfolgt,
+[00:51:00.000 --> 00:51:04.000]  also zum Beispiel in der SSD oder einer Festplatte,
+[00:51:04.000 --> 00:51:08.000]  die heute dann gerne als HDD bezeichnet wird, Hard Disk Drive,
+[00:51:08.000 --> 00:51:12.000]  die magnetische Verfahren zum Speichern benutzt
+[00:51:12.000 --> 00:51:15.000]  oder ihr kennt vielleicht auch noch CDs oder DVDs,
+[00:51:15.000 --> 00:51:18.000]  wo optisch gespeichert worden ist, was den Nachteil hat,
+[00:51:18.000 --> 00:51:20.000]  dass sie noch langsamer sind.
+[00:51:20.000 --> 00:51:25.000]  Und diese Speicher haben den Nachteil,
+[00:51:25.000 --> 00:51:27.000]  dass sie sehr langsam sind, aber die beiden Vorteile,
+[00:51:27.000 --> 00:51:30.000]  dass sie einmal noch eine höhere Speicherdichte aufweisen,
+[00:51:30.000 --> 00:51:35.000]  also noch mehr Kapazität auf einem bestimmten Platz
+[00:51:35.000 --> 00:51:38.000]  zum Speichern von Informationen zur Verfügung steht.
+[00:51:38.000 --> 00:51:41.000]  Und zum anderen in den allermeisten Fällen,
+[00:51:41.000 --> 00:51:43.000]  dieser Speicher persistent ist.
+[00:51:43.000 --> 00:51:47.000]  Das heißt also, Dinge, die da gespeichert sind, bleiben bestehen,
+[00:51:47.000 --> 00:51:50.000]  auch wenn das System keinen Strom mehr hat.
+[00:51:50.000 --> 00:51:53.000]  Daten aus dem Prozessorregistern, den Caches und dem Hauptspeicher
+[00:51:53.000 --> 00:51:56.000]  wären ja weg, wenn der Strom abgeschaltet wird.
+[00:51:56.000 --> 00:52:01.000]  Und bei USB-Sticks, SSDs und Festplatten
+[00:52:01.000 --> 00:52:04.000]  oder auch DVDs bleibt er eben bestehen.
+[00:52:04.000 --> 00:52:06.000]  So, aber dadurch, dass das so langsam ist,
+[00:52:06.000 --> 00:52:08.000]  ist es eben nicht praktikabel,
+[00:52:08.000 --> 00:52:11.000]  das Programm mit neuen Instruktionen
+[00:52:11.000 --> 00:52:13.000]  und den gerade benötigten Daten
+[00:52:13.000 --> 00:52:16.000]  direkt aus diesem Hintergrundspeicher zu bedienen,
+[00:52:16.000 --> 00:52:19.000]  sondern muss eben immer aus dem Hauptspeicher sein.
+[00:52:19.000 --> 00:52:22.000]  So, und hier nochmal ein paar Vergleiche,
+[00:52:22.000 --> 00:52:25.000]  der Kennzahl nicht gerade schon angedeutet habe.
+[00:52:25.000 --> 00:52:30.000]  Also eine Zugriffszeit auf eine Festplatte oder eine SSD
+[00:52:30.000 --> 00:52:35.000]  sind in der Größenordnung einstellige Mikrosekunden,
+[00:52:35.000 --> 00:52:41.000]  sorry, Millisekunden, also Tausendstil einer Sekunde.
+[00:52:41.000 --> 00:52:45.000]  Und in dieser Zeit werden Blöcke gelesen,
+[00:52:45.000 --> 00:52:49.000]  die Grundeinheit bei Massenspeicher
+[00:52:49.000 --> 00:52:51.000]  ist typischerweise ein sogenannter Sektor,
+[00:52:51.000 --> 00:52:56.000]  der historisch einfach ein halbes Kilo weit groß ist, 512 bytes.
+[00:52:56.000 --> 00:53:01.000]  Heute werden logische Blöcke damit effizienter übertragen werden kann,
+[00:53:01.000 --> 00:53:04.000]  typischerweise in Dateisystemen in einer Größenordnung,
+[00:53:04.000 --> 00:53:08.000]  4096 bytes angelegt und auch hier seht ihr wieder,
+[00:53:08.000 --> 00:53:10.000]  werden zweier Potenzen verwendet,
+[00:53:10.000 --> 00:53:12.000]  weil es natürlich sehr angenehm ist,
+[00:53:12.000 --> 00:53:18.000]  binäre Adressen auszurechnen, wenn man mit zweier Potenzen arbeitet.
+[00:53:18.000 --> 00:53:23.000]  Kosten haben sich in den letzten zwei Jahren erheblich erhöht,
+[00:53:23.000 --> 00:53:27.000]  also in älteren Folien setzen wird hier eine niedrigere Zahl stehen,
+[00:53:27.000 --> 00:53:30.000]  aber ich habe mir letzte Woche kurz mal die Mühe gemacht zu gucken,
+[00:53:30.000 --> 00:53:33.000]  wenn man jetzt als Endkunde der Platte kauft,
+[00:53:33.000 --> 00:53:36.000]  dann zahlt man heute etwa 50 Euro pro Terabyte.
+[00:53:36.000 --> 00:53:40.000]  Bei einer SSD, die sind noch ein bisschen teurer,
+[00:53:40.000 --> 00:53:43.000]  Größenordnung 150 Euro pro Terabyte.
+[00:53:43.000 --> 00:53:45.000]  SSDs haben den Vorteil,
+[00:53:45.000 --> 00:53:48.000]  dass sie insbesondere beim Lesen deutlich schneller sind,
+[00:53:48.000 --> 00:53:54.000]  beim Schreiben aber auch immer noch ein bisschen schneller als die Magnetischarbeiten,
+[00:53:54.000 --> 00:53:56.000]  den Festplatten, warum das kommt,
+[00:53:56.000 --> 00:53:59.000]  später wenn es um Datenträger geht, noch mal vor.
+[00:53:59.000 --> 00:54:10.000]  Größen, die man heute so als Normalnutzer zum Beispiel für seinen Nass zu Hause kaufen kann,
+[00:54:10.000 --> 00:54:13.000]  sind dann eher in der Größenordnung 12 Terabyte,
+[00:54:13.000 --> 00:54:16.000]  selten darüber, häufig darunter.
+[00:54:16.000 --> 00:54:20.000]  Bei SSDs für den Einbau in Laptop
+[00:54:20.000 --> 00:54:26.000]  kriegt man heute zu vernünftigen Preisen eher so Größenordnung von 1 bis 2 Terabyte.
+[00:54:26.000 --> 00:54:34.000]  Hauptspeicher, da ist die Zugriffszeit um einige Größenordnungen kleiner,
+[00:54:34.000 --> 00:54:39.000]  also eben hatte ich gesagt einstelliger Millisekundenbereich für unseren Hintergrundspeicher,
+[00:54:39.000 --> 00:54:46.000]  und hier sind es ungefähr ein niedriger, zweistelliger Bereich von Nanosekunden,
+[00:54:46.000 --> 00:54:50.000]  also 10/-9, während Millisekunden 10/-3 ist,
+[00:54:50.000 --> 00:54:54.000]  also ein Fakt, Unterschied von der Größenordnung,
+[00:54:54.000 --> 00:54:57.000]  die dazwischen liegt, ist Faktor 1 Million.
+[00:54:57.000 --> 00:55:02.000]  Allerdings werden dort weniger Bytes auf einmal übertragen,
+[00:55:02.000 --> 00:55:06.000]  also 128 ist da heute eine sehr typische Größe,
+[00:55:06.000 --> 00:55:09.000]  wenn es den viel ist.
+[00:55:09.000 --> 00:55:12.000]  Der Preis ist in letzter Zeit auch deutlich gestiegen,
+[00:55:12.000 --> 00:55:19.000]  sogar als Faktor deutlich mehr als der Hintergrundspeicher.
+[00:55:19.000 --> 00:55:24.000]  Der Grund ist die Größe der Large Language Modules,
+[00:55:24.000 --> 00:55:27.000]  die heute überall in der Welt verteilt werden,
+[00:55:27.000 --> 00:55:29.000]  und die brauchen viel Hauptspeicher,
+[00:55:29.000 --> 00:55:33.000]  und deswegen ist der Hauptspeicher einfach knapp geworden,
+[00:55:33.000 --> 00:55:37.000]  da haben wir heute etwa 20 Euro pro Gigabyte,
+[00:55:37.000 --> 00:55:41.000]  und wenn man jetzt im Laden ein Laptop kauft,
+[00:55:41.000 --> 00:55:47.000]  dann weil die natürlich eine bestimmte Preisgestaltung im Rollespiel,
+[00:55:47.000 --> 00:55:50.000]  kriegt man meist so was wie 8 Gigabyte,
+[00:55:50.000 --> 00:55:53.000]  weil es ansonsten überproportional teurer werden würde,
+[00:55:53.000 --> 00:55:56.000]  nur weil da einfach mehr Ram drin ist.
+[00:56:02.000 --> 00:56:05.000]  Irgendwo dazwischen liegt normalerweise noch der Cache,
+[00:56:05.000 --> 00:56:08.000]  den betrachten wir hier nicht, der schafft es aber durchaus
+[00:56:08.000 --> 00:56:13.000]  eben bestimmte Operationen schneller zu gestalten,
+[00:56:13.000 --> 00:56:17.000]  weil nämlich Daten, die vom Hauptspeicher in ein CPU-Register
+[00:56:17.000 --> 00:56:19.000]  übertragen werden, und dann denke ich davon,
+[00:56:19.000 --> 00:56:23.000]  ob das jetzt das Instruction-Register ist, also das Befehlsregister,
+[00:56:23.000 --> 00:56:26.000]  das beim Ausführen von Programmcode mit dem jeweils
+[00:56:26.000 --> 00:56:30.000]  nächsten Befehl gefüllt wird, oder einfach irgendein General Purpose-Register
+[00:56:30.000 --> 00:56:33.000]  mit den Daten, mit denen gerechnet wird,
+[00:56:33.000 --> 00:56:39.000]  alles was durch den Cache geht, oder grundsätzlich was durch den Cache geht,
+[00:56:39.000 --> 00:56:41.000]  wird dort gespeichert.
+[00:56:41.000 --> 00:56:45.000]  Das heißt, wenn auf einen Wert anschließend normal zugegriffen wird,
+[00:56:45.000 --> 00:56:48.000]  weil zum Beispiel zwei aufeinander folgende Instruktionen
+[00:56:48.000 --> 00:56:53.000]  irgendwas mit diesem Wert machen, oder wir in einer Schleife
+[00:56:53.000 --> 00:56:56.000]  eine Laufvariable immer mal wieder verändern,
+[00:56:56.000 --> 00:57:01.000]  kann es durchaus sein, dass der Wert, dass der Zugriff,
+[00:57:01.000 --> 00:57:04.000]  was wie ein normaler Lesender oder schreibender Speicherzugriff aussieht,
+[00:57:04.000 --> 00:57:08.000]  gar nicht bis zum Hauptspeicher durchgereicht wird,
+[00:57:08.000 --> 00:57:10.000]  sondern direkt aus dem Cache bedient wird.
+[00:57:10.000 --> 00:57:13.000]  Und da der schneller ist, zum einen weil es eine schnellere
+[00:57:13.000 --> 00:57:17.000]  Speichertechnologie ist, zum anderen weil auch der physische Weg
+[00:57:17.000 --> 00:57:21.000]  zwischen Cache und Prozessor kürzer ist,
+[00:57:21.000 --> 00:57:26.000]  haben wir dort einen erheblichen Geschwindigkeitsgewinn
+[00:57:26.000 --> 00:57:28.000]  für alles, was im Cache liegt.
+[00:57:28.000 --> 00:57:30.000]  Und das wird teilweise auch noch ausgenutzt,
+[00:57:30.000 --> 00:57:34.000]  weil bei einem sequenzellen Programmablauf ist relativ klar,
+[00:57:34.000 --> 00:57:37.000]  welche Instruktionen als nächstes rankommen,
+[00:57:37.000 --> 00:57:41.000]  nämlich die im Programm, also im Speicher als nächstes stehen,
+[00:57:41.000 --> 00:57:43.000]  und das gilt letztendlich auch für ganz viele Fälle,
+[00:57:43.000 --> 00:57:45.000]  wo mit Daten gearbeitet wird.
+[00:57:45.000 --> 00:57:47.000]  Also wenn man durch eine Zeichenkette durchgeht,
+[00:57:47.000 --> 00:57:49.000]  macht man das oft auch Zeichenweise.
+[00:57:49.000 --> 00:57:53.000]  Deswegen gibt es beim Befüllen des Caches normalerweise auch
+[00:57:53.000 --> 00:57:58.000]  eine Stufe des sogenannten Pre-Fetching,
+[00:57:58.000 --> 00:58:00.000]  wo Daten aus dem Hauptspeicher,
+[00:58:00.000 --> 00:58:03.000]  dem Folgen, was gerade abgerufen worden ist,
+[00:58:03.000 --> 00:58:05.000]  einfach mit übertragen werden.
+[00:58:05.000 --> 00:58:07.000]  Das passt auch relativ gut dazu,
+[00:58:07.000 --> 00:58:09.000]  dass im Hauptspeicher sowieso normalerweise
+[00:58:09.000 --> 00:58:13.000]  nicht nur die angeforderten 1, 2 oder 4 Bytes übertragen werden,
+[00:58:13.000 --> 00:58:18.000]  sondern damit der Übertragungsweg gut ausgenutzt wird.
+[00:58:18.000 --> 00:58:21.000]  Da kann man aber ganz viele Leitungen parallel ziehen,
+[00:58:21.000 --> 00:58:26.000]  dann eben gleich mehr Bytes aufeinander folgend übertragen werden
+[00:58:26.000 --> 00:58:28.000]  und die landen dann im Cache.
+[00:58:28.000 --> 00:58:31.000]  Und beim nächsten Zugriff könnte dann praktisch dieser Zugriff
+[00:58:31.000 --> 00:58:33.000]  sofort aus dem Cache bedient werden,
+[00:58:33.000 --> 00:58:37.000]  ohne dass es vorher aus dem Hauptspeicher geladen werden muss,
+[00:58:37.000 --> 00:58:41.000]  was natürlich nochmal wiederum ein paar Prozent geschwindig
+[00:58:41.000 --> 00:58:44.000]  oder effizienzgewinnen bringt.
+[00:58:44.000 --> 00:58:47.000]  Zugriffszeit ist wahrscheinlich ein kleines bisschen
+[00:58:47.000 --> 00:58:51.000]  geringer als bei Prozessorregistern, aber nicht nennenswert.
+[00:58:51.000 --> 00:58:55.000]  Und da werden dann Größenordnung, 8 Bytes oder so,
+[00:58:55.000 --> 00:58:58.000]  also das, was typischerweise in ein Register passt,
+[00:58:58.000 --> 00:59:00.000]  auf einmal übertragen.
+[00:59:00.000 --> 00:59:04.000]  Die Caches sind in der CPU,
+[00:59:04.000 --> 00:59:06.000]  das heißt, die bezahlt man automatisch mit.
+[00:59:06.000 --> 00:59:08.000]  Es gibt unterschiedliche Stufen,
+[00:59:08.000 --> 00:59:11.000]  welche, die wirklich für einen Prozessorkehren da sind,
+[00:59:11.000 --> 00:59:14.000]  eine, die für die gesamte CPU da sind.
+[00:59:14.000 --> 00:59:16.000]  Und dann noch eine dritte Stufe,
+[00:59:16.000 --> 00:59:20.000]  die meistens auch außerhalb der CPU liegt, also das CPU Gehäuses,
+[00:59:20.000 --> 00:59:23.000]  die, wenn man ein Multi-Prozessor-System hat,
+[00:59:23.000 --> 00:59:27.000]  eben auch für die anderen CPUs arbeiten kann.
+[00:59:27.000 --> 00:59:30.000]  Und aus technischer Informatik 1 ist es dir natürlich,
+[00:59:30.000 --> 00:59:34.000]  dass es eine Menge Herausforderungen gibt,
+[00:59:34.000 --> 00:59:40.000]  wenn mehrere parallele Prozessorkerne auf den Cache zugreifen,
+[00:59:40.000 --> 00:59:44.000]  insbesondere wenn letztendlich der Speicherzugriff,
+[00:59:44.000 --> 00:59:47.000]  der dahinter steht, insbesondere wenn er schreibend ist,
+[00:59:47.000 --> 00:59:50.000]  sich auf dieselbe Variable bezieht,
+[00:59:50.000 --> 00:59:53.000]  auf das selbe Datum im Hauptspeicher.
+[00:59:53.000 --> 00:59:56.000]  Kommen wir, wenn es um Nebenläufigkeit im Detail geht,
+[00:59:56.000 --> 00:59:59.000]  dann auch noch mal ein bisschen genauer zu sprechen.
+[00:59:59.000 --> 01:00:04.000]  Eine Sache, die ich ganz kurz als Nebenbemerkung noch loswerden möchte,
+[01:00:04.000 --> 01:00:08.000]  hier steht jetzt Terabyte und Gigabyte und steht Kilobyte.
+[01:00:08.000 --> 01:00:12.000]  Und die Frage ist, was soll das eigentlich sein?
+[01:00:12.000 --> 01:00:15.000]  Diese Einheit, die da steht, gibt es nicht.
+[01:00:15.000 --> 01:00:23.000]  Also wir kennen Bytes und wir kennen den Präfix Terra und Gigabyte
+[01:00:23.000 --> 01:00:28.000]  und naja, Kilowähren, kleines K, also da unten gibt es
+[01:00:28.000 --> 01:00:31.000]  insbesondere gar nicht, weil da steht jetzt eigentlich irgendwie
+[01:00:31.000 --> 01:00:33.000]  sowas wie Kevin mal Byte.
+[01:00:33.000 --> 01:00:37.000]  Das ist eine komische Einheit, also eine Temperatureinheit
+[01:00:37.000 --> 01:00:40.000]  mit einer Speichergröße macht keinen Sinn.
+[01:00:40.000 --> 01:00:45.000]  Bei Hauptspeicher arbeiten wir einfach aus Effizienzgründen,
+[01:00:45.000 --> 01:00:50.000]  weil wir eine binäre Repräsentation von Zahlen haben,
+[01:00:50.000 --> 01:00:56.000]  adressen sich also relativ schnell als Zweierpotenzen darstellen lassen.
+[01:00:56.000 --> 01:00:59.000]  Bei Hauptspeicher eben auch gerne in Zweierpotenzen
+[01:00:59.000 --> 01:01:03.000]  und das bedeutet eben auch, dass für eine bestimmte Adressgröße
+[01:01:03.000 --> 01:01:07.000]  man sehr leicht sagen kann, wie groß maximal der Hauptspeicher
+[01:01:07.000 --> 01:01:09.000]  oder der adressierbare Speicher sein kann.
+[01:01:09.000 --> 01:01:13.000]  Und insofern haben sich dort Präfixe eingebürgert,
+[01:01:13.000 --> 01:01:19.000]  die praktisch dem Mechanismus der Potenzbildung,
+[01:01:19.000 --> 01:01:23.000]  den wir auch in unserem Dezimalsystem verfolgen haben.
+[01:01:23.000 --> 01:01:27.000]  Im Dezimalsystem würden wir eben sagen 1003, 1006, 1009
+[01:01:27.000 --> 01:01:31.000]  für 1000, eine Million, eine Milliarde als Faktor.
+[01:01:31.000 --> 01:01:36.000]  Das wären tatsächlich die Präfixe kilo, mega und giga,
+[01:01:36.000 --> 01:01:41.000]  während wir eben bei den Zweierpotenzen dann 2,10, 2,20, 2,30
+[01:01:41.000 --> 01:01:44.000]  für die entsprechenden Pornos haben.
+[01:01:44.000 --> 01:01:49.000]  Und links seht ihr, dass wir auch dort grob Faktor 1000,
+[01:01:49.000 --> 01:01:52.000]  eine Million und eine Milliarde haben.
+[01:01:52.000 --> 01:01:57.000]  Aber praktisch je größer der Präfix wird, desto größer wird auch die Zahl.
+[01:01:57.000 --> 01:02:01.000]  Das heißt also die Abweichung zu unserer Zenerpotenz,
+[01:02:01.000 --> 01:02:05.000]  zu unserem Zenerpotenz-Präfix steigt immer stärker.
+[01:02:05.000 --> 01:02:10.000]  So gemeint mit den Dingen, die links stehen,
+[01:02:10.000 --> 01:02:13.000]  sind irgendwie so kilo, mega und giga.
+[01:02:13.000 --> 01:02:16.000]  Und wenn das da so steht, dann sind wirklich 2erpotenzen gemeint
+[01:02:16.000 --> 01:02:18.000]  und nicht unsere Zenerpotenzen.
+[01:02:18.000 --> 01:02:20.000]  Das ist ganz wichtig.
+[01:02:20.000 --> 01:02:23.000]  Und noch schwieriger wird es, weil Festplattenhersteller
+[01:02:23.000 --> 01:02:27.000]  natürlich die Kapazität ihrer Festplatte gerne groß rechnen.
+[01:02:27.000 --> 01:02:31.000]  Und groß rechnen bedeutet, dass man am besten die Zenerpotenzen nimmt,
+[01:02:31.000 --> 01:02:38.000]  weil ein Gigabyte als 2,30 bytes ist eben deutlich mehr.
+[01:02:38.000 --> 01:02:41.000]  Das heißt also die Zahl der bytes, die sie hätten,
+[01:02:41.000 --> 01:02:44.000]  wenn wir die dann teilen müssten, dann kommen sie,
+[01:02:44.000 --> 01:02:47.000]  wenn sie giga als 10,9 ansetzen,
+[01:02:47.000 --> 01:02:52.000]  eben auf einmal auf knapp 1,1 Gigabyte.
+[01:02:52.000 --> 01:02:58.000]  Das ist natürlich irgendwie nett und im Terabyte-Umfeld noch stärker.
+[01:02:58.000 --> 01:03:01.000]  So, das wird dann manchmal auch noch vermischt
+[01:03:01.000 --> 01:03:04.000]  und das machen dann Plattenhersteller auch wieder gerne.
+[01:03:04.000 --> 01:03:07.000]  Dass sie sagen, ein Kilobyte sind 1024 bytes,
+[01:03:07.000 --> 01:03:13.000]  aber dann haben wir vielleicht 10,03, also 1.000 Kilobyte als 1 Megabyte
+[01:03:13.000 --> 01:03:19.000]  oder eine Millionmal ein Kilobyte.
+[01:03:19.000 --> 01:03:23.000]  Also dann, je nachdem, wie man hier die Faktoren aufteilt,
+[01:03:23.000 --> 01:03:26.000]  ist dann völlig unklar, was soll jetzt eigentlich ein Gigabyte
+[01:03:26.000 --> 01:03:30.000]  und ein Megabyte und später noch ein Terabyte eigentlich genau bedeuten.
+[01:03:30.000 --> 01:03:36.000]  Und deswegen hat sich zum einen eine Konvention eingebürgert,
+[01:03:36.000 --> 01:03:40.000]  nämlich, dass wenn es um Hauptspeicher geht,
+[01:03:40.000 --> 01:03:46.000]  also alles, was mit RAM zu tun hat, dann sind es rein die zweier Potenzen.
+[01:03:46.000 --> 01:03:50.000]  Also 1 Gigabyte sind da 2 hoch 30 und nichts anderes,
+[01:03:50.000 --> 01:03:53.000]  eben wegen der Adressierbarkeit.
+[01:03:53.000 --> 01:03:55.000]  Bei Festplatten ist es eben oft anders.
+[01:03:55.000 --> 01:03:59.000]  Da gibt es dann tatsächlich diese Mischformen, wie gesagt,
+[01:03:59.000 --> 01:04:03.000]  damit die Zahl, die dann vorm Komma oder auch unmittelbar hinterm Komma
+[01:04:03.000 --> 01:04:07.000]  steht größer aussieht, machen Plattenhersteller das typischerweise so,
+[01:04:07.000 --> 01:04:12.000]  dass sie da eben die Zehnerpotenzen verwenden, also 10 hoch 12 für ein Terabyte.
+[01:04:12.000 --> 01:04:15.000]  So, und dann noch ganz kurz zu Rechnernetzen.
+[01:04:15.000 --> 01:04:20.000]  Da wird eine Datenrate nicht in Beiz, sondern in Bit pro Sekunde angegeben.
+[01:04:20.000 --> 01:04:26.000]  Und da ist es auch so, weil es da letztendlich direkt aus der Physik praktisch kommt,
+[01:04:26.000 --> 01:04:31.000]  die Begrifflichkeit wird dort auch mit, oder wird dort ganz bestimmt mit
+[01:04:31.000 --> 01:04:33.000]  Zehnerpotenzen gearbeitet, also ein Gigabit,
+[01:04:33.000 --> 01:04:37.000]  sind dann eben eine Milliarde Bit und ein Gigabit pro Sekunde,
+[01:04:37.000 --> 01:04:39.000]  eine Milliarde Bit pro Sekunde.
+[01:04:41.000 --> 01:04:45.000]  So, das Hinschreiben dieser Präfixe ist jetzt nicht eindeutig
+[01:04:45.000 --> 01:04:48.000]  und man kann jetzt nicht immer diese Konvention im Kopf haben,
+[01:04:48.000 --> 01:04:52.000]  insbesondere wenn man darüber publiziert und dann damit sagen muss,
+[01:04:52.000 --> 01:04:55.000]  welche der Konvention oder an welche der Konvention man sich hält.
+[01:04:55.000 --> 01:05:01.000]  Und insofern gibt es einen Standard,
+[01:05:01.000 --> 01:05:05.000]  der mittlerweile eben auch ISO-IEC standardisiert worden ist,
+[01:05:05.000 --> 01:05:09.000]  also international, kommt aus der Elektrotechnikwelt.
+[01:05:09.000 --> 01:05:12.000]  ISO-IEC ist eine Standardisierungsorganisation,
+[01:05:12.000 --> 01:05:19.000]  die eben sich sehr für Elektrotechnikinhalte, oder darauf spezialisiert hat.
+[01:05:19.000 --> 01:05:27.000]  Und dort werden eben wird zum einen das sogenannte Binary standardisiert,
+[01:05:27.000 --> 01:05:33.000]  also das, was wir als, wenn wir über Speichereinheiten reden,
+[01:05:33.000 --> 01:05:37.000]  dann eben mit zweier Potenzen hier meinen.
+[01:05:37.000 --> 01:05:41.000]  Und dann gibt es eben ein Kilo Binary, ein Mega Binary und so weiter.
+[01:05:41.000 --> 01:05:48.000]  Und die haben eigene Präfixe bekommen, also da würde man dann wirklich K-I-M-I,
+[01:05:48.000 --> 01:05:54.000]  also K-I-B für Kilo Byte, M-I-B für Mega Byte und so weiter hinschreiben.
+[01:05:54.000 --> 01:05:59.000]  Und da man nicht immer sagen will, ich habe ein Terabinary Byte Speicher,
+[01:05:59.000 --> 01:06:03.000]  sondern wahrscheinlich würde man sagen ein Terabyte Speicher,
+[01:06:03.000 --> 01:06:09.000]  aber die offizielle Sprechweise in Kurzform wäre dann ein Tebebyte und ein Gibbybyte,
+[01:06:09.000 --> 01:06:11.000]  um das zu sprechen.
+[01:06:11.000 --> 01:06:14.000]  Und das hört sich im ersten Moment ein bisschen merkwürdig an,
+[01:06:14.000 --> 01:06:20.000]  aber diese Präfixe und diese Aussprache wird tatsächlich heute benutzt.
+[01:06:20.000 --> 01:06:23.000]  Der Standard ist also schon einige Jahre alt
+[01:06:23.000 --> 01:06:26.000]  und insofern hat sich das eingebürgert.
+[01:06:26.000 --> 01:06:29.000]  Und er schreibt noch eine interessante Sache fest,
+[01:06:29.000 --> 01:06:35.000]  die ist nämlich, dass das Byte als Groß B abgekürzt werden darf.
+[01:06:35.000 --> 01:06:41.000]  Das ist einer der seltenen Fälle, wo es wirklich eine standardisierte Maßeinheit gibt
+[01:06:41.000 --> 01:06:45.000]  mit einem Bezeichner, der eigentlich schon vergeben ist.
+[01:06:45.000 --> 01:06:50.000]  Denn das B ist das Bell, das ihr aus der Audio-Technik kennt.
+[01:06:50.000 --> 01:06:54.000]  Da meistens nur um 10. Bell, nämlich Dezibel.
+[01:06:54.000 --> 01:06:58.000]  Aber da hat man gesagt, diese beiden Felder sind soweit voneinander entfernt,
+[01:06:58.000 --> 01:07:05.000]  also die IT-Systeme Informatik, Computertechnik und die Audio-Technik,
+[01:07:05.000 --> 01:07:08.000]  dass man das riskieren kann und sagen kann,
+[01:07:08.000 --> 01:07:13.000]  das ist irgendwie klar, dass hier nicht das Bell gemeint ist, sondern das Byte.
+[01:07:13.000 --> 01:07:19.000]  Das heißt also, wir würden dann eben bei unseren Platten von Terabyte sprechen,
+[01:07:19.000 --> 01:07:21.000]  von unserem Hauptspeicher von Gibbybyte
+[01:07:21.000 --> 01:07:24.000]  und bei den Cache ist dann eben von Gibbybyte.
+[01:07:24.000 --> 01:07:27.000]  Und so würde man das hinschreiben.
+[01:07:27.000 --> 01:07:30.000]  So, das aber nur als Exkurs.
+[01:07:30.000 --> 01:07:34.000]  Wichtiger für unsere Speicherverwaltung, um dies ja eigentlich geht,
+[01:07:34.000 --> 01:07:39.000]  ist, wir haben jetzt die Optionen, jetzt mal Cache außen vorgelassen
+[01:07:39.000 --> 01:07:43.000]  und Register, klar, unser Compiler und der Linker,
+[01:07:43.000 --> 01:07:46.000]  die werden dafür sorgen, dass ganz viel in den Registern passiert,
+[01:07:46.000 --> 01:07:51.000]  aber die sind nun mal in der Anzahl und damit in ihrer Speicherkapazität begrenzt.
+[01:07:51.000 --> 01:07:55.000]  Vieles spielt sich also zwischen Hauptspeicher und Festplatte ab
+[01:07:55.000 --> 01:08:03.000]  und zählt es natürlich, dass das meiste aus dem Cache bedient werden kann
+[01:08:03.000 --> 01:08:07.000]  und wenn nicht von dort, dann wenigstens aus dem Hauptspeicher.
+[01:08:07.000 --> 01:08:09.000]  Das heißt, wenn ein Programm läuft,
+[01:08:09.000 --> 01:08:16.000]  möglichst selten wirklich Daten, die auf der Festplatte entweder dahin ausgelagert
+[01:08:16.000 --> 01:08:20.000]  worden sind oder noch nicht in den Hauptspeicher geladen worden sind,
+[01:08:20.000 --> 01:08:22.000]  bedient werden müssen.
+[01:08:22.000 --> 01:08:28.000]  Ganz einfach, weil das die Operation ist, die eine Million mal mehr Zeit kostet
+[01:08:28.000 --> 01:08:31.000]  nach der Gegenüberstellung auf der Folie davor
+[01:08:31.000 --> 01:08:35.000]  und deswegen will man natürlich den Prozentsatz äußerst gering halten.
+[01:08:35.000 --> 01:08:37.000]  So wie kriegt man das hin?
+[01:08:37.000 --> 01:08:43.000]  Also das eine ist Prozesse, die nicht wenigstens ready to run sind
+[01:08:43.000 --> 01:08:47.000]  oder natürlich running, die haben im Hauptspeicher eigentlich nichts zu suchen.
+[01:08:47.000 --> 01:08:49.000]  Also alles, was es lieb ist.
+[01:08:49.000 --> 01:08:52.000]  Das kann im Hauptspeicher sein, wenn man gerade den Platz hat,
+[01:08:52.000 --> 01:08:55.000]  aber wenn man ihn nicht hat, dann sollte so ein Prozess da nicht liegen,
+[01:08:55.000 --> 01:08:57.000]  weil das Aufwecken sowieso eine Weile dauert
+[01:08:57.000 --> 01:09:02.000]  und in der Zeit kann man dann eben auch diesen Prozess nachladen.
+[01:09:02.000 --> 01:09:08.000]  So, und Prozesse, die im Hauptspeicher liegen, können dann eben in diesem Zeitrahmen erinnern
+[01:09:08.000 --> 01:09:12.000]  euch daran, wir haben gesagt, eine Zeitscheibe ist ungefähr 100 Millisekunden lang,
+[01:09:12.000 --> 01:09:16.000]  mal ein bisschen länger, selten kürzer.
+[01:09:16.000 --> 01:09:21.000]  Das ist in der Größenordnung ja gar nicht so weit von den Festplattenzugriffen entfernt,
+[01:09:21.000 --> 01:09:26.000]  insbesondere wenn dort ja immer nur ein Prozess oder ein Stück eines Prozesses
+[01:09:26.000 --> 01:09:28.000]  gleichzeitig geladen werden kann.
+[01:09:28.000 --> 01:09:33.000]  Also insofern ist das für eine schnelle Umschaltung sehr wichtig,
+[01:09:33.000 --> 01:09:38.000]  dass die Teile, die als nächstes gebraucht werden, dann auch tatsächlich im Hauptspeicher sind.
+[01:09:38.000 --> 01:09:45.000]  Und das zweite ist eine interessante Beobachtung aus der Software-Entwicklung,
+[01:09:45.000 --> 01:09:47.000]  aus der Software-Technik.
+[01:09:47.000 --> 01:09:51.000]  Also insbesondere seit in Hochsprachen programmiert wird,
+[01:09:51.000 --> 01:09:57.000]  werden Programme relativ strukturiert aufgeteilt.
+[01:09:57.000 --> 01:10:05.000]  Soll bedeuten, sinnvoll zusammenhängende Blöcke werden zum Beispiel in einer Funktion zusammengefasst.
+[01:10:05.000 --> 01:10:12.000]  Größere Sammlungen von sinnvoll zusammenhängenden Teilen werden vielleicht als Modul oder Bibliothek zusammengefasst.
+[01:10:12.000 --> 01:10:17.000]  Und dann kann es natürlich sein, dass es Sprünge zwischen Modulen gibt,
+[01:10:17.000 --> 01:10:19.000]  dass mal was aus einer Bibliothek verwendet wird.
+[01:10:19.000 --> 01:10:26.000]  Aber die Programmlogik ist eigentlich immer zu jedem Zeit des Programmablaufs
+[01:10:26.000 --> 01:10:32.000]  auf einen vergleichsweise kleinen Teil aus dem Programm beschränkt.
+[01:10:32.000 --> 01:10:36.000]  Wenn das Programm dann in der Logik anfängt, andere Dinge zu tun,
+[01:10:36.000 --> 01:10:39.000]  dann wandert dieser Teil möglicherweise.
+[01:10:39.000 --> 01:10:47.000]  Aber vieles ist eben doch sehr streng, ja, räumlich gekapselt.
+[01:10:47.000 --> 01:10:50.000]  Für die Daten gilt das recht ähnlich.
+[01:10:50.000 --> 01:10:53.000]  Also wenn gerade eine Zeichenkette verarbeitet wird,
+[01:10:53.000 --> 01:10:58.000]  dann werden eben diese Daten, die zusammenhängt für diese Zeichenkette gespeichert sind, verarbeitet.
+[01:10:58.000 --> 01:11:04.000]  Und Errays liegen auch nebeneinander, oder da liegen die einzelnen Elemente nebeneinander im Speicher,
+[01:11:04.000 --> 01:11:12.000]  weil sie irgendwas miteinander zu tun haben und sie deswegen grob gesehen gleichermaßen benutzt werden.
+[01:11:12.000 --> 01:11:17.000]  Und Programme springen eben selten wild hin und her.
+[01:11:17.000 --> 01:11:21.000]  Das macht man manchmal, um das Reverse-Engineering zu erschweren.
+[01:11:21.000 --> 01:11:26.000]  Das kann sein, dass es dann von dem Lokalitätsprinzip abweicht.
+[01:11:26.000 --> 01:11:29.000]  Es ist aber eben nicht der Normalfall.
+[01:11:29.000 --> 01:11:35.000]  So, und diesen Fakt kann man ziemlich gut ausnutzen,
+[01:11:35.000 --> 01:11:42.000]  weil nämlich das relativ gut dazu passt, dass man die meisten Zugriffe aus dem Hauptspeicher bedienen will.
+[01:11:42.000 --> 01:11:45.000]  Und man muss jetzt einfach nur den Teil im Hauptspeicher halten,
+[01:11:45.000 --> 01:11:50.000]  der gemäß dieses Lokalitätsprinzips gerade benutzt wird.
+[01:11:50.000 --> 01:11:54.000]  So, das ist eigentlich die Grundidee.
+[01:11:54.000 --> 01:11:58.000]  Und ja, wir sprechen dann gerne von Working Set.
+[01:11:58.000 --> 01:12:03.000]  Also das ist eben das, was im Betrieb ist aufgrund dieses Lokalitätsprinzips.
+[01:12:03.000 --> 01:12:08.000]  Und wenn das Programm fortschreitet, dann ändert sich das natürlich ein bisschen.
+[01:12:08.000 --> 01:12:12.000]  Also mal werden andere Daten benutzt, andere Teile im Programmcode.
+[01:12:12.000 --> 01:12:18.000]  Und jetzt ist nur noch die Frage, wie kriegt man eigentlich diesen Teil, diesen Working Set,
+[01:12:18.000 --> 01:12:21.000]  sinnvoll im Hauptspeicher unter.
+[01:12:21.000 --> 01:12:24.000]  Und das eine war ja, dass man Overlays benutzen kann.
+[01:12:24.000 --> 01:12:29.000]  Da muss man aber vorausbestimmen beim Programmdesign, was denn eigentlich der Working Set ist.
+[01:12:29.000 --> 01:12:35.000]  Und der nächste Schritt ist, dass man das automatisch oder automatisiert macht,
+[01:12:35.000 --> 01:12:39.000]  die sogenannte Relocation, die jetzt ja vor allen Dingen dann,
+[01:12:39.000 --> 01:12:44.000]  wenn mehrere Prozesse im Hauptspeicher sein soll, verwendet werden muss,
+[01:12:44.000 --> 01:12:51.000]  damit die virtuellen Adressen des einen Prozesses auf dessen Teil des Hauptspeichers abgebildet werden können.
+[01:12:51.000 --> 01:12:55.000]  Und die virtuellen Adressen des anderen Prozesses auf dessen Teil.
+[01:12:55.000 --> 01:12:57.000]  Und nichts miteinander zu tun haben.
+[01:12:57.000 --> 01:13:04.000]  Das heißt, also man hat eigentlich jeweils die Adresse, an der das Textsegment dann wirklich beginnt,
+[01:13:04.000 --> 01:13:12.000]  immer als Offset auf die virtuellen Adressen, die sich innerhalb des Adressraums in dieser Prozess benutzt sieht.
+[01:13:12.000 --> 01:13:16.000]  Und da würde man einfach ein Register vorsehen, das sogenannte Basisregister.
+[01:13:16.000 --> 01:13:23.000]  Deswegen gibt es ganz oft Register in den Instruction Set Architectures, die BP heißen für Base Pointer.
+[01:13:23.000 --> 01:13:30.000]  Und da könnte man einfach die Adresse des jeweiligen Prozesses als Ausgangspunkt nehmen.
+[01:13:30.000 --> 01:13:36.000]  Und bei jedem Zugriff, bei jedem Speicher, Zugriff wird einfach automatisch,
+[01:13:36.000 --> 01:13:41.000]  der Wert, der in den Basisregister steht, draufadiert.
+[01:13:41.000 --> 01:13:46.000]  Und damit hat man auf jeden Fall schon mal die Adressierung in diesem Prozess realisiert.
+[01:13:46.000 --> 01:13:49.000]  Dann gibt es normalerweise auch noch so eine Art Grenzregister.
+[01:13:49.000 --> 01:13:55.000]  In dem Vermerkt ist, dass der Prozess über dieses Register, also außerhalb des Bereichs,
+[01:13:55.000 --> 01:14:01.000]  dass durch Basisregister und Grenzregister eingefasst wird, natürlich nichts im Hauptspeicher tun darf.
+[01:14:01.000 --> 01:14:05.000]  Denn dann würde er ja in Fremdenspeicher reinschreiben.
+[01:14:05.000 --> 01:14:13.000]  Wenn man das so macht, hat man natürlich nach wie vor das Problem, dass wir vorhin bei der Verwaltung des Hiebs gesehen haben,
+[01:14:13.000 --> 01:14:17.000]  dass Prozesse ja unterschiedlich groß sein können.
+[01:14:17.000 --> 01:14:24.000]  Mal beendet sich ein Prozess, ein anderer wird gestartet, der hat dann vielleicht andere Anforderungen,
+[01:14:24.000 --> 01:14:26.000]  was die Speichergröße angeht.
+[01:14:26.000 --> 01:14:32.000]  Das heißt, wir bekommen auch hier externe Fragmentierung, wenn man diesen Mechanismus so anwendet.
+[01:14:32.000 --> 01:14:40.000]  Um das zu verhindern, würde man anfangen, das sogenannte Paging einzusetzen.
+[01:14:40.000 --> 01:14:47.000]  Und da kann man sich zum ersten Mal überlegen, dass der virtuelle Adressraum ja aus Segmenten besteht.
+[01:14:47.000 --> 01:14:51.000]  Textsegment, Datensegment oder mehrere Datensegment und Stacksegment.
+[01:14:51.000 --> 01:14:53.000]  Und dazwischen gibt es Platz, der gar nicht benutzt wird.
+[01:14:53.000 --> 01:14:58.000]  Dieser Platz ist dann offensichtlich oder das meiste dieses Platz ist auch nie im Working Set.
+[01:14:58.000 --> 01:15:01.000]  Das heißt, der muss auch gar nicht im Hauptspeicher berücksichtigt werden.
+[01:15:01.000 --> 01:15:03.000]  Den können wir viel effizienter nutzen.
+[01:15:03.000 --> 01:15:13.000]  So, das erste, was man also machen würde, ist zu sagen, dass man nur Textsegment, Datensegment in der jeweiligen Größe und Sechsegment
+[01:15:13.000 --> 01:15:21.000]  im Hauptspeicher unterbringt und damit den Bedarf eines Prozesses ein bisschen schrumpfen könnte.
+[01:15:21.000 --> 01:15:25.000]  Man muss sich nur noch überlegen, wie man dann eigentlich die Speicherabbildungen
+[01:15:25.000 --> 01:15:28.000]  oder die Adressabbildung insbesondere für den Stack macht.
+[01:15:28.000 --> 01:15:35.000]  Die anderen beiden Teile, wenn man das Grenzregister entsprechend setzt, kriegt man ja sogar noch hin.
+[01:15:35.000 --> 01:15:40.000]  Eine Besonderheit neben den Schutzbits, die man diesen Segmenten noch geben kann, wenn man das so macht,
+[01:15:40.000 --> 01:15:49.000]  ist, dass man dann eben auch die einzelne Segmente haben könnte, die mehrere Prozesse benutzen.
+[01:15:49.000 --> 01:15:56.000]  Wir haben zwar in der Sicht, wie ich davor hatte, eigentlich eine ganz strikte Trennung zwischen zwei Prozessen.
+[01:15:56.000 --> 01:16:03.000]  Aber wenn man jetzt eine Betriebssystemfunktionalität bereitstellen würde, und das tun moderne Systeme tatsächlich,
+[01:16:03.000 --> 01:16:08.000]  die es erlaubt, zum Beispiel in diesem freien Bereich, ein Segment zu identifizieren,
+[01:16:08.000 --> 01:16:17.000]  dass auf das beide Prozesse zugreifen dürfen, dann haben diese beiden Prozesse die Möglichkeit, darüber Daten auszutauschen.
+[01:16:17.000 --> 01:16:26.000]  Dafür gibt es einen Systemauffruf "M-Map", also "Memory-Map", der es erlaubt, das zu tun.
+[01:16:26.000 --> 01:16:31.000]  Der kann noch viel mehr, aber eine Variante oder eine Sache davon ist eben "Shared Memory" bereitzustellen.
+[01:16:31.000 --> 01:16:41.000]  So, wenn man das Ganze noch ein bisschen weitertreiben will, und das machen wir bei dem sogenannten Paging tatsächlich,
+[01:16:41.000 --> 01:16:50.000]  dann versucht man die unterschiedlichen Segmentgrößen ein bisschen dadurch auszugleichen, dass man einfach ein Raster darüber legt.
+[01:16:50.000 --> 01:16:57.000]  Das ist hier gestrichelt angedeutet. Und dieses Raster macht einfach gleich große Blöcke, sogenannte Pages.
+[01:16:57.000 --> 01:17:01.000]  Also man teilt praktisch den gesamten virtuellen Adressraum in Seiten ein.
+[01:17:01.000 --> 01:17:14.000]  Und die gesamte Speicherverwaltung wird darauf ausgelegt, dass Slots, Kacheln, Seitenkacheln im Hauptspeicher angelegt werden,
+[01:17:14.000 --> 01:17:17.000]  die genauso groß sind wie diese einzelnen Seiten.
+[01:17:17.000 --> 01:17:24.000]  Und dann kann man bei Bedarf eine Seite in eine dieser Kacheln einfügen.
+[01:17:24.000 --> 01:17:30.000]  Und alles, was gerade nicht benutzt wird, muss dann auch nicht im Hauptspeicher sein.
+[01:17:30.000 --> 01:17:33.000]  Das ist die Grundidee.
+[01:17:33.000 --> 01:17:40.000]  Also bei der Segmentierung macht man das so noch nicht, weil man eben das Problem hat, dass die Segmenten unterschiedlich groß wären.
+[01:17:40.000 --> 01:17:44.000]  Und deswegen möchten wir das eben eigentlich anders machen.
+[01:17:44.000 --> 01:17:47.000]  Mit dem sogenannten Paging.
+[01:17:47.000 --> 01:17:55.000]  Also wir teilen Hauptspeicher auf in sogenannte Page Trams oder eben auch Seitenrahmen oder Kacheln,
+[01:17:55.000 --> 01:17:57.000]  die eine bestimmte Größe haben.
+[01:17:57.000 --> 01:18:03.000]  Und auch hier, damit man das mit der Adressierung relativ gut inkriegt, nehmen wir eine Zweierpotenz.
+[01:18:03.000 --> 01:18:13.000]  Und eine ganz typische Größe sind zwei hoch zwölf Beiz, also 4096 Beiz oder vier Kibibytes als Kachelgröße.
+[01:18:13.000 --> 01:18:19.000]  Wenn man Systeme hat mit besonderen Anforderungen, meinen wir, dass immer große Speicherblöcke benötigt werden,
+[01:18:19.000 --> 01:18:24.000]  dann kann man davon auch mal abweichen und vielleicht acht Kibibytes große Pages haben.
+[01:18:24.000 --> 01:18:31.000]  Oder wenn man viele kleine Prozesse glaubt zu haben, dann macht man vielleicht eine kleinere Seitengröße.
+[01:18:31.000 --> 01:18:39.000]  So, und die Grundidee ist, dass man jetzt den virtuellen Adressraum, der vorhin in diesem Blasen außerhalb des Betriebssystems gezeigt war,
+[01:18:39.000 --> 01:18:45.000]  in Seiten einteilt, die gestrichelten Linien von eben, die dieselbe Größe haben.
+[01:18:45.000 --> 01:18:48.000]  Und dann passt jede Seite in jede dieser Kachel.
+[01:18:48.000 --> 01:18:56.000]  Man muss sich nur merken, welche Seite man auf welche Kachel abgebildet hat und ist praktisch fertig mit seiner Überlegung.
+[01:18:56.000 --> 01:19:05.000]  Darüber hinaus, wenn alle Kacheln und alle Seiten die gleiche Größe haben, ist man die externe Fragmentierung los.
+[01:19:05.000 --> 01:19:19.000]  Da war man einfach nur jeweils die Working Sets der Programme als Seiten in diesen Page-Praims unterbringt und dann fast alle dieser Pages auch komplett gefüllt sind,
+[01:19:19.000 --> 01:19:26.000]  nur die oberste jeweils, also die letzte Seite sozusagen, die hat vielleicht, die ist nicht komplett ausgenutzt,
+[01:19:26.000 --> 01:19:32.000]  weil sie gerade nicht an der Page-Grenze endet, dann hat man noch ein bisschen interne Fragmentierung,
+[01:19:32.000 --> 01:19:37.000]  aber das ist natürlich weniger schlimm, als wenn man sehr viel externe Fragmentierung bekommen würde.
+[01:19:37.000 --> 01:19:44.000]  Das kann man sich also so vorstellen, hier sind nochmal unsere Segmente zu sehen, also das ist jetzt hier der virtuelle Adressraum des Prozesses
+[01:19:44.000 --> 01:19:50.000]  und ein Textsegment, dann Datensegment, oben Stack und dazwischen viele Dinge, die nicht benutzt werden.
+[01:19:50.000 --> 01:19:59.000]  Und da seht ihr eben auch bei diesem Stacksegment oder auch beim Datensegment, wenn ihr genau hinschaut, die interne Fragmentierung.
+[01:19:59.000 --> 01:20:10.000]  Diese Aufteilung des Adressraums, das wirklich die Dinge jetzt praktisch als Textsegment unter dem Datensegment ist und Stack ganz oben,
+[01:20:10.000 --> 01:20:18.000]  die geht jetzt letztendlich verloren, also diese einzelnen Teile werden nachher im Hauptspeicher in beliebiger Reihenfolge da auftauchen.
+[01:20:18.000 --> 01:20:24.000]  Anhand derer könnte man nicht rekonstruieren, wie die eigentlich, also anhand ihrer Adressen schon,
+[01:20:24.000 --> 01:20:32.000]  oder ansonsten wenn man nur drauf guckt, kann man nicht rekonstruieren, wie sie eigentlich in ihrem virtuellen Adressraum zusammenhängen.
+[01:20:32.000 --> 01:20:41.000]  Das nehmen wir aber in Kauf, denn interessant ist vor allen Dingen ja die Umrechnung in die andere Richtung und die ist erstaunlich einfach.
+[01:20:41.000 --> 01:20:50.000]  Also wir nehmen jetzt mal eine Seitengröße, zwei hoch p an und das p war vorhin 12 in dem Beispiel bei 4 kibibit großen Seiten
+[01:20:50.000 --> 01:21:04.000]  und Adressen haben auch eine feste Länge, auf 32 Bit Prozessoren sind das eben 32 Bit und ganz oft sagen wir heute moderne 64 Bit Adressoren,
+[01:21:04.000 --> 01:21:08.000]  da sind die Adressen eben entsprechend auch 64 Bit lang.
+[01:21:08.000 --> 01:21:18.000]  Und diese virtuelle Adresse, die also innerhalb eines Programms benutzt wird, entweder weil es die Adresse der nächsten Instruktion ist,
+[01:21:18.000 --> 01:21:26.000]  die eingeladen werden soll, also die steht dann im Programmcounter, oder eben einfach die Adresse irgendeines Stück Speicher,
+[01:21:26.000 --> 01:21:33.000]  also zum Beispiel eine Variable, die im Hauptspeicher liegt, der hat also eine Adresse und die können wir logisch einteilen in zwei Teile.
+[01:21:33.000 --> 01:21:45.000]  Die untersten p-Bits, also zum Beispiel 12 bei unseren 4 kibibit großen Pages, sind dann der Adresse-Heil innerhalb der jeweiligen Page.
+[01:21:45.000 --> 01:21:52.000]  Denn wenn wir die gesamte Adresse durch die Page-Größe teilen und das tun wir letztendlich indem wir durch zwei hoch 12 teilen
+[01:21:52.000 --> 01:21:58.000]  oder einfach die letzten 12 Bit oder in diesem generischen Beispiel p-Bits wegstreichen,
+[01:21:58.000 --> 01:22:05.000]  dann, was wir dann übrig behalten nach dieser Ganzzahldivision ist eben die Seitennummer.
+[01:22:05.000 --> 01:22:12.000]  Und die Seitennummer können wir benutzen als Index in eine sogenannte Seitentabelle oder Page-Tabelle,
+[01:22:12.000 --> 01:22:20.000]  die für diesen Prozess angebt, wo die jeweilige Seite im Hauptspeicher untergebracht ist.
+[01:22:20.000 --> 01:22:25.000]  Das heißt, also an jedem Index finden wir einen Eintrag, der sagt,
+[01:22:25.000 --> 01:22:36.000]  deine logische Seite, die mit der Nummer unter dem Index, die du jetzt nachguckst, liegt im Hauptspeicher und in folgendem Page-Fram.
+[01:22:36.000 --> 01:22:44.000]  Da steht also die Nummer der Kachel drin und die müssen wir ja nur wiederum mit unserer Zahl 4096,
+[01:22:44.000 --> 01:22:49.000]  also unseren 2 hoch 12, multiplizieren oder eben um 12 Bit Nulling schieben,
+[01:22:49.000 --> 01:22:56.000]  um die Basisadresse dieser Kachel herauszufinden. Das soll dieser Zeit, dieser Pfeil hier zeigen.
+[01:22:56.000 --> 01:23:06.000]  Und weil die Seiten genauso groß sind wie die Pages, kann man innerhalb der, also das Adressierte,
+[01:23:06.000 --> 01:23:13.000]  bei innerhalb dieser Kachel bzw. der Page, die da drin gespeichert ist, finden,
+[01:23:13.000 --> 01:23:18.000]  indem man einfach die letzten 12 Bit dort wieder drauf addiert, also die konkreten Werte.
+[01:23:18.000 --> 01:23:22.000]  Deswegen steht hier Adresse in der Seite oder man nennt es auch gerne Offset,
+[01:23:22.000 --> 01:23:26.000]  nämlich der Offset-Up der linken und drin Ecke der Kachel ist damit gemeint,
+[01:23:26.000 --> 01:23:31.000]  um auf die jeweilige Adresse zuzugreifen.
+[01:23:31.000 --> 01:23:37.000]  Damit ist noch nicht so ganz viel gewonnen vor dem Hintergrund, dass viele Prozesse viel Speicher benötigen.
+[01:23:37.000 --> 01:23:46.000]  Der Trick, bei dem diese Tabelle jetzt auch hilft, ist, dass eben nur bei Bedarfseiten des Prozesses in den Hauptspeicher geladen werden
+[01:23:46.000 --> 01:23:52.000]  und dann eben wirklich als komplette Seite, da haben wir also auch eine Art Pre-Fetching,
+[01:23:52.000 --> 01:24:03.000]  weil wir das Lokalitätsprinzip insofern interpretieren, dass wohl Teile oder weitere Teile aus dieser Seite auch demnächst benötigt werden.
+[01:24:03.000 --> 01:24:11.000]  Und die Dinge weglassen und gar nicht erst in den Hauptspeicher laden, die gerade nicht zum Working Set gehören.
+[01:24:11.000 --> 01:24:15.000]  Und deswegen ist hier in dieser Skizze manchmal so ein X gezeichnet.
+[01:24:15.000 --> 01:24:25.000]  Da ist einfach gesagt, zu dieser Page gibt es gerade keine Entsprechung im Hauptspeicher.
+[01:24:25.000 --> 01:24:31.000]  Das heißt, und dazu kommen wir dann beim nächsten Termin, wenn auf diese Page zugegriffen würde,
+[01:24:31.000 --> 01:24:37.000]  was durchaus passieren kann im Laufe des Programms, dann muss sie erst einmal in den Hauptspeicher geladen werden,
+[01:24:37.000 --> 01:24:44.000]  ein entsprechender Eintrag in dieser Tabelle vorgenommen werden, um dann erst auf den Inhalt der Seite zuzugreifen.
+[01:24:44.000 --> 01:24:50.000]  So, und das erlaubt es, zum Beispiel eine Page-Print-Text-Segment zu haben.
+[01:24:50.000 --> 01:24:55.000]  Dann darüber der Index ist vielleicht der für das Datensegment.
+[01:24:55.000 --> 01:24:59.000]  Das befindet sich dann an einer ganz anderen Stelle, wo gerade was frei war im Hauptspeicher,
+[01:24:59.000 --> 01:25:05.000]  weil da vielleicht irgendein Prozess diesen Bereich nicht gebraucht hat.
+[01:25:05.000 --> 01:25:08.000]  Und der Stack liegt vielleicht an anderer Stelle.
+[01:25:08.000 --> 01:25:14.000]  So, und diese Skizze zeigt eben auch sehr deutlich den Unterschied zwischen virtuellen Adressen.
+[01:25:14.000 --> 01:25:20.000]  Das sind die hier oben, die eben aus der Programmlogik heraus einfach eine Adresse ist.
+[01:25:20.000 --> 01:25:26.000]  Und der vordere Teil, also der höherwertige Teil, gibt die Seitennummer an
+[01:25:26.000 --> 01:25:32.000]  und die untersten Bits einfach durch den Diversionsrest,
+[01:25:32.000 --> 01:25:37.000]  durch die Seitengröße zu bestimmen, ist praktisch die Adresse innerhalb der jeweiligen Seite,
+[01:25:37.000 --> 01:25:40.000]  die dann irgendwo im Hauptspeicher liegt.
+[01:25:40.000 --> 01:25:48.000]  So, und das geht eben oder bei dieser Umsetzung, bei dieser Berechnung kommt man von der virtuellen Adresse,
+[01:25:48.000 --> 01:25:52.000]  die hier oben steht, auf die eigentliche physische Adresse im Hauptspeicher,
+[01:25:52.000 --> 01:25:57.000]  dadurch, dass man die linke untere Ecke, also den Anfang der jeweiligen Kachel bestimmt
+[01:25:57.000 --> 01:26:03.000]  und dann den Offset innerhalb dieser Kachel drauf adiert.
+[01:26:03.000 --> 01:26:10.000]  So, und das geht, weil wir mit zweier Potenzen arbeiten, eben sehr leicht für Hardware,
+[01:26:10.000 --> 01:26:17.000]  indem einfach die untersten Bits für das initiierende Tabelle ignoriert werden.
+[01:26:17.000 --> 01:26:25.000]  Die werden gar nicht benutzt, sondern ab in diesem Beispiel alles, was links des 12. Bits steht,
+[01:26:25.000 --> 01:26:27.000]  wird einfach als Index in die Tabelle genommen.
+[01:26:27.000 --> 01:26:34.000]  Page Table Entry 4 wird hier angeschaut, weil bei diesem Beispiel die Adresse eben,
+[01:26:34.000 --> 01:26:39.000]  wie näher die 4 hier stehen hat, da steht möglicherweise drinnen,
+[01:26:39.000 --> 01:26:44.000]  dass diese Page in der Kachel Nummer 1 ist, in Page Frame 1,
+[01:26:44.000 --> 01:26:49.000]  das heißt also, die 4 wird einfach durch die 1, durch diesen Table Look-up ersetzt
+[01:26:49.000 --> 01:26:55.000]  und die komplette physische Adresse ergibt sich, indem die der untere Teil einfach so übernommen wird,
+[01:26:55.000 --> 01:26:59.000]  1 zu 1, und das geht, weil Pages und Page Ramps gleich groß sind.
+[01:26:59.000 --> 01:27:02.000]  Sonst könnte man das so nicht machen.
+[01:27:02.000 --> 01:27:08.000]  Gut, zum Abschluss noch, da das Ganze so einfach ist, kann man das in Hardware machen,
+[01:27:08.000 --> 01:27:15.000]  da gibt es die Memory Management oder heute in der moderneren Literatur Memory Mapping Unit bezeichnet.
+[01:27:15.000 --> 01:27:25.000]  M.M.U. und die macht sozusagen diese Berechnung, aber das kann sie natürlich nur in diesem Beispiel,
+[01:27:25.000 --> 01:27:28.000]  wenn dieser Eintrag auch vorhanden ist.
+[01:27:28.000 --> 01:27:33.000]  Und was passiert, wenn er nicht vorhanden ist, darüber sprechen wir dann beim nächsten Termin.

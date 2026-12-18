@@ -1,0 +1,94 @@
+﻿[00:00:00.000 --> 00:00:07.000]  In diesem Teil beschäftigen wir uns mit dem Beenden von Prozessen.
+[00:00:07.000 --> 00:00:17.000]  Auslöser einer Prozesstermination in Unix ist entweder der Aufruf des Systemaufruf
+[00:00:17.000 --> 00:00:23.000]  Exit, dem der beim Programmablauf ermittelte Statuswert als paar Meter übergeben wird,
+[00:00:23.000 --> 00:00:26.000]  oder ein nicht abgefangenes Signal.
+[00:00:26.000 --> 00:00:30.000]  Dabei müssen offensichtlich alle Betriebsmittel, die dieser Prozess im Moment gerade verwendet hat,
+[00:00:30.000 --> 00:00:34.000]  wieder freigegeben werden, also geöffnete Dateien wieder geschlossen werden,
+[00:00:34.000 --> 00:00:40.000]  der Adressraum freigegeben werden, also auch die von dem Prozess derzeit im Hauptspeicher belegten Bereiche können
+[00:00:40.000 --> 00:00:42.000]  wieder für andere Zwecke genutzt werden.
+[00:00:42.000 --> 00:00:47.000]  Das Einzige, was zunächst noch verbleibt, ist die Prockstruktur des Prozesses.
+[00:00:47.000 --> 00:00:53.000]  Dort wird der übergebene Statuswert eingetragen und dann geht der Prozess in den Zustand zombie über.
+[00:00:53.000 --> 00:00:57.000]  Er lebt also nicht mehr so richtig, aber er ist auch noch nicht richtig tot.
+[00:00:57.000 --> 00:01:00.000]  Wozu das sinnvoll ist, werden wir gleich noch sehen.
+[00:01:00.000 --> 00:01:05.000]  Abschließend wird dann noch Switch aufgerufen, um den Prozessor abzugeben und den Prozessauszuwählen,
+[00:01:05.000 --> 00:01:08.000]  der jetzt nun stattdessen laufen soll.
+[00:01:08.000 --> 00:01:17.000]  Terminierte Kindprozessor werden in der Regel vom Vaterprozess ausgewertet,
+[00:01:17.000 --> 00:01:25.000]  können also den Grund der Termination erfragen, zum Beispiel den Exitstatus oder vielleicht auch das nicht abgefangene Signal
+[00:01:25.000 --> 00:01:28.000]  und daraus dann irgendwie ihre Schlösser ziehen.
+[00:01:28.000 --> 00:01:33.000]  Diese Auswertung geschieht dadurch, dass der Vaterprozess den System auf "Wait" aufruft.
+[00:01:33.000 --> 00:01:39.000]  Falls es in diesem Moment gerade kein terminiertes Kind gibt, wartet der Vaterprozess darauf,
+[00:01:39.000 --> 00:01:41.000]  geht also in den Sleep-Zustand über.
+[00:01:41.000 --> 00:01:45.000]  Das Ereignis ist dann eben das Terminieren eines Kindprozesses.
+[00:01:45.000 --> 00:01:53.000]  Soweit ein solcher terminierter Kindprozess existiert, liefert "Wait" die PID dieses Kindes und den Status des Kindes zurück.
+[00:01:53.000 --> 00:02:01.000]  Gibt es gerade mehrere terminierte Kindprozesse, wählt "Wait" einen davon aus und gibt dessen Informationen zurück.
+[00:02:01.000 --> 00:02:05.000]  Es kann also durchaus sinnvoll sein, mehrmals hinter anderem der "Wait" aufzurufen.
+[00:02:05.000 --> 00:02:11.000]  Im "Wait" wird also ein Kindprozess von seinem Zombie-Status erlöst
+[00:02:11.000 --> 00:02:15.000]  und die Brockstruktur des terminierten Kindes kann jetzt wirklich freigegeben werden.
+[00:02:15.000 --> 00:02:28.000]  Soweit zu dem allgemeinen Ablauf, es kann es mehrere verschiedene Möglichkeiten geben, wie das dann genau passiert.
+[00:02:28.000 --> 00:02:31.000]  Drei dieser Varianten wollen wir uns im Folgenden anschauen.
+[00:02:31.000 --> 00:02:33.000]  Und zwar mal wieder beispielhaft.
+[00:02:33.000 --> 00:02:38.000]  In Variante A startet ein Shell-Prozess, einen Kindprozess im Hintergrund.
+[00:02:38.000 --> 00:02:45.000]  Dies geschieht natürlich auch hier mit "Forg" und dann "Exec" zum Starten des eigentlichen Kindprogrammes.
+[00:02:45.000 --> 00:02:50.000]  Das läuft dann irgendwann auf ein Exit und ist dann erst mal im Zombie-Zustand.
+[00:02:50.000 --> 00:02:56.000]  Seit der Kindprozess im Hintergrund gestartet worden ist, hat der Vaterprozess die Kontrolle über die Tastatur behalten,
+[00:02:56.000 --> 00:03:02.000]  ist also nicht in einen "Sleep"-Zustand übergegangen, sondern kann weitere Kommandoaufrufe entgegennehmen.
+[00:03:02.000 --> 00:03:08.000]  Hier stellt sich nun also die Frage, woher der Vaterprozess eigentlich weiß, dass das Kind terminiert ist.
+[00:03:08.000 --> 00:03:12.000]  Wann es sich also lohnt, so ein "Wait"-Systemaufrufe abzusetzen?
+[00:03:12.000 --> 00:03:24.000]  Glücklicherweise meldet sich das Kind in dem Exit über ein Sickchild beim Vater.
+[00:03:24.000 --> 00:03:30.000]  Sobald dieses Signal im Vaterprozess ausgeliefert wurde, hat der also im Prinzip das erforderliche Wissen
+[00:03:30.000 --> 00:03:33.000]  und kann nun entscheiden, wie er verfahren will.
+[00:03:33.000 --> 00:03:37.000]  Entweder ignoriert er diese Information und das Kind bleibt einfach weiter Zombie
+[00:03:37.000 --> 00:03:43.000]  oder er ruft jetzt bei der nächsten besten Gelegenheit das "Wait"-Auf, um das Kind zu erlösen.
+[00:03:43.000 --> 00:03:53.000]  In Variante B startet der Shell-Prozess zunächst einen Kindprozess im Vordergrund.
+[00:03:53.000 --> 00:04:00.000]  Das heißt, er gibt die Kontrolle über die Tastatur ab und legt sich gleich schlafen, ruft also sofort das "Wait"-Auf.
+[00:04:00.000 --> 00:04:07.000]  Sobald der Kindprozess sein Programm abgearbeitet hat und auf das Exit läuft, wird erneut Sickchild ausgelöst,
+[00:04:07.000 --> 00:04:11.000]  was in diesem Fall nun zu einem "Wake-Up" unseres Vaterprozesses führt.
+[00:04:11.000 --> 00:04:16.000]  Er befindet sich gerade innerhalb des Wates, kann also in Ruhe den Kindprozess auswerten
+[00:04:16.000 --> 00:04:20.000]  und dann wieder in die normale Arbeitsphase zurückkehren.
+[00:04:20.000 --> 00:04:31.000]  Eine Variante dieser Variante wäre es natürlich, wenn der Nutzer durch Eingabe eines Kontrollsets
+[00:04:31.000 --> 00:04:35.000]  einen Sickstop-Signal an den Kindprozess veranlasst,
+[00:04:35.000 --> 00:04:39.000]  was nun wiederum ein Sickchild an den Vaterprozess verursacht.
+[00:04:39.000 --> 00:04:43.000]  Dieser wird wieder aufgeweckt, stellt fest, dass das Kind aber noch gar nicht terminiert ist,
+[00:04:43.000 --> 00:04:49.000]  sondern er sich nur im Stoppzustand befindet, hat aber trotzdem jetzt erst einmal die Kontrolle über die Tastatur.
+[00:04:49.000 --> 00:04:55.000]  Es könnten weitere Shell-Kommandos eingegeben werden und zum Beispiel über ein FG-Kommando
+[00:04:55.000 --> 00:04:59.000]  dann erneut der Kindprozess in den Vordergrund geschoben werden.
+[00:04:59.000 --> 00:05:03.000]  Das führt zu einem Sick-Continue an den Kindprozess.
+[00:05:03.000 --> 00:05:09.000]  Der wird also wieder laufig, bekommt irgendwann die CPU wieder, läuft dann vielleicht bis zum Ende
+[00:05:09.000 --> 00:05:11.000]  und jetzt wird erneut ein Sickchild ausgelöst.
+[00:05:11.000 --> 00:05:18.000]  Und der Vaterprozess, der bei dem Vorground-Kommando erneut "Wait" aufgerufen hat und in den Slipzustand übergegangen ist,
+[00:05:18.000 --> 00:05:25.000]  wird nun wieder aufgeweckt und kann dann entscheiden, ob er das terminierte Kind auswerten will oder nicht.
+[00:05:25.000 --> 00:05:33.000]  Kommen wir nun noch zur Variante C.
+[00:05:33.000 --> 00:05:38.000]  Der Vaterprozess terminiert vor der Termination oder auch Auswertung des Kindprozesses.
+[00:05:38.000 --> 00:05:44.000]  Was nun genau passiert, hängt von der Unix-Version ab, aber wir können zumindest mal so einen groben Überblick uns anschauen.
+[00:05:44.000 --> 00:05:53.000]  Im Prinzip werden bei der Termination eines Prozesses dessen Kindprozesse und zwar sowohl die noch laufenden als auch die bereits terminierten,
+[00:05:53.000 --> 00:05:57.000]  aber noch nicht ausgewerteten, an den Prozess 1 vererbt.
+[00:05:57.000 --> 00:05:59.000]  "Innit" heißt gar.
+[00:05:59.000 --> 00:06:03.000]  Da er beim Buten des Systems bestimmt sehr initialisierungsaufgaben auch übernimmt.
+[00:06:03.000 --> 00:06:11.000]  Nach dem Buten hat dieser Prozess innit keine anderen Aufgaben mehr, außer auf Nachkommen, die Zombies geworden sind
+[00:06:11.000 --> 00:06:17.000]  und von ihren jeweiligen Vaterprozessen nicht ausgewertet wurden, zu warten und diese dann zu erlösen.
+[00:06:17.000 --> 00:06:20.000]  Dies in den Bildchen visualisiert.
+[00:06:20.000 --> 00:06:24.000]  "Innit" ist gewissermaßen der Uhrahn aller normalen Prozesse.
+[00:06:24.000 --> 00:06:33.000]  Das heißt, sowohl unser Vaterprozess wie auch der Kindprozess sind über potenziell viele Generationen hinweg mal irgendwann aus innit hervorgegangen.
+[00:06:33.000 --> 00:06:45.000]  Erinnert also beim Buten des Systems erst mal alle seine direkten Kindprozesse erzeugt, läuft das auf ein Weight, legt sich also schlafen und wartet wie gesagt auf terminierte Nachkommen.
+[00:06:45.000 --> 00:06:53.000]  Jeder terminierte Prozess dessen Vaterprozess bereits vor ihm terminiert wurde, würde sein Zickchild nun also stattdessen an innit schicken.
+[00:06:53.000 --> 00:06:58.000]  Der, der durch aufgeweckt wird, die Prockstruktur dieses Prozesses freigibt.
+[00:06:58.000 --> 00:07:04.000]  Eine ernsthafte Auswertung findet jetzt hier nicht mehr statt, weil innit kein wirkliches Interesse an diesen Prozessen hat.
+[00:07:04.000 --> 00:07:15.000]  Interessant ist jetzt noch die Frage, was eigentlich mit potenziellen Kindprozessen des terminierten Prozesses ist.
+[00:07:15.000 --> 00:07:18.000]  Auch hier können wieder mehrere Fälle unterschieden werden.
+[00:07:18.000 --> 00:07:30.000]  Sofern diese Kindprozesse bereits terminiert waren und dieser gerade terminierte Vaterprozess diese einfach ignoriert hatte, wird deren Prockstruktur einfach auch durch innit freigegeben.
+[00:07:30.000 --> 00:07:47.000]  Gibt es bei der Termination des Vaters noch aktive Kindprozesse und der Vaterprozess war ein gewissermaßen normaler Prozess, können die Kindprozesse in der Regel weiterlaufen und werden dann halt später von innit drauf gesammelt.
+[00:07:48.000 --> 00:08:02.000]  Gibt es allerdings noch aktive Kindprozesse und der Vaterprozess war ein gewissermaßen der Controllingprozess, wie zum Beispiel bei einem Shellprozess bezogen auf das betreffende Bildschirmfenster.
+[00:08:02.000 --> 00:08:13.000]  So können zwar aktive Kindprozesse im Hintergrund in der Regel weiterlaufen, aber gestoppte Kindprozesse und Kindprozesse im Vordergrund bekommen ein sogenanntes Hang-Up-Signal.
+[00:08:13.000 --> 00:08:16.000]  Dies führt in der Regel zur Termination des Kindprozesses.
+[00:08:16.000 --> 00:08:29.000]  Seit der Vaterprozess ja nicht mehr da ist, der zum Beispiel den gestoppten Kindprozess wieder reaktivieren könnte und auch dessen Terminalumgebung die sich der Kindprozess im Vordergrund ja vom Vater ausgeliehen hat, dann ja nicht mehr vorhanden ist.
+[00:08:29.000 --> 00:08:35.000]  Insbesondere das Bildschirmfenster, das als Default-Wert für Senat Output dient.
+[00:08:40.000 --> 00:08:56.000]  Die Ausführungen zu Prozesserzeugung und Termination ergänzen unser Prozesszustandsdiagramm um zwei weitere Zustände, den Zustand created, indem ein Prozess nach dem Vorglandet, was allerdings dann direkt in den Reditorantzustand übergeht,
+[00:08:56.000 --> 00:09:01.000]  sowie den Zustand zombie nach einem Exit oder eben einem Abbruch des Prozesses.
+[00:09:01.000 --> 00:09:05.000]  Ganz offensichtlich gibt es davon dann keinen Folgezustand mehr.
+[00:09:06.000 --> 00:09:12.000]  An dieser Stelle mal wieder eine kleine Aufgabe.
+[00:09:12.000 --> 00:09:16.000]  Gegeben sei die angegebene Abfolge von Shell Commandos.
+[00:09:16.000 --> 00:09:26.000]  Der X-Term Aufruf in dem linken Kasten sorgt dafür, dass ein weiteres Shellfenster erzeugt wird, in das nun wiederum Shell Commandos eingegeben werden können, wie in dem rechten Kasten dann bedeutet.
+[00:09:26.000 --> 00:09:42.000]  Ziel der Aufgabe ist es, die Prozesserzeugung und Termination sowie auch die Signale, die dabei erzeugt werden, zu visualisieren in der Art und Weise, wie das in den Folien der Prozesstermination beispielhaft ja schon mal visualisiert wurde.
+[00:09:42.000 --> 00:09:53.000]  Als Basis dafür könnt ihr zum Beispiel diese Zeichnung verwenden und sie entsprechend vervollständigen.
+[00:09:55.000 --> 00:10:02.000]  Und hier noch die Verständnisfragen zum Thema Prozesstermination.
+[00:10:02.000 --> 00:10:06.000]  [Musik]

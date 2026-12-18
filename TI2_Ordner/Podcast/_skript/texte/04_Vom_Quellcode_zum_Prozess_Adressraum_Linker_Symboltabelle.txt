@@ -1,0 +1,45 @@
+T I 2 Podcast, Folge 4: Vom Quellcode zum Prozess: Adressraum, Linker, Symboltabelle (Stapel 4).
+
+
+Prozessadressraum.
+
+Ein übersetztes Programm braucht zur Ausführung Speicher. Die Menge der Adressen, die ein Prozess benutzt, ist sein (virtueller) Adressraum:
+Textsegment (Code): der Maschinencode, meist read-only.
+Datensegment: globale Daten (zum Beispiel das Array ndigit), read-write. Es wächst bei new oder malloc nach oben (Heap).
+Stack: Für jeden Prozeduraufruf entsteht ein Activation Record / Stackframe mit Rücksprungadresse, Parametern und lokalen Variablen. Der Stack liegt oben und wächst nach unten, der Stackpointer zeigt auf sein Ende.
+Dazwischen liegen unbenutzte, also ungültige Adressen. Das Betriebssystem muss aufpassen, dass Heap und Stack nicht ineinander wachsen. Adresse 0 bleibt bewusst frei, damit Nullpointer-Zugriffe auffallen.
+Der Program Counter (PC) zeigt auf die nächste Instruktion.
+Beim Übersetzen werden Sprungmarken (zum Beispiel .LL3) durch Adressen ersetzt. Bei einer 32-Bit-Maschine belegt jede Instruktion 4 Byte.
+
+Warum „virtuell“?.
+
+Eine 1:1-Abbildung auf den Hauptspeicher wäre einfach, aber zwei Prozesse könnten dann nicht gleichzeitig dieselben Adressen benutzen. Bei jedem Prozesswechsel müsste der ganze Adressraum ausgetauscht werden. Deshalb nutzt man heute Paging: Der Adressraum wird in Seiten zerlegt, der Hauptspeicher in gleich große Kacheln. Teile mehrerer Prozesse liegen gleichzeitig im Speicher, und die MMU bildet bei jedem Zugriff virtuelle auf reale Adressen ab (Details in Abschnitt 9).
+
+Bibliotheken.
+
+Funktionen wie cin.get und cout << stammen aus der C++-Bibliothek, und main wird vom Laufzeitsystem (crt0.o) angesprungen. Auch read und write sind zunächst Bibliotheksroutinen, die intern den echten Systemaufruf auslösen. Alles muss im selben Adressraum liegen, damit Sprünge aufgelöst werden können.
+
+Linker (ld).
+
+Getrennte Übersetzung: main.cc, count.cc und print.cc werden einzeln zu Objektdateien (.o) übersetzt. Jede .o-Datei hat ihren eigenen kleinen Adressraum. Interne Sprünge sind darin aufgelöst, Querbezüge (zum Beispiel main , also count) noch nicht.
+Der Linker bindet alle .o-Dateien, die Bibliothek und crt0.o zu einem Executable zusammen. Er hängt alle Textsegmente und alle Datensegmente jeweils aneinander und trägt danach die fehlenden Adressen ein (zum Beispiel call 2000).
+„ld“ kommt historisch von Loader: Der Lader hat früher das Programm an seine reale Adresse geladen und einen Offset auf alle Adressen addiert (Relocation).
+Absolute Adressen müssen beim Verschieben angepasst werden. Bei Shared Libraries, die in verschiedenen Prozessen an verschiedenen Stellen liegen, aber nur einmal im Speicher stehen, geht das nicht. Die Lösung sind PC-relative Sprünge (Position Independent Code, PIC): „Springe 116 Byte zurück.“ Das funktioniert unabhängig davon, wo der Code liegt.
+
+Symboltabelle und a.out-Format.
+
+Der Compiler schreibt für den Linker eine Symboltabelle in jede .o-Datei. Sie enthält die definierten Symbole mit ihrer lokalen Adresse (zum Beispiel count: Text, Adresse 0; ndigit: Daten) und die undefinierten Symbole (zum Beispiel get).
+Name Mangling: In C++ gibt es überladene Funktionen, daher erweitert der Compiler den Namen um seinen Kontext: count Fv (globale Funktion, void-Parameter), get 7istreamRc (Klasse istream mit 7 Zeichen, Parameter char&). Operatoren bekommen eigene Kürzel, zum Beispiel pl und ls. Datenobjekte brauchen kein Mangling.
+a.out (SunOS 4) besteht aus:
+Header: Magic-Nummer und die Längen von Text, Daten, BSS, Symboltabelle und Relocation-Tabellen, beim Executable zusätzlich die Einsprungadresse.
+Textsegment und Datensegment.
+Text- und Data-Relocation-Table: „an Byte 12 wird Symbol 1 benutzt, Typ PC-relativ“. Das ist der Arbeitsauftrag an den Linker. Rechenbeispiel: main liegt bei 2000, count bei 2100, der Call steht an Byte 12 von main, also wird ein Sprung um 2100 − 2000 − 12 gleich 88 eingetragen.
+Symboltabelle mit Einträgen fester Länge. Die Namen stehen in einer eigenen String-Tabelle (Längenangabe, dann nullterminierte Namen), weil Namen unterschiedlich lang sind.
+BSS ist der Teil des Datensegments, der beim Start nur Nullen enthält. In der Datei wird nur seine Länge gespeichert.
+
+Prüferfrage.
+
+„Was macht der Linker, und wozu braucht er die Symboltabelle?“.
+Getrennt übersetzte Teile haben jeweils eigene Adressräume, und Aufrufe zwischen ihnen sind noch offen. Der Linker legt alle Text- und Datensegmente zu einem gemeinsamen Adressraum zusammen. Aus den Symboltabellen weiß er, welches Symbol wo definiert ist. Aus den Relocation-Tabellen weiß er, an welchen Stellen welche Adresse eingetragen werden muss.
+
+Ende der Folge.

@@ -1,0 +1,377 @@
+In diesem Teil schauen wir uns vor allem eine alternative Form der Verschlüsselung an,
+nämlich die asymmetrische Verschlüsselung.
+Anders als bei der symmetrischen Verschlüsselung hat in asymmetrischen Verschlüsselungsverfahren
+jeder Teilnehmer ein eigenes Schlüsselpaar.
+Und die Fair- und Endschlüsselung geschieht hier mit verschiedenen Schlüsseln,
+nämlich den beiden Teilen dieses Paars.
+Der eine Schlüssel wird auch öffentlicher Schlüssel oder Public Key genannt,
+der andere Geheimerschlüssel oder Secret Key.
+Der Name ist hier Programm.
+Der öffentliche Schlüssel kann allgemein bekannt gegeben werden.
+Der Geheimerschlüssel sollte niemandem anderen außerdem Besitzer bekannt sein.
+Welche Konsequenzen dies hat, werden wir später noch sehen.
+Wichtigste Grundvoraussetzung eines asymmetrischen Verschlüsselungsverfahrens
+ist, dass was mit dem einen Schlüssel dieses Paars verschlüsselt wird,
+mit dem anderen wieder entschlüsselt werden kann.
+Wenn man nun bei einer Übertragung Geheimhaltung sicherstellen will,
+also sicherstellen will, dass nur B der Empfänger diese Nachricht wieder entschlüsseln kann,
+aber kein Angreifer unterwegs, kommt das Schlüsselpaar von B zum Einsatz.
+A nutzt dann zur Verschlüsselung der Nachricht den öffentlichen Schlüssel von B,
+also den Public Key von B oder KP von B.
+B nutzt dann zur Endschlüsselung seinen eigenen Geheimenschlüssel,
+also den Secret Key von B, KS von B.
+Da B der Einzige sein sollte, der diesen Schlüssel besitzt,
+ist auch der Einzige, der diese Nachricht wieder entschlüsseln kann.
+An dieser Stelle stellt sich die Frage,
+ob es denn auch hier ein Schlüsselverteilproblem gibt,
+wie bei der symmetrischen Verschlüsselung.
+Bezogen auf den Geheimenschlüssel darf der Eigentümer ihn halt niemals rausgeben,
+er könnte ihn zum Beispiel auf einer Chipkarte speichern.
+Ein Schlüsselverteilproblem haben wir hier also nicht.
+Bezogen auf den öffentlichen Schlüssel haben wir auf den ersten Blick auch keins,
+denn jeder darf ja den öffentlichen Schlüssel besitzen,
+wir müssen ihn gar nicht vor dem Angreifer geheim halten.
+Es gibt nun allerdings ein anderes Problem,
+wenn man den öffentlichen Schlüssel eines anderen auf irgendwelchen Wegen erhält,
+stellt sich natürlich die Frage, ob er eigentlich korrekt ist
+oder ob nicht möglicherweise ein Angreifer seinen eigenen öffentlichen Schlüssel
+als den eines anderen verkauft und damit wieder eine Art von Maske gerade betreibt.
+Es gibt eine Reihe möglicher Gegenmaßnahmen dagegen,
+eine Bekannte davon sind sogenannte Zertifikate,
+auf die werden wir später noch zurückkommen.
+Ein wesentlicher Vorteil von asymmetrischen Verfahren besteht darin,
+dass wir sie auf zwei Arten und Weisen anwenden können.
+Die erste Variante haben wir uns eben schon angeschaut.
+Man kann Geheimhaltung auf dem Weg von A zu B erreichen,
+indem man den Klartext zunächst mit dem öffentlichen Schlüssel von B verschlüsselt
+und der Empfänger also B ihn dann mit seinem eigenen Geheimenschlüssel wieder entschlüsselt.
+Man kann die Schlüsselpaare aber auch anders einsetzen.
+Wenn A, also der Sender, seine Nachricht erstmal mit seinem eigenen Geheimenschlüssel verschlüsselt,
+kann B diese Nachricht nach Empfang mit dem öffentlichen Schlüssel von A wieder entschlüsseln.
+Dies kann natürlich nicht nur B tun, sondern auch der Angreifer unterwegs.
+Das heißt Geheimhaltung ist damit nicht erzielt.
+Andererseits hat A bei etwas gemacht, was nur Ehe gibt,
+eine Nachricht, die von A mit seinem eigenen Geheimenschlüssel verschlüsselt worden ist,
+kann unterwegs nicht von einem anderen unerkannt gefälscht werden,
+weil dieser diesen Schlüssel ja gar nicht besetzt.
+Wir können dieses Prinzip also als ein Integritätscheck verwenden.
+Dabei hinaus hat A etwas gemacht, was ja nur Ehe kann
+und damit hat er sich natürlich auch authentisiert.
+Man kann auf der Basis dieses Prinzips also auch eine Authentisierung vornehmen.
+Aber wohl gemerkt, dass alles funktioniert nur so lange,
+wie B wirklich den korrekten öffentlichen Schlüssel von A erhalten hat
+und nicht eine Fälschung von irgendeinem Angreifer.
+Der klassische Algorithmus der asymmetrischen Koptografie heißt RSA,
+benannt nach den Anfangsbuchstaben der drei Erfinder,
+Rivis, Germain und Edelman.
+Und er basiert auf der Schwierigkeit,
+sehr große Zahlen in Grimmfaktoren zu zerlegen.
+Das ist also ein Verfahren aus der Zahlentheorie.
+Allerdings ist er sehr aufwändig und damit auch sehr langsam.
+Auf dieses Problem werden wir später nochmal zurückkommen.
+Mittlerweile gibt es auch eine ganze Reihe anderer alternative Algorithmen.
+Viele davon basieren auf sogenannten elliptischen Kurven.
+Das nennt man auch Elliptic Curve Cryptography.
+In diesem Kurs wollen wir uns allerdings nur kurz anschauen,
+wie der RSA Algorithmus funktioniert.
+Um so ein Schlüsselpaar zu erstellen,
+nehmen wir zunächst einmal zwei richtig große Primzahlen,
+also vielleicht sich stellen lang,
+und dann diese P und Q.
+Dann bilden wir das Produkt N aus P und Q
+und außerdem das Produkt N aus P und Q.
+Dann bilden wir das Produkt N aus P und Q.
+Dann bilden wir das Produkt N aus P und Q
+und außerdem das Produkt Z aus P-1 mal Q-1.
+Nun suchen wir eine Zahl D, die keine gemeinsamen Primfaktoren mit Z hat,
+und außerdem eine Zahl E,
+für die gilt, dass E mal D Modulo Z1 ist.
+Das sind also die Bausteine unseres Schlüsselpaars.
+Nun wird der Klartext
+stückweise als binärkodierte ganze Zahl interpretiert.
+So würde ein 8-bit langer Klartext 1 0 0 1 1 0 0 0
+als 128 plus 16 plus 8, also 152 interpretiert werden.
+Dazu muss der Klartext in geeignet große Stücke zerlegt werden,
+wobei die größte Zahl, die bei so einem Stück dann entstehen kann,
+wenn man so alle Bits auf 1 setzt,
+kleiner sein muss als N,
+also unsere Zahl P mal Q, die wir oben gebildet haben.
+Zur Verschlüsselung nehmen wir so ein Stück Klartext,
+bzw. die Zahl, die wir jetzt daraus gebildet haben,
+und berechnen P hoch E Modulo N.
+Das Ergebnis wird jetzt als Zeifertext übertragen
+und der Empfänger nimmt diesen Zeifertext
+und bildet C hoch D Modulo N
+und erhält dann den Klartext zurück.
+E, D und N sind ja bei der Schlüsselerstellung ermittelt worden.
+Das Ganze funktioniert, weil P hoch E Modulo N
+hoch D Modulo N wieder P ergibt.
+Der öffentliche Schlüssel, dieses Schlüsselpass,
+ist offensichtlich N und E, also die beiden Zahlen,
+die bei der Verschlüsselung jetzt im Sinne der Geheimhaltung
+angewendet werden müssen.
+Der geheime Schlüssel um fast N, naja gut,
+das ist auch im Bestandteil des öffentlichen,
+das ist richtig geheim, ist das nicht,
+aber vor allen Dingen das D.
+Das D darf eben der Angreifer nicht kennen.
+Analog, wie der im Grundsatz ja ähnlichen Rechnungen
+bei Defi Helmen, kann man dabei allerdings D und E
+auch austauschen, was sich letztlicher wieder
+auf die Komutativität der Multiplikation zurückführen lässt,
+sodass man die Verschlüsselung eben wahlweise
+mit dem öffentlichen Schlüssel oder mit dem geheimen Schlüssel
+beim Sender durchführen kann, den jeweils anderen benötigt,
+um beim Empfänger das Ganze wieder aufzulösen.
+Und damit eben wahlweise Geheimhaltung oder Integrität
+und Authentisierung erzielen kann.
+Aus der Tatsache, dass man N und E ja eben doch kennt,
+darf D trotzdem nicht herleitbar sein.
+Das funktioniert, wenn man hinreichend große Zahlen gewählt hat,
+weil es als sehr schwierig gilt,
+für diese großen Zahlen auf eine einfache Art und Weise
+die Primfaktorenzerlegung zu produzieren.
+Und das heißt, aus N lassen sich eben P und Q
+nicht so ohne weiteres herleiten.
+Wenn man die nicht hat, bekommt man allerdings auch
+dass Z nicht so ohne weiteres raus,
+was ja P-1 mal Q-1 ist.
+Und dabei hilft es einem auch nicht so doll,
+dass man E kennt, weil man dann immer noch das D nicht weiß.
+Was natürlich deutlich einfacher zu ermitteln wäre,
+wenn man auch noch Z kennen würde,
+da E mal D-Modelle Z hier eins ist.
+Das Ganze ist offensichtlich ein engineersmäßiger Ansatz.
+Die Zahlen müssen halt so groß gewählt werden,
+dass die typische verfügbare Rechnerleistung
+eben es nicht schafft, das durchzuprobieren.
+Schauen wir uns zur Illustration jetzt mal
+ein sehr einfaches Zahlenbeispiel an,
+was aus Computer & Networks von Andreas Tannen
+warm entnommen ist.
+In diesem Fall ist P3 und Q11,
+damit ist N, also P mal Q offensichtlich 33
+und Z, P-1 mal Q-1 offensichtlich 20.
+Nun müssen wir ein D und E wählen,
+was miteinander multipliziert, Modulo 21 ergibt.
+Da bietet sich D gleich 7 und E gleich 3 an.
+Dann müssen wir unseren Klartext in Stücke zerteilen,
+deren Repräsentation als Dezimalzahl maximal 32 sein darf.
+Das heißt, bei diesen kleinen Zahlen
+kann unser Klartext nur in Häppchen von 5-Bits zerlegt werden,
+da 2 auf 5 32 ist und damit kleiner als 33.
+Mit diesen viel zu kleinen Zahlen
+können wir also allenfalls eine einfache
+monoalphabetische Ersetzungsschiffe hinkriegen.
+Weißen wir einfach mal jedem Buchstaben die Position im Alphabet zu
+und nehmen an, dass unser Klartext so akkordiert wäre.
+Dann wird ein A z.B. durch ein 00001 repräsentiert werden,
+also als Dezimalzahl ein 1, ein N als 14, ein E als 5.
+Wenn wir also das Wort Anne übertragen wollen,
+wird nun für jeden dieser Buchstaben P hoch E Modulo N gebildet,
+also P hoch 3 Modulo 33.
+Das A bleibt dabei weiterhin ein A,
+aus dem N wird ein E und aus dem E wird ein Z.
+Das ist das, was der Empfänger erhält.
+Er bildet nun für jeden dieser 5-Bit Gruppen C hoch D Modulo N,
+also C hoch 7 Modulo 33
+und erhält daraufhin das A-N-N-E wieder zurück.
+Schauen wir uns nun an, wie man mit Hilfe asymmetrischer Verschlüsselungsverfahren
+ein Authentizierungsmechanismus bauen kann,
+der digitale Unterschrift genannt wird.
+A nimmt seinen Klartext, den er übertragen möchte,
+bildet einen Haschwert über diesen Klartext
+und hängt naheliegenderweise auch noch seinen Namen und ein Datum
+an diesen Haschwert an.
+Dies verschlüsselt er nun mit seinem eigenen geheimen Schlüssel
+und überträgt die so erzeugte Signatur zusammen mit dem Klartext zu B.
+B hat nun einerseits den Klartext,
+da er das benutzte Haschverfahren ebenfalls kennt,
+kann nun seinerseits aus dem Klartext den Haschwert berechnen
+und außerdem hat er sich den öffentlichen Schlüssel von A besorgt
+und kann daher die mitgesendete Signatur wieder auflösen.
+Er hält er daraufhin denselben Haschwert,
+so wie einen Namen und ein Datum, das irgendwie Sinn macht,
+geht er davon aus, dass es der korrekte Absender war,
+der das Ganze gebaut hat.
+Die Datungsangabe ist sinnvoll, um ein Wiedereinspielen
+von abgefangenen korrekten Nachrichten zu vermeiden
+beziehungsweise erkennbar zu machen.
+Das so vorgestellte Verfahren lässt also eine Authentisierung von A zu
+und in gewissermaßen auch einen Integritätscheck über die Nachricht,
+da der Haschwert ja über die gesamte Nachricht gebildet worden ist
+und mit dem geheimen Schlüssel von A verschlüsselt worden ist,
+kann eigentlich niemand unterwegs die Nachricht unerkannt fälschen,
+da er keine korrekte Verschlüsselung des angepassten Haschwerts produzieren könnte.
+Geheimhaltung der Übertragung ist mit diesem Verfahren
+allerdings noch nicht gewährleistet,
+da auch der Angreifer unterwegs den Klartext lesen
+und die Signatur auflösen könnte.
+Will man mithilfe von asymmetrischen Verfahren
+nun zusätzlich auch noch Geheimhaltung erzielen,
+würde man als absender A Klartext und erzeugte Signatur
+noch mit dem öffentlichen Schlüssel von B verschlüsselt
+und dann den eigentlichen Ciphertext erhalten,
+während B zunächst den empfangenen Ciphertext
+mit seinem eigenen Geheimen Schlüssel wieder entschlüsselt,
+um wieder Klartext und Signatur zu erhalten
+und diese dann wie eben geschildert aufzulösen, also zu überprüfen.
+Wie wir später allerdings noch sehen werden,
+wird diese Kombination relativ selten angewendet.
+Zuvor wollen wir uns noch mit der Frage beschäftigen,
+woher man denn eigentlich weiß,
+dass ein öffentlicher Schlüssel von jemand Anderes korrekt ist.
+Dazu schauen wir uns das Szenario in diesem Bildchen mal an.
+A möchte B eine Information schicken, die geheim bleiben soll,
+also würde B seinen öffentlichen Schlüssel A irgendwie bekannt geben.
+Einfachsten Fall ihm vielleicht einfach schicken
+oder er steht vielleicht auf einer Webseite
+oder sonst wie wird er bekannt gegeben.
+Dann könnte aber natürlich C, unser Angreifer,
+diese Nachricht abfangen
+und stattdessen seinen eigenen öffentlichen Schlüssel an A schicken,
+aber vorgeben, es sei der öffentliche Schlüssel von B.
+Wenn A dies nicht bemerkt,
+würde er nun seine Nachricht mit dem öffentlichen Schlüssel von C verschlüsselt
+und Richtung B schicken
+und C würde das vielleicht auch wieder abfangen
+und könnte die Nachricht nun lesen, obwohl das eigentlich gar nicht sollte.
+Eine Möglichkeit dagegen vorzugehen sind sogenannte Zertifikate.
+Dabei zertifiziert eine vertrauenswürdige Instanz,
+eine sogenannte Zertifizierungsstelle,
+die Zuordnung von einem öffentlichen Schlüssel zu seinem Eigentümer,
+indem diese Zuordnung mit der digitalen Unterschrift
+der Zertifizierungsstelle versehen bestätigt wird.
+Die digitale Unterschrift der Zertifizierungsstelle
+kann nun dadurch überprüft werden,
+dass man den öffentlichen Schlüssel der Zertifizierungsstelle nimmt
+und damit die Unterschrift wieder auflöst.
+Man muss sich also den öffentlichen Schlüssel
+dieser Zertifizierungsstelle besorgen
+und dieser muss natürlich dann auch korrekt sein.
+Woher weiß man also, dass der öffentliche Schlüssel
+der Zertifizierungsstelle wirklich der richtige ist?
+Auch hier hätte sich ja ein Angreifer zwischenschalten können.
+Die Lösung besteht darin,
+dass man diesen Schlüssel extrem öffentlich machen muss.
+Deshalb werden typischerweise bekannte Zertifikate,
+also solche von Zertifizierungsstellen
+mit entsprechender Software mitgeliefert,
+wie zum Beispiel Browser Software,
+die wir im Web-Kontext verwenden,
+um mit irgendwelchen Firmen Kontakt zu treten.
+Man geht davon aus, dass Software,
+die aus vertrauenswürdiger Quelle stammt,
+nur korrekte solche Zertifikate enthält.
+Nun gibt es natürlich sehr viele mögliche
+verschiedene Zertifizierungsstellen
+und das entstehen wahrscheinlich auch immer wieder neue.
+Es können schwerlich alle Zertifikate
+von allen Zertifizierungsstellen
+immer in aller Software enthalten sein.
+Dann sprechen wir das Ganze hierarchisch aufgebaut.
+Wir haben es also mit einer Hierarchie
+von Zertifizierungsstellen zu tun.
+So mag zum Beispiel Zertifizierungsstelle Z1
+ein Zertifikat ausgestellt haben,
+dass der öffentliche Schlüssel von W korrekt ist.
+Während deren digitale Unterschrift
+einen öffentlichen Schlüssel erfordert,
+der von Zertifizierungsstelle Z2 zertifiziert wurde,
+deren öffentlicher Schlüssel dann eben von Z3 zertifiziert wurde.
+Typische Browser Software zum Beispiel
+enthält nun die öffentlichen Schlüssel
+der obersten Zertifizierungsstellen,
+die also gewissermaßen die Wurzel
+dieser Zertifizierungsketten darstellen,
+wie in unserem Beispiel hier Z3.
+Man nennt das deshalb auch Hut-Zertifikate.
+Solche Zertifikatsketten sind derzeit breit im Einsatz,
+sind aber durchaus auch problematisch.
+Erstens benötigt man natürlich die erforderliche
+und ziemlich aufwendige Infrastruktur dafür,
+also mal die ganzen Zertifizierungen stellen,
+bei denen die Nutzer dann ihre öffentlichen Schlüssel zertifizieren lassen können.
+Und zum anderen ist das Ganze nur so lange sicher,
+solange diese Zertifikatsketten vollständig sind
+und auch korrekt sind.
+Ein korrumpiertes Glied in einer solchen Kette
+macht die ganze Überprüfung hinfällig.
+Alternative Ansätze bestehen zum Beispiel
+darin, bei unbekannten Publikis
+den Nutzer mit einzubeziehen und nochmal nachzufragen,
+ob man in dem Kino wirklich vertrauen sollte,
+damit die Nutzer aufzufordern,
+das vielleicht nochmal irgendwie überprüfen zu lassen.
+Zusammenfassend bei symmetrischen Verschlüsselung
+nutzen A und B einen gemeinsamen Schlüssel.
+Ein großes Problem besteht darin,
+die Geheimhaltung der Schlüsselverteilungssicherheit zu stellen.
+Das kann man zwar mit Defi-Helmen erreichen,
+hat damit aber immer noch kein Authentiserungsverfahren.
+Bei der asymmetrischen Verschlüsselung verwenden wir Schlüsselpaare.
+Die öffentlichen Schlüssel werden bekannt gegeben,
+man muss aber sicherstellen, dass sie auch tatsächlich integer sind,
+was zum Beispiel mit Zertifikaten gelöst werden kann,
+solange die Zertifikatsketten vertrauenswürdig sind.
+Wie aus den bisherigen Ausführungen deutlich geworden sein sollte,
+haben sowohl symmetrische Verfahren als auch asymmetrische Verfahren
+so ihre Nachteile.
+Bei den symmetrischen Verfahren,
+bei Nutzung von Defi-Helmen,
+die fehlende Initialauthentisierung,
+dafür ist die eigentliche Verschlüsselung
+nicht besonders aufwändig,
+kann also auch zeitabhängige Ströme unterstützen.
+Großer Nachteil der asymmetrischen Verfahren
+ist einerseits, dass man bei der Schlüsselverteilung
+Identität irgendwie sicherstellen muss,
+dass die Fair- und Entschlüsselung sehr komplex ist
+und damit hohe Ressourcen erfordert
+und auch ziemlich lange dauert.
+Zumal eine extensive Nutzung,
+natürlich auch die Gefahr mit sich bringen würde,
+dass der Schlüssel dann doch irgendwann geknackt wird.
+Dies hat dazu geführt,
+dass heutzutage vor allen Dingen
+hybride Verfahren in Nutzung sind,
+also Kombinationen aus symmetrischen und asymmetrischen Verfahren.
+Ein typischer Ablauf könnte ungefähr wie folgt aussehen.
+Zunächst wird auf der Basis von Defi-Helmen
+ein Sitzungsschlüssel mit dem Kommunikationspartner vereinbart.
+Dann wird auf der Basis von RSA
+oder einem anderen asymmetrischen Verfahren
+die eigentliche Authentisierung auch durchgeführt,
+um rauszukriegen, ob man wirklich mit dem Richtigen gerade redet.
+In typischen kleinen Server-Anwendungen
+wird manchmal der Server sich auf asymmetrische Weise
+authentisieren, während der Kleinend
+vielleicht dann doch ein verschlüsseltes Passwort nutzt.
+Und die eigentliche Verschlüsselung der Kommunikation
+erfolgt dann auf der Basis des Sitzungsschlüssels mit AES.
+Diese und ähnliche Kombinationen sind vielfach im Einsatz,
+zum Beispiel bei HTTPS.
+Und hier noch die Verständnisfragen zu Teil 3.
+Zusammenfassend haben wir uns in diesem Folienstapel
+mit dem Themenfeld der Informationssicherheit beschäftigt.
+Wir haben sowohl verschiedene Angriffstypen kennengelernt.
+Sicherheitsziele definiert den Begriff der Sicherheitspolitik eingeführt.
+Haben uns zunächst mit einer lokalen Sicherheitspolitik beschäftigt.
+Und uns angeschaut, wie dabei Authentisierung von Nutzern
+und deren Autorisierung beim Zugriff auf Ressourcen funktionieren kann.
+Und sind dann übergegangen in die Welt der Sicherheit in Rechnernetzen.
+Im Kontext der symmetrischen Verschlüsselung
+haben wir gesehen, wie man mit Diffy Helmen
+einen sicheren Schlüsselaustausch gewährleisten kann.
+Und haben uns kurz die Algorithmen DES und AES angeschaut,
+die beide auf Kombinationen von Ersetzungen und Umstellungen basieren.
+Dann haben wir das Konzept der asymmetrischen Verschlüsselung kennengelernt,
+den Begriff der Zertifikate besprochen
+und wie man eine digitale Unterschrift erzeugen kann.
+Mit RSA haben wir ein einfaches Verfahren kennengelernt,
+wie man solche asymmetrischen Schlüssel bauen kann.
+Und letztlich haben die Vor- und Nachteile
+von symmetrischen und asymmetrischen Verfahren dazu geführt,
+dass man häufig hybride Verfahren einsetzt,
+also mit Kombinationen von symmetrischer und asymmetrische Verschlüsselung arbeitet.
+Abschließend nochmal die Verständnisfragen zur Informationssicherheit insgesamt.

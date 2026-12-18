@@ -1,0 +1,145 @@
+﻿[00:00:00.000 --> 00:00:06.000]  Im Folgenden wollen wir uns mit dem Konzept der Interrupts beschäftigen.
+[00:00:06.000 --> 00:00:17.000]  Im vorigen Teil haben wir uns Traps angeschaut, die aus Prozessinterngründen zum Temporärenverlassen
+[00:00:17.000 --> 00:00:22.000]  eines Programmablaufs führen. Im System gibt es aber noch eine ganze Reihe weiterer davon
+[00:00:22.000 --> 00:00:26.000]  unabhängige Aktivitäten, die also gar nicht unbedingt mit dem laufenden Prozess zu tun haben.
+[00:00:26.000 --> 00:00:31.000]  So könnte zum Beispiel auf einer Tastatur ein Zeichen eingegeben worden sein, ein Gerät könnte
+[00:00:31.000 --> 00:00:37.000]  eine Fertigmeldung schicken, zum Beispiel, dass das Schreiben eines Blocks auf eine Platte gerade abgeschlossen ist,
+[00:00:37.000 --> 00:00:41.000]  oder die Hardware-Systemuhr meldet einen nächsten Tick.
+[00:00:41.000 --> 00:00:48.000]  Da dies oft nichts mit dem laufenden Prozess zu tun hat, wollen wir es auch als Prozess externe Aktivitäten bezeichnen.
+[00:00:48.000 --> 00:00:55.000]  Beim Ticken der Systemuhr ist das offensichtlich, aber auf das gerade eingegebene Zeichen kann für einen ganz anderen Prozess
+[00:00:55.000 --> 00:01:01.000]  bestimmt sein und auch der Auftrag an die Platte von kann von einem anderen Prozess ausgelöst worden sein.
+[00:01:01.000 --> 00:01:11.000]  Andererseits haben die genannten Aktivitäten die Eigenschaft, dass die Temporär die CPU zur Behandlung
+[00:01:11.000 --> 00:01:17.000]  dieser Situation benötigen. So muss das eingegebene Zeichen aus dem Tastaturpuffer in den Kernadressraum
+[00:01:17.000 --> 00:01:23.000]  gerettet werden, damit es nicht durch weitere eingegebene Zeichen überschrieben wird und damit verloren gehen würde.
+[00:01:23.000 --> 00:01:28.000]  Die Platte soll vielleicht nach dieser Fertigmeldung einen neuen Auftrag bekommen und das Ticken der Systemuhr
+[00:01:28.000 --> 00:01:34.000]  soll dazu führen, dass die kerninterne Repräsentation der aktuellen Uhrzeit aktualisiert wird.
+[00:01:34.000 --> 00:01:44.000]  Wie in diesen Beispielen vielleicht schon deutlich wurde, erfordern diese Ereignisse oft eine schnelle Behandlung.
+[00:01:44.000 --> 00:01:49.000]  Wenn nicht alle Klopticks verbucht werden, wird die interne Uhr mit der Zeit nachgehen.
+[00:01:49.000 --> 00:01:54.000]  Wenn die eingelesenden Zeichen nicht schnell genug gerettet werden, können sie möglicherweise durch neue
+[00:01:54.000 --> 00:01:59.000]  eingegebene Zeichen überschrieben worden sein. Und wenn der nächste Auftrag an die Platte es spät erfolgt,
+[00:01:59.000 --> 00:02:05.000]  wird er natürlich auch als spät beendet sein können. Das heißt, die Interaktion mit der Platte würde unnötig
+[00:02:05.000 --> 00:02:13.000]  verlangsamt werden. Aus diesem Grund führen diese Ereignisse dazu, dass die CPU praktisch umgehend vom laufenden Prozess
+[00:02:13.000 --> 00:02:19.000]  ausgeliehen wird. Jedenfalls solange nichts dagegen spricht, dies zeitnah zu tun.
+[00:02:19.000 --> 00:02:29.000]  Das heißt, auch in diesem Fall findet eine Prozessunterbrechung statt. Die normale Abarbeitung des
+[00:02:29.000 --> 00:02:34.000]  Anwendungsprogramms wird an dieser Stelle ausgesetzt. Der aktuelle Prozesszustand wird gerettet.
+[00:02:34.000 --> 00:02:41.000]  Das wird in den Kern gesprungen und dort die zuständige Behandlungsroutine für dieses Ereignis ausgeführt.
+[00:02:41.000 --> 00:02:46.000]  Nach der Behandlung erfolgt dann der Regel wieder der Rücksprung an die Unterbrechungsstelle des
+[00:02:46.000 --> 00:02:52.000]  Anwendungsprogramms. Diese Form der Prozessunterbrechung nennt man einen Interapt und der wesentliche
+[00:02:52.000 --> 00:02:57.000]  Unterschied zu einer Treppbehandlung besteht darin, dass der Auslöser diesmal ein anderer ist.
+[00:02:57.000 --> 00:03:05.000]  Bei Interapt kommt der Auslöser von außen und nicht aus dem Kontext des unterbrochenen Programms selbst,
+[00:03:05.000 --> 00:03:10.000]  in welchen angedeutet durch den roten Pfeil und dieses Splitsymbol.
+[00:03:10.000 --> 00:03:20.000]  So wie es für die verschiedenen Sorten von Trepps verschiedene Trepphändler im Kern gibt, gibt es auch für die
+[00:03:20.000 --> 00:03:25.000]  verschiedenen Arten von Interhaps verschiedene Interapthändler. Das heißt, nach Auslösen des
+[00:03:25.000 --> 00:03:31.000]  eigentlichen Interhaps, der dadurch veranlassten Unterbrechung des laufenden Prozesses und
+[00:03:31.000 --> 00:03:38.000]  Betreten des Kerns, wird auch hier ein Eintrag in einer entsprechenden Datenstruktur ausgelesen, der zu diesem
+[00:03:38.000 --> 00:03:44.000]  speziellen Interapt gehört und dadurch der zugehörige Interapthändler angesprungen.
+[00:03:44.000 --> 00:03:49.000]  Diese Interapthändler werden manchmal auch als Interapt-Service-Routines bezeichnet, ISR.
+[00:03:49.000 --> 00:03:57.000]  Im Folgenden wollen wir die unterschiedlichen Rollen von Trepps und Interapts nochmal an einem Beispiel
+[00:03:57.000 --> 00:03:59.000]  verdeutlichen.
+[00:04:00.000 --> 00:04:05.000]  Dazu schauen wir uns das Beispiel einer Tastatur-Eingabe nochmal genauer an.
+[00:04:05.000 --> 00:04:11.000]  Wenn ich auf meiner Tastatur ein A tippe, wird ein Tastatur-Interapt ausgelöst und der Betriebssystem
+[00:04:11.000 --> 00:04:13.000]  Kern aktiviert.
+[00:04:13.000 --> 00:04:22.000]  Der zuständige Interapt-Händler entnimmt das A aus dem Tastaturpuffer und speichert das
+[00:04:22.000 --> 00:04:29.000]  erst mal im Betriebssystem Kern zwischen. Sobald dann der aktuelle Vordergrundprozess, in unserem
+[00:04:29.000 --> 00:04:35.000]  Beispiel jetzt der Prozess 3, einen Read-System auf Ruf auf die Tastatur absetzt, würde ein Trap
+[00:04:35.000 --> 00:04:41.000]  ausgelöst werden, der Betriebssystem Kern betreten werden und im Rahmen des Trap-Händlers, genau
+[00:04:41.000 --> 00:04:47.000]  genommen im Rahmen der Kernintern-Implementierung für das Read, würde das A aus dem Kerninternpuffer
+[00:04:47.000 --> 00:04:51.000]  entnommen werden und dem Prozess 3 übergeben werden.
+[00:04:51.000 --> 00:04:58.000]  Was in diesem Bildchen nochmal angedeutet ist.
+[00:04:58.000 --> 00:05:05.000]  Während der Systemaufruf, also der zugehörige Trap und allerdings zu einem Zeitpunkt ausgelöst
+[00:05:05.000 --> 00:05:10.000]  worden, wo im Kernpuffer noch gar kein neues Zeichen von der Tastatur zwischen gepuffert
+[00:05:10.000 --> 00:05:15.000]  worden ist, müsste der Prozess erst mal blockiert werden, bis das nächste Zeichen zur Verfügung
+[00:05:15.000 --> 00:05:20.000]  steht. In diesem Fall kann der Systemaufruf dann also nichts sofort zu Ende abgearbeitet
+[00:05:20.000 --> 00:05:21.000]  werden.
+[00:05:21.000 --> 00:05:30.000]  Nun könnte es in dem eben beschriebenen Beispiel natürlich sein, dass sich gerade in einem
+[00:05:30.000 --> 00:05:37.000]  Read-Systemaufruf vorher eingetippte Zeichen aus dem Kern abhole und währenddessen ein
+[00:05:37.000 --> 00:05:45.000]  neuer Tastaturinterrupt reinkommt, um ein frisch neu eingetipptes Zeichen in den Kern zu retten.
+[00:05:45.000 --> 00:05:52.000]  Das wäre dann eine unerwünschte Situation, da sowohl die Behandlung des Systemaufrufs als
+[00:05:52.000 --> 00:05:58.000]  auch der Behandlung des Interrupts vermutlich an den Verwaltungstrukturen dieses Kernpuffers
+[00:05:58.000 --> 00:06:03.000]  arbeiten müssten, um zum Beispiel Buch darüber zu führen, wie viele Zeichen jetzt und eigentlich
+[00:06:03.000 --> 00:06:08.000]  gerade im Kernpuffer enthalten sind. Jedes neu getippte Zeichen erhöht diese Zahl, jedes
+[00:06:08.000 --> 00:06:14.000]  beim Read entnommene Zeichen verringert sie wieder. Dies ist ein typisches Beispiel für
+[00:06:14.000 --> 00:06:19.000]  ein potenzielles Nebenläufigkeitsproblem. Das heißt, diese beiden Vorgänge könnten
+[00:06:19.000 --> 00:06:24.000]  sich so in die Quere kommen, dass dabei unsinnige Ergebnisse entstehen.
+[00:06:24.000 --> 00:06:30.000]  Mit solchen Problemen werden wir es zukünftig noch häufiger zu tun haben. Hier wird es allerdings
+[00:06:30.000 --> 00:06:37.000]  lediglich dazu, dass es möglich ist, Interrupts temporär auszumaskieren, damit diese Situation
+[00:06:37.000 --> 00:06:43.000]  gar nicht entstehen kann. In meinem Bild ist das angedeutet durch diese schwarzen Flecken,
+[00:06:43.000 --> 00:06:49.000]  das heißt, hier würde der Tastaturinterrupt temporär ausmaskiert sein, während zum Beispiel
+[00:06:49.000 --> 00:06:55.000]  ein Interrupt von der Platte durchkommen würde. Da die Behandlung von Interrupts in der Regel
+[00:06:55.000 --> 00:07:01.000]  zeitkritisch ist, sollten solche Ausmaskierungen natürlich nur sehr kurzzeitig sein.
+[00:07:01.000 --> 00:07:12.000]  Dabei kann man zwei Arten von Interrupts unterscheiden, die sogenannten Edge Triggered und die Level Triggered
+[00:07:12.000 --> 00:07:17.000]  Interrupts. Ein Edge Triggered Interrupt ist eher eigenes Orientiert, das heißt, der Interrupt
+[00:07:17.000 --> 00:07:22.000]  verpufft, wenn er nicht rechtzeitig behandelt wird. Ein typisches Beispiel wäre vermutlich
+[00:07:22.000 --> 00:07:28.000]  ein Clocktick, demgegenüber ist ein Level Triggered Interrupt eher zustandsorientiert,
+[00:07:28.000 --> 00:07:32.000]  das heißt, der Interrupt liegt so lange an, bis er wirklich auch behandelt worden ist.
+[00:07:32.000 --> 00:07:37.000]  In solcher Zustand könnte zum Beispiel besagen, ob ein Puffer gerade gefüllt oder leer ist.
+[00:07:37.000 --> 00:07:42.000]  Der Zustand eines gefüllten Puffers würde sich erst ändern, wenn der Puffer wieder leer
+[00:07:42.000 --> 00:07:43.000]  worden ist.
+[00:07:43.000 --> 00:07:51.000]  Nun können natürlich auch mehrere Interrupts gleichzeitig zur Behandlung anstehen, was
+[00:07:51.000 --> 00:07:56.000]  umso wahrscheinlicher wird, wenn die Behandlung verzögert wird. Außerdem kann natürlich
+[00:07:56.000 --> 00:08:01.000]  während der Behandlung eines Interrupts auch ein weiterer Interrupt reinkommen. Wie geht
+[00:08:01.000 --> 00:08:02.000]  man nun damit um?
+[00:08:06.000 --> 00:08:11.000]  Nehmen wir dazu nochmal unsere drei Beispiele zur Hand. Man sieht daran relativ schnell,
+[00:08:11.000 --> 00:08:16.000]  dass sie unterschiedlich eilig sind in ihrer Behandlung. Wenn ein Urtick verloren geht und
+[00:08:16.000 --> 00:08:21.000]  damit die Systeminterne Uhrzeit nicht mehr stimmt, kann das eine ganze Menge an unangenehmen
+[00:08:21.000 --> 00:08:26.000]  Folgen haben, da ein System ja sehr wohl auch zeitabhängige Aufgaben haben kann. Wenn
+[00:08:26.000 --> 00:08:31.000]  hingegen der Tastatur Puffer überläuft, geht ein eingegebenes Zeichen verloren, das mag
+[00:08:31.000 --> 00:08:36.000]  ärgerlich sein für den Betroffenen-Munitzer, hat aber keiner systemweiten Auswirkungen.
+[00:08:36.000 --> 00:08:41.000]  Wenn die Platte den nächsten Auftrag nicht sofort bekommt, hat sie nichts zu tun, das mag
+[00:08:41.000 --> 00:08:45.000]  das System ein bisschen langsamer machen, das erzeugt in der Regel aber nicht wirklich
+[00:08:45.000 --> 00:08:50.000]  eine Fehler-Situation. Mit anderen Worten, Interrupts haben unterschiedliche Prioritäten.
+[00:08:50.000 --> 00:08:59.000]  Entsprechend können höher priorisierte Interrupts die Behandlung niederpriorisierter
+[00:08:59.000 --> 00:09:04.000]  Interrupts unterbrechen. Das kann man sich als eine Art Interrupt-Stack vorstellen.
+[00:09:04.000 --> 00:09:09.000]  Der Effekt dieser Vorgehensweise wird in diesem Bildchen etwas übertrieben angedeutet.
+[00:09:09.000 --> 00:09:15.000]  Die X-Achse stellt die Zeitachse dar, auf der Y-Achse werden die verschiedenen Interrupt-Prioritäten
+[00:09:15.000 --> 00:09:22.000]  aufgetragen. Die Ausführung des Anwendungsprozesses hat dabei die geringste Priorität, hiermit 0,
+[00:09:22.000 --> 00:09:27.000]  angegeben. Diese Ausführung wird dann durch einen Interrupt der Priorität 6, also eine hohen
+[00:09:27.000 --> 00:09:34.000]  Priorität, unterbrochen. Die Behandlung ist vergleichsweise kurz, danach geht es wieder in den Anwendungsprozess zurück.
+[00:09:34.000 --> 00:09:40.000]  Dann wird ein Interrupt der Priorität 2 ausgelöst. Doch noch bevor dieser zu Ende behandelt ist,
+[00:09:40.000 --> 00:09:45.000]  kommt ein Interrupt der Prioritätsstufe 5. Noch während dessen Behandlung läuft, kommt
+[00:09:45.000 --> 00:09:50.000]  ein Interrupt der Stufe 4. Dessen Behandlung muss nun offensichtlich verzögert werden,
+[00:09:50.000 --> 00:09:54.000]  weil ja noch die Behandlung von 5 gerade im Laufen ist. Sobald diese beendet ist, würde
+[00:09:54.000 --> 00:09:59.000]  jetzt erstmal Interrupt 4 behandelt werden, was allerdings durch einen weiteren Interrupt
+[00:09:59.000 --> 00:10:04.000]  der Stufe 6 unterbrochen wird. Nach dessen Beendigung wird jetzt die Behandlung von 4
+[00:10:04.000 --> 00:10:08.000]  beendet, dann die Behandlung von 2 beendet und erst dann ging es wieder in den Prozess zurück.
+[00:10:08.000 --> 00:10:13.000]  Es ist zu hoffen, dass so ein solches Szenario in einem realen System äußerst selten vorkommt,
+[00:10:13.000 --> 00:10:17.000]  weil die eigentliche Prozessausführung ja kaum zum Tragen kommt.
+[00:10:21.000 --> 00:10:25.000]  In diesem Szenario stellt sich die Frage, ob es eigentlich möglich ist, dass zwei
+[00:10:25.000 --> 00:10:30.000]  gleiche Interrupts gleichzeitig anlegen können. Das wäre zum Beispiel dann der Fall, wenn der
+[00:10:30.000 --> 00:10:35.000]  erste Interrupt der Stufe 2 noch gar nicht bearbeitet worden ist zu einem Zeitpunkt, wo dann
+[00:10:35.000 --> 00:10:40.000]  bereits der zweite Interrupt der Stufe 2 reinkam. Ein solcher zweite Interrupt müsste
+[00:10:40.000 --> 00:10:45.000]  natürlich im System vermerkt werden können, das heißt man würde einen passenden Speicherbereich
+[00:10:45.000 --> 00:10:49.000]  benötigen oder einen Zähler, der eben entsprechend mitzählen kann.
+[00:10:49.000 --> 00:10:56.000]  Anhandfalls würde der zweite Interrupt der Stufe 2 einfach verloren gehen, da die Position
+[00:10:56.000 --> 00:11:02.000]  dieses Interruptstyps im Betriebssystem Kern bereits belegt ist. Im Bildchen haben wir
+[00:11:02.000 --> 00:11:06.000]  vereinfachend mal B angenommen.
+[00:11:06.000 --> 00:11:16.000]  Dieses potenzielle Problem von verloren gegangenen Interrupts könnte vor allen Dingen dann entstehen,
+[00:11:16.000 --> 00:11:23.000]  wenn eine Interruptbehandlung zu lange dauert, also potenziell länger als das Intervall bis zum
+[00:11:23.000 --> 00:11:29.000]  nächsten solchen Interrupt. Auch hierzu ein Beispiel, diesmal nehmen wir mal den Kloptik, bei
+[00:11:29.000 --> 00:11:33.000]  dem es sich ja um einen sehr regelmäßigen Interrupt handelt. Bei der Behandlung dieses
+[00:11:33.000 --> 00:11:38.000]  Kloptiks muss natürlich einerseits die systeminterne Uhrzeit weitergestellt werden, aber es
+[00:11:38.000 --> 00:11:43.000]  könnte auch sein, dass zu diesem Zeitpunkt einfach noch weitere Aufgaben anstehen. Wenn man diese
+[00:11:43.000 --> 00:11:48.000]  nun auch im Kontext der Interruptbehandlung durchführt, könnte das ganz schön lange dauern
+[00:11:48.000 --> 00:11:53.000]  und sich möglicherweise länger hinziehen, als die Zeitspanne bis zum nächsten Kloptik lang ist.
+[00:11:53.000 --> 00:12:00.000]  In dem Beispiel im Bildchen würden auf diese Weise möglicherweise Kloptik 2 und 4 verloren gehen.
+[00:12:00.000 --> 00:12:08.000]  Aber nicht alle Aufgaben der Interruptbehandlung müssen so zeitkritisch sein, dass sie sofort
+[00:12:08.000 --> 00:12:13.000]  erledigt werden. Vielleicht würde man in diesem Moment einfach nur die systeminterne Uhrzeit
+[00:12:13.000 --> 00:12:19.000]  verstellen und die anderen Aufgaben, die jetzt zu diesem Zeitpunkt anstehen, werden aus dieser
+[00:12:19.000 --> 00:12:24.000]  Interruptbehandlung ausgelagert. Dafür ist mal das Konzept der sogenannten Softwareinterrupts
+[00:12:24.000 --> 00:12:29.000]  erfunden worden. Das sind Interrupts der niedrigsten Prioritätsstufe, das heißt, ihre Behandlung
+[00:12:29.000 --> 00:12:34.000]  findet nur statt, wenn gerade keine andere Interruptbehandlung erforderlich ist. Bezogen auf
+[00:12:34.000 --> 00:12:39.000]  unser Beispiel würden wir also bei jedem Kloptik erst einmal die zeitkritischen Informationen
+[00:12:39.000 --> 00:12:44.000]  schnell machen und den Rest dann eben mit deutlich geringerem Prioritätsleveln. Auch
+[00:12:44.000 --> 00:12:49.000]  dieses Beispiel ist natürlich wieder total extrem, denn in einem realen System wird man
+[00:12:49.000 --> 00:12:52.000]  nicht dauernd nur Interruptbehandlung machen, sondern vor allen Dingen natürlich auch die
+[00:12:52.000 --> 00:12:56.000]  Anwendungsprozesse durchführen, die in diesem Beispiel ja praktisch überhaupt nicht zum
+[00:12:56.000 --> 00:13:01.000]  tragen kommen. Heutzutage gibt es auch eine Alternative zu dem Konzept der Softwareinterrupts,
+[00:13:01.000 --> 00:13:08.000]  sogenannte Kernel Threads. Das sind auf Programmausführungen innerhalb des Kernel-Mots auf relativ niedriger
+[00:13:08.000 --> 00:13:14.000]  Priorität. Zu dem Thema Multithreading werden wir in einem späteren Termin noch zu sprechen kommen.
+[00:13:14.000 --> 00:13:23.000]  Hier nun mal wieder eine kleine Aufgabe. Gegeben sei ein fiktiver Prozessablauf sowie die
+[00:13:23.000 --> 00:13:29.000]  angegebenden Ereignissen sowie deren Behandlungsdauer. Bei den Interrupttypen ist außerdem eine
+[00:13:29.000 --> 00:13:35.000]  Priorität angegeben. Die x-Achse des Diagramms ist die Zeitachse, die y-Achse benennt die
+[00:13:35.000 --> 00:13:41.000]  Priorität der laufenden Aktivitäten. Initial läuft das Programm im User-Mot, dann kommt
+[00:13:41.000 --> 00:13:48.000]  ein Clocktick rein. Vervollständigt die Grafik, die anzeit wann, was jetzt eigentlich läuft.
+[00:13:48.000 --> 00:13:55.000]  Abschließend noch die Verständnisfragen zu diesem Teil.
+[00:13:55.000 --> 00:13:58.000]  [Geräusch]

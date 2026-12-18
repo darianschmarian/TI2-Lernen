@@ -1,0 +1,74 @@
+﻿[00:00:00.000 --> 00:00:07.080]  Auch in diesem Folienstapel beschäftigen wir uns noch mal mit der Geräteverwaltung und
+[00:00:07.080 --> 00:00:11.600]  außerdem mit dem System Start, also sozusagen dem Boden eines Systems.
+[00:00:11.600 --> 00:00:19.880]  Entsprechend zerfällt auch dieser Folienstapel in mehrere Teile.
+[00:00:19.880 --> 00:00:31.280]  Nachdem wir uns im vorigen Folienstapel mit der Platte als Beispiel eines Blockgerätetypes beschäftigt
+[00:00:31.280 --> 00:00:37.480]  haben, geht es diesmal um die Ansteuerung von Terminals als Beispiel eines Charaktergerätetypes.
+[00:00:37.480 --> 00:00:47.960]  Zur Erinnerung hier nochmal die Überblicksfolie zum Anschluss von Geräten. Über unterschiedliche
+[00:00:47.960 --> 00:00:54.880]  Arten von Anschlussleitungen, die über Adapter an verschiedene Systembus angeschlossen sind.
+[00:00:54.880 --> 00:01:01.080]  Die Ansteuerungslogik befindet sich im Geräte Controller, der zunehmend auch in dem Gerät
+[00:01:01.080 --> 00:01:06.560]  selbst integriert ist, in diesem Bildchen aber in den Adapter eingezeichnet ist.
+[00:01:06.560 --> 00:01:15.720]  Wie schon im vorigen Folienstapel thematisiert, gibt es in Unix die Gruppe Unterscheidungen zwischen
+[00:01:15.720 --> 00:01:20.760]  Blockgeräten und Charaktergeräten. Diesmal geht es also um die Charaktergeräte. Hier werden
+[00:01:20.760 --> 00:01:28.280]  Beitströme zwischen Geräten und dem Systembus übertragen. Der Zugriff erfolgt hierbei rein
+[00:01:28.280 --> 00:01:34.720]  sequenziell. Beispiele für Charaktergeräte sind Monitore, Drucker, Tastaturen, Mäuse und ähnliches.
+[00:01:34.720 --> 00:01:44.800]  Als Beispiele für Charaktergeräte schauen wir uns im folgenden Tastaturen und Monitore an. Danach
+[00:01:44.800 --> 00:01:51.760]  gucken wir kurz in die Funktionsweise von Kontrollern. Schauen uns dann die Systemaufruf-Schnittstelle an
+[00:01:51.760 --> 00:01:58.120]  zwischen den Anwendungsprozessen und dem Betriebssystemkern zur Ansteuerung von Geräten und abschließend
+[00:01:58.120 --> 00:02:02.800]  schauen wir uns natürlich auch noch an, wie das Unix-Betriebssystem intern bei der Ansteuerung
+[00:02:02.800 --> 00:02:11.800]  von Geräten vorgeht. Zunächst ein kleiner historischer Überblick, um die entstandenen
+[00:02:11.800 --> 00:02:17.280]  Schnittstellen besser einordnen zu können. Begonnen haben die typischen Arbeitsstationen als
+[00:02:17.280 --> 00:02:23.120]  sogenannte schreibende Terminals, also praktisch Schreibmaschinen mit Rechneranschluss. Im Englischen
+[00:02:23.120 --> 00:02:29.320]  nannte man sie auch Teletypes oder eben abgekürzt TTY. Die eingegebenen Zeichen wurden wie bei einer
+[00:02:29.320 --> 00:02:33.840]  Schreibmaschine auf Papier gedruckt, aber eben gleichzeitig auch den Trim Rechner geschickt. Alle
+[00:02:33.840 --> 00:02:38.520]  Ausgaben des Rechners wurden dann ebenfalls auf das Papier gedruckt und das Ganze war ein
+[00:02:38.520 --> 00:02:42.520]  Zeilenweises Arbeiten, wie man es eben auch bei einer Schreibmaschine hätte.
+[00:02:42.520 --> 00:02:52.200]  Einige Jahre später wurden diese Schreibenden Terminals zunehmend durch sogenannte Glas
+[00:02:52.200 --> 00:02:57.880]  TTY ersetzt. Das grundlegende Modell, aber auch die Geräte-Schnittstelle, wurden aber
+[00:02:57.880 --> 00:03:02.280]  beibehalten. Einziger Unterschied war also, dass das Papier jetzt durch einen Bildschirm ersetzt
+[00:03:02.280 --> 00:03:09.240]  wurde, der normalerweise 24 Datenzeilen A80 Zeichen anzeigen konnte und häufig noch eine
+[00:03:09.240 --> 00:03:15.960]  25. Zeile für gewisse Zustandsangaben. Die bisherige Papierrolle wurde nun durch
+[00:03:15.960 --> 00:03:21.360]  Scrollen dieser Zeilen simuliert. In beiden Fällen wurde sowohl für die Eingabe der Zeichen als
+[00:03:21.360 --> 00:03:28.840]  auch für die Ausgabe auf dem Papier bzw. Bildschirm eine serielle Schnittstelle verwendet, die V24
+[00:03:28.840 --> 00:03:35.000]  sich heißt und die einen festen Zeichenvorrat anbietet aus dem ASCII-Code. Damit lassen sich die
+[00:03:35.000 --> 00:03:39.880]  typischen Schriftzeichen aus dem natanischen Alphabet sowie natürlich ziffern- und Satzzeichen
+[00:03:39.880 --> 00:03:47.080]  darstellen. Eingestreut sind Steuerzeichen wie Garage Return und Line Feed, also der klassische
+[00:03:47.080 --> 00:03:50.360]  Wagenrücklauf einer Schreibmaschine und der Zeilenvorschub.
+[00:03:55.000 --> 00:03:59.000]  Während sich die Tastaturschnittstelle im Grundsatz nicht wesentlich geändert hat,
+[00:03:59.000 --> 00:04:05.240]  seither arbeiten die heutigen Monitore mit einer Punktmatrix, also nicht länger
+[00:04:05.240 --> 00:04:09.800]  Reihenzeichen und Zeilen basiert. Entsprechend ist die Schnittstelle jetzt von der Tastatur
+[00:04:09.800 --> 00:04:14.560]  entkoppelt. Die einzelnen Bildpunkte werden Picture Element oder auch Pixel genannt und
+[00:04:14.560 --> 00:04:19.360]  natürlich können solche Monitore ganz unterschiedliche Auflösungen haben. Hier ein paar Beispiele.
+[00:04:23.800 --> 00:04:29.240]  Der Zugriff auf den Monitor erfolgt über eine Video-Signalschnittstelle, bei der sich klassisch
+[00:04:29.240 --> 00:04:35.400]  um eine analoge RGB-Schnittstelle gehandelt hat. Moderne Schnittstellen arbeiten mittlerweile digital.
+[00:04:35.400 --> 00:04:41.360]  Grundlage sind drei Farbsignale, Rot, Grün und Blau, unterschiedlicher Intensität, die in ihrer
+[00:04:41.360 --> 00:04:47.520]  Mischung dann eben die gewünschte Farbe ergeben. Klassisch wurde dadurch ein Elektronenstrahl
+[00:04:47.520 --> 00:04:54.960]  angesteuert, der in einer sogenannten Kartotenstrahl-Röhre Phosphore zum Leuchten gebracht hat und damit
+[00:04:54.960 --> 00:05:01.600]  die bunten Bildpunkte erzeugte. Moderne LCD oder TFT-Displays arbeiten stattdessen mit einer
+[00:05:01.600 --> 00:05:07.200]  Hintergrundbeleuchtung und farbigen Filtern, die je nach Darzustellen der Farbe mehr oder weniger
+[00:05:07.200 --> 00:05:12.160]  durchlässig sind. Das Grundprinzip von drei Signalströmen für die drei Grundfarben,
+[00:05:12.160 --> 00:05:16.840]  Rot, Grün und Blau, ist auch in den modernen, mittlerweile digitalisierten Schnittstellen
+[00:05:16.840 --> 00:05:22.400]  erhalten geblieben. Der Signalstrom sorgt dafür, dass die einzelnen Bildpunkte zeilenweise immer
+[00:05:22.400 --> 00:05:27.880]  wieder aufgefuscht werden, zum Beispiel mit einer Bildwiederholsequenz von 60 Hertz, also 60 mal
+[00:05:27.880 --> 00:05:34.600]  in der Sekunde. Der Monitor Controller enthält dazu einen Bildspeicher mit dem aktuellen,
+[00:05:34.600 --> 00:05:39.880]  anzuzeigenden Bild, der bei jeder Bildänderung neu gefüllt werden muss und ansonsten in der
+[00:05:39.880 --> 00:05:42.520]  Bildwiederholsequenz einfach immer wieder ausgelesen wird.
+[00:05:42.520 --> 00:05:51.320]  Einen Bildspeicher kann man im Grundsatz auch in einem Textmode betreiben,
+[00:05:51.320 --> 00:05:57.600]  was früher auch häufig gemacht wurde. Er würde dann halt nur die 25 mal 80 anzuzeigenden
+[00:05:57.600 --> 00:06:05.800]  Zeichen und ihre visuellen Attribute wie Farbe, Größe, Schriftart enthalten, wobei jedes Zeichen
+[00:06:05.800 --> 00:06:11.320]  dann intern in das entsprechende Pixelmuster gewandelt wird. Heutzutage wird typischerweise nur
+[00:06:11.320 --> 00:06:16.760]  der Grafikmode verwendet, das heißt der Bildspeicher enthält eben einfach Farbe und Intensität je Pixel.
+[00:06:16.760 --> 00:06:25.680]  Nun also nochmal eine kurze Zusammenfassung der Aufgaben eines Gerätekontrollers.
+[00:06:25.680 --> 00:06:35.840]  Gerätekontroller enthalten die Ansteuerungslurik für das jeweilige Gerät, also bei einer klassischen
+[00:06:35.840 --> 00:06:41.120]  Platte sorgen sie zum Beispiel für die Impulse für die Armbewegung und bei einem klassischen
+[00:06:41.120 --> 00:06:45.800]  Bildschirm würden sie die Impulse für den Elektronenstrahl erzeugen und auch bei einem
+[00:06:45.800 --> 00:06:51.520]  modernen Monitor dafür sorgen, dass die Signalfolge die richtigen Pixel ansteuert.
+[00:06:51.520 --> 00:06:58.120]  Darüber hinaus enthalten Controller häufig Pufferbereiche für Informationen, ein Plattenkontroller
+[00:06:58.120 --> 00:07:02.280]  also zum Beispiel ein Puffer für einen oder auch mehrere gelesenen Plattenblöcke,
+[00:07:02.280 --> 00:07:07.720]  ein Monitorkontroller eben den Bildspeicher für die regelmäßige Aufrischung des angezeigten Bildes
+[00:07:07.720 --> 00:07:18.160]  und ein Tastaturkontroller enthält häufig einen sogenannten UART Universal Asynchronous
+[00:07:18.160 --> 00:07:23.440]  Receiver Transmitter. Dabei handelt es sich praktisch um einen parallel seriell Wandler für
+[00:07:23.440 --> 00:07:28.760]  serielle Schnittstellen wie eben eine Tastaturschnittstelle. Das eingegebene Zeichen wird also seriell
+[00:07:28.760 --> 00:07:34.400]  von dem Controller entgegengenommen in dieses Schieberregister reingeladen und dann parallel
+[00:07:34.400 --> 00:07:41.880]  über den Systembus Richtung Hauptspeicher gesendet, sobald der Tastatur Puffer ausgelesen wird.
+[00:07:41.880 --> 00:07:50.920]  Kontrolle enthalten einen eigenen Prozessor, der mehr oder weniger mächtig ist und auch
+[00:07:50.920 --> 00:07:56.200]  unabhängig von der CPU Aufträge abarbeiten kann. Sie enthalten normalerweise ein Gerätregister,

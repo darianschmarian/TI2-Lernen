@@ -1,0 +1,805 @@
+﻿[00:00:00.000 --> 00:00:13.560]  Über Rechnernetze und da geht es eben jetzt darum, wir hatten schon gesprochen im Munichs Umfeld,
+[00:00:13.560 --> 00:00:21.600]  werden Prozesse auf Endsysteme typischerweise mithilfe von Sockets adressiert und da hatte ich
+[00:00:21.600 --> 00:00:27.320]  auch schon kurz gesagt, haben wir im Prinzip zwei Bestandteile, einmal die Adresse des Empfängersystems
+[00:00:27.320 --> 00:00:32.960]  und dann eben eine sogenannte Portnummer, die den Betriebssystem auf dem betreffenden System
+[00:00:32.960 --> 00:00:40.600]  hilft, dann den entsprechenden Prozess, der auf diesem sogenannten Port lauscht zu finden. Und ein
+[00:00:40.600 --> 00:00:45.000]  großes Problem aus dem Bereich der Rechnernetze ist, dass dieses Empfängersystem jetzt überhaupt
+[00:00:45.000 --> 00:00:52.160]  erst einmal gefunden werden muss anhand dieser weltweit eindeutigen Adresse. Und auf der Basis
+[00:00:52.160 --> 00:00:59.080]  möchte ich dann ein paar weitere Probleme ansprechen oder Herausforderungen, die zu adressieren sind,
+[00:00:59.080 --> 00:01:10.000]  wenn Anwendungen miteinander eben systemübergreifend reden wollen. Also ich kann jetzt im Rahmen
+[00:01:10.000 --> 00:01:16.720]  dieser Veranstaltung in diesem Modul nur einen relativ kleinen und oberflächlichen Überblick
+[00:01:16.720 --> 00:01:24.360]  geben für diejenigen unter euch, die das verstärkt interessiert. Noch mal ein kleiner Hinweis darauf,
+[00:01:24.360 --> 00:01:31.480]  dass im Sommersemester es wieder eine Lehrveranstaltung speziell zu dem Thema Rechnernetze
+[00:01:31.480 --> 00:01:42.960]  geben wird, wo ich dann diese Themen vertiefe. So, um eben Informationen zu übertragen, das
+[00:01:42.960 --> 00:01:48.800]  hatten wir hier in diesem Rahmen auch schon kürz, schon immer mal wieder angesprochen, muss ich eine
+[00:01:48.800 --> 00:01:57.920]  Kodierung finden, die jetzt zum Beispiel sagt, wann in meiner Anwendung ein Bit 0 sein soll und
+[00:01:57.920 --> 00:02:04.600]  wann es 1 sein soll. Und diese Informationen dann über ein geeignetes Medium übertragen. Im
+[00:02:04.600 --> 00:02:11.800]  Moment übertrage ich mithilfe von Luftdruck. Also Schall ist eben, dass die Luft in Schwingungen
+[00:02:11.800 --> 00:02:18.480]  versetzt wird. Wir machen das typischerweise, wenn wir über Rechnernetze sprechen, entweder über
+[00:02:18.480 --> 00:02:25.960]  gute elektrische Leiter, wie zum Beispiel Kupferkabel, womit Hilfe von elektrischen Strömen oder
+[00:02:25.960 --> 00:02:32.320]  Spannungen eine Frequenz, eine Abfolge von irgendwelchen Schwingungen erzeugt wird, die dann auf
+[00:02:32.320 --> 00:02:40.120]  der anderen Seite als 0 oder 1 repräsentiert werden können. Heute aus verschiedenen Gründen vermehrt
+[00:02:40.120 --> 00:02:46.360]  im Einsatz sind Glasfasern, wo diese Schwingungen dann eben einfach als Form von Lichtwellen
+[00:02:46.360 --> 00:02:51.040]  übertragen werden. Das könnte man sich im einfachsten Fall so vorstellen, dass man sagt,
+[00:02:51.040 --> 00:02:59.440]  Licht an ist eine 1, Licht aus ist eine 0. Wir bekommen etwas größere, etwas höhere Datenübertragungsraten
+[00:02:59.440 --> 00:03:03.880]  hin, wenn man das ein bisschen geschickt macht. Aber theoretisch wäre das natürlich eine Möglichkeit,
+[00:03:03.880 --> 00:03:08.640]  das so zu machen. Und dann aus eigener Erfahrung, wisst ihr, haben wir hier auch schon kurz drüber
+[00:03:08.640 --> 00:03:14.560]  gesprochen, haben wir eben auch elektromagnetische Schwingungen, elektromagnetische Wählen, die
+[00:03:14.560 --> 00:03:20.800]  wir durch die Luft übertragen können, also Funkkommunikation, wie wir sie zum Beispiel im
+[00:03:20.800 --> 00:03:31.320]  WLAN haben. So, immer wieder stellt sich da die Frage, wann haben wir eine 0 und ich habe hier unten
+[00:03:31.320 --> 00:03:39.840]  mal ein Beispiel für eine Folge aus 1 und 0 gezeigt, also nach links oder rechts, das ist bei dieser
+[00:03:39.840 --> 00:03:47.520]  Darstellung gerade einigermaßen egal, haben wir sozusagen einen Zeitstrahl, nehmen wir mal an,
+[00:03:47.520 --> 00:03:53.960]  dass was hier ganz rechts steht, ist das, was zuerst übertragen worden ist. Das heißt,
+[00:03:53.960 --> 00:04:00.160]  also die Zeit würde jetzt sozusagen nach links laufen. Und hier ist eine Kodierung gewählt,
+[00:04:00.160 --> 00:04:09.600]  die verhindern soll, dass zu viele Schwingungen auf dem jeweiligen Medium auftreten. Das hat
+[00:04:09.600 --> 00:04:17.960]  nämlich nach Erfolgen für die Signalqualität und die Art, wie ein Empfänger sehr gut rausrechnen
+[00:04:17.960 --> 00:04:23.160]  kann, was er gerade an 0 und 1 bekommen hat. Und die Kodierung, die jetzt hier gewählt worden ist,
+[00:04:23.160 --> 00:04:32.800]  ist, dass wir einfach einen Zeitraster, das seht ihr angedeutet, an so gestrichelten Linien über
+[00:04:32.800 --> 00:04:37.440]  unseren Zeitstrahl legen, im Prinzip genauso wie wir das bei einem Koordinatensystem haben,
+[00:04:37.440 --> 00:04:41.520]  wo wir sagen an dieser Stelle ist die 1 auf der X-Achse, auf dieser Stelle ist die 2 und so weiter.
+[00:04:41.520 --> 00:04:47.200]  Das machen wir hier mit unserer Zeitachse und sowohl der Sender als auch der Empfänger haben eine
+[00:04:47.200 --> 00:04:52.560]  Uhr, die so genau gehen müssen, dass sie ganz genau wissen, wie lang ist eigentlich dieser
+[00:04:52.560 --> 00:04:57.120]  Abschnitt. Also wann ist sozusagen ein Slot zu Ende und ein Slot in diesem Fall bedeutet ein Bit.
+[00:04:57.120 --> 00:05:04.800]  Wenn also der Signalpegel, wie hier unten angedeutet, sich in einem dieser Slots nicht ändert,
+[00:05:04.800 --> 00:05:10.920]  dann soll das eine 0 bedeuten. Und wenn er sich ändert, dann geht er in diesem Fall eben hoch.
+[00:05:10.920 --> 00:05:17.640]  Das kann man zum Beispiel eben über eine elektrische Spannung. Beim Empfänger symbolisieren ist,
+[00:05:17.640 --> 00:05:22.920]  dass der dann eben feststellt unten sind es vielleicht 0 Volt und oben sind es 3 Volt oder 5 Volt.
+[00:05:22.920 --> 00:05:29.680]  Das wäre eine Möglichkeit das darzustellen im Rechner intern. Und wenn es dann eben diese 5
+[00:05:29.680 --> 00:05:36.720]  Volt sind, dann weiß der Empfänger. Das ist eine 1. Rechts ist nochmal eine andere Variante dargestellt,
+[00:05:36.720 --> 00:05:45.680]  die eine, wo man schon sieht, es sind genauso viele Bits kodiert. Hier wird die Kodierung so gemacht,
+[00:05:45.680 --> 00:05:54.960]  dass wenn eine 0 angezeigt werden soll, dann haben wir hier eine aufsteigende Flanke. Dann geht es also
+[00:05:54.960 --> 00:06:00.640]  vom 0-Pegel auf den 1-Pegel. Und wenn zwei 0en aufeinander folgen, dann bedeutet das es muss
+[00:06:00.640 --> 00:06:05.800]  erst mal wieder runtergehen, bevor es wieder hochgehen kann. Und beinahe 1 wäre es genau umgekehrt.
+[00:06:05.800 --> 00:06:12.440]  Da geht es dann von 1 auf 0. Das ist dann in diesem Fall, wo wir vorher die aufsteigende
+[00:06:12.440 --> 00:06:17.640]  Flanke bei der 0 hatten, geht es wieder runter. Das macht man gerne, weil in der Elektrotechnik
+[00:06:17.640 --> 00:06:24.680]  dadurch Signale sich ein bisschen leichter abgreifen lassen. Dann braucht man auf einmal nicht mehr
+[00:06:24.680 --> 00:06:30.800]  so genaue Uhren beziehungsweise man kann einfach daran erkennen, dass in der Mitte eines Zeitslots
+[00:06:30.800 --> 00:06:36.280]  eben eine entweder aufsteigende oder abfallende Flanke kommt, dann praktisch seine Uhr nachstellen
+[00:06:36.280 --> 00:06:42.120]  kann. Das ist unglaublich nützlich. Und deswegen werden solche Kodierungen in den Rechnernetzen
+[00:06:42.120 --> 00:06:48.120]  bevorzugt, haben aber eben den Nachteil, dass sie höhere Frequenzen erzeugen, weil wir eben,
+[00:06:48.120 --> 00:06:54.160]  wie man hier sieht, ein deutlich unruhigeres Muster haben. Und deswegen wird man faktisch Tricks
+[00:06:54.160 --> 00:07:00.440]  finden, wie man diese linke Kodierung so gestalten kann, dass immer mal wieder eine 1
+[00:07:00.440 --> 00:07:05.440]  eingestreut ist und man dadurch dann eben praktisch mit der aufsteigenden Flanke und
+[00:07:05.440 --> 00:07:10.520]  vielleicht auch der fallenden Flanke, wenn wieder eine 0 kommt, dann die Uhren resyngronisieren kann.
+[00:07:10.520 --> 00:07:14.760]  Dann müssen sie eben über einen bestimmten Zeitraum genau laufen und dann kommt wieder eine 1
+[00:07:14.760 --> 00:07:18.800]  und dann weiß man, aha, hier ist die Mitte oder in diesem Fall, wenn man das so machen würde,
+[00:07:18.800 --> 00:07:25.160]  vielleicht der Anfang eines neuen Zeitslots und kann dann die Sekundenbruchteile, die die Uhr
+[00:07:25.160 --> 00:07:30.760]  ungenau geworden ist, über die Zeit dann einfach korrigieren. Das ist also eine der wesentlichen
+[00:07:30.760 --> 00:07:36.680]  Aufgaben, um den sogenannten BitTact zu erzeugen, so dass Sender und Empfänger ein gemeinsames
+[00:07:36.680 --> 00:07:42.240]  Verständnis davon haben, welche Schwingungen auf der Leitung eigentlich gerade nullen und
+[00:07:42.240 --> 00:07:48.800]  einzeln bedeuten und wie in diesem Beispiel gezeigt dann eben auch wie viele davon. So,
+[00:07:48.800 --> 00:07:56.240]  und was hier schon mehrfach thematisiert worden ist, ist ja, dass wir sobald wir Nachrichten
+[00:07:56.240 --> 00:08:04.520]  über Systeme, die nicht auf demselben Rechner laufen und damit wir praktisch vernachlässigbare
+[00:08:04.520 --> 00:08:12.440]  Nachrichtenlaufzeiten haben, sobald wir Rechnergrenzen überschreiten, haben wir die Situation, dass die
+[00:08:12.440 --> 00:08:17.920]  Zeit, die die Nachricht vom Sender zum Empfänger benötigt, durchaus relevant wird, wer also
+[00:08:17.920 --> 00:08:25.360]  eigentlich nie einen gemeinsamen Zustand zur gleichen Zeit haben, sondern lediglich über Nachrichten
+[00:08:25.360 --> 00:08:31.200]  zwischen den Systemen ein Verständnis dafür schaffen können, welchen Zustand hatte zum
+[00:08:31.200 --> 00:08:36.880]  Beispiel der Sender A, zu dem Zeitpunkt, wo er die Nachricht abgesendet hat und dann würde man die
+[00:08:36.880 --> 00:08:42.880]  Übertragungsmechanismen, die Anwendungen, die man sich da überlegt, so realisieren, dass das
+[00:08:42.880 --> 00:08:50.760]  eben praktisch dieser Versatz mit einbezogen wird und eine Sache, die wir schon gesehen hatten,
+[00:08:50.760 --> 00:08:56.960]  ich kann Synchrone Kommunikation dadurch simulieren, indem ich mit diesen Asymchronen Nachrichten
+[00:08:56.960 --> 00:09:03.920]  eben einfach die eigentliche Nachricht und die Bestätigung dazu dann kombiniere und dann zumindest
+[00:09:03.920 --> 00:09:08.840]  der Empfänger der Bestätigung, also der, der eigentlich die Information ursprünglich loswerden
+[00:09:08.840 --> 00:09:15.440]  wollte, beim Empfang der Bestätigung weiß, dass B jetzt was bekommen hat, vielleicht auch darauf
+[00:09:15.440 --> 00:09:23.400]  reagiert hat und somit wieder ein bisschen mehr gemeinsamer Zustand, zumindest für einen bestimmten
+[00:09:23.400 --> 00:09:28.600]  Zeitraum für ein bestimmtes Intervall dann hergestellt ist. So und was aber dummerweise passiert
+[00:09:28.600 --> 00:09:33.680]  und wo jedes Protokoll, also jede Verabredung darüber wie Nachrichten und Rechnernetzen
+[00:09:33.680 --> 00:09:39.080]  übertragen werden, darauf eingehen muss und reagieren können muss, ist, dass bei einer
+[00:09:39.080 --> 00:09:44.960]  Übertragung natürlich auch Fehler passieren können. Zum Beispiel durch Störstrahlung,
+[00:09:44.960 --> 00:09:49.320]  wir haben eine schlecht abgeschirmte Mikrowelle direkt neben unserem WLAN-Axispoint stehen
+[00:09:49.320 --> 00:09:55.840]  und da geht dann vielleicht mal eine ganze Nachricht verloren, das ist jetzt angedeutet oder es werden
+[00:09:55.840 --> 00:10:03.000]  auch einfach nur einzelne Bits dadurch umgekippt, also aus einer 0 wird eine 1 oder aus einer 1
+[00:10:03.000 --> 00:10:08.760]  wird eine 0, das ist normalerweise, weil alle Bits in einer Nachricht eine Bedeutung haben,
+[00:10:08.760 --> 00:10:15.800]  problematisch. Wenn man jetzt ein codiertes Bild überträgt, dann ist das vielleicht nicht so
+[00:10:15.800 --> 00:10:22.760]  schlimm, weil dann vielleicht ein Pixel eine ganz minimal andere Farbe hat oder in einem Sprachstrom
+[00:10:22.760 --> 00:10:27.680]  dann vielleicht mal eine Silbe, ein kleines bisschen undeutlicher wird, was das menschliche Ohr
+[00:10:27.680 --> 00:10:32.720]  wahrscheinlich überhaupt nicht hört, aber wenn wir eine Datei übertragen, vielleicht mit einem
+[00:10:32.720 --> 00:10:38.320]  Programm da drin oder mit einer Kontonummer oder ähnliches, da ist dann schon relevant,
+[00:10:38.320 --> 00:10:42.920]  ob da eine 0 oder eine 1 gestanden hat und deswegen haben wir typischerweise eben auch
+[00:10:42.920 --> 00:10:48.400]  Mechanismen, je nachdem ob die Anwendungen diese Information als so wichtig ansieht,
+[00:10:48.400 --> 00:10:55.480]  dass Bitkipper gar nicht auftauchen dürfen, dann eben umgeht und wie wir spätestens in der
+[00:10:55.480 --> 00:11:01.600]  Veranstaltung Rechnernetze dann auch sehen werden, vielleicht komme ich in dem Rahmen dieses Semesters
+[00:11:01.600 --> 00:11:10.040]  in T2 auch noch dazu, ist es zum Beispiel so, dass bei der Information, die in einem IP-Paket,
+[00:11:10.040 --> 00:11:16.320]  also der Basis der Datenübertragung im Internet, in dem Header, der zum Beispiel die
+[00:11:16.320 --> 00:11:22.000]  Adressdaten enthält, Senderadresse und Empfängeradresse, ein Bit umgekippt ist,
+[00:11:22.000 --> 00:11:25.920]  dann wird das ganze Paket verworfen, denn dann weiß man ja gar nicht mehr zum Beispiel,
+[00:11:25.920 --> 00:11:33.640]  ob das der richtige Empfänger bekommen hat. So das ist schon sehr wichtig. Man kann da natürlich
+[00:11:33.640 --> 00:11:39.360]  Informationen mitsenden, um das überhaupt zu erkennen, weil ich als Empfänger einen Bit ja nicht
+[00:11:39.360 --> 00:11:44.520]  ansehe, ob das eigentlich null oder ein sein sollte, das heißt der Sender muss noch eine bestimmte
+[00:11:44.520 --> 00:11:51.640]  Redundanz mit senden. Da haben wir einfache mathematische Formeln, mit denen man das machen
+[00:11:51.640 --> 00:11:57.680]  kann, also praktisch eine Polinomdivision könnte man ausführen, als Prüfsumme. Das Ergebnis wird
+[00:11:57.680 --> 00:12:03.760]  dann mitgeschickt. Der Empfänger macht auf den gleichen Daten diese Rechnungen auch noch mal und die
+[00:12:03.760 --> 00:12:08.720]  Rechnungen sind eben so angelegt, dass eine bestimmte Anzahl an Fehlern in der Nachricht damit
+[00:12:08.720 --> 00:12:15.360]  erkannt werden könnte. Also erkennt das zum Beispiel beim Banking, wenn ihr Bankgeschäfte macht
+[00:12:15.360 --> 00:12:20.720]  in der I-Bahn, da kommt ja erst so ein Länderkot, zwei Ziffern und dann kommt eine zweistellige Zahl,
+[00:12:20.720 --> 00:12:26.240]  das ist dort die Prüfsumme anhand der man erkennt, ob die anschließenden Zeichen für
+[00:12:26.240 --> 00:12:33.400]  Identifikation der Bank und des Kontros bei dieser Bank dann eben eine bestimmte Anzahl an
+[00:12:33.400 --> 00:12:43.160]  Bitfehlern, an Fehlern aufgetreten ist oder nicht. Diese Summen, diese Berechnungen sind so angelegt,
+[00:12:43.160 --> 00:12:50.560]  dass man jetzt nicht beliebig viele Fehler erkennen kann und da es zum Beispiel diese Prüfsumme,
+[00:12:50.560 --> 00:12:57.640]  die über eine I-Bahn gebildet wird, deutlich besser qualitativ als zum Beispiel das, was wir
+[00:12:57.640 --> 00:13:03.480]  bei IP-Paketen über den Header berechnen, denn dort geht man davon aus, dass die Anwendungen,
+[00:13:03.480 --> 00:13:08.960]  die da drauf sitzen, eine ähnliche Berechnung nochmal machen werden und spätestens das Protokoll
+[00:13:08.960 --> 00:13:13.880]  TCP, das ich hier schon angesprochen habe, macht das nämlich und deswegen haben wir da sozusagen
+[00:13:13.880 --> 00:13:22.680]  mehrfach Prüfsummen, die unsere Fehlerfreiheit absichern sollen. So, dann ist noch die Frage,
+[00:13:22.680 --> 00:13:28.840]  was macht man? Ich habe gesagt, wenn ein Im-Header eines IP-Pakets so ein Bitgipper erkannt worden
+[00:13:28.840 --> 00:13:34.560]  ist, dann wird es beim Spitz, ist es beim Empfänger einfach weggeworfen und die Abhilfe,
+[00:13:34.560 --> 00:13:40.440]  die einzige Abhilfe, die wir haben, in diesem Fall ist, dass der Sender die Nachricht wiederholen
+[00:13:40.440 --> 00:13:47.600]  muss und würde dann eben praktisch nochmal das Gleiche schicken und da muss man gucken,
+[00:13:47.600 --> 00:13:54.560]  wie findet man das heraus? Entweder muss das Empfänger-System sagen, hier war was verkehrt,
+[00:13:54.560 --> 00:13:59.240]  mit der Nachricht kann ich nichts anfangen, schickt nochmal solche Mechanismen gibt es,
+[00:13:59.240 --> 00:14:06.600]  oder was wir dann eben auch bei diesem besagten Protokoll TCP zusätzlich noch haben, ist,
+[00:14:06.600 --> 00:14:13.200]  dass wenn gar keine Bestätigung kommt oder in diesem Fall nicht gebraucht wird, dass der Sender
+[00:14:13.200 --> 00:14:18.000]  sich nur ur stellt und wenn er innerhalb einer bestimmten Zeit nichts gehört hat, dann schickt
+[00:14:18.000 --> 00:14:22.320]  er das Paket nochmal, weil er dann davon ausgehen muss, dass auch die Bestätigung natürlich
+[00:14:22.320 --> 00:14:26.560]  verloren gegangen sei. Die Situation haben wir hier oben, also es könnte ja sein, dass die
+[00:14:26.560 --> 00:14:33.760]  Nachricht angekommen ist, aber der Fehler Bitgipper, was auch immer bei der Bestätigung passiert ist
+[00:14:33.760 --> 00:14:39.680]  und deswegen weiß ein Sender nie, wenn er gar nichts hört, ist meine Nachricht nicht angekommen
+[00:14:39.680 --> 00:14:44.360]  oder ist die Bestätigung zu dieser Nachricht nicht angekommen, das heißt also die Systeme
+[00:14:44.360 --> 00:14:52.560]  müssen das entsprechend auch mit berücksichtigen. Dann haben wir die Situation, dass der Sender
+[00:14:52.560 --> 00:15:00.320]  viel schneller und stärker senden kann als der Empfänger verarbeiten, das kann das adressierte
+[00:15:00.320 --> 00:15:05.240]  Endsystem sein, das kann aber auch Netzknoten sein, das einfach nur Nachrichten weiterleiten soll und
+[00:15:05.240 --> 00:15:12.640]  so ein Netzknoten hat natürlich viele potenzielle Sender, die da dran hängen und die dann eben
+[00:15:12.640 --> 00:15:18.800]  diesen Netzknoten überlasten können und das muss normalerweise berücksichtigt werden und ein
+[00:15:18.800 --> 00:15:24.400]  Mechanismus jetzt gegen die Überlastung des Endsystems wäre die sogenannte Flusskontrolle,
+[00:15:24.400 --> 00:15:31.040]  wo das Endsystem dann explizit sagen kann, bitte erst mal nicht senden, ich muss meinen Backlock
+[00:15:31.040 --> 00:15:37.040]  abarbeiten und dann irgendwann eine Nachricht schickt, jetzt kann es weitergehen oder aber wir
+[00:15:37.040 --> 00:15:42.440]  machen das so, dass wenn der Sender sowieso Bestätigungen senden muss, dann kann er die
+[00:15:42.440 --> 00:15:50.680]  natürlich ein bisschen herauszögern, so wie wenn wir ein Telefongespräch führen und mein
+[00:15:50.680 --> 00:15:56.240]  Gegenüber schreibt jetzt irgendwie mit und hat dann irgendwie so Äußerungen, die mir als
+[00:15:56.240 --> 00:16:01.160]  sendenden signalisieren, ich muss mal ein bisschen langsamer reden, weil der Mensch ist noch gerade
+[00:16:01.160 --> 00:16:08.600]  am schreiben, das hatten wir im Betriebssystem Kontext auch schon gesehen, als es um Terminals
+[00:16:08.600 --> 00:16:12.960]  ging, also die Parameter, die man zum Beispiel für seinen Shell-Prozess einstellen kann,
+[00:16:12.960 --> 00:16:21.160]  das ging ja mit dem Kommando STTY, da gab es ja auch ein Parameter für die Flusskontrolle,
+[00:16:21.160 --> 00:16:25.560]  das kommt noch aus der Zeit, als man eben wirklich Tastatur und Bildschirmen hatte,
+[00:16:25.560 --> 00:16:31.480]  dann langes Kabel und dann war da hing da der Großrechner dran und diese Kommunikation
+[00:16:31.480 --> 00:16:38.520]  funktionierte ja genau wie das, was hier auf der Grafik zu sehen ist, wo wir eben auch den
+[00:16:38.520 --> 00:16:44.080]  quasi Großrechner mit seinen vielen angeschlossenen Terminals dann eben nicht überlasten durften und
+[00:16:44.080 --> 00:16:51.000]  deswegen auch so ein bisschen Flusskontrolle machen konnten. So dann hatte ich gesagt Empfängersystem
+[00:16:51.000 --> 00:16:59.640]  auffinden, das ist typischerweise auf der Ebene, die wir im Moment betrachten, das Internetprotokoll,
+[00:16:59.640 --> 00:17:05.080]  weil wir auf Empfänger im Internet schauen, das kann man im Prinzip natürlich auch auf andere
+[00:17:05.080 --> 00:17:12.120]  Szenarien anwenden, wenn wir zum Beispiel über Kabel mehrere Ethernetz miteinander verkoppeln
+[00:17:12.120 --> 00:17:18.840]  oder wenn wir im Heimnetz haben wir einen Access Point, über den wir mit unseren verschiedenen
+[00:17:18.840 --> 00:17:28.680]  Geräten reden, aber dann hat der ja auch ein paar Buchsen hinten dran, wo wir dann eben auch Kabel
+[00:17:28.680 --> 00:17:34.880]  einstecken können und da muss natürlich auch dieser Übergang von im WLAN wird etwas gesendet zu
+[00:17:34.880 --> 00:17:39.720]  den überkabel angeschlossenen Geräten, weil wegen Drucker oder Smart TV geschaffen werden und
+[00:17:39.720 --> 00:17:45.800]  die muss man dann entsprechend auch finden können. Also das System, was Access Point und so
+[00:17:45.800 --> 00:17:51.120]  genannte Ethernet switcht gleichzeitig ist, das muss natürlich wissen, ist mein Empfänger jetzt
+[00:17:51.120 --> 00:17:56.600]  über Kabel angebunden und wenn ja, an welcher Buchse oder eben über WLAN und das bedeutet eben
+[00:17:56.600 --> 00:18:04.000]  auch, dass es da entsprechende Mechanismen geben muss und ganz oft haben wir es eben nicht so,
+[00:18:04.000 --> 00:18:08.840]  dass wir zwischen jedem potenziellen Sender und Empfänger einfach ein Kabel ziehen können,
+[00:18:08.840 --> 00:18:14.520]  selbst im Heimnetz machen wir das nicht mehr, dann hätten wir zu viele Leitungen, die man haben muss,
+[00:18:14.520 --> 00:18:23.720]  also diese vollständige Vermaschung werden wir eher selten vorfinden. Das mag in Hochleistungsrechen
+[00:18:23.720 --> 00:18:30.640]  Zentren, wo wir viel Ausfallsicherheit und sehr kurze Wege brauchen, mal passieren. In allgemeinen
+[00:18:30.640 --> 00:18:36.960]  Netzen, über die wir sprechen, eher selten, was wir zum Beispiel haben könnten im Heimnetz,
+[00:18:36.960 --> 00:18:42.080]  wo in der Mitte eben dieser besagte Access Point mit eingebautem Switch ist, da haben wir dann
+[00:18:42.080 --> 00:18:46.760]  vielleicht so eine Art Stern-Tropologie, also einen Knoten in der Mitte, der dafür sorgt,
+[00:18:46.760 --> 00:18:53.840]  dass alle Systeme miteinander gekoppelt sind und sich auffinden können. Vielleicht, wenn wir
+[00:18:53.840 --> 00:18:59.600]  ein etwas komplexeres Netz haben, wie es dann in kleineren Büros oder vielleicht auch, wenn ihr
+[00:18:59.600 --> 00:19:05.400]  in der WG-Seit mal sein kann, dass wir dann eben mehrere dieser Vermittlungsknoten zusammen
+[00:19:05.400 --> 00:19:13.160]  stöpseln, vielleicht eben noch ein zweites WLAN Access Point, der dann eben eine Nebenwohnung
+[00:19:13.160 --> 00:19:18.920]  anschließt oder ähnliches. Man spricht dann von einer Baumtopologie, wenn man an diesem
+[00:19:18.920 --> 00:19:24.240]  zentralen Knoten das Ganze aufhängen würde, dann bekäme man ja genau diese Datenstruktur,
+[00:19:24.240 --> 00:19:33.080]  die wir in der Informatik als Baum bezeichnen. Dann gerade in Installationen wie zum Beispiel
+[00:19:33.080 --> 00:19:40.600]  Forschungseinrichtungen oder ähnlichem kann man und hat man früher sehr viel Topologien als Ring
+[00:19:40.600 --> 00:19:47.080]  angelegt, wo wir eigentlich eine zyklische Verkettung haben und auf der Ebene die Protokolle
+[00:19:47.080 --> 00:19:53.600]  auch, also die Weiterleitungsm Mechanismen so ausgelegt waren. Das klar war, jeder Knoten ist
+[00:19:53.600 --> 00:20:02.600]  adressierbar, wenn ein Datenpaket, das ein Sender, meinetwegen A, aussendet und das dann einfach an
+[00:20:02.600 --> 00:20:08.920]  die nächste Station in diesem Ring übergibt und diese Station in diesem Fall B stellt fest,
+[00:20:08.920 --> 00:20:14.240]  ich bin gar nicht der adressierte Empfänger, dann leitet sie es eben auch weiter und dann wurde
+[00:20:14.240 --> 00:20:19.440]  meinetwegen die Station D adressiert, das ist der Empfänger und um die Bestätigung dann an
+[00:20:19.440 --> 00:20:25.960]  den Sender zurückzusenden, würde die Bestätigung einfach in dem Ring weiter gesendet. Das ist
+[00:20:25.960 --> 00:20:31.760]  eine Möglichkeit, wie man damit umgehen kann. Er hat natürlich auch Nachteile, wenn eine dieser
+[00:20:31.760 --> 00:20:35.880]  Verbindungen ausfällt, ist unser Ring nicht mehr geschlossen und dann funktioniert dieser
+[00:20:35.880 --> 00:20:43.600]  ganze Mechanismus nicht mehr und deswegen werden zum Beispiel in der Praxis dann ja Doppelringe
+[00:20:43.600 --> 00:20:47.640]  gemacht, wo man dann praktisch auch noch eine Rückrichtung hätte. Wenn die eine Richtung
+[00:20:47.640 --> 00:20:52.280]  ausfällt, dann kann man die andere Richtung noch benutzen oder eben Optimierung hat,
+[00:20:52.280 --> 00:20:57.000]  dass vielleicht Empfänger auf etwas kürzeren Wegen erreichbar sind und so werden alle diese
+[00:20:57.000 --> 00:21:03.600]  Topologien so ein bisschen darauf abgeklopft, welche Vor- und Nachteile haben sie. Eine Sache,
+[00:21:03.600 --> 00:21:09.360]  die relativ früh in der Rechnernetzephase eingeführt worden ist, ist die sogenannte
+[00:21:09.360 --> 00:21:15.520]  Bustopologie und das Wort kommt ja auch in den Betriebssystemen und in den Rechnerarchitekturen
+[00:21:15.520 --> 00:21:21.840]  immer wieder vor, wenn man praktisch ein verbindendes Kabel hat, so wie ein Linienbus, der
+[00:21:21.840 --> 00:21:27.360]  eben von Haltestelle zu Haltestelle fährt und dann wird praktisch ja die Leute haben, die da
+[00:21:27.360 --> 00:21:32.120]  einsteigen können oder die Haltestellen sind vielleicht die angeschlossenen Stationen und
+[00:21:32.120 --> 00:21:42.040]  diese Busse sind elektrisch, das ist normalerweise ein Kupferkabel, so beschaffen, dass wenn eine
+[00:21:42.040 --> 00:21:48.480]  Station sendet, dann breitet sich das Signal eben über diesen kompletten Bus aus. Es sind so kleine
+[00:21:48.480 --> 00:21:53.000]  Terminierungen links und rechts am Ende dieses Buses gemacht, die brauchte man auch eben als
+[00:21:53.000 --> 00:21:59.880]  elektrischen Widerstand, damit das Signal nicht reflektiert wird und dann entsprechend praktisch
+[00:21:59.880 --> 00:22:04.360]  alle normal sehen und vor allen Dingen sich nicht selber überlagert, denn dann kann es passieren,
+[00:22:04.360 --> 00:22:10.400]  dass wir dadurch Störungen haben und das Signal bei den Empfängern nicht mehr sauber ankommt und
+[00:22:10.400 --> 00:22:15.640]  dadurch, dass man eben jetzt einen, sozusagen ein Broadcast Medium hat, geteiltes Medium,
+[00:22:15.640 --> 00:22:21.320]  an das bei dem alle lauschen können, würde man eben sehr leicht alle Stationen erreichen können
+[00:22:21.320 --> 00:22:27.200]  und dann schreibt man in das Datenpaket rein, man wegen Empfängerstationen, die ist gemeint und
+[00:22:27.200 --> 00:22:33.440]  würde dann entsprechend die Daten bekommen, alle anderen sehen die theoretisch auch und eine
+[00:22:33.440 --> 00:22:37.240]  wichtige Sache ist natürlich ihr seht, die Anschlussleitungen sind auch unterschiedlich
+[00:22:37.240 --> 00:22:42.760]  lang, das ist absichtlich so gezeichnet, auch hier muss man wieder die Signallaufzeiten,
+[00:22:42.760 --> 00:22:49.960]  die ja auch im Kupferkabel endlich sind, also die Elektronen, die da angeregt werden, um die
+[00:22:49.960 --> 00:22:56.520]  Impulse weiterzugeben, die bewegen sich eben auch nur mit endlicher Geschwindigkeit, muss man
+[00:22:56.520 --> 00:23:03.040]  natürlich in solchen Mechanismen Vorkehrungen treffen, das nicht alle gleichzeitig auf die Idee kommen
+[00:23:03.040 --> 00:23:09.800]  zu senden und dadurch ihre Signale zu überlagern, beziehungsweise wenn das passiert, alle ihr
+[00:23:09.800 --> 00:23:14.520]  senden wiederum einstellen und dann aber nicht sagen jetzt ist das Medium wieder frei und sie
+[00:23:14.520 --> 00:23:18.880]  senden sofort wieder, dann wird es wieder eine Kollision geben, sondern dann natürlich manche
+[00:23:18.880 --> 00:23:24.120]  sich zurücknehmen und sagen ich warte jetzt ein bisschen länger und wenn da nichts passiert ist,
+[00:23:24.120 --> 00:23:29.040]  dann bin ich mal dran, also so wie man das an einem Konferenztisch hätte, weil man jetzt kein
+[00:23:29.040 --> 00:23:35.480]  spezielles Redeprotokoll mit melden hat und alle fangen auf einmal an zu reden, dann wird es höfliche
+[00:23:35.480 --> 00:23:40.120]  Menschen geben, die ein bisschen länger gucken, spricht jetzt jemand anders gerade und wenn dann
+[00:23:40.120 --> 00:23:46.720]  stille ist, dann fängt derjenige an, der denkt jetzt bin ich dran und diese Mechanismen werden in
+[00:23:46.720 --> 00:23:55.160]  diesen Topologien entsprechend angewendet und das werden wir tatsächlich auch dort, wo gar nicht
+[00:23:55.160 --> 00:24:01.200]  mehr ein Kupferkabel zugrunde liegt, immer wieder finden, also zum Beispiel auch im WLAN wird
+[00:24:01.200 --> 00:24:08.040]  zumindest an einer Stelle ein ähnliches Verfahren angesendet, wo nämlich die Stationen erst mal
+[00:24:08.040 --> 00:24:13.960]  anfragen darf ich was senden und das könnten theoretisch ja auch alle Stationen gleichzeitig tun
+[00:24:13.960 --> 00:24:19.840]  und dann könnte es eben auf dem Funkkanal über den diese Anfrage geschickt wird entsprechend
+[00:24:19.840 --> 00:24:25.880]  diese Überlagerungen geben und insofern haben wir eine Situation. Funk ist typischerweise so,
+[00:24:25.880 --> 00:24:32.040]  wir könnten natürlich immer zwei Stationen direkt miteinander reden lassen, aber ganz typisch ist,
+[00:24:32.040 --> 00:24:38.360]  dass wir die Situation haben eine Station sendet, alle anderen hören das, weil wir ja eine
+[00:24:38.360 --> 00:24:44.960]  Ausbreitung über typischerweise die Luft haben und ganz oft gibt es in so einem Funknetz eine
+[00:24:44.960 --> 00:24:53.360]  ausgezeichnete Station, den Access Point, der dann auch noch ganz oft eine Anbindung an größere
+[00:24:53.360 --> 00:24:59.640]  Netze, meistens das Internet über vielleicht ein Heimnetz oder ein Laburnetz in diesem Fall über
+[00:24:59.640 --> 00:25:06.480]  unser Campusnetz schafft. Und Funknetze mit einem Narkoppel natürlich auch gerade schon
+[00:25:06.480 --> 00:25:11.920]  angedeutet kann man natürlich auch, indem man einen Access Point hat, der das was er über Funk
+[00:25:11.920 --> 00:25:17.360]  empfängt dann eben vielleicht auch an andere Stationen über Funk weiter gibt. So das kann
+[00:25:17.360 --> 00:25:24.640]  logisch passieren, dass der wirklich ein Datenpaket empfängt, guckt ist das in Ordnung und es dann
+[00:25:24.640 --> 00:25:29.680]  erst weiter schickt oder ein sogenannte Repeater, der einfach nur das Funksignal verstärkt und
+[00:25:29.680 --> 00:25:33.760]  gar nicht darauf guckt ob da überhaupt schon Bitkipper waren und das Sinn macht das jetzt
+[00:25:33.760 --> 00:25:41.440]  weiter zu verteilen. So und genau die gleiche Art, nämlich elektromagnetische Strahlung,
+[00:25:41.440 --> 00:25:47.840]  haben wir auch, wenn wir im Weltraum einen Satelliten haben. Da ist die Funkkommunikation
+[00:25:47.840 --> 00:25:53.000]  typischerweise kleines bisschen anders. Da haben wir nämlich normalerweise eine Bodenstation,
+[00:25:53.000 --> 00:25:59.680]  die sendet an diesen Satelliten. Das ist im Prinzip Richtfunk, die muss dann ihre Sendeantenne
+[00:25:59.680 --> 00:26:07.040]  entsprechend ausrichten, dass da ein gut gebündelter Strahl in der Empfangsparabolantenne
+[00:26:07.040 --> 00:26:11.360]  dieses Satelliten ankommt, Parabolantenne, weil man dann eben einfach einen großen Spiegel hat
+[00:26:11.360 --> 00:26:18.320]  und Streustrahlung, die ankommt in dem Fokus dieses Satelliten, wo dann die eigentliche
+[00:26:18.320 --> 00:26:23.800]  Antenne sitzt, dann gebündelt wird. Das kennt ihr auch zum Beispiel vom Satellitenfernsehen, wenn
+[00:26:23.800 --> 00:26:32.800]  ihr mal schaut, diese Satellitenschüsseln, die sind eben leicht gebogen um wie ein Spiegel diese
+[00:26:32.800 --> 00:26:42.040]  Funk-Elektromagnetische Strahlung einzufangen und in ihrem Fokus dann zu bündeln, damit da besonders
+[00:26:42.040 --> 00:26:48.680]  gute Signale ankommen. Und diese Abstrahlung des Satelliten, der praktisch Dinge empfängt und
+[00:26:48.680 --> 00:26:55.560]  dann anschließend aussendet, kann einen bestimmten Bereich auf der Erde abdecken. Da hängt es
+[00:26:55.560 --> 00:27:02.960]  ein bisschen davon ab, wie hoch über der Erde sich dieser Satellit befindet. Je näher er dran ist,
+[00:27:02.960 --> 00:27:11.120]  desto kleiner, aber dann eben auch besser ausrichtbar ist dieser sogenannte Footprint, also der Fußabdruck.
+[00:27:11.120 --> 00:27:17.400]  Die geostationären Satelliten, die eben zum Beispiel für Fernsehübertragungen verwendet werden,
+[00:27:17.400 --> 00:27:26.080]  die haben eben einen relativ guten Footprint, die können also ungefähr ein Drittel der Erdoberfläche
+[00:27:26.080 --> 00:27:33.960]  ganz grob gerechnet abdecken, sodass man eben auch über weite Bereiche die Signale, die nur
+[00:27:33.960 --> 00:27:43.200]  ein einzelner Satellit ausstrahlt, dann eben auch empfangen kann. Was wir in anderen Situationen
+[00:27:43.200 --> 00:27:50.400]  haben, zum Beispiel wenn wir über das Internet reden, ist oft eine Ansammlung von Netzknoten,
+[00:27:50.400 --> 00:27:55.000]  das können Empfänger oder Senderstationen sein, aber eben auch Stationen, die einfach nur Daten
+[00:27:55.000 --> 00:28:00.840]  weiterleiten, die irgendwelche Verbindungen haben. Also es gibt vielleicht einen, eben unseren Sender A,
+[00:28:00.840 --> 00:28:07.200]  der was an B und an F schicken kann, B wiederum, kann natürlich auch an A zurück schicken, vielleicht
+[00:28:07.200 --> 00:28:14.800]  hat dann aber eben noch Verbindungen zu C und E und so können praktisch immer neue Stationen hinzukommen,
+[00:28:14.800 --> 00:28:24.560]  solange sie nur irgendwie an eine andere Station in dieser Situation angebunden sind und dann haben
+[00:28:24.560 --> 00:28:32.920]  wir irgendein beliebiges Netz und in der Wegewahl müsste man jetzt ausrechnen, wenn ich von einem
+[00:28:32.920 --> 00:28:39.040]  Sender in diesem Fall wiederum A zu einem Empfänger, das ist in diesem Beispiel D kommen möchte, welche
+[00:28:39.040 --> 00:28:46.000]  Wege stehen mir da zur Verfügung und da gibt es eben Wegewahlstrategien, Algorithmen dafür und
+[00:28:46.000 --> 00:28:50.440]  das erste was sie machen ist, dass sie diese Informationen, wie sind eigentlich die Stationen
+[00:28:50.440 --> 00:28:56.240]  miteinander verbunden, in einen sogenannten gerichteten erzüglichen Grafen umwandelt, also eine
+[00:28:56.240 --> 00:29:04.080]  Darstellung, in der man anschließend kürzeste Wege nach dem zum Beispiel nach dem DAXstra Algorithmus
+[00:29:04.080 --> 00:29:11.080]  ausrechnen kann. Also DAXstra hatten wir schon als es um Nebenläufigkeit ging und der hat eben auch
+[00:29:11.080 --> 00:29:18.120]  interessante Algorithmen dann eben zum Beispiel, die wir bei der Wegewahl verwenden, rausgefunden,
+[00:29:18.120 --> 00:29:23.680]  also man könnte zum Beispiel die Anzahl der Kanten, die man traversieren muss, um zum Ziel zu kommen,
+[00:29:23.680 --> 00:29:31.120]  als Metrik nehmen und sagen, der Weg über B und C zu D ist genauso gut wie F und E, das heißt, da
+[00:29:31.120 --> 00:29:35.640]  können wir irgend einen nehmen, aber was wir zum Beispiel nicht machen würden, ist von A nach B
+[00:29:35.640 --> 00:29:42.600]  nach E nach C nach D zu gehen, weil er dann eine Kante mehr hätte, dafür eben diese Darstellung als
+[00:29:42.600 --> 00:29:48.760]  gerichteter erzüglicher Graf. So und das haben wir dann in dem allgemeinen Netz, wo wir dann auch noch
+[00:29:48.760 --> 00:29:54.400]  unterscheiden, dass wir besondere Knoten haben, die sogenannten Router, die vor allen Dingen für die
+[00:29:54.400 --> 00:30:01.400]  Wegewahl und das Weiterleitung von unseren Datenpaketen zuständig sind. Im Internet haben wir
+[00:30:01.400 --> 00:30:08.640]  normalerweise paketorientierte Kommunikation, komme ich gleich noch dazu, was das im Einzelnen
+[00:30:08.640 --> 00:30:15.000]  bedeutet und die dann sozusagen sich untereinander austauschen müssen, um genau diesen Routing-Graf
+[00:30:15.000 --> 00:30:22.560]  anzulegen, um rauszufinden, wenn irgendeine Station hier was sendet, was ist der kürzeste Weg zum
+[00:30:22.560 --> 00:30:32.200]  Ziel? So als kleiner Aufgabe im Tutorium könnt ihr mal überlegen, was sozusagen die starken Seiten
+[00:30:32.200 --> 00:30:38.240]  und die schwachen Seiten dieser verschiedenen Topologien sind und die praktisch zuordnen,
+[00:30:38.240 --> 00:30:42.440]  da kann ich schon mal sagen, es gibt jetzt nicht die eine richtige Lösung, sondern das soll euch
+[00:30:42.440 --> 00:30:50.120]  anregen, einfach über diese verschiedenen Eigenschaften mal so ein bisschen nachzudenken. Ein paar Tipps
+[00:30:50.120 --> 00:30:58.880]  dazu habe ich ja gerade schon gegeben. So, ich hatte gesagt, wir haben die Router, die Pakete
+[00:30:58.880 --> 00:31:04.920]  weiterleiten sollen, das heißt also sie müssen zum einen sich überhaupt erst mal raus überlegen,
+[00:31:04.920 --> 00:31:09.680]  welche Wege kann es geben und in einem solchen Netz, das irgendwie zusammengestöpselt ist,
+[00:31:09.680 --> 00:31:13.600]  weiß natürlich ein Router normalerweise erst mal nicht, wie sieht der Rest der Welt aus,
+[00:31:13.600 --> 00:31:18.000]  sondern sie müssen sich untereinander austauschen und genau diese Informationen,
+[00:31:18.000 --> 00:31:26.640]  die ihnen sagen, wie der Graph aussieht, dann erst einmal aufbauen und anhand dessen mittels der
+[00:31:26.640 --> 00:31:31.360]  verschiedenen Wegewahlalgorithmen, die wir haben, Dykstra war ja ein Beispiel dafür,
+[00:31:31.360 --> 00:31:37.440]  dann ausrechnen, wenn sie ein Paket bekommen und auf die Empfängeradresse gucken, wo muss
+[00:31:37.440 --> 00:31:44.240]  es denn hingerutet werden. So, dieses Routen selber kann man natürlich so machen, dass man sagt,
+[00:31:44.240 --> 00:31:50.240]  wir legen einen Weg fest hier über die verschiedenen Zwischenknoten vom Sender A zum
+[00:31:50.240 --> 00:31:59.080]  Empfänger D und alles, was an Daten jetzt in dieser Übertragung zwischen A und D ausgetauscht werden
+[00:31:59.080 --> 00:32:06.960]  soll, geht entlang dieses Wegs. Das ist das klassische Modell, das wir in der Telefonie lange
+[00:32:06.960 --> 00:32:12.960]  Zeit hatten, die ist natürlich jetzt mittlerweile auch nicht mehr so stark verbindungsorientiert,
+[00:32:12.960 --> 00:32:19.480]  aber das Telefoniemodell ist natürlich immer noch, wir tippen die Telefonnummer ein bzw. tippen
+[00:32:19.480 --> 00:32:26.440]  auf die Telefonnummer in unserem Kontaktbuch und dann wird eine logische Verbindung geschaffen,
+[00:32:26.440 --> 00:32:33.600]  da wird heutzutage vor allen Dingen ein Medienkanal freigeschaltet, also die Signalisierung geht von
+[00:32:33.600 --> 00:32:39.920]  Hop zu Hop, also von Zwischenknoten zu Zwischenknoten bis wir das Ziel gefunden haben und dann wird
+[00:32:39.920 --> 00:32:46.400]  eben dafür gesorgt, dass Mediendaten so direkt wie möglich, also mit möglichst wenig Zwischenstationen
+[00:32:46.400 --> 00:32:54.800]  dann eben auch dort fließen können, während des Telefongesprächs werden eben diese Daten dann
+[00:32:54.800 --> 00:33:02.240]  auch ausgetauscht und besteht derselbe Weg, der wird dann immer genommen und anschließend legt man
+[00:33:02.240 --> 00:33:07.560]  auf und gibt die Ressourcen wieder frei und das bedeutet, diese Information über welche Wege
+[00:33:07.560 --> 00:33:13.440]  wir da jetzt gehen mussten, kann dann verworfen werden und in der frühen Recknernetzezeit hat
+[00:33:13.440 --> 00:33:19.360]  man das Telefonnetz ja auch für die Datenübertragung verwendet und da war es dann eben wirklich so,
+[00:33:19.360 --> 00:33:25.040]  dass man anhand der Telefonnummer zum Zielsystem dann genau diesen Weg aufgebaut hat und dann
+[00:33:25.040 --> 00:33:32.960]  einen Bitstrom hatte entlang des Weges über Audio-Signale, Telefoniesignale, die dann eben
+[00:33:32.960 --> 00:33:38.600]  praktisch ja eine Analogübertragung, die aber digital kodiert wurde, realisiert hat und anschließend
+[00:33:38.600 --> 00:33:45.920]  dann wieder digitale Signale daraus erzeugt hat beim Empfänger und die Alternative, die wir eben
+[00:33:45.920 --> 00:33:53.360]  haben, ist was heute typischerweise in Rechnernetzen ganz überwiegend gemacht wird, außer dort wo
+[00:33:53.360 --> 00:33:58.320]  Netzbetreiber wirklich optimieren wollen und dann eben intern tatsächlich wieder solche Wege
+[00:33:58.320 --> 00:34:06.320]  schalten, dass wir rein logisch über das sogenannte Internetprotokoll, also das Verfahren, dass wir
+[00:34:06.320 --> 00:34:13.800]  für die Kommunikation Nachrichtenpakete über Netzgrenzen hinweg schicken heute verwenden,
+[00:34:13.800 --> 00:34:19.120]  dass in jede Nachricht die Quelladresse und die Zieladresse geschrieben wird, eben die
+[00:34:19.120 --> 00:34:26.280]  Internetadressen, über die wir letztmal auch schon gesprochen haben und dann jeder Netzknoten, der
+[00:34:26.280 --> 00:34:31.080]  für die Wegewahl zuständig ist, anhand seiner Informationen, die er gerade vorliegen hat,
+[00:34:31.080 --> 00:34:38.080]  hat zyklischer gerichteter Graf gucken muss, schicke ich das Paket jetzt über den einen oder
+[00:34:38.080 --> 00:34:44.800]  über den anderen Weg, damit es dann bei der Zielstation ankommt und das hat natürlich auch
+[00:34:44.800 --> 00:34:49.400]  Vorteile, wenn nämlich zum Beispiel der eine Weg ausfällt, dann bleibt der der andere, wenn er
+[00:34:49.400 --> 00:34:54.280]  vielleicht auch ursprünglich schlechter war, aber jetzt der einzige ist, der besteht als
+[00:34:54.280 --> 00:35:00.040]  Umleitung zur Verfügung und wichtig ist nur, dass der Empfänger dann eben alle seine Pakete erhält
+[00:35:00.040 --> 00:35:07.320]  und anhand irgendwelcher zusätzlicher Informationen über die sich dieses Protokoll überhaupt nicht
+[00:35:07.320 --> 00:35:13.600]  kümmert, dann auf spätestens der Anwendungsebene die richtige Reihenfolge wieder herstellen muss
+[00:35:13.600 --> 00:35:18.360]  und gucken muss, sind alle meine Pakete da, darüber hatten wir ja kürzlich letztes beim
+[00:35:18.360 --> 00:35:26.680]  letzten Termin auch schon gesprochen. So, wenn wir solche Netze aufbauen wollen und uns gar nicht
+[00:35:26.680 --> 00:35:33.880]  groß darum kümmern, welche Netztopologie liegt in den eigentlichen Subnetzen, dann haben wir
+[00:35:33.880 --> 00:35:41.080]  eine Netzkopplung, wo unterschiedliche Netzeigenschaften aufeinandertreffen. Ein Beispiel war eben schon
+[00:35:41.080 --> 00:35:48.760]  zu Hause im Heimnetz der Access Point, der das WLAN mit dem Ethernet, das im Prinzip eine
+[00:35:48.760 --> 00:35:55.360]  Baumtopologie hat und klassischerweise genauso eine Bustopologie hatte, wie das hier aufgezeichnet
+[00:35:55.360 --> 00:36:03.640]  ist. Dann haben wir auf einmal dort Adressierungsmechanismen, dort haben wir die Situation, eine
+[00:36:03.640 --> 00:36:10.160]  Station kann etwas senden und das hören dann alle, das heißt, da reicht, dass der Empfänger da
+[00:36:10.160 --> 00:36:16.560]  drin steht, um sofort diese Nachricht zu bekommen. Auf der linken Seite haben wir eine Ringtopologie
+[00:36:16.560 --> 00:36:24.680]  und da müsste eben klar sein, dass Sender dann eben ihre Bestätigung auch anhand dieses in diesem
+[00:36:24.680 --> 00:36:32.280]  Ring weiterschalten und da umständen ist es überhaupt nicht möglich, dass A in seinem Ring
+[00:36:32.280 --> 00:36:38.120]  den Empfänger D überhaupt adressiert, dass es also gar keine Möglichkeit gibt, diese Adresse
+[00:36:38.120 --> 00:36:43.800]  hinzuschreiben. Das wisst ihr, wenn ihr manchmal Post ins Ausland schreibt, dann muss man Adressen
+[00:36:43.800 --> 00:36:49.480]  anders hinschreiben unter Umständen, als wir es hier tun würden oder weitere Informationen hinzufügen.
+[00:36:49.480 --> 00:36:56.680]  Telefonnummern haben manchmal andere Längen oder andere Eigenschaften, als wir es hier haben und
+[00:36:56.680 --> 00:37:03.360]  das ist eine Sache der Sachen, die irgendwie als bei einer Kopplung zwischen diesen beiden
+[00:37:03.360 --> 00:37:08.920]  Netzen berücksichtigt werden muss. Die Station, die diese Kopplung macht, muss offensichtlich beide
+[00:37:08.920 --> 00:37:15.600]  Topologien unterstützen und eben noch immer entscheiden können, aha, wenn wenn A jetzt etwas
+[00:37:15.600 --> 00:37:20.680]  an D sendet, dann muss sich den Netzübergang in das andere Netz schaffen und kann nicht in meinem,
+[00:37:20.680 --> 00:37:27.600]  zum Beispiel, hier Ringen bleiben. So, das haben wir eben in anderen Situationen, also Funknetz und
+[00:37:27.600 --> 00:37:35.120]  das Baumartig aufgebaute Ethernet zu Hause, da hätten wir die Situation und wenn wir irgendwelche
+[00:37:35.120 --> 00:37:43.840]  Weitverkehrsnetze dazwischen haben, dann haben wir eben auch Router. Also ein Beispiel aus eurem
+[00:37:43.840 --> 00:37:51.920]  FunkwLAN zu Hause lockt ihr euch auf einen Rechner in der Uni ein, zum Beispiel im Rahmen dieser
+[00:37:51.920 --> 00:38:00.000]  CTF Challenges, dann kommt an einem Eingangsrouter, Router, weil er eben für die Wegewahl zuständig
+[00:38:00.000 --> 00:38:05.960]  ist, kommen dann eure Datenpakete an und dann muss innerhalb dieser strukturierten, dieses strukturierten
+[00:38:05.960 --> 00:38:12.840]  Netz in der Uni, was eben, wenn man von den paar Funknetzen, die wir hier in den Hörseelen und
+[00:38:12.840 --> 00:38:18.080]  Seminarräumen und so weiter haben, absieht, dann ja auch Kabel gebunden ist, wird dann entsprechend
+[00:38:18.080 --> 00:38:24.600]  die Station aufgefunden, die diese Daten haben soll und dazwischen haben wir ein oder mehr
+[00:38:24.600 --> 00:38:33.960]  Netzprovider, also ihr seid mein wegen bei der SWB als Dienstleister, habt ihr eben auch ein
+[00:38:33.960 --> 00:38:43.160]  Glasfaser, Internetanschluss, dann hätten wir euren, euer DSL Modem, was ihr zu Hause habt,
+[00:38:43.160 --> 00:38:48.840]  was eben auf der einen Seite den WLAN Access Point hat, auf der anderen Seite kommt da dann eben
+[00:38:48.840 --> 00:38:55.600]  einfach irgend eine Glasfaser raus oder wenn es eben kupferbasiert ist, DSL ist dann ein
+[00:38:55.600 --> 00:39:01.200]  Kupferkabel, verschwindet irgendwo in der Wanddose und bei der nächsten Ortsvermittlungsstelle
+[00:39:01.200 --> 00:39:08.000]  und dieser Anbieter SWB hat dann vielleicht einen Vertrag mit der Telekom, dass über die Telekom
+[00:39:08.000 --> 00:39:13.480]  Daten weitergeschickt werden und die wiederum liefert das dann irgendwann an das Deutsche
+[00:39:13.480 --> 00:39:19.280]  Forschungsnetz, an das die Universität angeschlossen ist und die liefert dann das Datenpaket wirklich
+[00:39:19.280 --> 00:39:25.000]  über das interne Campus-Netz aus, das heißt also wir haben wirklich eine Kopplung von vielen
+[00:39:25.000 --> 00:39:31.280]  verschiedenen Netzen mit vielen verschiedenen Betreibern, die untereinander irgendeine Form von
+[00:39:31.280 --> 00:39:38.240]  Verträgen haben, die sicherstellen, dass Daten dann eben auch typischerweise gegen eine gewisse
+[00:39:38.240 --> 00:39:44.040]  Grundgebühr, die man immer wieder zahlen muss, dann weitergeleitet werden. So und an allen
+[00:39:44.040 --> 00:39:50.920]  diesen Kopplungsstellen haben wir Aufgaben, die diese Router zusätzlich übernehmen müssen,
+[00:39:50.920 --> 00:39:59.360]  also zum Beispiel Adressen aufeinander abbilden. In dem internen Funknetz haben wir 48 Bit Adressen,
+[00:39:59.360 --> 00:40:04.040]  wenn ihr das mal eingerichtet habt, dann werdet ihr gesehen haben, dass da irgendwo auf eurem
+[00:40:04.040 --> 00:40:13.600]  Access Point eine sogenannte MAC Adresse steht, die in sechs, als sechs Hexadezimale Bytes ganz
+[00:40:13.600 --> 00:40:19.800]  oft aufgeschrieben wird, dann in Weitverkehrsnetzen, früher waren es eben wirklich Telefonnummern,
+[00:40:19.800 --> 00:40:25.160]  als man dann wirklich diese Wählverbindungen gemacht hat. Heute haben wir das ganz oft,
+[00:40:25.160 --> 00:40:30.440]  dass es logische Verbindungsbezeichner gibt, weil eben ein Betreiber internen Netz Optimierungen
+[00:40:30.440 --> 00:40:35.920]  hat, die dafür sorgen, dass die Daten eines Datenstroms möglichst schnell durch sein Netz
+[00:40:35.920 --> 00:40:43.840]  durchgehen und auf der anderen Seite typischerweise eben auch wieder diese 48 Bit Adressen. Dann haben
+[00:40:43.840 --> 00:40:48.760]  wir eben im Weitverkehrsbereich oft eine Form von Verbindungsorientierung, wie gerade schon
+[00:40:48.760 --> 00:40:55.560]  angedeutet, während wir im Funknetz und auch in den ratgebundenen lokalen Netzen eben oft
+[00:40:55.560 --> 00:41:02.960]  verbindungslos arbeiten. Das heißt also wirklich jedes Paket anhand seiner Adresse weitergeleitet
+[00:41:02.960 --> 00:41:08.720]  wird und nicht anfangs ein Fahrt durch das Netz geschaltet wird und dann anschließend nur noch
+[00:41:08.720 --> 00:41:14.000]  auf diesen Fahrt die Informationen übertragen werden. Und was wir auch noch haben, eine ganz
+[00:41:14.000 --> 00:41:20.760]  wichtige Kennzahl bei Rechnernetzen ist die Datenrate, mit der wir Daten durch dieses Netz
+[00:41:20.760 --> 00:41:29.080]  übertragen können. Das sind im lokalen Netzen. Lange Zeit hatten wir da Größenordnung 100 Megabit
+[00:41:29.080 --> 00:41:35.840]  pro Sekunde, also 100 Millionen Bits pro Sekunde, die übertragen werden. Heute im lokalen Bereich
+[00:41:35.840 --> 00:41:42.520]  mit modernen WLAN Access Points auch ein bisschen höher. Kabel gebunden hat man eben typischerweise
+[00:41:42.520 --> 00:41:48.520]  dadurch, dass es weniger störanfällig ist, deutlich höhere Übertragungsraten, also Kupferkabel,
+[00:41:48.520 --> 00:41:57.520]  ein Gigabit pro Sekunde ist überhaupt heute Standard. Man würde keinen Switch kaufen, also
+[00:41:57.520 --> 00:42:04.240]  kein Gerät, dass das eben kabelgebunden Daten weiterleiten kann, das nicht mindestens ein Gigabit
+[00:42:04.240 --> 00:42:10.960]  pro Sekunde unterstützt. Und bei den Weitverkehrsnetzen haben wir typischerweise sogar noch höhere
+[00:42:10.960 --> 00:42:17.680]  Datenraten. Und auch da sieht man eben, wenn A der Sender ist und B der Empfänger, na ja, dann wird
+[00:42:17.680 --> 00:42:23.440]  er mit seinen 100 Megabit pro Sekunde den Empfänger nicht überlasten können, aber umgekehrt könnte
+[00:42:23.440 --> 00:42:30.920]  das natürlich schon sein. Also ein Gigabit pro Sekunde ist eben zehnmal so viel wie 100 Megabit pro
+[00:42:30.920 --> 00:42:34.560]  Sekunde. Gigabit ist ja eine Milliarde Bits pro Sekunde und hier haben wir auf der linken Seite
+[00:42:34.560 --> 00:42:42.320]  100 Millionen. Das heißt also, der könnte den Empfänger überlasten und deswegen brauchen wir
+[00:42:42.320 --> 00:42:46.080]  eben diese Flusskontrollmechanismen, wo der Empfänger sagen kann, nee, nee, bitte,
+[00:42:46.080 --> 00:42:52.240]  bisschen langsamer und dann muss der Sender eben langsamer senden, beziehungsweise hängt es dann
+[00:42:52.240 --> 00:42:58.200]  davon ab, ob diese Information von einem Ende zum anderen übertragen wird, also A wirklich dem
+[00:42:58.200 --> 00:43:04.920]  D sagt, schickt mal langsamer oder ob es eben wirklich nur die Beziehung zwischen diesem Router
+[00:43:04.920 --> 00:43:11.200]  und A ist, dann müsste der Router eben erkennen, er kriegt seine Daten mit einem Gigabit pro Sekunde,
+[00:43:11.200 --> 00:43:18.400]  muss sie aber zwischenspeichern, weil A nicht so lange, also nicht nicht so viel auf einmal
+[00:43:18.400 --> 00:43:22.720]  verarbeiten kann und dann hängt es einfach von der Datenmenge ab, ob irgendwann dieser Router,
+[00:43:22.720 --> 00:43:27.400]  der Speicherplatz, den er hat, voll ist und dann nichts mehr annehmen kann, dann würde er einfach
+[00:43:27.400 --> 00:43:35.520]  Sachen, anfangen Sachen wegzuwerfen. So, also das ist ganz wichtig und dann haben wir aber immer
+[00:43:35.520 --> 00:43:42.320]  noch das Problem, auch wenn wir diese ganzen Umwandlungen schaffen, wie kann eigentlich A in seinem
+[00:43:42.320 --> 00:43:48.880]  Funknetz mit seiner 48-Bit-Adresse der Welt sagen, insbesondere den ganzen Routern, die für die
+[00:43:48.880 --> 00:43:57.120]  Weiterleitung zuständig sind, dass er diesen D adressieren möchte, nur davon, dass die Adressen
+[00:43:57.120 --> 00:44:04.080]  die gleiche Länge haben, heißt das ja nicht, dass sie zueinander passen. Die sind tatsächlich
+[00:44:04.080 --> 00:44:11.800]  dadurch, dass die gleiche Technologie hier zugrunde liegt, miteinander kompatibel, aber die
+[00:44:11.800 --> 00:44:17.400]  Information, wo man jetzt eine spezielle Adresse findet, die ist hier nicht vorhanden, das kann
+[00:44:17.400 --> 00:44:22.680]  man lokal in seinem Netz tatsächlich realisieren, dass auf Basis dieser Adressenwege Wahl gemacht
+[00:44:22.680 --> 00:44:29.720]  wird und das wird teilweise in Labornetzen auch gemacht, einfach aus Optimierung. Aber um jetzt
+[00:44:29.720 --> 00:44:36.600]  über beliebige Netztypen hinweg adressieren zu können, brauchen wir eben obendrauf über diesen
+[00:44:36.600 --> 00:44:44.880]  ganzen Aufgaben liegend ein Adressformat, auf das sich eben alle diese Stationen einigen. Das sagt,
+[00:44:44.880 --> 00:44:49.440]  eine Adresse ist weltweit eindeutig, wenn sie bestimmte Eigenschaften haben und das ist eben das,
+[00:44:49.440 --> 00:44:56.880]  was das Internetprotokoll, kurz IP, mit diesen Internetprotokoll-Adressen, also IP-Adressen,
+[00:44:56.880 --> 00:45:02.880]  uns bietet, nämlich diese netzübergreifende Adressierung zusammen mit der Information,
+[00:45:02.880 --> 00:45:11.160]  das Router sich gegen unter einer naaustauschen über spezielle Routing-Verfahren über Protokolle,
+[00:45:11.160 --> 00:45:17.240]  die ihnen sagen, wenn du eine IP-Adresse, die mit folgenden beiden bytes anfängt, also 134,
+[00:45:17.240 --> 00:45:23.480]  102, hatten wir letzte Woche angeschaut, erreichen möchtest, dann musst du folgenden Weg nehmen
+[00:45:23.480 --> 00:45:30.440]  und da können wir uns dann praktisch würden diese Router über diese Information dann zu dem
+[00:45:30.440 --> 00:45:36.960]  Eingangsrouter erst mal des deutschen Forschungsnetzes, aber dann der Uni kommen, die dann eben erst auf
+[00:45:36.960 --> 00:45:44.800]  die unteren beiden bytes gucken würde und feststellen würde, das Paket geht ja an D,
+[00:45:44.800 --> 00:45:50.520]  dann muss ich das eben über diesen Weg schicken hier oben in diesem verzweigten Baum.
+[00:45:50.520 --> 00:45:57.280]  So diese Grenze muss man heutzutage nicht genau so machen, im Beispiel habe ich gesagt,
+[00:45:57.280 --> 00:46:02.920]  zwei bytes adressieren sozusagen das Netz, die oberen beiden und die unteren beiden von dieser
+[00:46:02.920 --> 00:46:09.960]  32-Bit-Zahl adressieren den Host innerhalb des Netzes, heute haben wir je nach Größe des Netzes
+[00:46:09.960 --> 00:46:15.320]  da auch unterschiedliche Aufteilungen, da kann man im Prinzip an jedem dieser 32-Bits sagen,
+[00:46:15.320 --> 00:46:20.360]  dass das links davon ist, ist der Netzanteil und was rechts davon ist, ist der Hostanteil,
+[00:46:20.360 --> 00:46:27.480]  das findet man sehr oft in Heimnetzen, macht man das oft so, da haben wir noch eine Sondasituation,
+[00:46:27.480 --> 00:46:34.280]  aber da habt ihr das ganz oft so, dass ihr 24-Bit, also die oberen drei bytes als Netzadresse
+[00:46:34.280 --> 00:46:41.480]  verwendet und nur das unterste byte als Hostadresse und dann kann man sich ausrechnen, wenn das eine
+[00:46:41.480 --> 00:46:46.400]  der Netzanteil ist, der sozusagen fix ist und das andere der Hostanteil, wie viele Rechner
+[00:46:46.400 --> 00:46:52.120]  kann man dann eigentlich in diesem Netz haben, wenn wir nur ein byte zur Adressierung dort zur
+[00:46:52.120 --> 00:47:01.280]  Verfügung haben, haben wir rechnerisch 256 Adressen, 2 hoch 8 ist ja 256 und da kann man sich noch
+[00:47:01.280 --> 00:47:05.280]  überlegen, bestimmte Sonderadressen braucht man, der Router der in dem Netz ist, der braucht
+[00:47:05.280 --> 00:47:09.840]  ja selber eine Adresse und das heißt, es muss noch mindestens eine andere übrig sein, dann hat
+[00:47:09.840 --> 00:47:15.640]  man noch so eine sogenannte Broadcast Adresse, die praktisch alle Stationen in diesem Netz
+[00:47:15.640 --> 00:47:22.000]  adressiert, die müsste man auch noch abziehen und so kommt man dann eben dazu, dass so ein Heimnetz
+[00:47:22.000 --> 00:47:29.160]  typischerweise, dass man da 254 oder 253 Adressen, wenn man den Router nicht mitzählt, vergeben würde,
+[00:47:29.160 --> 00:47:36.840]  wenn sie nur ein byte hat und da kann es dann eben sinnvoll sein, mehrere solcher Netze zu haben
+[00:47:36.840 --> 00:47:43.120]  und von dem Router koppeln zu lassen oder eben größere Netze zu bilden. So und dieser Heimfall
+[00:47:43.120 --> 00:47:48.280]  hat auch noch eine Sondersituation, auf die ich die jetzt nicht eingehen will, weil die Protokoll
+[00:47:48.280 --> 00:47:55.960]  technisch ein bisschen komplizierter ist. Wir haben ja die Situation, dass wir rechnerisch
+[00:47:55.960 --> 00:48:03.880]  zwei hoch 32, also gut vier Milliarden IP Adressen weltweit haben und aber nachdem, was ich beim
+[00:48:03.880 --> 00:48:10.120]  letzten Termin kurz vorgerechnet habe, ja heute schon die Situation haben, dass eigentlich mehr
+[00:48:10.120 --> 00:48:15.840]  Stationen gleichzeitig am Internet teilnehmen oder teilnehmen wollen und damit eine IP Adresse
+[00:48:15.840 --> 00:48:22.840]  haben müssen, als wir Adressen zur Verfügung haben und eine Sache, die dazu dann eben als
+[00:48:22.840 --> 00:48:30.600]  Abhilfe schon vor vielen Jahrzehnten geschafft worden ist, ist, dass so ein, das man gesagt hat,
+[00:48:30.600 --> 00:48:38.960]  es werden drei Adressbereiche reserviert, die eben nicht für die weltweite Adressierung von
+[00:48:38.960 --> 00:48:46.320]  Systemen verwendet werden, sondern die privat sind und dann kann ein Router in dem zum Beispiel im
+[00:48:46.320 --> 00:48:54.760]  Heimnetz diesen privaten Adressbereich verstecken und bekommt eine öffentlich ruttbare IP Adresse von
+[00:48:54.760 --> 00:49:00.400]  dem Netzbetreiber, die muss er haben, um mit dem Rest der Welt zu reden und hat aber intern eine
+[00:49:00.400 --> 00:49:11.400]  Abbildungstabelle, die praktisch seine offizielle öffentliche IP Adresse für den Zweck der Kommunikation
+[00:49:11.400 --> 00:49:17.520]  innerhalb dieses Netzes eben auf die einzelnen Adressen dieser Stationen, die wir da im Netz haben,
+[00:49:17.520 --> 00:49:22.800]  abbilden und insbesondere eben auch, wenn diese Stationen mit der Außenwelt kommunizieren,
+[00:49:22.800 --> 00:49:29.160]  dann haben sie ja in der Absenderadresse ihre Quelle, ihre private Adresse als Quelle angegeben
+[00:49:29.160 --> 00:49:36.200]  und der würde das Paket dann umschreiben, würde also eine Adresse, eine Übersetzung der
+[00:49:36.200 --> 00:49:44.600]  Netzadresse machen und deswegen heißt dieses System eben auch Network Adress Translator, kurz NUT
+[00:49:44.600 --> 00:49:51.280]  und dient eben vor allen Dingen dazu, dass man private Adressbereiche hat und weil sie privat
+[00:49:51.280 --> 00:49:59.720]  sind, kann eben eurer Nachbar mit seinem DSL Modem und dem eingebauten Access Point dieselben
+[00:49:59.720 --> 00:50:05.000]  Netzadressen verwenden und das spart dann natürlich Adressen, weil wir auf einmal Internet
+[00:50:05.000 --> 00:50:11.920]  Adressen mehrfach an mehrere Stationen vergeben können, weil man das nach außen für die Wegewahl
+[00:50:11.920 --> 00:50:16.880]  im Internet nicht sieht und dass die Situation, die wir gerade ausnutzen, um so ein bisschen
+[00:50:16.880 --> 00:50:28.240]  Adressen zu sparen. So, Anwendungen, die kommunizieren, müssen also, da wir immer Sankt-Synchronen-Nachrichten
+[00:50:28.240 --> 00:50:37.240]  Austausch haben, diese verschiedenen Problembereiche bearbeiten können, adressieren können und
+[00:50:37.240 --> 00:50:46.080]  darüber hinaus sich eine Verabredung treffen, was eigentlich die verschiedenen Teile einer
+[00:50:46.080 --> 00:50:52.600]  Nachricht bedeuten sollen für den Empfänger. Also wir haben ja auf einmal Systeme, die unabhängig
+[00:50:52.600 --> 00:50:58.440]  voneinander entwickelt werden, also insbesondere für die Basismechernismen, das Übertragen
+[00:50:58.440 --> 00:51:03.840]  von Nachrichtenströmen von A nach D in diesen Beispielen, vom Sender zum Empfänger über
+[00:51:03.840 --> 00:51:11.000]  das Internet, bedeutet, dass wir vielleicht Systeme haben, wo ein Linux-Betriebssystem auf
+[00:51:11.000 --> 00:51:16.360]  dem einen ist, ein Mac-OS auf dem anderen, ein Windows auf dem dritten und alle diese
+[00:51:16.360 --> 00:51:25.440]  Systeme müssen zumindest darüber Einigkeit haben, ob in einer Nachricht zum Beispiel ein 32-Bit,
+[00:51:25.440 --> 00:51:30.280]  die wir da irgendwo finden, jetzt die Zieladresse bedeuten oder irgendwas völlig anderes, macht
+[00:51:30.280 --> 00:51:34.040]  man natürlich so, dass man es an eine bestimmte Stelle schreibt. Das wisst ihr, wenn ihr im Brief
+[00:51:34.040 --> 00:51:40.200]  schreibt, dass an einer bestimmten Stelle, wenn der Postbote da drauf guckt, er das als Zieladresse
+[00:51:40.200 --> 00:51:44.320]  interpretieren wird und wenn der Adresse an einer anderen Stelle steht, dann wird es eher die
+[00:51:44.320 --> 00:51:51.320]  abwänden Senderadresse sein, an die ein zustellbarer Brief dann zurückbounzen würde. Und diese
+[00:51:51.320 --> 00:51:59.080]  Sprachen, die nennen wir im Rechnernetzebereich Protokolle. Ein Begriff aus der Diplomativ,
+[00:51:59.080 --> 00:52:05.160]  wo es eben genaue Verabredungen darüber gibt, zum Beispiel wer, wann, wem die Hand gibt,
+[00:52:05.160 --> 00:52:11.000]  wer dann eben einen roten Teppich ausgerollt bekommt, in welcher Reihenfolge vielleicht
+[00:52:11.000 --> 00:52:17.120]  irgendwelche Staatschefs hintereinander oder nebeneinander gehen. Und das ist eben die
+[00:52:17.120 --> 00:52:21.640]  Verabredung, die man braucht, um auch bei der Datenkommunikation über Rechnergrenzen hinweg,
+[00:52:21.640 --> 00:52:27.920]  vor allen Dingen im Internet, Missverständnisse und Fehlinterpretationen zu vermeiden. Und dann
+[00:52:27.920 --> 00:52:32.960]  hat man aber immer noch das Problem, dass alle Systeme, ich habe die drei großen Betriebssysteme
+[00:52:32.960 --> 00:52:38.080]  eben erwähnt, können ja im Prinzip noch weitere hinzunehmen, wenn die ganzen Smartphones noch
+[00:52:38.080 --> 00:52:46.120]  in zukommen. Und die Spezialsysteme, die wir natürlich haben. Wir haben nicht in jedem Kaffee
+[00:52:46.120 --> 00:52:52.160]  Automaten jetzt auch unbedingt ein Windows installiert oder gar ein Linux. Und wir sprechen
+[00:52:52.160 --> 00:52:57.440]  dann eben von der Verschiedenheit oder Heterogenität dieser Systeme. Und zum Teil sind die
+[00:52:57.440 --> 00:53:04.360]  Repräsentationen innerhalb dieser Systeme auch unterschiedlich. Und ein Beispiel dafür kann die
+[00:53:04.360 --> 00:53:10.720]  Bitt-Ora sein. Ich habe vorhin, als ich über den Bitt-Takt gesprochen habe, gesagt, da steht
+[00:53:10.720 --> 00:53:15.880]  irgendwie eine Zeitachse und wir nehmen jetzt mal an, dass die eine Seite, das Bitt ist,
+[00:53:15.880 --> 00:53:21.720]  es zuerst übertragen wird. Und die andere Seite, dann das, was zuletzt kommt. Aber dann müssen wir
+[00:53:21.720 --> 00:53:27.560]  uns beim übertragen und damit dann letztendlich in der Gegenstelle auch der Empfänger darauf
+[00:53:27.560 --> 00:53:35.640]  einigen, übertragen wir von einem Beid eigentlich das Höswertige, also das most significant
+[00:53:35.640 --> 00:53:42.520]  Bitt, dafür steht MSB auf dieser Folie zuerst. Oder fangen wir hinten an. So ist es wahrscheinlich
+[00:53:42.520 --> 00:53:46.520]  nicht sinnvoll, irgendwo in der Mitte anzufangen und zu sagen, wir übertragen jetzt erstmal alle
+[00:53:46.520 --> 00:53:51.800]  Ungraden und dann alle Graden oder so, das macht man typischerweise nicht. Aber die Situation
+[00:53:51.800 --> 00:54:00.240]  LSB first, also von unten nach oben, das Null-Bitt zuerst, dann eins bis zu Bitt-7 oder eben wir
+[00:54:00.240 --> 00:54:08.640]  beginnen bei Bitt-7 und enden bei Bitt-0, dann wäre das das most significant Bitt zuerst. Und hier
+[00:54:08.640 --> 00:54:14.840]  ist ein roter Fall, das heißt typischerweise haben wir eigentlich eine Übertragung, dass das
+[00:54:14.840 --> 00:54:21.000]  least significant Bitt zuerst kommt in den relevanten Protokollen, die wir hier haben.
+[00:54:21.000 --> 00:54:27.320]  Auf unseren Empfänger-Systemen lesen wir sowieso alles beidweise aus, das heißt also wir sind
+[00:54:27.320 --> 00:54:36.320]  normalerweise mit dieser Frage nicht konfrontiert, aber da unsere Interfaces über die wir die Daten
+[00:54:36.320 --> 00:54:41.720]  über das Netz bekommen, beidorientiert sie uns ausliefern, haben wir da natürlich die Frage,
+[00:54:41.720 --> 00:54:48.640]  die sich beid zusammengesetzten Werten, wie zum Beispiel eine IP-Adresse, das ist ja ein 32-Bit-Wert,
+[00:54:48.640 --> 00:54:56.760]  besteht also aus vier Beiz, dann stellt in welcher Reihenfolge werden diese Beiz übertragen und
+[00:54:56.760 --> 00:55:03.160]  ein wesentlicher Unterschied besteht da schon in den unterschiedlichen Prozessor-Architekturen. Also
+[00:55:03.160 --> 00:55:10.120]  wir hatten sehr lange Zeit Rechner von der Firma Sun, die vor zehn Jahren oder so von Oracle
+[00:55:10.120 --> 00:55:14.640]  aufgekauft worden ist und die haben dann dummerweise diese Rechner-Entwicklungssparte
+[00:55:14.640 --> 00:55:22.800]  eingestellt, gab es aber eben Systeme, die hier eben auch in den Rechnerpuls zum Einsatz kamen und
+[00:55:22.800 --> 00:55:32.560]  lange Zeit eben auch als Server-Rechner von unserem Praktikumspuls bereit standen, wo die
+[00:55:32.560 --> 00:55:40.840]  interne Speicherung zum Beispiel von Integern mit vier Beiz so waren, dass most significant
+[00:55:40.840 --> 00:55:45.880]  Beid, also MSB ist jetzt hier sozusagen überladen, da steht das Beid jetzt auf dieser Folie auf einmal
+[00:55:45.880 --> 00:55:56.560]  für Beid, wo es vorher ein Bit war, dann eben auf der, auf den niedrigeren Speicheradressen von
+[00:55:56.560 --> 00:56:02.280]  vier aufeinander folgenden Speicheradressen gespeichert war, sozusagen die von links nach rechts
+[00:56:02.280 --> 00:56:09.560]  schreibweise, wie wir es eben auch, wenn wir es hinschreiben oder lesen, verarbeiten würden. Das
+[00:56:09.560 --> 00:56:14.240]  Beispiel jetzt einfach irgendeine Adresse hier genannt, in Hexadizimal hingeschrieben, weil man
+[00:56:14.240 --> 00:56:19.800]  einzelne Beids dann so schön in zwei Ziffern schreiben kann und dieser, dieser Sofix 16 soll
+[00:56:19.800 --> 00:56:27.400]  jetzt eben sagen, das ist Hexadizimal und andere Systeme mit anderen Prozessor-Architekturen,
+[00:56:27.400 --> 00:56:33.280]  und dazu gehört eben auch Intel, hat eine andere interne Speichereinfolge, nämlich die
+[00:56:33.280 --> 00:56:38.760]  des least significant by first, das heißt also in den niedrigeren Speicheradressen stehen dann
+[00:56:38.760 --> 00:56:45.120]  eben auch die niederwertigen Beids. Bei einer Übertragung müsste man dann eben also von ganz
+[00:56:45.120 --> 00:56:52.920]  links das Beid, das höchstwärtige sozusagen nach ganz rechts übertragen, unter der Voraussetzung,
+[00:56:52.920 --> 00:56:57.760]  dass nach rechts hin die höheren Speicheradressen sind. Das macht es also ein bisschen schwierig,
+[00:56:57.760 --> 00:57:02.000]  also man müsste jetzt in dieser Darstellung diesen Zahlenwert hier von rechts nach links lesen.
+[00:57:02.000 --> 00:57:09.120]  So, und das ist eine wichtige Sache, wenn diese beiden Systeme miteinander reden, dann kann
+[00:57:09.120 --> 00:57:15.000]  ich der eine einfach sagen, ich mache meinen Speicherdump aufs Netz und die andere Seite
+[00:57:15.000 --> 00:57:20.120]  liest es dann einfach als integer aus, dann hat sie diese Werte nämlich genau verkehrt rum.
+[00:57:20.120 --> 00:57:29.240]  Und eine Einigung ist, dass man sich sagt, wenn wir einzelne Beids dann übers Netz schicken,
+[00:57:29.240 --> 00:57:35.960]  letztendlich als Bitstrom, dann muss klar sein, welche Beid-Order verwenden wir beid zusammengesetzten
+[00:57:35.960 --> 00:57:44.360]  Werten. Und als sogenannte Network-Beid-Order hat man damals wahrscheinlich, weil Systeme der
+[00:57:44.360 --> 00:57:50.080]  linken Art vorherrschend waren, einfach festgelegt, das ist die Beid-Order, die wir eben in diesem
+[00:57:50.080 --> 00:57:55.880]  System A haben. MSB First, man nennt das auch Big-Indien, das habt ihr vielleicht schon mal
+[00:57:55.880 --> 00:58:03.960]  gehört oder gelesen. Das heißt, also das dickere Ende der höhere Wert wird zuerst, also das höchstwertige
+[00:58:03.960 --> 00:58:10.840]  Beid wird zuerst übertragen, während wir auf Intelsysteme Little-Indien haben, wo es genau
+[00:58:10.840 --> 00:58:19.560]  andersrum ist. Wenn man heute in die Systemarchitekturen guckt, es ist interessanterweise so, dass diese
+[00:58:19.560 --> 00:58:27.520]  Little-Indien-Architekturen absolut vorherrschend sind. Die anderen Systeme sind wirklich auf Großrechner
+[00:58:27.520 --> 00:58:36.320]  und bestimmte, einfache Embedded Devices, also Spezialrechner für Sensoren, Pumpen und so weiter,
+[00:58:36.320 --> 00:58:44.280]  eigentlich beschränkt und gar nicht mehr so oft zu finden. Eine sehr große Prozessorarchitektur,
+[00:58:44.280 --> 00:58:48.160]  die wir haben, weil sie vor allen Dingen für Tablets und Smartphones interessant ist, ist ARM.
+[00:58:48.160 --> 00:58:55.280]  Also die ARM-Architektur, von denen dann eben viele Prozessorhersteller eben in Lizenz einfach
+[00:58:55.280 --> 00:59:04.560]  ihre Prozessoren ableiten. Die haben per default diese Little-Indien-Reihenfolge, den kann man beim
+[00:59:04.560 --> 00:59:11.040]  Buten praktisch sagen, dass man umschalten möchte, macht aber keiner. Eigentlich braucht man es nicht,
+[00:59:11.040 --> 00:59:15.120]  man braucht es wirklich nur, wenn man Daten miteinander austauscht und da muss man sich
+[00:59:15.120 --> 00:59:19.920]  eh über diese Formate einigen. Und im Prinzip ist es in dem Programm, was nachher die Daten
+[00:59:19.920 --> 00:59:25.040]  rausschickt, rausschreibt und in dem Programm, das die Daten empfängt, einigermaßen egal in
+[00:59:25.040 --> 00:59:29.040]  welcher Reihenfolge sie das ausgeben. Es ist beides gleich effizient oder ineffizient,
+[00:59:29.040 --> 00:59:34.680]  weil sie es eben beidweise in die entsprechenden Speicher schreiben. Und insofern kann man das
+[00:59:34.680 --> 00:59:41.040]  getrost weitgehend vernachlässigen. So was wir noch haben sind Unterschiede in der
+[00:59:41.040 --> 00:59:47.240]  Repräsentation. Darüber hatte ich schon mal kurz gesprochen, als es um ASCII und UTF-8 ging.
+[00:59:47.240 --> 00:59:54.280]  Das wäre jetzt eben so ein Beispiel, wenn wir Text haben, der Sonderzeichen enthalten kann,
+[00:59:54.280 --> 00:59:58.880]  dann muss man sich darüber einigen. Das ist zum Beispiel, wenn wir Datenkommunikation im Web
+[00:59:58.880 --> 01:00:08.480]  haben. Das ist ja durchaus mal das eine Website Text hat, der kann dann eben deutsche Umlaute,
+[01:00:08.480 --> 01:00:13.920]  französische Akzente oder gar irgendwelche ostasiatischen Kanzlichen Zeichen haben. Da muss
+[01:00:13.920 --> 01:00:18.080]  man sich überlegen, wie schreibt man das so hin, dass die Empfangsseite eben auch weiß,
+[01:00:18.080 --> 01:00:25.040]  wie das hingeschrieben ist. Bis hin zu der Frage, wenn wir dort Kodierungen haben, die zum Beispiel
+[01:00:25.040 --> 01:00:30.920]  sagen, ein Zeichen wird immer als zwei Beid repräsentiert, da muss man auch da wieder die Beidorder
+[01:00:30.920 --> 01:00:39.480]  festlegen. Deswegen hat XML, was heute die Basis für die Dokumente im Web ist, die Möglichkeit als
+[01:00:39.480 --> 01:00:48.320]  erstes Beid, praktisch als ersten Beidenbeids, eine Beidorder-Mark anzugeben anhand der der
+[01:00:48.320 --> 01:00:53.320]  Empfänger ablesen kann, sind die Beids ja ja oder die Zeichen jetzt hier eigentlich in Little
+[01:00:53.320 --> 01:00:58.480]  Ennion oder in Big Ennion kodiert. Da sind es dann eben nicht vier Beids, die entsprechend
+[01:00:58.480 --> 01:01:04.560]  vertauscht werden, sondern nur zwei. So, und wenn wir schon beim Web sind, können wir auch ein
+[01:01:04.560 --> 01:01:12.560]  bisschen über die Kommunikationsarchitektur dort sprechen. Wenn ihr in den Folgen, in den Bildern,
+[01:01:12.560 --> 01:01:20.960]  die wir gezeigt haben, das gesehen habt, hatten wir eigentlich immer das Muster. Ein Sender will
+[01:01:20.960 --> 01:01:27.520]  etwas von einem Empfänger und kriegt eine Bestätigung zurück. Das kann man jetzt natürlich auch auf
+[01:01:27.520 --> 01:01:37.800]  die Arbeitsebene verlagern und sagen, wenn ein Kunde seine Arbeit nicht mehr ohne Hilfe von einem
+[01:01:37.800 --> 01:01:43.720]  Dienstleister verrichten kann, dann schickt er eben an diesen Dienstleister, den sogenannten
+[01:01:43.720 --> 01:01:48.960]  Server einen Auftrag und sagt, ich brauche mal eine Information oder mach mal bitte Folgendes für
+[01:01:48.960 --> 01:01:53.200]  mich. Dieser Dienstleister, der sitzt eben einfach am Netz und wartet eben darauf,
+[01:01:53.200 --> 01:01:58.960]  dass ihn jemand anspricht. Und wenn er so einen Auftrag kriegt, dann agiert er entsprechend. Da
+[01:01:58.960 --> 01:02:04.800]  sind normalerweise in diesem Auftrag alle Informationen drin, die der Dienstleister braucht,
+[01:02:04.800 --> 01:02:09.640]  damit er dann eben für den Kunden auch tätig werden kann. Und dann hat er irgendwann ein
+[01:02:09.640 --> 01:02:14.880]  Ergebnis und schickt das zurück. Beziehungsweise kann so ein Ergebnis natürlich auch sein. Die
+[01:02:14.880 --> 01:02:19.080]  Informationen, die du mir gesendet hast, reichen nicht aus. Bitte schickt mal einen ordentlichen
+[01:02:19.080 --> 01:02:24.360]  Request oder er schreibt, ich bin gerade überlastet oder er hat einfach das Ergebnis und schickt das
+[01:02:24.360 --> 01:02:34.160]  dann zurück. Und weil dieses asymetrische Modell so oft an ganz vielen Stellen so eingesetzt wird,
+[01:02:34.160 --> 01:02:39.000]  hat das auch einen eigenen Namen bekommen, das sogenannte Client Server Produkte oder die
+[01:02:39.000 --> 01:02:44.240]  Client Server Architektur. Die eigentlichen Protokolle, die hier ablaufen können von
+[01:02:44.240 --> 01:02:50.960]  Anwendung zu Anwendung unterschiedlich sein. Also hohen Bekanntheitsgrad hat dieses Modell
+[01:02:50.960 --> 01:02:59.920]  natürlich aus dem Web, wo wir dann ein Protokoll haben, HTTP, was in dieser Art agiert, wo praktisch
+[01:02:59.920 --> 01:03:04.880]  immer ein Ergebnis auch zurückkommt und sei es eine Fehlermeldung, die sagt, ich will nicht für
+[01:03:04.880 --> 01:03:12.480]  dich tätig werden. So, und das hatten wir auch schon an vielen verschiedenen Stellen. Also ein
+[01:03:12.480 --> 01:03:19.280]  Beispiel, wie so eine Kommunikation dann in echten Protokollen aussehen kann, haben wir in CSP
+[01:03:19.280 --> 01:03:25.600]  gesehen, also ein Wert wird einfach verschickt und der Serverprozess B weiß, dass er den jetzt mal
+[01:03:25.600 --> 01:03:34.400]  fünf nehmen soll als Auftrag, der ihm da gegeben worden ist und schickt das zurück. Wir hatten das
+[01:03:34.400 --> 01:03:40.000]  beim Sieb des Eratosthenes gesehen, da weiß dann eben jeder Serverprozess, dass er für eine bestimmte
+[01:03:40.000 --> 01:03:45.680]  Primzahl in dem Sieb zuständig ist und schickt entsprechende Ergebnisse zurück oder delegiert
+[01:03:45.680 --> 01:03:54.640]  andere Zahlen dann weiter. Und ganz oft wird euch das ganze begegnen Kommunikationsbeispiel, die ihr
+[01:03:54.640 --> 01:04:00.400]  dann wirklich in irgendeiner Form mit Socket-Kommunikation in der Programmiersprache eurer Wahl
+[01:04:00.400 --> 01:04:10.160]  hinschreiben wollt. Ganz oft, gerade wenn man eben mal eben per Skriptsprache irgendwas macht, wird es
+[01:04:10.160 --> 01:04:16.480]  dann natürlich auf dieses Muster abgebildet, das auch schon vorkam und dass ich bei Gelegenheit
+[01:04:16.480 --> 01:04:21.880]  auch ein bisschen vertiefen möchte, wahrscheinlich dann eben am Montag, wie man das jetzt wirklich
+[01:04:21.880 --> 01:04:32.240]  hinschreiben würde. Der typische Client, also der Kundenprozess arbeitet so, dass er sich einen
+[01:04:32.240 --> 01:04:37.480]  Socket anlegt. Ihr seht ihr auch, wie man das im Prinzip machen müsste. Man sagt also, hier fehlt
+[01:04:37.480 --> 01:04:43.640]  ein Unterstrich, Sockstream, aber das ist nur ein Detail. Legt sich also einen Socket an und bekommt
+[01:04:43.640 --> 01:04:48.720]  vom Betriebssystem ein Feldeskriptor gegeben und wenn ihr genau guckt, die nächsten Aufrufe arbeiten
+[01:04:48.720 --> 01:04:56.800]  alle auf diesem Feldeskriptor und um überhaupt die Kommunikation mit dem Gegenüber aufzunehmen
+[01:04:56.800 --> 01:05:02.840]  und eine Sitzung einzuleiten, wird dann Connect gemacht und wenn dieses Connect passiert,
+[01:05:02.840 --> 01:05:10.080]  dann fängt das Betriebssystem an, letztendlich über das Internet und unter Verwendung des
+[01:05:10.080 --> 01:05:17.160]  Internet-Protokolls Daten anders adressierte System zu schicken. Das ist hier dieses, in diesem Fall
+[01:05:17.160 --> 01:05:24.040]  das Server-System und dessen Adresse oder Adressinformationen müssen da drin stehen. Das
+[01:05:24.040 --> 01:05:32.800]  ist zum einen eben die IP-Adresse des Empfängersystems und das zweite ist, weil wir eben die Anwendungen
+[01:05:32.800 --> 01:05:39.400]  adressieren müssen, noch eine 16-Bit-Zahl, die auch wiederum, weil es ja zwei Bytes sind, in dieser
+[01:05:39.400 --> 01:05:46.240]  Network Byteorder, also Big-Endien übertragen wird, MSB First oder reingeschrieben wird in diese Daten,
+[01:05:46.240 --> 01:05:53.160]  in diese Datenstruktur wird dann eben die Kommunikation dort stattfinden und der Server-Prozess
+[01:05:53.160 --> 01:05:57.560]  ist so aufgebaut, dass er natürlich auch einen entsprechend Socket für diese Adress-Familie,
+[01:05:57.560 --> 01:06:04.720]  in diesem Fall iNet, also Internet-Protokoll Version 4 gemacht hat, aber um dem Betriebssystem mitzuteilen,
+[01:06:04.720 --> 01:06:08.960]  dass er auf einer bestimmten Port-Adresse, also auf einer bestimmten Anwendungsadresse,
+[01:06:08.960 --> 01:06:17.960]  nämlich dieser Port-Nummer, lauscht, bindet er den Socket über den Falldeskriptor an seine
+[01:06:17.960 --> 01:06:24.280]  Adresse, also Sockadre B zeigt eben wirklich, das sagt dem Betriebssystem, an diese Interface-Adresse
+[01:06:24.280 --> 01:06:30.680]  mit dieser Port-Nummer möchte ich jetzt Daten bekommen und könnte sie darüber auch ausschicken
+[01:06:30.680 --> 01:06:36.680]  und die Ergebnisse werden auch darüber rausgeschickt. Wenn das System zu faul ist,
+[01:06:36.680 --> 01:06:43.280]  seine eigenen Interface-Adressen herauszufinden bzw. die können sich über die Zeit ja auch
+[01:06:43.280 --> 01:06:48.800]  ändern, kann er dem Betriebssystem auch sagen, nimm einfach alle, die du hast, dann kann man hier
+[01:06:48.800 --> 01:06:54.200]  einen bestimmten Wert eintragen, der letztendlich numerisch auf den Wert 0 abgebildet wird,
+[01:06:54.200 --> 01:06:58.840]  was einfach dem Betriebssystem sagt, alle Interface-Adressen, die gerade zur Verfügung stehen,
+[01:06:58.840 --> 01:07:04.920]  sollen an diesen Socket gebunden werden und dann sagt man dem Betriebssystem noch,
+[01:07:04.920 --> 01:07:10.440]  sei mal empfangsbereich bereit und da hatte ich auch schon gesagt, man kann ja noch so eine Art
+[01:07:10.440 --> 01:07:17.720]  Backlock-Ansaal angeben, man gibt da typischerweise die Zahl 5 an, 5 eingehende Request, dafür soll
+[01:07:17.720 --> 01:07:23.600]  das Betriebssystem intern ein bisschen Speicher bereitstellen, hat nichts mit den Kapazitäten
+[01:07:23.600 --> 01:07:29.080]  und Ressourcen, die der Serverprozess selber bereitstellt zu tun, deswegen braucht man diese
+[01:07:29.080 --> 01:07:39.640]  Zahl eigentlich nie zu ändern und das Wesentliche, was der Server dann macht, um von neuen
+[01:07:39.640 --> 01:07:45.680]  Verbindungsanfragen zu erfahren, nämlich den, was dann die entsprechenden Clients senden,
+[01:07:45.680 --> 01:07:55.600]  ist, dass er accept aufruft und accept blockiert, so lange bis eine Verbindungsanfrage eingegangen
+[01:07:55.600 --> 01:08:04.080]  ist, dafür erzeugt das Betriebssystem dann einen neuen Pfeildescriptor und dieser Pfeildescriptor
+[01:08:04.080 --> 01:08:11.080]  identifiziert genau diese Sitzung mit genau diesem Client, also ist praktisch ein Händel,
+[01:08:11.080 --> 01:08:20.280]  ein Handgriff für die Information oder für den Datennstrom, Sende, also Clientsystem mit dessen
+[01:08:20.280 --> 01:08:29.160]  Interfaceadresse und dessen Portnummer und auf der anderen Seite dem Server-System mit dessen
+[01:08:29.160 --> 01:08:36.960]  Interfaceadresse und Portnummer und so lange man über diesen Pfeildescriptor das Lesen und
+[01:08:36.960 --> 01:08:41.680]  schreiben macht, geht das über entsprechend diese Verbindung und das ist eben auch das nächste,
+[01:08:41.680 --> 01:08:48.840]  was dieser Server im Prinzip tun kann, beziehungsweise das Betriebssystem würde dann eben auch auf der
+[01:08:48.840 --> 01:08:54.240]  Schicht dieses Verbindungsaufbaus schon mal sagen, okay, ich habe das verstanden und bin jetzt
+[01:08:54.240 --> 01:09:00.640]  eigentlich auch bereit, Daten zu empfangen und da der Server-Prozess ja wissen will, was der
+[01:09:00.640 --> 01:09:05.440]  Client überhaupt von ihm will, würde er als allererstes read auf diesem neuen Pfeildescriptor
+[01:09:05.440 --> 01:09:13.360]  aufrufen, würde dann eben den Pufferbereich angeben, in den Daten reingeschrieben werden können. Wenn
+[01:09:13.360 --> 01:09:20.040]  ihn interessiert, wer da eigentlich mit ihm redet, zum Beispiel um zu sagen, nein, deine Adresse oder
+[01:09:20.040 --> 01:09:24.520]  zumindest deine Netzadresse, kenne ich gar nicht, mit dir will ich nichts zu tun haben, dann kann
+[01:09:24.520 --> 01:09:31.080]  man bei dem Accept auch noch ein Ergebnisparameter angeben, eine Datenstruktur, die geeignet ist,
+[01:09:31.080 --> 01:09:40.000]  eben diese Information. Um welche Adressfamilie geht es, welche IP-Adresse hat das sendende System,
+[01:09:40.000 --> 01:09:45.640]  also das Gegenüber und welche Portnummer hat dieses System verwendet, die würde das Betriebssystem
+[01:09:45.640 --> 01:09:50.680]  dann hier reinschreiben, die hat das Betriebssystem sowieso, der Einzige ist eben, dass der Anwendung
+[01:09:50.680 --> 01:10:00.600]  das auf diese Art dann auch abfragt. So, wenn der Empfänger ein Write abruft, dann kommt das
+[01:10:00.600 --> 01:10:05.760]  mit etwas Zeitverzögerung beim Server-System, der Entfänger, der Sender, das Sendesystem,
+[01:10:05.760 --> 01:10:14.000]  der Client, kommt das dann eben bei dem Read als Ergebnis heraus und dann kann der Server in seiner
+[01:10:14.000 --> 01:10:18.880]  Logik erst mal gucken, weil der Buffer ja begrenzt, eine begrenzte Länge hat, habe ich schon genug
+[01:10:18.880 --> 01:10:23.840]  Daten empfangen, um diesen Auftrag zu bearbeiten oder muss ich noch ein paar Mal mehr in der Schleife
+[01:10:23.840 --> 01:10:30.120]  das Read aufrufen, damit ich weiß, was ich hier eigentlich tun soll und könnte dann anschließend
+[01:10:30.120 --> 01:10:36.840]  sein Ergebnis erzeugen, indem er eben irgendwelche Sachen mit dieser Anfrage macht und dann
+[01:10:36.840 --> 01:10:42.720]  zurück schickt. Und wenn beide Seiten beschlossen haben, das war jetzt diese Interaktion, die ist
+[01:10:42.720 --> 01:10:50.840]  abgeschlossen, wir müssen keine weiteren Anfrage-, Antwort-Kombinationen mehr austauschen, dann ruft
+[01:10:50.840 --> 01:10:56.360]  eine Seite Close auf und die andere Seite merkt anhand dessen, weil dann in den Read auf einmal
+[01:10:56.360 --> 01:11:03.560]  nullbytes zurückkommen, dass die Gegenseite den Kanal geschlossen hat und für den sauberen
+[01:11:03.560 --> 01:11:10.120]  Verbindungsabbau und aufräumen oder freigeben der Ressourcen und insbesondere dieses Dateidescriptors
+[01:11:10.120 --> 01:11:20.440]  würde die Gegenstelle dann eben auch das Close aufrufen. So, dieses kleinen Server-Modell hat
+[01:11:20.440 --> 01:11:28.200]  ganz viele verschiedene Varianten. Bevor das Web entwickelt worden ist, mit dem dieser Name dann
+[01:11:28.200 --> 01:11:34.520]  auch geprägt worden ist, hatte man schon die lokalen Prozeduraufrufe oder man sagt auch
+[01:11:34.520 --> 01:11:45.400]  Fernaufrufe, Remote Procedure Calls, RPC, die praktisch sagen, Kundenprozess kann einfach
+[01:11:45.400 --> 01:11:54.920]  irgendeinen Effekt bei der Gegenstelle auslösen als Prozeduraufruf und da kann es RPCs geben,
+[01:11:54.920 --> 01:12:00.680]  die Ergebnisse zurückliefern und welche die das nicht tun und wo eigentlich im Prinzip egal ist,
+[01:12:00.680 --> 01:12:05.360]  ob die Gegenstelle jetzt was sinnvolles damit machen konnte oder nicht. Typischerweise werden
+[01:12:05.360 --> 01:12:12.280]  diese Protokolle so gemacht, dass man mindestens eben die Bestätigung hat, der Prozeduraufruf ist
+[01:12:12.280 --> 01:12:17.000]  eingegangen, aber nicht unbedingt ein Ergebnis, weil der vielleicht auch einfach keins erzeugt. So
+[01:12:17.000 --> 01:12:24.720]  und dann kann man das natürlich sehr gut abstrahieren. Man hat Prozeduren, von denen gar nicht unbedingt
+[01:12:24.720 --> 01:12:30.120]  klar sein muss, laufen die jetzt auf dem lokalen System oder auf einem entfernten System. Der Teil
+[01:12:30.120 --> 01:12:38.640]  wird einfach weggekapselt. Also ein Prozess macht einen lokalen Prozeduraufruf an eine Art
+[01:12:38.640 --> 01:12:45.520]  Serverprozess, der auf dem lokalen System arbeitet und dieses System kümmert sich dann um die
+[01:12:45.520 --> 01:12:53.160]  Ausführung und würde dann die Kommunikation mit einem entsprechenden Gegenstück auf der Dienstleisterseite
+[01:12:53.160 --> 01:13:01.040]  beim Server machen, der vielleicht mit einem Anwendungsprozess spricht und sagt, liefern wir mal
+[01:13:01.040 --> 01:13:06.920]  irgendwelche Ergebnisse und diese Kommunikation ist praktisch generisch über diesen Client-Stab
+[01:13:06.920 --> 01:13:13.760]  und Serverstab realisiert. Also bei ganz vielen Anfragen, wenn es zum Beispiel über verteilte
+[01:13:13.760 --> 01:13:21.440]  Dateisysteme geht, es gibt zum Beispiel das Network-File-System, wo man entsprechend eine
+[01:13:21.440 --> 01:13:29.480]  Situation hat, wo ja alle Shell-Prozesse und ähnliches auf dem Dateisystem so arbeiten,
+[01:13:29.480 --> 01:13:36.120]  als hätte man lokale Dateien vor sich und dann gibt es aber eben diesen NFS-Diemen, der nachguckt,
+[01:13:36.120 --> 01:13:42.280]  aha, wenn auf diesen Teil des Dateisystems zugegriffen wird, dann lebt dieser Teil gar nicht lokal hier
+[01:13:42.280 --> 01:13:48.880]  auf diesem Rechner, sondern dann muss sich die Daten über das Netz anfordern bei dem
+[01:13:48.880 --> 01:13:56.480]  entsprechenden sogenannten NFS-Server, in der dann lokal im Dateisystem die entsprechenden
+[01:13:56.480 --> 01:14:03.960]  Daten liest und als Ergebnis dieses Aufrufs zurück schickt. Das ist ein Beispiel, können wir auch
+[01:14:03.960 --> 01:14:10.240]  für andere Situationen haben, wo ähnliche Dinge passieren. Also wenn wir symbolische Namen für
+[01:14:10.240 --> 01:14:18.480]  Rechner im Netz haben, also sowas wie www.uni-bremende.de, wir brauchen aber ja eine 32-bit Internetadresse,
+[01:14:18.480 --> 01:14:25.960]  um mit dem Web-Server reden zu können, würden wir lokal unseren DNS Resolver-Stab, wie er dann
+[01:14:25.960 --> 01:14:33.720]  heißt, also DNS für Domain Name System, das System, das diese Namen im Internet verwaltet, also
+[01:14:33.720 --> 01:14:39.040]  zumindest technisch verwaltet, würden wir diese Anfrage an diesen lokalen Resolver-Stab
+[01:14:39.040 --> 01:14:45.280]  absetzen und der kümmert sich dann darum, die entsprechenden Server-Systeme im Netz zu fragen,
+[01:14:45.280 --> 01:14:50.960]  die dann auch noch hierarchisch gestaffelt sein können und Teile dieser Arbeit übernehmen
+[01:14:50.960 --> 01:15:01.160]  können, bis dann irgendwann ein Ergebnis lokal wiederum zurückgeliefert wird. So, wie schon gesagt,
+[01:15:01.160 --> 01:15:07.480]  es gibt dann natürlich die Mechanismen, dass wir Synchronen arbeiten, der aufrufende Prozess macht
+[01:15:07.480 --> 01:15:13.400]  nichts, bevor er die Antwort nicht bekommen hat oder er arbeitet als Synchron, schickt erst mal
+[01:15:13.400 --> 01:15:20.760]  Request raus, macht irgendwelche Dinge und bekommt dann hoffentlich irgendwann eine Antwort und ist
+[01:15:20.760 --> 01:15:26.240]  relativ klar, was eben für so eine Anfrage mindestens mitgeliefert werden muss, damit der
+[01:15:26.240 --> 01:15:36.600]  Server darauf auch reagiert. Der muss also wissen, was er, wer gemeint ist und was, was er tun soll,
+[01:15:36.600 --> 01:15:41.280]  dann gibt es für diese Anfrage vielleicht irgendwelche Parameter, die dann noch gesetzt werden
+[01:15:41.280 --> 01:15:47.600]  müssen und dann vielleicht sowas wie eine Authentizierungsinformation, dass der Sender überhaupt
+[01:15:47.600 --> 01:15:55.640]  nachweist, dass er das auch abrufen darf, was er da abrufen möchte. Beispiel war das Verteilte-Dateisystem,
+[01:15:55.640 --> 01:16:03.440]  da möchtet ihr eigentlich nicht, dass über NFS jeder beliebige andere Mensch an dieser Uni eure
+[01:16:03.440 --> 01:16:11.120]  Dateien abrufen darf, das heißt also euer System wird Authentizierungsinformation mitliefern,
+[01:16:11.120 --> 01:16:17.280]  die dagegenstelle sagt, dass ihr berechtigt seid, diese Daten abzurufen, andere aber nicht
+[01:16:17.280 --> 01:16:23.480]  das ist in diesem Fall typischerweise die User-ID an die Eigentümerschaft der Daten geknüpft ist.
+[01:16:23.480 --> 01:16:29.120]  So und bei Asynchron aufrufen ist es so, dass irgendwann mal eine Antwort zurück kommt und wenn
+[01:16:29.120 --> 01:16:34.000]  man nur eine Anfrage gesendet hat, dann ist klar, dass ist die Antwort auf diese Anfrage. Wenn man
+[01:16:34.000 --> 01:16:39.720]  aber mehrere gesendet hat, sei es auch über einen langen Zeitraum und man hat schon lange vergessen,
+[01:16:39.720 --> 01:16:44.480]  dass man irgendwann schon mal eine Anfrage gesendet hat und auf die niene Antwort zurückkam,
+[01:16:44.480 --> 01:16:50.960]  dann ist es nützlich die Antworten zuordnen zu können und deswegen haben solche Protokolle
+[01:16:50.960 --> 01:16:57.480]  typischerweise eine Aufrufnummer und das Einfachste ist, dass der Sender die Nummer selber verteilt,
+[01:16:57.480 --> 01:17:03.160]  also die Anfragende des Anfragendesystems, das eben zum Beispiel durchnummerieren kann,
+[01:17:03.160 --> 01:17:07.240]  das sagt nur eine erste Anfrage, kriegt die Nummer eins und dann kommt irgendwann eine
+[01:17:07.240 --> 01:17:11.880]  Antwort auf die Nummer eins zurück und wenn man zehn Anfragen hat, dann hat man die Anfragen
+[01:17:11.880 --> 01:17:17.440]  eins bis zehn und dann mögen die Antworten auch in anderer Reihenfolge zurückkommen,
+[01:17:17.440 --> 01:17:22.960]  man muss nicht mitzählen, man sieht einfach, aha, das ist jetzt die Antwort auf Anfrage Nummer
+[01:17:22.960 --> 01:17:29.640]  vier. Das ist wiederum einer dieser typischen Protokollmechanismen, den wir ganz vielen
+[01:17:29.640 --> 01:17:36.960]  Stellen finden und entsprechend wird ein Sender diese Aufrufnummer immer zurückspiegeln und dazu
+[01:17:36.960 --> 01:17:42.760]  natürlich dann auch das Ergebnis der Anfrage, hat sie funktioniert oder nicht, also gibt es jetzt
+[01:17:42.760 --> 01:17:47.680]  ein valides Ergebnis oder steht hier vielleicht einfach ein Fehlercode drin und dann natürlich,
+[01:17:47.680 --> 01:17:54.000]  wenn ein Rückgabewert nötig war, dann würde der entsprechend in dieser Antwort auch drin stehen.
+[01:17:54.000 --> 01:17:58.960]  Es gibt auch Protokolle, wo dann drin steht. Ich habe die Anfrage verstanden,
+[01:17:58.960 --> 01:18:02.760]  du brauchst die nicht normal zu stellen, aber es dauert ein bisschen, bis ich die Antwort wirklich
+[01:18:02.760 --> 01:18:08.240]  liefern kann und dann gibt es eben noch darüber hinausgehende Mechanismen, wie man dann anschließend
+[01:18:08.240 --> 01:18:14.520]  mit Bezug auf die ursprüngliche Anfrage dann auch die Antwort nachliefern kann. Das haben wir
+[01:18:14.520 --> 01:18:22.080]  natürlich in vielen Protokollen entsprechend auch. So das Beispiel NFS, wie ich das ich gerade genannt
+[01:18:22.080 --> 01:18:30.320]  habe, also das Network File System hier nochmal illustriert, das ist das, was ihr auch vorfindet,
+[01:18:30.320 --> 01:18:37.520]  wenn ihr euch im Fachbereichsnetz zum Beispiel im Praktikumspool an einen Terminal setzt und
+[01:18:37.520 --> 01:18:44.480]  dann eure Daten aus dem Fachbereichsnetz abruft. Da gibt es ja entsprechend für euch ein entsprechendes
+[01:18:44.480 --> 01:18:52.240]  Nutzerverzeichnis und das ist an auf dem lokalen Rechner, wie ihr auf der linken Seite dargestellt,
+[01:18:52.240 --> 01:18:59.840]  an irgendeiner Stelle im Dateibaum typischerweise unter /home eingebunden. Das ist /home und dann
+[01:18:59.840 --> 01:19:09.040]  kommt euer Nutzername und sobald ihr auf Daten daraus zugreifen wollt, würde eben dieser NFS
+[01:19:09.040 --> 01:19:16.640]  Deamon eine Anfrage über das Netz abschicken und sinnvollerweise sich praktisch große Teile
+[01:19:16.640 --> 01:19:23.120]  dieses Baums, der sich darunter aufspannt, aus dem Server System, also ein großes System irgendwo
+[01:19:23.120 --> 01:19:31.200]  in einem 19 Zoll-Rech, dann eben die Daten, die zu eurem Teil dieses Baums gehören liefern lassen.
+[01:19:31.200 --> 01:19:36.560]  Erstmal die Verzeichnissstruktur und dann, wenn ihr anfängt mit den Daten inhaltlich zu arbeiten,
+[01:19:36.560 --> 01:19:43.760]  dann kommen die natürlich zurück und das hat einen interessanten Nebeneffekt. Wir haben ja mehrere
+[01:19:43.760 --> 01:19:52.400]  Tausend Verzeichnisse für die Nutzer, die hier entweder aktuell gerade studieren im Fachbereich
+[01:19:52.400 --> 01:19:58.880]  drei oder früher mal studiert haben und als Alumnie möglicherweise eben ihre Verzeichnisse
+[01:19:58.880 --> 01:20:06.280]  noch haben oder wissenschaftliche Mitarbeiter sind, Profs sind. Und anstatt die jetzt eben immer zu
+[01:20:06.280 --> 01:20:14.600]  spiegeln, wird lokal auf einem System über diesen NFS-Mechanismus eben nur der Teil importiert,
+[01:20:14.600 --> 01:20:20.760]  übers Netz dorthin übertragen, der gerade gebraucht wird. Wenn ihr also versucht herauszufinden,
+[01:20:20.760 --> 01:20:25.800]  wie viele Nutzer gibt es hier eigentlich gerade und versucht dann irgendwie ein LS auf Slash Home
+[01:20:25.800 --> 01:20:31.760]  zu machen, dann seht ihr nur ein paar, weil die meisten eben gar nicht übers Netz dahin auf
+[01:20:31.760 --> 01:20:38.200]  das lokale System übertragen worden sind und auch der Teilnamensvervollständigung mit TAP in eurem
+[01:20:38.200 --> 01:20:43.560]  eigenem Verzeichnissbaum funktioniert, deswegen nicht so gut, weil diese Informationen noch nicht
+[01:20:43.560 --> 01:20:48.640]  vorliegen. Der Trick ist, dass man dann in sein eigenes Verzeichnis erst mal mit CD reinwechselt,
+[01:20:48.640 --> 01:20:54.640]  dann wird über NFS nämlich alles übertragen, was da gebraucht wird und dann funktioniert eben so
+[01:20:54.640 --> 01:21:01.000]  was wie diese TAP-Komplischen auch ganz gut. So, technisch wird das über das Programm Mount
+[01:21:01.000 --> 01:21:06.360]  gemacht, hatten wir glaube ich bei den Dateisystemen schon kurz erwähnt. Darüber kann von einem
+[01:21:06.360 --> 01:21:13.920]  Datenträger eben das Dateisystem an eine bestimmte Stelle im Verzeichnisbaum eingebunden
+[01:21:13.920 --> 01:21:20.520]  werden, gemountet werden, das ist praktisch das Ziel hier, Slash Phasel, das ist natürlich jetzt
+[01:21:20.520 --> 01:21:25.600]  nicht der beste Name dafür, aber das ist einfach nur eine Beispiel-Datenstruktur oder
+[01:21:25.600 --> 01:21:34.720]  verzeichnete Struktur und die Quelle in diesem Fall wäre eben jetzt entweder NFS oder in diesem
+[01:21:34.720 --> 01:21:44.240]  Beispiel wurde ein Netzlaufwerk B, das dann eben das Windows oder Microsoft Pondant zu diesem
+[01:21:44.240 --> 01:21:53.880]  NSS-Dateisystem bildet, also der Mount, das Mount-Kommando kann im Prinzip unterschiedliche
+[01:21:53.880 --> 01:21:58.400]  Protokolle unterschiedliche Dateisysteme, die über das Netz angeboten werden, dann auch
+[01:21:58.400 --> 01:22:06.760]  interpretieren und das wäre dann eben das ZIFS-Dateisystem früher als SMB bekannt, das von
+[01:22:06.760 --> 01:22:11.600]  diesem System entsprechend bereitgestellt werden kann und in diesem Fall an das Netzlaufwerk B
+[01:22:11.600 --> 01:22:17.200]  gebunden worden ist und da umständen würde da eben auch einfach, wenn man das Netzlaufwerk
+[01:22:17.200 --> 01:22:25.400]  oder das Ziel selber angeben will, dann wirklich die Internetadresse, also die IP-Adresse des
+[01:22:25.400 --> 01:22:33.400]  Server-Systems stehen. Die zweite Anwendung über das Netz, die im Prinzip auf die gleiche Art
+[01:22:33.400 --> 01:22:40.120]  funktioniert, habe ich auch schon kennengelernt und selber verwendet, Secure Shell, ein Protokoll,
+[01:22:40.120 --> 01:22:46.840]  wo man sich eben an seinen System setzt und entweder mit Putty oder ähnlichen Systemen oder
+[01:22:46.840 --> 01:22:53.720]  eben den Kommando SSH auf der Kommando-Zeile, seinem Shell-Prozess sagt, ich möchte jetzt mit einem
+[01:22:53.720 --> 01:23:01.640]  bestimmten SSH-Server sprechen und das lokale System, das Programm SSH, würde dann eben eine
+[01:23:01.640 --> 01:23:11.080]  Socketverbindung an das Zielsystem typischerweise den Port 22, der für SSH reserviert worden ist,
+[01:23:11.080 --> 01:23:19.240]  aufbauen und dort lauscht ein Prozess, der hat eben seinen Socket, seine Interfaces und
+[01:23:19.240 --> 01:23:27.160]  diesen Port 22 gebunden, ein Prozess, das ist der SSH-Diemen, SSH-Die, und der ist dafür zuständig
+[01:23:27.160 --> 01:23:32.920]  auf der einen Seite eben diese Anfragen über das Netz entgegenzunehmen und jeder, jedem Anfragenden
+[01:23:32.920 --> 01:23:40.360]  System, dann ein sogenanntes Psydo-Tty, also ein Psydo-Terminal, das aussieht wie eine Login Shell
+[01:23:40.360 --> 01:23:45.560]  bereitstellt, dahinter verbirgt sich also ein Shell-Prozess und da habt ihr auf dem System
+[01:23:45.560 --> 01:23:53.960]  lokal konfiguriert, welche Shell-Implementierung da verwendet werden soll. Also unter Kali haben
+[01:23:53.960 --> 01:24:01.640]  wir ja ZSH, ganz oft ist da BASH eingestellt, aber man könnte eben auch andere nehmen. Und das,
+[01:24:01.640 --> 01:24:10.360]  was dieser Shell-Prozess an Ausgaben erzeugt, würde eben durch diese Netz, also durch den SSH-Die,
+[01:24:10.360 --> 01:24:17.000]  aber dann durch die Socket-Kommunikation und diesen kleinen Prozess dann eben an die SSH-Anwendung
+[01:24:17.000 --> 01:24:24.840]  auf der lokalen Seite, wo ihr an eurem Terminal, an eurem Laptop sitzt, dann durchgeleitet werden und
+[01:24:24.840 --> 01:24:32.280]  alles, was ihr eintippt, entsprechend in die Gegenrichtung durch diese Kette geschickt, bis es
+[01:24:32.280 --> 01:24:42.520]  als Input, Standard-Input eben an diesem Shell-Prozess landet. So, und dazwischen neben dem reinen Daten-
+[01:24:42.520 --> 01:24:48.600]  Austausch passiert noch eine Menge mehr unter anderem eben Aufbau dieser Transportverbindung,
+[01:24:48.600 --> 01:24:56.200]  auch da wird das Protokoll TCP letztendlich verwendet und das erste SSH steht ja für secure,
+[01:24:56.200 --> 01:25:04.600]  da werden noch weitere Protokollschritte durchgeführt, die sicherstellen sollen, dass diese
+[01:25:04.600 --> 01:25:12.720]  Verbindung wirklich einen gesicherten Kanal für euch bietet, das heißt also, dass niemand auf der
+[01:25:12.720 --> 01:25:18.560]  Netzschnittstelle lesen kann, was ihr dort schickt, beziehungsweise welche Daten von dem Shell-Prozess
+[01:25:18.560 --> 01:25:23.440]  euch zurückgegeben werden. Insbesondere, wenn ihr ein Passwort eintippen müsst, ist das nützlich,
+[01:25:23.440 --> 01:25:30.920]  wenn andere Leute das nicht mitlesen können und dann eben auch dafür sorgen, dass niemand Daten
+[01:25:30.920 --> 01:25:37.840]  einschleusen kann, die zum Beispiel dann Kommandos auf eurem in eurer Shell oder auch auf eurer lokalen
+[01:25:37.840 --> 01:25:43.960]  Seite viel interpretiert ausführen, sondern da eben erkannt werden würde, wenn wenn irgendein
+[01:25:43.960 --> 01:25:51.520]  Datenpakete an die selbe Adresse, entweder die Zieladresse eurer Verbindung oder eure Quelle
+[01:25:51.520 --> 01:25:57.600]  geschickt werden, die nicht wirklich Teil dieser gesicherten Verbindung sind. Das ist ganz wichtig,
+[01:25:57.600 --> 01:26:07.440]  dass da ein brauchbares Sicherheitsprotokoll verwendet wird und das zeigt auch, wie eng
+[01:26:07.440 --> 01:26:12.640]  Rechnernetze und Informationssicherheit miteinander verknüpft sind, deswegen ist es auch kein Zufall,
+[01:26:12.640 --> 01:26:18.560]  dass wir eine recht große personelle Überlappung bei diesen Themen hier haben,
+[01:26:18.560 --> 01:26:25.680]  denn wir können Kommunikation in Netzen nie ernsthaft betrachten, ohne auch die Sicherheitsmechanismen
+[01:26:25.680 --> 01:26:31.080]  zu betrachten, zumindest was Protokollsicherheit angeht und auf der anderen Seite natürlich eben
+[01:26:31.080 --> 01:26:37.440]  Informationssicherheit ganz oft eben auch damit zu tun hat, dass wir irgendeinen Serverprozess haben,
+[01:26:37.440 --> 01:26:44.880]  der Daten aus dem Netz bekommt und jetzt entscheiden muss, ob der Sender dieser Daten überhaupt
+[01:26:44.880 --> 01:26:51.080]  autorisiert ist, diese Dinge zu tun, die er da von dem Server verlangt und deswegen schauen wir im
+[01:26:51.080 --> 01:26:57.120]  Rahmen dieser Veranstaltung gegen Ende ja auch noch mal auf Informationssicherheit und die Aufgaben
+[01:26:57.120 --> 01:27:02.600]  dort und haben regelmäßig im Wintersemester eben auch eine eigene Veranstaltung dazu,
+[01:27:02.600 --> 01:27:08.720]  die Informationssicherheit heißt, wo genau auf diese Aspekte dann eben sehr systematisch drauf
+[01:27:08.720 --> 01:27:18.560]  geschaut wird. So zum Abschluss des heutigen Termins zu kommen, wir haben letztendlich
+[01:27:18.560 --> 01:27:23.520]  Kommunikationsprotokolle, die sehr viele unterschiedliche Dinge beachten müssen und
+[01:27:23.520 --> 01:27:30.360]  Mechanismen dafür bereitstellen müssen und ihr wisst selber, wenn man in ein System ganz viele
+[01:27:30.360 --> 01:27:35.920]  Teilaspekte einbauen will, dann kann man die Komplexität, die dadurch entsteht, oft nicht mehr
+[01:27:35.920 --> 01:27:41.680]  beherrschen und deswegen teilt man dieses System in mehrere Module auf und das machen wir bei
+[01:27:41.680 --> 01:27:48.920]  Kommunikationsprotokollen genauso. Da gibt es einfach Protokolle, die je nach Anwendungsanforderungen
+[01:27:48.920 --> 01:27:54.880]  bestimmte Eigenschaften bieten oder nicht bieten und haben praktisch eine Art Hierarchie, wie das
+[01:27:54.880 --> 01:28:02.880]  schichtweise abarbeiten sollen, die verschiedenen Dinge und da möchte ich dann beim nächsten Mal
+[01:28:02.880 --> 01:28:10.560]  ansetzen und mehr zu dieser Protokoll Hierarchie erzählen, um dann anschließend das Socket-Beispiel
+[01:28:10.560 --> 01:28:12.160]  noch mal ein bisschen zu vertiefen.

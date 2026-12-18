@@ -1,0 +1,95 @@
+﻿[00:00:00.000 --> 00:00:05.440]  In diesem zweiten Teil beschäftigen wir uns mit dem sogenannten Linker.
+[00:00:05.440 --> 00:00:16.480]  Wie bereits am Ende des letzten Teils erwähnt, müssen alle Codeteile und Datenobjekte eines
+[00:00:16.480 --> 00:00:22.440]  Programms letztlich im selben Adressraum untergebracht werden, damit alle Sprünge und alle Datenzugröffer
+[00:00:22.440 --> 00:00:26.720]  aufgelöst werden können, also die richtigen Adressen an den entsprechenden Stellen eingetragen
+[00:00:26.720 --> 00:00:27.720]  werden können.
+[00:00:27.720 --> 00:00:33.960]  Eine Möglichkeit ist da sicherlich die gemeinsame Übersetzung all dieser Teile, aber bei großen
+[00:00:33.960 --> 00:00:37.920]  Programmen, die vielleicht aus mehreren Modulen bestehen oder der Nutzung von Bibliotheken
+[00:00:37.920 --> 00:00:40.600]  ist das im Allgemeinen zu umständlich und zeitaufwändig.
+[00:00:40.600 --> 00:00:45.400]  Eine bessere Lösung besteht darin, die einzelnen Teile unabhängig voneinander übersetzen zu
+[00:00:45.400 --> 00:00:49.240]  können, also immer dann, wenn das gerade erforderlich ist, was sich dieser entsprechende
+[00:00:49.240 --> 00:00:50.480]  Teil zum Beispiel geändert hat.
+[00:00:50.480 --> 00:01:00.520]  Um die Folgen eines solchen Vorgehens besser verstehen zu können, zerlegen wir unser
+[00:01:00.520 --> 00:01:05.200]  Beispielprogramm jetzt mal in drei verschiedene Teile, was bei diesem einfachen Beispiel
+[00:01:05.200 --> 00:01:06.880]  natürlich ziemlich unsinnig ist.
+[00:01:06.880 --> 00:01:13.120]  Wir haben jetzt also drei C++ Dateien, eine Datei Main.cc mit der Funktion Main, eine
+[00:01:13.120 --> 00:01:21.080]  Datei Print.cc mit der Funktion Print und eine Datei Count.cc mit der Funktion Count und
+[00:01:21.080 --> 00:01:22.240]  dem Array Endedged.
+[00:01:22.240 --> 00:01:32.960]  Um zu verstehen, wie diese Teile zusammenhängen und welche weiteren Programmstücke benötigt
+[00:01:32.960 --> 00:01:39.280]  werden wie zum Beispiel unsere C++ Bibliothek, werden dann in Anfang dieser Dateien sogenannte
+[00:01:39.280 --> 00:01:44.160]  Hash Include Statements angegeben, die auf entsprechende header Dateien verweisen.
+[00:01:44.160 --> 00:01:50.000]  So wird zum Beispiel in der Datei Main.cc deutlich gemacht, dass für die Ausführung
+[00:01:50.000 --> 00:01:58.000]  dieses Programms auch der Code in Count.cc und Print.cc erforderlich ist, während Count.cc
+[00:01:58.000 --> 00:02:02.520]  Code aus I/O Stream verwendet, also einen Teil der C++ Bibliothek.
+[00:02:02.520 --> 00:02:12.840]  Nun haben wir drei verschiedene C++ Dateien, die wir zunächst einmal getrennt übersetzen
+[00:02:12.840 --> 00:02:13.840]  können.
+[00:02:13.840 --> 00:02:18.160]  Mit Hilfe des C++ Compilers erst einmal in Assembler Code und mit Hilfe des Assemblers
+[00:02:18.160 --> 00:02:20.040]  dann letztlich auch in Maschinencode.
+[00:02:20.040 --> 00:02:25.000]  Dabei entstehen die drei Dateien Count.o, Print.o und Main.o.
+[00:02:25.000 --> 00:02:36.840]  Unsere C++ Bibliothek ist natürlich auch einmal von Quellcode über Assembler in Maschinencode
+[00:02:36.840 --> 00:02:40.520]  übersetzt worden, liegt wahrscheinlich zu diesem Zeitpunkt schon in übersetzter Form
+[00:02:40.520 --> 00:02:41.520]  vor.
+[00:02:41.520 --> 00:02:44.360]  Diese wiederum besteht ebenfalls aus mehreren Teilen.
+[00:02:44.360 --> 00:02:49.080]  Wir benötigen jetzt nur den Teil, wo das CN.get und das Cout kleiner kleiner dran sind.
+[00:02:49.080 --> 00:02:59.760]  Und auch unser Laufzeitsystem mit dem Ansprung von Main in unserem einfachen Beispiel hier
+[00:02:59.760 --> 00:03:03.320]  Cout.0.o liegt vermutlich schon übersetzt vor.
+[00:03:03.320 --> 00:03:14.600]  Jede dieser .o Dateien, .o steht übrigens für Object File, hat bei der Übersetzung einen
+[00:03:14.600 --> 00:03:16.680]  eigenen virtuellen Adressraum bekommen.
+[00:03:16.680 --> 00:03:22.400]  Das heißt Sprünge und Datenzugriffe innerhalb jedes Teils sind bereits aufgelöst, also
+[00:03:22.400 --> 00:03:25.960]  mit korrekten virtuellen Adressen innerhalb dieses Adressraums versehen.
+[00:03:25.960 --> 00:03:29.840]  Die Querbezüge zwischen den Teilen sind jedoch noch nicht erkennbar.
+[00:03:29.840 --> 00:03:34.000]  So ist zum Beispiel nicht bekannt, wohin man eigentlich springen muss, wenn man aus Main
+[00:03:34.000 --> 00:03:36.240]  heraus Count anspringen will.
+[00:03:36.240 --> 00:03:40.000]  Alle noch fehlenden Querbezüge sind hier in Orange angedeutet.
+[00:03:40.000 --> 00:03:48.560]  An dieser Stelle kommt nun der Linker ins Spiel.
+[00:03:48.560 --> 00:03:54.360]  Im Unix-Kontext heißt der Linker LD, weil er historisch nicht nur die Linking-Funktionalität
+[00:03:54.360 --> 00:03:59.600]  übernommen hat, die wir uns im Folgenden anschauen wollen, sondern auch ein sogenannte LADA war.
+[00:03:59.600 --> 00:04:01.120]  Da kommt dieses LD her.
+[00:04:01.120 --> 00:04:06.320]  Der LADA war historisch eine Komponente, die die virtuellen Adressräume dann wirklich
+[00:04:06.320 --> 00:04:09.400]  auf die Hauptspeicheradressen abgebildet hat.
+[00:04:09.400 --> 00:04:13.200]  Was heutzutage durch das Paging-Konzept anders gelöst wird.
+[00:04:13.200 --> 00:04:19.640]  Die Aufgabe des Linkers ist es nun eine Schaffung eines gemeinsamen Adressraums durch das Zusammenbinden
+[00:04:19.640 --> 00:04:25.520]  Englisch-Linken der .o-Datei, also der Object-Files zu einem sogenannten executable, also einem
+[00:04:25.520 --> 00:04:26.760]  ausführbaren Programm.
+[00:04:26.760 --> 00:04:31.800]  Der Linker ist uns in dem Shell-Skript CC tatsächlich schon mal begegnet.
+[00:04:31.800 --> 00:04:37.720]  Nach erzeugendes Assembler-Outputs, der in der Datei.out abgelegt wurde, wird in diesem
+[00:04:37.720 --> 00:04:44.360]  Skript der Linker-Aufgör rufen und in der zweiten Zeile LD und erbindet in diesem Beispiel
+[00:04:44.360 --> 00:04:49.960]  .o/CAT0.o, die .out-Datei und die C-Bibliothek zusammen.
+[00:04:49.960 --> 00:04:54.880]  Unser aktuelles Beispiel besteht aber ja nun aus fünf verschiedenen Teilen, die durch
+[00:04:54.880 --> 00:04:58.000]  den Linker zu einem gemeinsamen executable gemacht werden sollen.
+[00:04:58.000 --> 00:05:08.480]  Dazu werden die einzelnen Textsegmente zu einem großen Textsegment verbunden und die
+[00:05:08.480 --> 00:05:13.440]  verschiedenen Datensegmente zu einem großen Datensegment, wie in diesem Bildchen angedeutet.
+[00:05:13.440 --> 00:05:24.080]  Nach dem Linken haben wir nun einen großen gemeinsamen Adressraum und können alle Datenzugriffe
+[00:05:24.080 --> 00:05:28.240]  und Sprungbefehle auch wirklich auflösen mit entsprechenden virtuellen Adressen.
+[00:05:28.240 --> 00:05:34.560]  Sollte also zum Beispiel der Anfang der Funktion COUNT bei Adresse 2000 gelandet sein, so
+[00:05:34.560 --> 00:05:38.880]  könnte man aus dem Main heraus eben ein entsprechendes Call 2000 einfügen.
+[00:05:38.880 --> 00:05:49.360]  Dabei gibt es verschiedene Möglichkeiten, wie man solche Sprünge innerhalb eines zusammengebundenen
+[00:05:49.360 --> 00:05:55.040]  Adressraums ausdrückt, die einfachste Form sind natürlich einfach absolute Adressen,
+[00:05:55.040 --> 00:05:57.360]  wie schon in dem vorigen Beispiel verwendet.
+[00:05:57.360 --> 00:05:59.520]  Hier jetzt am Beispiel von Print.
+[00:05:59.520 --> 00:06:09.280]  Wenn Print an Adresse 100 beginnt, springt man eben einfach zu Adresse 100.
+[00:06:09.280 --> 00:06:13.920]  Absolute Sprünge haben den Nachteil, dass die Adressen, die in den Adressräumen verwendet
+[00:06:13.920 --> 00:06:17.720]  werden, ja virtuelle Adressen sind und noch gar keine echten Hauptspeicheradressen.
+[00:06:17.720 --> 00:06:23.200]  Wenn das entsprechende Code Stück dann hinterher an die Position 5000 geladen wird, muss ja
+[00:06:23.200 --> 00:06:28.920]  letztlich gar nicht mehr an Position 100, sondern an Position 5100 gesprungen werden.
+[00:06:28.920 --> 00:06:34.400]  Die historische Funktionalität eines Laders hat dafür gesorgt, diesen Offset zu bestimmen
+[00:06:34.400 --> 00:06:38.960]  und damit dafür zu sorgen, dass bei jeder Adressangabe immer dieser entsprechende Offset
+[00:06:38.960 --> 00:06:40.960]  automatisch dazu addiert wurde.
+[00:06:40.960 --> 00:06:42.720]  Das nannte man auch Relocation.
+[00:06:42.720 --> 00:06:51.760]  Während das bei Sprüngen innerhalb eines Anwendungsprogramms vielleicht noch ganz
+[00:06:51.760 --> 00:06:55.920]  gut funktioniert, wird es deutlich anstrengender, wenn wir es mit sogenannten Shared Libraries
+[00:06:55.920 --> 00:06:56.920]  zu tun haben.
+[00:06:56.920 --> 00:07:02.000]  Also Bibliotheken, die gleichzeitig in mehreren Adressräumen verwendet werden und dort natürlich
+[00:07:02.000 --> 00:07:06.480]  beim Zusammenbinden an ganz unterschiedlichen Positionen landen können, die aber trotzdem
+[00:07:06.480 --> 00:07:08.920]  nur einmal in Hauptspeicher geladen werden sollen.
+[00:07:08.920 --> 00:07:12.640]  Hier bieten sich absolute Sprünge innerhalb der Bibliotheken und entgültig nicht mehr
+[00:07:12.640 --> 00:07:13.640]  an.
+[00:07:13.640 --> 00:07:23.160]  Diese Probleme werden mit sogenannten PC-relativen Adressen vermieden.
+[00:07:23.160 --> 00:07:28.640]  In diesem Fall wird in den Sprungbefehl geschrieben, um wie viele Bytes nach oben oder unten gesprungen
+[00:07:28.640 --> 00:07:33.680]  werden soll, relativ zu aktuellen Positionen, also dem Wert des Program Counters.
+[00:07:33.680 --> 00:07:37.240]  Das nennt man auch Position Independent Code oder auch PIC.
+[00:07:37.240 --> 00:07:44.280]  Wenn ich beim Aufruf von Print, also gerade an der Stelle 216 bin, muss ich -116 Bytes
+[00:07:44.280 --> 00:07:46.640]  springen, um zur Position 100 zu kommen.
+[00:07:46.640 --> 00:07:57.120]  Und in diesem Fall ist es völlig egal, wohin im Hauptspeicher dann hinterher dieses Code
+[00:07:57.120 --> 00:07:58.680]  Stück geladen worden ist.
+[00:07:58.680 --> 00:08:05.640]  Wenn es statt an der Adresse 0 bei Stadresse 5000 beginnt, liegt mein Print nun bei 5100

@@ -1,0 +1,278 @@
+In diesem Folienstapel wollen wir uns mit der Frage beschäftigen, wie eigentlich ein Lockverfahren implementiert werden kann.
+Auch diese Betrachtungen sind in mehrere Teile gegliedert.
+Beginnen wir zunächst mit mehreren möglichen Ansätzen.
+Unser Lockverfahren dient ja bekanntlich dazu, kritische Abschnitte zu schützen.
+Bevor man dies tun kann, müssen natürlich erstmal die betreffenden Court-Passagen im Programm erkannt worden sein.
+Häufig sind diese dadurch gekennzeichnet, dass es um das Verändern von gemeinsamen Daten geht
+oder gegebenenfalls auch um den Zugriff auf exklusiv zunutzende Geräte.
+Hier nochmal das Beispiel aus dem vorigen Folienstapel, bei dem mehrere Threads eine gemeinsame Variable Set hatten,
+die sowohl abgefragt als auch verändert wurde.
+Bei verzahnten Ausführungen konnten so falsche Datenwerte entstehen oder auch falsche Schlüsse aus der Abfrage gezogen werden.
+Ein Lockverfahren stellt nun ein sogenanntes Eintrittsprotokoll vor Betreten des kritischen Abschnitts
+bzw. ein Austrittsprotokoll bei Verlassen des kritischen Abschnitts dar
+und bietet dazu normalerweise die beiden Funktionen Lock und Unlock.
+Werden diese Funktionen korrekt in den Code eingestreut, wie in diesem Beispiel nochmal angedeutet,
+kann der kritische Abschnitt dadurch geschützt werden.
+Es gibt nun mehrere Möglichkeiten, wie man so ein Lockverfahren aufbauen kann.
+Ein erster Ansatz besteht darin generell die Nebenläufigkeit für einen gewissen Zeitraum auszuschließen,
+nämlich für die Dauer des Abarbeitens des kritischen Abschnitts.
+Da hilft es im Allgemeinen schon ziemlich viel, wenn in dem fraglichen Zeitraum die Interrupts ausgeschlossen werden.
+Wenn es keinen Interrupt gibt, gibt es auch keinen Prozesswechsel und es befindet sich nur ein Prozess im kritischen Abschnitt.
+Unsere erste Implementierung könnte also in zwei Funktionen Enable Interrupts bestehen, die dem Lock bzw. Unlock entsprechen.
+An dieser Stelle ein kleiner Einwurf, wenn ich in der Folge von Prozessen oder Threads spreche,
+erwähne ich nicht immer beide Begriffe, aber sind beide praktisch immer damit gemeint.
+Denn bezogen auf potenzielle Nebenläufigkeitsprobleme verhalten sich Prozesse und Threads ja bekanntlich sehr ähnlich.
+Unix intern gibt es tatsächlich eine solche Funktion, die es erlaubt Interrupts temporär auszuschalten bzw. auch wieder anzuschalten.
+Sie heißt SPL, das steht für Set-Processor-Level.
+Dennoch ist diese Lösung kein Allheilmittel, denn erstens sind Interrupts in der Regel zeitkritisch, sollten also so wenig und selten wie möglich ausgeschlossen werden.
+Zweitens funktioniert das Ganze natürlich nur bei einem Einprozessorsystem, da in einem Mehrprozessorsystem mehrere Prozessor- oder Threads gleichzeitig aktiv sein können,
+ohne dass auch hier Interrupts einen Prozesswechsel veranlasst haben.
+Und drittens kann man diese Lösung auch nicht einfach im User-Mode verwenden, denn dieser Funktion Set-Processor-Level ist nur innerhalb des Kernels nutzbar.
+Mit anderen Worten, dieser Ansatz ist zwar ein Baustein für unsere Lösung, aber noch nicht das gesuchte Lockingverfahren.
+Bleiben wir noch einen Moment beim generellen Ausschluss von Nebenläufigkeit.
+Bei einem Mehrprozessorsystem müssten wir also auch die anderen Prozessoren noch blockieren, während wir uns gerade im kritischen Abschnitt befinden.
+Zusätzlich zu dem Interrupt-Ausschluss müsste es also hier noch eine Funktion geben, die an alle anderen Prozessoren so eine Art Stopp schickt und natürlich beim Verlassen des kritischen Abschnitts auch ein entsprechendes Continuum.
+Aber es ist gar nicht gesagt, dass es so etwas überhaupt gibt in der verwendeten Architektur.
+Im Übrigen haben beide Varianten in der Regel viel zu viel gesperrt.
+Es ist sehr wahrscheinlich, dass viele nebenläufige Aktivitäten, also andere Prozesse, Threads, aber auch Interrupt-Händler, gar nicht auf die Betriebsmittel zugreifen wollen, die jetzt gerade geschützt werden müssten.
+Ein genereller Ausschluss von Nebenläufigkeit würde also oft unnötig zeitkritische Vorgänge verzögern und im Fall des Stoppens von anderen Prozessoren natürlich auch CPU-Kapazität verschwenden.
+Ein besserer Ansatz ist es daher, Prozesswechsel und auch parallele Prozesse im Grundsatz weiterhin zuzulassen.
+Aber beim Betreten eines kritischen Abschnitts, andere Prozesse, Threads und auch Interrupt-Händler zu hindern, Kotstücke zu betreten, die die gleichen Ressourcen nutzen.
+Maximale Nebenläufigkeit kann man nun erreichen, wenn man diese kritischen Abschnitte so spezifisch wie möglich definiert.
+Allerdings haben wir im letzten Folienstapel gesehen, dass dabei leicht geschachtelte kritische Abschnitte entstehen können, die ohne geeignete Gegenmaßnahmen leicht in Verklemmungen führen können.
+Das kann man sich erneut an den speisenden Philosophen klarmachen.
+Wenn der kritische Abschnitt bereits betreten wird, soweit ein Philosoph Richtung Tisch geht und erst verlassen wird, wenn er wieder aufsteht, sind die anderen Philosophen währenddessen vom Essen abgehalten, obwohl die verfügbare Anzahl von Stäbchen ja durchaus auch einen zweiten Philosophen noch essen lassen könnte.
+Ein Deadlock könnte hier jetzt aber nicht mehr entstehen.
+Das Originalphilosophenproblem sieht aber viel spezifischere kritische Abschnitte vor, nämlich einen eigenen kritischen Abschnitt für jedes Stäbchen.
+Da man zwei Stäbchen fürs Essen braucht, entsteht ein geschachtelter kritischer Abschnitt und damit auch leicht eine Verklemmung.
+Nach diesen Vorüberlegungen nun also ein erster Entwurf für ein Algorithmus, der einen spezifischen Schließmechanismus vorsieht.
+Das heißt, verschiedene gemeinsam genutzte Ressourcen haben jeweils ihren eigenen Schutzraum, wobei die jeweilige Tür ihr eigenes Schloss hat.
+Dies wird modelliert über ein Parameter unserer Funktionen Lock und Unlock, der als Schlossvariable bezeichnet wird und in unseren Kotstücken den Namen Key trägt, also Schlüssel.
+Der Wert von Key ist der Zustand des jeweiligen Schutzraums.
+Man kann ihn sich als Wulscher Variable vorstellen, wenn Key false ist, ist der kritische Abschnitt, der durch diesen Schutzraum geschützt ist.
+Gerade frei, wenn Key den Wert true hat, ist dieser kritische Abschnitt gerade besetzt.
+Ein grober Implementierungsansatz könnte also wie folgt aussehen, in dem Lock wird abgefragt, ob der Schutzraum gerade frei ist, dann wird Key of True gesetzt.
+Ansonsten wird solange gewartet, bis der Schutzraum frei ist und dann wird Key of True gesetzt und damit der kritische Abschnitt blockiert.
+Im Unlock muss Key dann lediglich wieder auf false gesetzt werden, um auszusagen, dass der kritische Abschnitt jetzt wieder frei ist.
+Gießen wir diesen Algorithmus mal in gut.
+Initial ist Key offensichtlich false, denn der Abschnitt ist ja jetzt erstmal frei.
+In dem Lock gibt es eine Wildschleife, die den Wert von Key abfragt.
+Wenn der gerade true ist, bleibt man in dieser Schleife hängen, fragt also immer wieder neu ab.
+Bis man irgendwann den Wert auf false vorfindet, dann ist die Schleife beendet.
+Man setzt Key of True und betritt den kritischen Abschnitt.
+In dem Unlock wird Key einfach auf false gesetzt.
+Klingt bestechend einfach, die Frage ist, ob es funktioniert.
+Schauen wir uns einfach mal zwei nebenläufige Ausführungen von Lock an, die in diesem Beispiel wieder maximal verzahnt sind, um das enthaltene Problem möglichst offensichtlich zu machen.
+Am Anfang ist Key false, beide Prozesse fragen nun ab, welchen Wert Key hat und stellen fest, es ist gerade false.
+Setzen den Wert dann auf true und gehen beide in den kritischen Abschnitt hinein.
+Das hat also offensichtlich doch noch nicht funktioniert.
+Das Problem dieses Algorithmuses ist, dass der Zugriff auf die Schlossvariable Key ja selbst ein kritischer Abschnitt ist.
+Denn auch hier wird potenziell nebenläufig der Wert einer gemeinsamen Variable abgefragt und verändert.
+Damit dies funktioniert, müsste man diesen Algorithmus also mit einem Lock umschließen.
+Nur normalerweise sind wir gerade dabei, ein Lockverfahren zu bauen.
+Und man kann sich bekanntlicherweise nicht im eigenen Schopf aus dem Sumpf ziehen.
+Vielleicht war ja die Idee einer gemeinsamen Schlossvariable gar nicht so gut.
+Probieren wir doch mal einen anderen Ansatz, bei dem jeder der beiden Prozesse eine eigene Schlossvariable hat.
+Auf den ersten Blick wirkt das so, als ob jeder seine eigene Tür in den Schutzraum hätte.
+So kann es natürlich auch nicht funktionieren.
+Sondern man nutzt die eigene Schlossvariable jetzt dafür, eine Zutrittsabsicht zu erklären.
+Muss dann aber natürlich noch überprüfen, ob der andere möglicherweise auch diese Absicht hat.
+Und würde in dieser Variante dann einfach warten.
+Die entsprechende Implementierung ist ja angegeben.
+Man setzt also erstmal seine eigene Absicht, seine eigene Schlossvariable auf true und wartet in einer Weilschleife,
+solange bis die Schlossvariable des anderen false ist.
+Das Anlock ist im Grundsatz unverändert. Man setzt die eigene Schlossvariable auf false.
+Fragt sich, ob dieser Ansatz nun eigentlich besser ist.
+Auf jeden Fall ist kein Eintritt mehr in den kritischen Abschnitt möglich,
+wenn der andere eine Eintrittsabsicht erklärt hat.
+Oder andersherum, man kann nur eintreten, wenn der andere gerade nicht will,
+was schon mal den gegenseitigen Ausschluss sicherstellt.
+Bleibt die Frage, ob es auch keine anderen Nebenläufigkeitsprobleme hier gibt.
+Um herauszufinden, ob es in einem Kurzstück Nebenläufigkeitsprobleme gibt,
+sollte man den betreffenden Abschnitt auf unteilbare Operationen runterbrechen
+und im Grundsatz alle Möglichkeiten durchspielen.
+Dies wollen wir hier beispielhaft mal tun.
+In einem einfachen Assembler könnte unser Lock-Algorithmus wie folgt aussehen.
+Es wird zunächst die constante true geladen, dann in der eigenen Schlossvariable gespeichert,
+dann wird der Wert der anderen Schlossvariable geladen
+und sollte er true sein, bleibt man in einer Schleife hängen.
+Andernfalls betritt man dann den kritischen Abschnitt.
+Links in grün ist also der Code von Prozess 1, rechts in blau der Code von Prozess 2.
+Sie unterscheiden sich nur dahingehend,
+dass sie jeweils eine eigene Schlossvariable haben.
+In der hier angegebenen Reihenfolge der Instruktion
+würde also zunächst Prozess 1 seine Variable key1 auf true setzen,
+abfragen, ob key2 true ist, feststellen, das ist nicht der Fall
+und dann in den kritischen Abschnitt eintreten.
+Dann erst käme Prozess 2 an die Reihe, setzt seine eigene Variable auf true,
+fragt ab, ob key1 auf true ist.
+Das ist der Fall, solange Prozess 1 den kritischen Abschnitt noch nicht wieder verlassen hat.
+Also bleibt Prozess 2 in der Wildschleife hängen.
+Das sieht erst mal gut aus.
+Hätten wir es hingegen mit dieser Reihenfolge zu tun, würde sich dennoch nichts ändern,
+denn Prozess 2 hatte zwar zuvor schon true geladen,
+aber erst nachdem der Prozess 1 mit seinem Log durch war,
+hatte das True dann auch wirklich in key2 gespeichert.
+Auch bei dieser Abfolge würde sich im Ergebnis nichts ändern.
+Erneut hat Prozess 1 key2 zu einem Zeitpunkt abgefragt,
+als es noch auf false stand,
+während Prozess 2 key1 zu einem Zeitpunkt abgefragt hat, wo es bereits auf true war.
+Auch diesmal gewinnt gewissermaßen Prozess 1, tritt also ein, Prozess 2 muss warten.
+Doch wie sieht es nun bei diesem Ablauf aus?
+Hier haben zunächst beide Prozesse ihre eigene Schlossvariable auf true gesetzt
+und damit die Absicht zum Eintritt in den kritischen Abschnitt bekundet.
+Und erst danach laden sie den Wert der anderen Schlossvariable
+und stellen natürlich beide fest, dass der auch ebenfalls true ist.
+Das passiert in diesem Ablauf,
+das passiert aber auch in diversen anderen möglichen Abläufen,
+die wir jetzt nicht noch mal im Einzelnen anschauen.
+Der Effekt jedenfalls ist, dass beide warten und auch nicht weiterkommen,
+sodass auch keiner von beiden seine Absicht wieder zurücknehmen kann.
+Zum Beispiel, weil er wirklich schon im kritischen Abschnitt gelandet ist
+und den natürlich irgendwann verlässt.
+Wir haben es also mal wieder mit einer Verklemmung zu tun.
+Offensichtlich hat also auch dieser Ansatz so erst mal noch nicht funktioniert.
+Das Problem des vorigen Versuchs war,
+dass beide ihre Absicht erklärt haben
+und dann auf die Rücknahme dieser Absicht des anderen gewartet haben,
+was aber nie geschehen ist.
+Beide haben also auf dem, was sie schon hatten, beharrt
+und das andere nicht mehr bekommen.
+Das andere in diesem Fall darin besteht,
+dass der andere eben genau nicht mehr will.
+Man könnte den vorigen Algorithmus also dahin gehen, verfeinern
+und jetzt sind wir bei Versuch Nummer 3,
+dass in dem Fall, wo sich bei der Abfrage der anderen
+Schlossvariable herausstellt, dass der andere auch gerade eintreten will,
+dann die eigene Absicht wieder zurückgenommen wird.
+Im Code stellt sich das so dar,
+dass man die hier in rot angegebenen Ergänzungen vornimmt.
+Sofern man also im Body der Weilschleife landet,
+nimmt man die eigene Absicht erst mal wieder zurück,
+setzt die eigene Key-Variable wieder auf False,
+wartet dann eine zufällige Zeit
+und setzt sie dann erneut auf True,
+denn eigentlich wollte man ja gerade in den gradischen Appeln eintreten.
+Offensichtlich kann sich also in diesem Algorithmus
+jetzt ein Zeitintervall ergeben, wo der eine Prozess
+noch in diesem Wartezustand ist,
+während der andere bereits wieder seine eigene Absicht erklärt.
+Klingt es in diesem Zeitintervall,
+die Absicht des anderen erneut anzufragen,
+stellt sich diese noch als False heraus
+und unser Prozess kann dann den gradischen Abschnitt betreten.
+Ein Deadlock erzeugen wir hiermit also nicht mehr,
+weil es jedes Mal wieder neu in jedem Durchlauf die Möglichkeit gibt,
+dass sie die Blockade beim Eintritt
+in den gradischen Abschnitt auflöst.
+Allerdings kann bei ungeschicktem Timing
+der Konfliktfall immer wieder reproduziert werden,
+die in diesem Ablauf hier angedeutet ist.
+Dies ist zwar nicht besonders wahrscheinlich,
+aber zumindest theoretisch denkbar.
+Beide erklären ihre Absicht, beide stellen fest,
+dass der andere auch will, beide nehmen ihre Absicht wieder zurück,
+beide warten, beide erklären ihre Absicht,
+stellen fest, dass der andere auch will,
+nehmen ihre Absicht wieder zurück und so weiter.
+Kann bei der Interaktion von Prozessen
+ein solcher Ablauf entstehen,
+nennt man das auch ein After-You-After-You-Problem.
+Dieser Begriff hat seinen Ursprung,
+in dem nicht seltenen Verhalten zweier Menschen,
+auf einer offenen Tür stehen
+und den anderen immer wieder vorlassen wollen
+und sich dadurch dann letztlich doch wieder blockieren,
+bis dann einer die Initiative ergreift
+und wirklich vorausgeht.
+Eine relativ einfache Lösung dieses Problems besteht darin,
+dass einer der Prozesse priorisiert ist.
+Bei unseren Menschen vor der Tür
+könnte vielleicht der Jüngere den Älteren vorlassen
+oder ein Mitarbeiter seinen Chef oder seine Chefin,
+wodurch sich die Situation schnell auflösen würde.
+Das können wir natürlich auch in unserem Algorithmus probieren.
+Wir nehmen also den Algorithmus aus Versuch 3
+und versehen ihn mit einer Priorität.
+In diesem Fall hat Prozess 1 die Priorität,
+der behaut jetzt im Konfliktfall wieder darauf,
+in den kritischen Abstand jetzt sofort eintreten zu wollen,
+während der andere seine Absichtserklärung wieder zurücknimmt.
+Wenn die Wartephasen von Prozess 2
+nach dieser Rückgabe lang genug sind,
+ist nun sichergestellt, dass Prozess 1
+in diesem Falle den Wert von Prozess 2 auf Faults vorfindet
+und eintreten kann.
+Auch hier gilt weiterhin,
+wenn nur ein Prozess in den kritischen Abschnitt will,
+ist ja die Schlossvariable des anderen auf Faults
+und er kommt einfach rein.
+Wenn sie beide wollen, gewinnt hier immer Prozess 1.
+Wir haben also auch kein After-You-After-You-Problem mehr.
+Ist das jetzt eine sinnvolle Lösung?
+Nein, auch nicht.
+Der nun hat Prozess 1 ja einen klaren Vorteil gegenüber Prozess 2.
+Wir haben also einen Algorithmus geschaffen, der nicht fair ist.
+Es ist möglich, dass Prozess 2 sogar verhungert,
+was man im Englischen als Davation bezeichnet.
+Das könnte dann passieren,
+wie in dem unteren Bildchen angedeutet,
+beide Prozesse immer wieder in den kritischen Abschnitt eintreten wollen
+und Prozess 1 dabei immer gewinnt.
+Und Prozess 2 dadurch überhaupt gar nicht mehr vorankommt.
+Die Fairness könnte man natürlich wieder sicherstellen,
+wenn die Prioritätsrolle wechselt zwischen beiden Prozessen.
+Diesen Ansatz könnte man ja mal als Basis
+das ganze Algorithmus verwenden,
+wie es dieser fünfte Versuch versucht.
+In diesem Falle haben unsere beiden Prozesse
+eine gemeinsame variable Favorit,
+die initial auf 1 gesetzt ist
+und der Log-Algorithmus würde jetzt nur darin bestehen,
+zu fragen, wer gerade Favorit hier ist.
+Ist man selber, ist gerade nicht,
+der Weilschleife hängen?
+Andernfalls betritt man den kritischen Abschnitt.
+Im Anlog wird jetzt die Favorit eine Rolle getauscht.
+Der gegenseitige Ausschluss ist auch hier gewährleistet,
+da der derzeitige Nicht-Favorit hier in der Schleife hängen bleibt
+und damit nur der Favorit wirklich eintreten kann.
+Bevor wir uns anschauen, ob das jetzt nun ein brauchbarer Algorithmus ist,
+noch eine kleine Nebenbemerkung.
+Hier haben die beiden Prozesse ein Neut,
+eine gemeinsame Variable.
+Trotzdem wurde hier kein neuer kritischer Abschnitt geschaffen.
+Da die Änderung der Favoritvariable nur im Anlog erfolgt,
+was nicht nebenläufig durchlaufen werden kann.
+Das Schlimmste, was hier passieren kann,
+ist, dass das Setzen der Variable im Anlog
+nebenläufig mit der Abfrage der Variable im Log des anderen Prozesses erfolgt.
+Abhängig davon, wann der den aktuellen Favoritwert ausliest,
+muss er entweder noch einen weiteren Schleifen-Durchlauf warten
+oder kann sofort in den kritischen Abschnitt eintreten.
+Leider löst auch dieser einfache Algorithmus unser Problem nicht,
+denn er funktioniert nur,
+wenn beide Prozesse gleich häufig in den kritischen Abschnitt eintreten wollen.
+Dann würden sie sich auf diese Weise sinnvoll abwechseln können.
+Wenn Prozess 2 aber seltener oder gar nicht in den kritischen Abschnitt eintreten will,
+wird Prozess 1 unnötig, gegebenenfalls sogar vollständig blockiert,
+wie in den Bildchen unten rechts angedeutet.
+Das heißt, auch hier ist ein Verhungern von Prozessen möglich.
+Zusammenfassend haben wir in diesem Teil einige nicht funktionierende Algorithmen
+für ein Lockverfahren kennengelernt.
+Je nach betrachteter Variante hatten wir es mit fehlendem gegenseitigen Ausschluss zu tun,
+mit Verklemmungen, mit einem After-You-After-You Problem
+und auch einem möglichen Verhungern der Prozesse.
+Das mag erst mal sehr frustrierend sein,
+sollte aber auch nochmal wieder zeigen,
+dass nebenläufige Aktivitäten meiner Prozesse
+leicht in Nebenläufigkeitsprobleme führen können,
+also den Blick für solche Probleme schärfen.
+Das gilt natürlich nicht nur für das Bauen von einem Lockingverfahren,
+lässt sich aber an diesem relativ gut zeigen.
+Da es sich um relativ einfache Algorithmen handelte,
+die dennoch die verschiedensten Arten von Problemen aufgewiesen haben.
+Dennoch bleibt natürlich die Frage,
+ob es denn auch einen funktionierenden Algorithmus gibt.
+Damit werden wir uns dann im nächsten Teil beschäftigen.
+Und hier noch die Verständnisfragen zu diesem Teil.

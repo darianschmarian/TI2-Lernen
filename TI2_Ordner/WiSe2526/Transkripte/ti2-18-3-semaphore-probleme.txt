@@ -1,0 +1,334 @@
+In diesem Teil wollen wir uns mit der Frage beschäftigen, wie nützlich Semaphoren denn nun wirklich sind und ob die bisher vorgestellten Implementierung eigentlich die bestmögliche ist.
+Wie die Anwendungsbeispiele gezeigt haben sind Semaphoren eine ziemlich einfache Programmierabstraktion, die auch sehr flexibel einsetzbar ist, da sie je nach Zählerwert sowohl für kritische Abschnitte wie auch für einseitige Sankronisationen wie auch für Ressourcenverwaltung verwendet werden kann.
+Es gibt allerdings auch einige Probleme damit. Die Methoden P und V müssen an den richtigen Stellen in den Code eingefügt werden und bieten damit wie Lock und Unlock keinen Schutz vor einer falschen Nutzung.
+Es kann einfach sein, dass man sie schlicht vergisst, also irgendwo einen kritischen Abschnitt hat es nicht gemerkt hat und dann hat man halt keinen Schutzmechanismus.
+Ein Beispiel dafür hatten wir ja schon ziemlich häufig, nämlich irgendwo eine Zielvariable, die nebenläufig rauf und runter gezählt werden kann und wenn man dann keinen Schutzmechanismus hat kann man falsche Werte bekommen.
+P und V sind wie Lock und Unlock aber auch nicht an Blockstrukturen gebunden und damit kann man sie auch falsch einsetzen.
+Auch dafür hatten wir mit Locks schon ein entsprechendes Beispiel, als wir in diesem Thread Beispiel Programm in Folienstapel 15 einen kritischen Abschnitt hatten, der mit einer Fallunterscheidung verzahnt war und wo man dann leicht mal vergisst, dass man einen kritischen Abschnitt, den man vor der Fallunterscheidung geschlossen hat, dann hinterher auch in allen Fällen wieder offen machen muss.
+Hier das gleiche Beispiel, also nochmal mit Nutzung von Simmerfohren, es ist absolut identisch.
+Auch da gilt natürlich ein P vor dem if, denn als kann unter Umständen dazu führen, dass sich sowohl im Wenn-Teil als auch im Ärzteil das entsprechende V aufrufen muss.
+Und bei geschachtelten kritischen Abschnitten haben wir natürlich auch hier die Gefahr von Verklemmung, wenn man keine Gegenmaßnahmen ergreift.
+Dazu also nochmal das Beispiel mit den Philosophen ohne die Lösung mit den vier Stühlen.
+Diese drei Beispiele sollen deutlich machen, dass Simmerfohren in dieser Hinsicht nicht besser sind als Locks, aber natürlich auch nicht schlechter.
+Sie können zwar flexibler eingesetzt werden, aber sie können eben auch falsch eingesetzt werden.
+Dieses Grundproblem wollen wir in den folgenden Folienstapeln dann nochmal wieder aufgreifen und uns Lösungsansätze anschauen, die diesbezüglich ein bisschen anders aufgestellt sind.
+Ein zweites Problem besteht darin, dass unsere bisherige Simmerfohreimplementierung entsprechend der Originalversion von Dijkstra verarbeitet.
+Bei genauer Betrachtung stellt sich heraus, dass das zwar auf den ersten Blick ganz toll ist, weil Prozesse, die vielleicht schon lange auf den Eintritt in einen kritischen Abschnitt warten, dann eben auch bevorzugt werden.
+Allerdings gibt es damit auch durchaus Probleme und das wollen wir uns im Folgen an einem Beispiel anschauen.
+Fähre Simmerfohren arbeiten ja so, dass beim Einreihen eines Prozesses oder Threads in die Warteschlange, weil gerade die Ressource nicht frei ist, eine feste Reihenfolge der Abarbeitung dieser Prozesse erzwungen wird.
+Das kann zu sogenannten Convoys führen.
+Um sich das zu veranschaulichen, nehmen wir uns ein Beispielprogramm.
+In diesem Falle nur ganz abstrakt, also ohne wirkliche echte Semantik.
+Wir haben also irgendwie ein Programm, das im Rahmen seiner Abarbeitung in eine Schleife läuft, in der sich ein kritischer Abschnitt befindet.
+Dieser ist in diesem Bildchen grün angedeutet und wird mit einem fairen Simmerfohr, was mit 1 initialisiert, geschützt.
+Das heißt, bei jedem Schleifen-Durchlauf wird erst einmal ein Stück Programmcode durchgeführt, der nicht zu dem kritischen Abschnitt gehört.
+Dann kommt ein P, dann kommt der eigentliche kritische Abschnitt, dann kommt das V und dann wird das Ganze in der Schleife wiederholt.
+Das heißt, der blaue Teil dieser kleinen Grafik soll außerhalb des kritischen Abschnitts ablaufen und der grüne Teil innerhalb des kritischen Abschnitts.
+Nun haben wir zwei Threads A und B, die beide dieses selbe Programm auf denselben Ressourcen ausführen.
+Wir haben eine CPU, die in gewisser Weise abwechselnd Teile von diesem Programmcode durchläuft.
+Thread A fängt an, läuft also erst einmal durch seinen blauen, nicht kritischen Teil, dann läuft er auf das P.
+Im Moment ist der kritische Abschnitt frei, also wird das auch gelingen.
+Er geht da rein und während er also noch im kritischen Abschnitt arbeitet, ist die Zeitscheibe zu Ende.
+Es kommt also zu einem entsprechenden Interab, eine Scheduling-Neube-Rechnung und nun kommt der andere dran.
+Der läuft auch erst mal durch den blauen Teil, der nichts mit dem kritischen Abschnitt zu tun hat, läuft dann auf das P.
+Stellt allerdings fest, dass der kritische Abschnitt ja nun gerade belegt ist, findet also den Counter auf Null vor und wird sich dann halt in der Warteschlange einreihen.
+Er gibt die CPU wieder ab, dass jetzt keinen dritten Prozess oder Thread mehr gibt, kommt jetzt also A wieder an die Reihe, macht seine Arbeit im kritischen Abschnitt zu Ende,
+ruft das V auf, erhöht jetzt aber ja nicht den Zähler, denn es wartet ja B darauf, dass er arbeiten kann.
+Also wird der reaktiviert, hat aber im Moment natürlich noch nicht die CPU, sondern ist einfach nur in der Run Queue.
+A läuft weiter, macht also den nächsten Schleifen-Durchlauf, erst mal den Teil der nichts mit dem kritischen Abschnitt zu tun hat, dann läuft er wieder auf das P.
+Stellt fest, dass der Counter gerade Null ist, wird sich also in die Warteschlange einreihen und die CPU wieder an B abgeben.
+Der tritt jetzt in den kritischen Abschnitt ein, führt ihn aus, macht sein V, wird dann diese Weise A reaktivieren, läuft durch den blauen Teil, dann wieder auf das nächste P
+und stellt nun seinerseits fest, dass der Counter gerade Null ist und wird sich nun wieder schlafen legen.
+Das heißt, beide Threads werden also jeweils einmal durch diese Schleife laufen und an derselben Stelle dann wieder blockiert werden,
+obwohl ihre ursprüngliche Zeitscheibe möglicherweise viel länger gewesen wäre, sie also durch mehrere Schleifen-Durchläufe in dieser Zeitscheibe hätten laufen können.
+Durch die Fairness der Implementierung ist das aber nicht möglich, sie werden also in eine abwechselnde Reihenfolge gepresst und letztlich deutlich ausgebremst.
+Die Abarbeitung der Threads wird also viel ineffizienter sein, als es bei nicht-Ferensimmerforen der Fall gewesen wäre.
+Um diesen potentiellen Effekt zu vermeiden, also zuzulassen, dass man in einer Zeitscheibe eben auch einfach weiterarbeiten kann, selbst wenn ein anderer gerade auf einer Ressource wartet, die man jetzt frisch wieder belegt,
+hat man sich in Unix entschieden, mit unfairen Simmerforen zu arbeiten.
+Entsprechend müssen wir unsere Simmerforen-Implementierung aus dem vorigen Teil dann nochmal anpassen.
+Diese arbeitet jetzt also direkt auf SleepWakeUp.
+Bei einem WakeUp werden alle Prozesse aufgeweckt, die gerade darauf schlafen, aber der laufende Prozess kann auch einfach weitermachen.
+Die entsprechende Implementierung sieht abstrakt, also dann etwa so aus wie auf dieser Folie.
+Die Unterschiede zu der fairen Implementierung schauen wir uns auf den Folgefolie noch etwas genauer an.
+Nun der Vergleich mit den fairen Simmerforen.
+Statt in QDQ ganz offensichtlich Sleep and WakeUp, da WakeUp alle Prozesse aufweckt, die auf diesem Ereignis schlafen, muss in dem P wieder mit einer Wildschleife gearbeitet werden.
+Da das wieder aufwecken eines Prozesses eben nicht bedeutet, dass der gerade Schabchen gerade wirklich zwingend frei ist, wenn er wieder die CPU bekommt.
+Er muss also erneut abfragen, ob im Moment gerade das P ausgeführt werden darf.
+Da wartende Prozesse jetzt nicht bevorzugt werden, wird in dem V jetzt immer der Counter hochgezählt.
+Das ermöglicht es auch Prozessen in den kritischen Abschnitt einzutreten, in dem P, wenn sie vorher nicht gewartet haben, obwohl es vielleicht andere gab, die vorher gewartet haben.
+Entsprechend kann man in dem V die Fallunterscheidung weglassen.
+Da bei dem V aber nun immer hochgezählt wird, muss in dem P natürlich auch immer wieder runtergezählt werden.
+Also auch dort gibt es dann keine Fallunterscheidung mehr.
+Die Nutzung von SleepWakeUp führt ja dazu, dass potenziell mehrere Prozesse aufgeweckt werden, obwohl vielleicht nur einer dann auch wirklich eintreten kann.
+Das nennt man auch das Problem der donnernden Herden.
+Hier hat man das Bild einer Rinderherde vor Augen, die auf einen Gatter zuläuft und nur einer reinpasst.
+Und die anderen müssen dann erst mal wieder draußen vorbleiben.
+Und hier noch Begleich mit der in frühen Stapel 17 vorgestellten Block-Lock-Implementierung.
+Wesentlicher Unterschied ist hier, dass wir jetzt diesen Integer zählwert haben statt der bolschen Schlossvariable.
+Und dass wir natürlich auch weiterhin nicht mit einer Spezialoperation Test & Set arbeiten können,
+sondern Abfrage und Veränderung des Counters auseinandergezogen sind.
+Unsere potenziellen Nebenläufigkeitsprobleme innerhalb der Implementierung haben wir damit natürlich weiterhin.
+Für den Nebenläufigkeitsschutz bei dieser Unfährendseemervorimplementierung gibt es natürlich wieder alle Fälle,
+die wir vor schon beim Block-Lock und auch bei den Fährendseemervoren kennen gelernt haben.
+Hier jetzt beispielhaft die Variante im Mehrprozessor Unix-Kern, wo es eben auch noch um eine Nutzung für Interrupt-Händler geht.
+Wer also sowohl einen Interrupt-Ausschluss benötigen,
+als natürlich auch den Spin-Lock, den eigentliche Nebenläufigkeit in dieser Implementierung ausschließen soll.
+Wie schon bei der Block-Lock-Implementierung,
+muss also auch hier die Variante Slip-L verwendet werden,
+um innerhalb dieser Slip-Methode den Spin-Lock wieder freigeben zu können, bevor man den Prozessor dann tatsächlich abgibt.
+Die bisherigen Implementierungsvarianten waren mehr konzeptioneller Art,
+gingen also davon aus, dass wir objektorientiert in C++ unsere Implementierung bauen.
+Hier jetzt mal als Gegenstück die original C-Implementierung aus der N-Prozessor Unix-Welt.
+Das SEMA vor wird jetzt natürlich nicht über die Klasse SEMA modelliert,
+sondern über eine Zählervariable.
+Statt Disable-Enable-Interrupts werden die realen Kernintern-Routinen zum Unterbringungsausschluss verwendet.
+SPL-High, also Set-Processor-Level-High, schließt alle Interrupts aus,
+merkt sich aber in der Variable X, welche Interrupts vorher angeschaltet waren.
+SPL-X mit dem Parameter X setzt das dann wieder auf den alten Wert zurück.
+Da sich hier um eine Implementierung für ein Einprozessor Unix-System handelt,
+muss der Algorithmus nicht durch Spin-Locks und ein Slip-L noch weiter geschützt werden,
+weil im Unix Kern ja ansonsten nicht Präemption vorherrscht.
+SEMA vorhin am Allerdings auch noch ein weiteres potenzielles Problem.
+Sie sind sehr mächtig und kombinieren praktisch drei verschiedene Semantiken,
+die nicht immer in dieser Kombination sinnvoll sind.
+Einerseits prüft man in einem P auf die Verfügbarkeit einer Ressource,
+blockiert dann, falls die Ressource gerade nicht verfügbar ist
+und hat nach erfolgreichem Ausführen von P diese Ressource dann auch für sich reserviert,
+bis man sie im V wieder abgibt.
+Im Folgenden wollen wir uns ein fiktives Beispiel anschauen, wie das schiefgehen könnte
+und bei dieser Gelegenheit auch gleich noch das Konzept des Unix Buffercatchs wiederholen.
+Zur Erinnerung, der Buffercatch dient dazu, dass man Plattenblöcke, die man eingelesen hat,
+im Hauptspeicher zwischenpuffern kann, um nicht mehrmals denselben Inhalt von der Platte lesen zu müssen,
+was ja relativ langwierig ist.
+Dazu sieht der Buffercatch eine Unix interne Zugriffsschnittstelle vor.
+Wenn an dieser Schnittstelle die Funktion B Read unter Angabe einer Blocknummer aufgerufen wird,
+bekommt der Buffercatch den Auftrag, den Inhalt dieses Blocks bereitzustellen.
+Die Implementierung dieses B Read müssen nun vier verschiedene Fälle unterscheiden.
+Fall 1, das gibt bereits einen Buffer, der den aktuellen Inhalt dieses Blocks im Hauptspeicher enthält.
+Ich kann ihn also sofort zurückgeben.
+Fall 2, es gibt zwar einen Puffer, der diesen Inhalt enthält, aber der ist gerade blockiert,
+weil jemand anders darauf zugreift.
+Ich muss also erst einmal warten.
+Fall 3, es gibt im Moment keinen Buffercatchpuffer, den richtigen Inhalt enthält.
+Ich muss also an die Platte rangehen und mir diesen Inhalt besorgen.
+Dazu benötige ich erst einmal einen freien Puffer im Buffercatch, wo ich das dann hinschreiben kann.
+Fall 4, es gibt den Inhalt gerade nicht.
+Ich benötige einen freien Puffer, aber den habe ich gerade nicht.
+Ich muss erst einmal darauf warten, dass ein Puffer frei wird.
+Bei diesem Beispiel handelt es sich um eine sehr klassische Implementierung des Buffercatches.
+Das wird man heute ein bisschen anders realisieren.
+Und vor allen Dingen war die Originalimplementierung auch nicht mehr prozessefähig,
+sodass wir jetzt da auch keine Nebenläufigkeitsprobleme mit lösen mussten.
+Das dient jetzt wirklich nur als Beispiel,
+um dieses Problem mit den manchmal zu mächtigen Semantiken von Semaphoren zu visualisieren.
+Schauen wir uns den eben skizzierten Algorithmus,
+dem wir in einem Einprozessorsystem hätten, mal in so eine Art Pseudocode an.
+Versuchen, diese vier verschiedenen Fälle darin wiederzufinden.
+Auf dieser und den folgenden Folien ist immer der gesamte Algorithmus angedeutet,
+aber die Teile, um die es gerade nicht geht, sind quasi ausgegraut.
+Also Fall 1, wir finden den richtigen Inhalt in unserem Buffercatch.
+Und dieser Puffer ist auch gerade nicht blockiert von jemand anders.
+Wir blockieren ihn jetzt, entnehmen ihn aus der Freispeicherliste.
+Denn alle Puffer, die gerade nicht in Nutzung sind, befinden sich in einer Freispeicherliste
+und können potenziell überschrieben werden mit neuem Inhalt.
+Wenn aber gerade ein Beriet aktiv ist, soll das natürlich nicht passieren.
+Die Anzahl der Puffer in der Freispeicherliste muss natürlich ja noch um eins reduziert werden.
+Und ich kann einen Verweis auf diesen Puffer jetzt meinem Aufrufer übergeben
+und er findet dann dort den richtigen Inhalt.
+Fall 2, man findet zwar den richtigen Inhalt im Buffercatch,
+aber dieser Puffer ist gerade von einem anderen Prozess blockiert.
+Also muss man sich solange schlafen legen, bis der Puffer wieder verfügbar ist.
+Allerdings kann es eine Weile dauern, bis dieser Prozess dann wieder an die CPU erhält.
+Und so könnte es sein, dass der andere Prozess den Puffer zwar feigeben hat,
+aber ein dritter Prozess einen Puffer benötigt hat
+und genau diesen ausgewählt hat und mit anderem Inhalt überschrieben hat,
+dass also nach dem Wiederaufwecken unseres Prozesses der Puffer mit dem richtigen Inhalt gar nicht mehr verfügbar ist.
+Also muss nach dem Wiederaufwecken erneut nachgefragt werden,
+ob dann im Buffercatch gerade ein Puffer mit dem richtigen Inhalt ist.
+Fall 3, man findet keinen Puffer mit richtigen Inhalt im Buffercatch,
+landet also in der Fallunterscheidung im Erlsteil
+und muss sich jetzt erst einmal einen freien Puffer besorgen,
+in den man dann den richtigen Inhalt von der Platte reinlernen kann.
+Einen solchen freien Puffer gibt es auch, man schnappt sich also den ersten aus dieser Liste
+und blockiert ihn und zählt natürlich auch die Anzahl der verfügbaren Puffer runter,
+vermerkt in dem Puffer die richtige Blocknummer, holt sich die Informationen von der Platte
+und kann dann den Verweis auf den Puffer an den Aufrufer zurückgeben.
+Abschließend noch Fall 4, es gibt keinen Puffer mit dem richtigen Inhalt,
+man muss sich also einen beliebigen anderen Puffer aus der Fallspeicherliste besorgen,
+nur normalerweise gibt es den im Moment auch nicht,
+so dass man also auch jetzt wieder warten muss, bis ein solcher Puffer verfügbar wird.
+Allerdings kann auch dieses Warten eine Weile dauern,
+mittlerweile könnten andere Prozesse die CPU haben
+und zum Beispiel ein anderer Prozess den Inhalt der Puffer,
+zum Beispiel ein anderer Prozess den Inhalt von dem gewünschten Block in einen anderen Puffer gelesen haben,
+sodass jetzt also nach dem Wiederaufwecken dieser Inhalt plötzlich doch ein Buffer-Cache verfügbar ist.
+Das heißt auch in diesem Falle muss der ganze Algorithmus von vorne beginnen,
+nach dem Wiederaufwecken, um dies zu überprüfen.
+Und hier nochmal der gesamte Algorithmus in einer Einprozessor-Umgebung,
+ohne die jeweils ausgegrauten Teile.
+Um nun herauszufinden, warum sie immer vorher in ihrer Kombination von verschiedenen Semantiken
+nicht immer die perfekte Lösung für bestimmte Nebenläufigkeitsprobleme sind,
+schauen wir uns nun eine fiktive Mehrprozessor-Implementierung von dieser Funktion beried an.
+Der gerade vorgestellte Algorithmus hat in einer Mehrprozessor-Umgebung zwei verschiedene kritische Abschnitte.
+Zum einen soll ein exklusiver Zugriff auf den einzelnen Puffer realisiert werden,
+also zu einem Zeitpunkt kann jeder Puffer immer nur einen Prozess zugewiesen werden.
+Zum anderen muss dann, wenn ich mir einen freien Puffer besorgen will,
+natürlich auch dieser Zugriff auf die Freispeicherliste gegen nebenläufige Zugriffe anderer Prozesse geschätzt werden.
+Zum Beispiel gab es da ja einen Zähler, der mitzählt, wie viel freier Puffer es gerade gibt.
+Und außerdem will man wahrscheinlich auch die Auswahl eines Puffers
+und das Entfernen aus dieser Liste nicht nebenläufig mit anderen Prozessen durchführen.
+Ein wichtiger Teilaspekt der Verwaltung der Liste der freien Puffer
+ist natürlich Buch darüber zu führen, wie viele es davon gerade gibt.
+Also eine Art Ressourcenverwaltung.
+Wenn wir es also nun in einer Multi-Prozessor-Umgebung befinden,
+müssen diese Aufgaben mit entsprechenden Schutzmechanismen umgesetzt werden.
+Auf den ersten Blick bieten sich da einfach Semmerfrohre an,
+denn die sind ja sehr mächtig einsetzbar,
+damit immer nur ein Prozess zu einem Zeitpunkt auf einen bestimmten Puffer zugreifen kann.
+Könnte man jeden einzelnen dieser Puffer mit einem Semmervorvor sehen, was mit 1 initialisiert ist.
+Damit wir bei der Organisation unserer Liste freier Puffer keine Nebenläufigkeitsprobleme bekommen,
+könnten wir ein weiteres Semmervorvor sehen, was auch mit 1 initialisiert ist
+und dafür sorgt, dass immer nur ein Prozessor gerade Puffer entnimmt oder eben auch wieder hinzufügt.
+Und für die eigentliche Ressourcenverwaltung, also die Länge der Liste,
+könnten wir ein weiteres Semmervorvor sehen, was mit n vor initialisiert ist
+und verwaltet, wie viele freie Puffer es gerade gibt.
+Auf den ersten Blick wird dieser Algorithmus dadurch deutlich einfacher.
+Auf dieser Folie ist links nochmal der Einprozessor-Algorithmus angegeben
+und rechts jetzt halt der erste Versuch, wie man das mit Semmervoren umsetzen könnte.
+Wenn wir einen Puffer mit dem richtigen Inhalt im Cash finden,
+machen wir einfach einen P auf diesem Puffer, um zu prüfen, ob er gerade verfügbar ist
+und ihn dann eben auch zu reservieren.
+Dann müssen wir einen P auf dem Semmervor machen,
+dass die Anzahl der freien Puffer erzählt und das entsprechend runterzuzählen.
+Dann müssen wir einen P auf dem Semmervor machen, was die Verwaltung dieser Liste freier Puffer managt.
+Dieses Semmervor können wir dann wieder freigeben,
+nachdem wir den gewünschten Puffer aus der Liste entfernt haben
+und dann eben den Verweis auf unseren Puffern dem Aufrufer zurückgeben.
+Ist demgegen der gewünschte Inhalt gerade nicht im Puffer Cash enthalten,
+landen wir hier in dem Elstal auch wieder.
+Wir müssen also erstmal einen freien Puffer besorgen, also die Semmervorre-Freelist drunterzählen.
+Dann den ersten Puffer aus der Freelist entfernen
+und für den eigenen Prozess reservieren.
+Die richtige Blocknummer notieren
+und dann natürlich den richtigen Inhalt von der Platte lesen
+und dann den Verweis auf den Puffer zurückgeben.
+Das klingt auf den ersten Blick vielleicht sehr schön.
+Allerdings haben wir bei diesem Algorithmus auf der rechten Seite nicht bedacht,
+das hier an bestimmten Stellen nämlich immer dann,
+wenn man hat, warten müssen in einer dieser P-Methoden,
+nachdem wieder reaktivieren erst einmal ein Neustart des ganzen Algorithmus,
+das nötig wird, denn es könnte sich während der Wartezeit
+etwas an dem Zustand des Puffer Cash geändert haben,
+also ein ursprünglich vorhandener Inhalt dann plötzlich doch nicht mehr da sein
+oder eben ein nicht vorhandener Inhalt dann noch in der Zwischenzeit nachgeladen worden sein.
+Diese potenzielle Änderung der Situation ist aber in diesem P nicht mitmodellierbar.
+Man fragt auf eine Ressource, muss gegebenenfalls darauf warten
+und bekommt sie dann auch, aber die Möglichkeit,
+dass es dann vielleicht gar nicht mehr die gewünschte Ressource ist,
+ist damit nicht ausdrückbar.
+Offensichtlich scheinen also Semaphore ein tolles Mittel zu sein,
+um in diesem Algorithmus die Nebenläufigkeit Schutz zu realisieren,
+aber wenn man genauer hinschaut, stellt man fest,
+dass die Semantik der Semaphoren in diesem Beispiel nicht wirklich gut passt.
+Um dieses Problem zu umgehen, kann man natürlich in den Code
+zusätzliche Abfragen einbauen, aber das macht den Algorithmus dann sehr umständlich,
+wie die Folgen der Folie zeigt.
+Hier nun also die Variante mit den zusätzlichen Abfragen in Rot eingezeichnet.
+Immer wenn in einem P gewartet werden musste
+und der Prozess danach wieder reaktiviert wurde,
+muss er erst mal abfragen, ob er die Ressource, die er jetzt bekommen hat,
+tatsächlich auch immer noch gebrauchen kann.
+Andernfalls muss er sie wieder freigieben
+und wieder an den Anfang des Algorithmus zurückkehren.
+Dieses Beispiel zeigt also, dass Semaphore in realen Umgebungen
+unter Umständen zu mächtig sind.
+Wenn man das Beispiel noch genauer analysiert
+und sich fairer Semaphoren vorstellt,
+ist da sogar eine Verklemmung möglich,
+da wir es hier mit geschachtelten kritischen Abständen zu tun haben,
+die in diesem Beispiel unterschiedlich geschachtelt sind.
+Das weiter auszuführen, wird an dieser Stelle allerdings ein bisschen zu weit führen.
+Ein alternativer Ansatz könnte sein,
+dann in diesem Beispiel doch auf Semaphore zu verzichten
+und die Ressourcenverwaltung eben wieder selbst zu realisieren,
+also im Grundsatz auf den ursprünglichen Algorithmus zurückzugreifen
+und den eigentlichen Nebenläufigkeitschutz dann doch wieder mit Logs
+und Unterbrechungsausschluss zu realisieren.
+Dazu müsste man geeignete kritische Abschnitte festlegen
+und gegebenenfalls in einer Mehrprozesse Umgebung
+auch wieder auf das Sleep-Alt zurückgreifen.
+Bleibt noch die Frage, ob und wenn ja,
+in welcher Form den Semaphore eigentlich
+in unserer Unix Multi-Threading Umgebung bereitgestellt werden,
+also im Kontext der P-Threads.
+Für die Übungsaufgaben ist auch hier
+eine C++ Kasse bereitgestellt worden,
+die SEMA genannt wird
+und beim Erzeugen eines solchen SEMA-Objekts
+können zwei Parameter begeben werden,
+der initiale Zählerwert
+und eine sogenannte Art der Semaphore,
+die in unserem Beispiel jetzt aber einmal eins ist.
+Dann würde man vielleicht die Threads erzeugen
+innerhalb dieses Prozesses
+und innerhalb der Threads dann da, wo es kritische Abschnitte gibt,
+die Methoden P und V auf diesem Semaphore-Objekt ausführen.
+Also im Prinzip eine sehr ähnliche Sundax verwenden,
+wie wir sie auch in den bisherigen Beispielen schon verwendet haben.
+Die original Semaphore-Syntax
+in der P-Threads Multi-Threading Umgebung
+sieht allerdings deutlich anders aus,
+da sie erstens nicht C++ verwendet
+und entsprechend auch keine Klassenstruktur aufweist
+und außerdem die Zugriffsfunktion noch andere Namen haben.
+Ein Semaphore kann man hier mit der Funktion SEMA-Init
+initialisieren mit einem initialen Zählerwert
+und der Art der Semaphore.
+Statt P wird die Funktion SEMA-Wade
+auf diesem Semaphore ausgeführt,
+statt V die Funktion SEMA-Post.
+In C++20 gibt es nun auch SEMA-Fore,
+die mittlerweile auch durch die gängigen C++-Kompile unterstützt werden.
+Syntaktisch sieht das etwas anders aus,
+als wir es in den bisherigen Beispielen gewohnt waren.
+Zunächst müssen sie natürlich initialisiert werden.
+In diesem kleinen Beispiel gibt es also 2 SEMA-Fore.
+Die SEMA-Fore-Platz wird mit 10 initialisiert,
+die SEMA-Fore-Produkt mit 0.
+Und statt der Aufrufe von P und V
+nutzt C++, wie Jahr war, Acquire und Release.
+In einem Erzeuger-Verbrauchers-Szenario
+mit beschränktem Pufferplatz
+würde man als Erzeuger also zunächst
+das Acquire auf der SEMA-Fore-Platz ausführen.
+Wenn noch Platz vorhanden ist,
+kann man nun etwas erzeugen
+und würde dann anschließend ein Release
+auf dem SEMA-Fore-Produkt ausführen,
+um dem Verbraucher zu signalisieren,
+dass nun ein Produkt entstanden ist.
+Hier nun noch das vollständige Beispiel
+aus einem Erzeuger-Verbrauchers-Szenario
+in der C++-Sentax.
+In Main werden zunächst 2 Threads E und V erzeugt,
+die die Funktionen Erzeuger bzw. Verbraucher ausführen.
+Die beiden verwendeten SEMA-Fore,
+Platz und Produkt sind wie auf der vorigen Folie
+mit 10 bzw. 0 initialisiert.
+Und das eigentliche Erzeugen und Verbrauchen
+ist jeweils mit Stimlock M omschlossen.
+Auch hier sieht die Suntax deutlich anders aus
+als in unseren bisherigen Beispielen.
+Der Lock endet automatisch am Ende des Blocks.
+Wie durch die orangefarbene geschweifte Klammer visualisiert wird.
+Und hier noch die Verständnisfragen zu Teil 3.
+Zusammenfassend, wir haben uns in diesem Folienstapel
+mit den SEMA-Foren beschäftigt,
+also erst mit den Eigenschaften der SEMA-Foren.
+Da haben wir SEMA-Foren in unseren diversen Beispiel-Anwendungs-Szenarien angewendet
+und festgestellt, dass sie tatsächlich in all diesen Szenarien gut anwendbar sind.
+Haben uns Implementierungsvarianten von SEMA-Formechanismen angeschaut
+und auch betrachtet, welche Probleme es möglicherweise
+bei der Nutzung von SEMA-Foren geben könnte.
+Also warum auch SEMA-Foren kein perfektes Synchronisationsverfahren sind.
+Abschließend nochmal die Verständnisfragen zu dem Themenfeld SEMA-Foren insgesamt.
