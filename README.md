@@ -42,6 +42,7 @@ Nicht prüfungsrelevant: Geschichte der Betriebssysteme.
 - **02_Lernzettel/**: Lernzettel zu Prozessen/Kernel, Dateisystem/Speicher/Threads und C-Themen, Fragenkatalog (offizielle „Weitere Fragen“ aus den Tutorien), Karteikarten (`.tsv`, importierbar in Anki).
 - **03_Bootcamp_Tage/**: 3-Tage-Plan, Tag 1 als PDF (Tag 2 und 3 stecken komplett im Gesamtskript), Zeichentutorials, Ergänzung aus einem Prüfungsbericht (BS, Paging mit Hex, IP, WWW).
 - **04_Vorlesungstranskripte/**: alle Vorlesungsvideos nach Themen zusammengefasst (57 S.) und eine kürzere Fassung mit Stellen, wo der Dozent „kommt gern in der Prüfung“ sagt.
+- **Darian/**: meine persönlichen Lernzettel (Lernplan, Antwort-Skript, Probegespräche, Bootcamp Tag 2/3 …). Enthalten Hinweise auf mein Übungsfeedback, der Stoff ist aber für alle nützlich, vor allem die Probegespräche.
 - **05_Podcast/**: 17 kurze MP3-Folgen zu den Prüfungsthemen, dazu das Skript der langen Einschlaf-Folge.
 
 ## Mit Claude lernen
