@@ -1,6 +1,6 @@
 # TI2 Prüfungsvorbereitung (Uni Bremen, Fachgespräch bei Olaf Bergmann)
 
-Lernmaterial für das mündliche Fachgespräch in **Technische Informatik 2** (ca. 15–20 Min., Prüfer Olaf Bergmann oder Stephanie). Entstanden in einer Woche Vorbereitung mit Claude, Prüfung am 18.12.2026 mit **2,0 bestanden**.
+Lernmaterial für das mündliche Fachgespräch in **Technische Informatik 2** (ca. 15–20 Min., Prüfer Olaf Bergmann oder Stephanie). Prüfung am 18.12.2026 bei Olaf mit **2,0 bestanden**, und zwar ohne viel Vorwissen: Ich hatte das Modul ein Jahr vorher belegt und kaum noch etwas im Kopf. **Das meiste habe ich in 3 Tagen gelernt**, mit genau diesem Material und Claude als Lernpartner (3-Tage-Bootcamp: Tag 1 Prozesse und Speichermedien, Tag 2 Paging und Locks, Tag 3 Semaphore, Petrinetze, Sicherheit und Netze). Es ist also machbar, wenn man konsequent erklärt, zeichnet und sich abfragen lässt statt nur zu lesen.
 
 > Privates Repo, nur für den Freundeskreis. Die Zusammenfassungen beruhen auf Vorlesungsvideos und Folien. Bitte nicht öffentlich weitergeben.
 
