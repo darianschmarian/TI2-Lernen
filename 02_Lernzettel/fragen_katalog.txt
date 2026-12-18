@@ -1,0 +1,571 @@
+### WiSe2526 folien1 S.2 | WiSe2627 folien1 S.2
+Inhalt der Tutorien:
+• Vorstellen der Übungszettel
+• Bearbeiten von Lösungsbeispielen
+• Vorstellung von Musterlösungen
+• Besprechen der weiteren Fragen zur Prüfungsvorbereitung
+• Besprechen von Euren Fragen zum Übungsbetrieb
+• Unterstützung bei Gruppenproblemen
+• Unterstützung bei technischen Problemen
+
+### WiSe2526 folien2 S.13 | WiSe2627 folien2 S.19
+Folienstapel 1
+1. Welche zwei Hauptaufgaben hat ein Betriebssystem?
+2. Was ist ein Prozess?
+3. Welche Aufgabe hat ein Kommando-Interpreter (z. B. in Unix der Shell)?
+
+### WiSe2526 folien2 S.14 | WiSe2627 folien2 S.20
+Folienstapel 2, Teil 1
+1. Wie ist ein Unix-Dateisystem strukturiert?
+2. Wie können Dateien darin (eindeutig) aufgefunden werden?
+3. Was ist ein Hard Link? Was ist ein Symbolic Link?
+4. Ist das Unix-Dateisystem wirklich ein Baum? Begründung.
+
+### WiSe2526 folien2 S.15
+Folienstapel 2, Teil 2
+5. Welche Vorteile bietet es, auf Geräte in Unix wie auf Dateien zuzugreifen?
+6. Was versteht man unter Ein-/Ausgabeumlenkung?
+Folienstapel 2, Teil 3
+7. Welche Zugriffsrechte kann man auf eine Unix-Datei haben?
+8. Wer darf was bei folgenden Zugriffsrechten auf eine normale Datei?
+chmod 640 bla
+chmod 511 blub
+
+### WiSe2526 folien2 S.19 | WiSe2526 folien3 S.18 | WiSe2627 folien2 S.29
+Folienstapel 3, Teil 1
+1. bla sei ein im Pfad ausführbares Programm. Was ist der Unterschied zwischen
+dem Aufruf bla und dem Aufruf bla & in der Shell? Welche Auswirkungen hat
+dies, wenn bla von Standard Input liest bzw. auf Standard Output schreibt?
+
+### WiSe2526 folien2 S.23 | WiSe2526 folien3 S.22 | WiSe2627 folien2 S.30
+Folienstapel 3, Teil 2
+2. Wie kann ein Nutzer herausfinden, welche Prozesse in einem Unix-System
+gerade existieren?
+3. Was ist eine Pipe?
+Folienstapel 3, Teil 3
+4. Wofür könnte man das folgende Shell-Kommando verwenden?
+mv *.pdf bla
+5. Wie macht man ein soeben editiertes Shell-File ausführbar?
+
+### WiSe2526 folien2 S.24 | WiSe2526 folien3 S.23 | WiSe2627 folien3 S.8
+Folienstapel 4, Teil 1
+1. In welche Bereiche (Segmente) ist der (virtuelle) Adressraum eines Programms
+in Ausführung in Unix unterteilt, und welche Eigenschaften kennzeichnen sie?
+2. Wozu wird der Stack verwendet?
+3. Welchem Zweck dienen Bibliotheken (Libraries)?
+
+### WiSe2526 folien2 S.29 | WiSe2526 folien3 S.28 | WiSe2627 folien3 S.13
+Folienstapel 4, Teil 2
+4. Welche Aufgabe erfüllt ein Linker?
+5. Welchen Vorteil hat es, Bibliotheken mit Position Independent Code zu versehen?
+Folienstapel 4, Teil 3
+6. Wozu wird beim Assemblieren eine Symboltabelle angelegt?
+
+### WiSe2526 folien4 S.15 | WiSe2627 folien3 S.14 | WiSe2627 folien4 S.55
+Folienstapel 5, Teil 1
+1. Worin unterscheidet sich der Kernel-Mode vom User-Mode (in Unix)? Warum
+wird diese Unterscheidung getroffen?
+Folienstapel 5, Teil 2
+2. Was passiert in etwa bei einem Systemaufruf? (Reihenfolge der Arbeitsschritte.)
+3. Was ist ein Trap? Nenne Beispiele.
+
+### WiSe2526 folien4 S.19 | WiSe2627 folien3 S.18 | WiSe2627 folien4 S.59
+Folienstapel 5, Teil 3
+4. Was ist ein Interrupt? Nenne Beispiele für mögliche Interrupt-Quellen. Warum
+werden sie unterschiedlich priorisiert? Wie wird ein Interrupt in etwa behandelt?
+5. Inwiefern unterscheiden sich Traps von Interrupts?
+Folienstapel 5, Teil 4
+6. In welchen Kontexten finden Betriebssystemaktivitäten statt?
+7. Aus welchen Komponenten besteht ein typisches Betriebssystem?
+
+### WiSe2526 folien4 S.20 | WiSe2627 folien3 S.19 | WiSe2627 folien4 S.60
+Folienstapel 5, Teil 5
+8. Was ist ein Signal? Nenne Beispiele für mögliche Signalquellen. Wie kann ein
+Prozess auf ein Signal reagieren?
+
+### WiSe2526 folien4 S.25 | WiSe2526 folien5 S.49 | WiSe2526 folien6 S.65 | WiSe2627 folien4 S.65
+Folienstapel 6, Teil 1
+1. Nenne verschiedene Gründe für eine Prozessumschaltung.
+Folienstapel 6, Teil 2
+2. Nenne einige Randbedingungen, auf die man beim Entwurf eines Schedulers
+achten sollte. Wie sollten rechenintensive bzw. Ein-/Ausgabe-intensive Prozesse
+dabei behandelt werden?
+3. Wie könnte man mit Hilfe eines Round-Robin-Schedulers Prozessprioritäten
+„simulieren“?
+
+### WiSe2526 folien5 S.50 | WiSe2526 folien6 S.66
+Folienstapel 6, Teil 3
+4. Warum bestehen die Sleep-Queue und die Run-Queue in Unix nicht aus jeweils
+einer einzigen Warteschlange? Wie sind sie stattdessen organisiert?
+5. Beschreibe kurz einige Zustände, in denen sich ein (Unix-)Prozess befinden
+kann.
+Folienstapel 6, Teil 4
+6. Warum werden die Zustandsinformationen eines Unix-Prozesses teilweise in der
+Proc-Struktur und teilweise in der User-Struktur abgelegt? Nenne jeweils drei
+charakteristische Beispiele für Angaben darin.
+
+### WiSe2526 folien5 S.60 | WiSe2526 folien6 S.76 | WiSe2627 folien4 S.73
+Folienstapel 7, Teil 1
+1. Skizziere kurz die Prozesserzeugung in Unix. Welche Rolle spielen die
+Systemaufrufe fork() und exec() dabei?
+Folienstapel 7, Teil 2
+2. Wie erfährt ein Unix-Prozess, ob ein Kindprozess terminiert ist?
+3. Kann ein Kindprozess weiterlaufen, wenn sein Vaterprozess bereits terminiert ist?
+4. Wozu gibt es in Unix den Prozesszustand SZOMB („Zombie“)?
+
+### WiSe2526 folien5 S.61 | WiSe2526 folien6 S.77 | WiSe2627 folien4 S.74
+Folienstapel 7, Teil 3
+5. Beschreibe ein typisches Nebenläufigkeitsproblem.
+Folienstapel 7, Teil 4
+6. Was versteht man in einem Einprozessor-Unix unter Nicht-Präemption? Welche
+Auswirkungen hat dies auf mögliche Nebenläufigkeitsprobleme?
+
+### WiSe2526 folien5 S.75 | WiSe2526 folien6 S.78 | WiSe2627 folien5 S.82
+Folienstapel 8, Teil 1
+1. Wie verändert sich die Größe der verschiedenen Segmente des
+Prozess-Adressraums beim Programmablauf?
+Folienstapel 8, Teil 2
+2. Welche Vor- und Nachteile hat der First-Fit- bzw. der Best-Fit-Algorithmus zur
+Speicherverwaltung?
+3. Wie arbeitet der Buddy-Algorithmus in etwa?
+4. Wo tritt interne Fragmentierung, wo externe Fragmentierung auf? Was ist das?
+
+### WiSe2526 folien5 S.76 | WiSe2526 folien6 S.79 | WiSe2627 folien5 S.83
+Folienstapel 8, Teil 3
+5. Wozu bieten Systeme eine Speicherhierarchie an? Welche Beobachtung über
+den Speicherzugriff realer Programme liegt dem zugrunde? Welche
+verschiedenen Arten von Speicher werden typischerweise bereitgestellt?
+6. Warum ist es in der Regel nicht sinnvoll, den Adressraum eines Prozesses in
+einem Stück im Hauptspeicher abzulegen?
+
+### WiSe2526 folien5 S.77 | WiSe2526 folien6 S.80 | WiSe2627 folien5 S.84
+Folienstapel 8, Teil 4
+7. Was versteht man unter Paging, was unter Segmentierung?
+8. Aus welchen Teilen besteht eine virtuelle Adresse zumeist? Wie ermittelt sich
+daraus die entsprechende Hauptspeicheradresse, d. h. wie läuft die
+Adressverwaltung in etwa ab?
+9. Wie können mehrere Prozesse mit Hilfe virtueller Adressierung auf dieselben
+Programmstücke (oder auch Datenbereiche) zugreifen?
+
+### WiSe2526 folien6 S.90
+Folienstapel 9, Teil 1
+1. Warum ist ein perfekter Algorithmus zur Verdrängung von Pages aus dem
+Hauptspeicher nicht realisierbar?
+2. Wie arbeiten die folgenden Algorithmen in etwa?
+a) FIFO (First-In-First-Out),
+b) LFU (Least-Frequently-Used),
+c) LRU (Least-Recently-Used)?
+Folienstapel 9, Teil 2
+3. In welche dieser Kategorien kann man NRU (Not-Recently-Used) einordnen?
+4. Wie arbeitet der Clock-Hand-Algorithmus?
+5. Was passiert, wenn die Umlaufzeit des Zeigers beim Clock-Hand-Algorithmus zu
+groß bzw. zu klein gewählt wird? Wie kann ein zweiter Zeiger den Algorithmus
+verbessern?
+
+### WiSe2526 folien6 S.91 | WiSe2627 folien6 S.68
+Folienstapel 9, Teil 3
+6. Was ist Swapping? Warum wenden auch Paging-Systeme dieses Verfahren an
+bzw. unter welcher Bedingung?
+7. Wie kann man die Vorteile von Paging und Segmentierung kombinieren?
+8. Wozu bzw. wo wird bei der Speicherverwaltung häufig ein Assoziativspeicher
+eingesetzt?
+
+### WiSe2526 folien6 S.92 | WiSe2627 folien6 S.69
+Folienstapel 10, Teil 1
+1. Aus welchen grundlegenden Komponenten besteht ein Dateisystem?
+
+### WiSe2526 folien6 S.100 | WiSe2627 folien6 S.77
+Folienstapel 10, Teil 2
+2. Wie sieht die Struktur des Unix-V7-Dateisystems auf der Platte in etwa aus?
+Warum erfolgt die Verwaltung der Freispeicherliste über Indirekt-Blöcke?
+3. Welche Angaben enthält ein Inode? Welche Angaben enthält eine
+Verzeichnis-Datei?
+Folienstapel 10, Teil 3
+4. Beschreibe kurz die Zugriffsoperationen open(), close(), lseek(), read() und
+write() auf ein Unix-Filesystem. Welche Rolle spielt der Filedeskriptor dabei?
+5. Was geschieht durch einen mount()-Systemaufruf in etwa?
+
+### WiSe2526 folien6 S.105 | WiSe2627 folien7 S.32
+Folienstapel 11, Teil 1
+1. Wozu werden die folgenden Kern-internen Datenstrukturen verwendet?
+a) Deskriptor-Tabelle
+b) File-Tabelle
+c) Inode-Tabelle
+Folienstapel 11, Teil 2
+2. Welche Aufgaben hat der Buffer Cache in Unix?
+3. Welche Vorteile bietet es, Dateien mit dem Unix-Systemaufruf mmap() in den
+virtuellen Adressraum eines Prozesses abzubilden?
+
+### WiSe2526 folien7 S.69
+Folienstapel 10, Teil 3
+4. Beschreibe kurz die Zugriffsoperationen open(), close(), lseek(), read() und
+write() auf ein Unix-Filesystem. Welche Rolle spielt der Filedeskriptor dabei?
+5. Was geschieht durch einen mount()-Systemaufruf in etwa?
+
+### WiSe2526 folien7 S.73
+Folienstapel 11, Teil 1
+1. Wozu werden die folgenden Kern-internen Datenstrukturen verwendet?
+a) Deskriptor-Tabelle
+b) File-Tabelle
+c) Inode-Tabelle
+Folienstapel 11, Teil 2
+2. Welche Aufgaben hat der Buffer Cache in Unix?
+3. Welche Vorteile bietet es, Dateien mit dem Unix-Systemaufruf mmap() in den
+virtuellen Adressraum eines Prozesses abzubilden?
+Folienstapel 12, Teil 1
+1. Wie ist eine Platte intern organisiert?
+2. Wie wirkt sich dies auf den Informationszugriff aus?
+3. Wie geht das Unix Fast File System damit um?
+
+### WiSe2526 folien7 S.77
+Folienstapel 12, Teil 2
+4. Was versteht man beim Zugriff auf Plattenblöcke unter dem
+Fahrstuhlalgorithmus?
+Folienstapel 12, Teil 3
+5. Welche Eigenschaften hat eine SSD (Solid State Disk)?
+
+### WiSe2526 folien7 S.78
+Folienstapel 12, Teil 4
+6. Nenne Beispiele für potentielle Inkonsistenzen in einem Dateisystem. Wie können
+sie entstehen? Wie kann man sie erkennen/beheben?
+Folienstapel 12, Teil 5
+7. Welche wesentlichen Eigenschaften hat das ZFS-Filesystem?
+
+### WiSe2526 folien7 S.79
+Folienstapel 13, Teil 1
+1. Was ist ein Geräte-Controller? Welche Aufgaben hat er?
+
+### WiSe2526 folien7 S.82 | WiSe2526 folien9 S.15
+Folienstapel 13, Teil 2
+2. Welche Vorteile bietet eine vereinheitlichte Betriebssystemschnittstelle zum
+Zugriff auf Geräte? Wie sieht sie in Unix in etwa aus?
+3. Was ist ein Gerätetreiber? Welche Aufgaben hat er?
+4. Warum erfolgt der Zugriff auf Geräte häufig über Warteschlangen?
+5. Worin unterscheidet sich DMA (Direct Memory Access) von Programmed I/O?
+6. Warum werden Terminal-Treiber in Unix parametrisiert? Nenne typische
+Parameter.
+Folienstapel 13, Teil 3
+7. Nenne einige wesentliche Aufgaben beim Booten eines Unix-Systems.
+
+### WiSe2526 folien8 S.19 | WiSe2526 folien9 S.16 | WiSe2526 folien10 S.11 | WiSe2627 folien8 S.20
+Folienstapel 14, Teil 1
+1. Skizziere kurz einige Probleme des nebenläufigen Zugriffs auf Betriebsmittel.
+2. Grenze die Begriffe Nebenläufigkeit, Quasi-Parallelität und Parallelität
+voneinander ab.
+3. Was verstehen wir unter Nichtdeterminismus?
+
+### WiSe2526 folien8 S.20 | WiSe2526 folien9 S.17 | WiSe2526 folien10 S.12 | WiSe2627 folien8 S.21
+Folienstapel 14, Teil 2
+4. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch die
+folgenden „klassischen“ Szenarien ausgedrückt:
+• Kritischer Abschnitt (Critical Section),
+• Leser/Schreiber (Reader/Writer)?
+5. Was versteht man unter mehrseitiger Synchronisation? Gib ein
+Anwendungsbeispiel an.
+
+### WiSe2526 folien8 S.28
+Folienstapel 14, Teil 3
+6. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch das
+folgende „klassische“ Szenario ausgedrückt:
+• Erzeuger/Verbraucher (Producer/Consumer)?
+7. Was versteht man unter einseitiger Synchronisation? Gib ein
+Anwendungsbeispiel an.
+Folienstapel 14, Teil 4
+8. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch das
+folgende „klassische“ Szenario ausgedrückt:
+• Speisende Philosophen (Dining Philosophers)?
+9. Auf welche verschiedene Arten kann man Verklemmungen angehen? Wie
+arbeitet der Bankiersalgorithmus?
+
+### WiSe2526 folien8 S.29 | WiSe2526 folien9 S.26 | WiSe2526 folien10 S.21 | WiSe2627 folien8 S.30
+Folienstapel 15, Teil 1
+1. Was ist ein Thread? Skizziere ein sinnvolles Anwendungsbeispiel für die
+Verwendung mehrerer Threads innerhalb eines Prozesses.
+2. Grenze den Thread-Begriff gegen den UNIX-Prozess-Begriff ab (Adressraum,
+Zustandsinformationen etc.).
+
+### WiSe2526 folien8 S.32 | WiSe2526 folien9 S.30 | WiSe2526 folien10 S.25
+Folienstapel 15, Teil 2
+3. Die Routinen pthread_create(), pthread_join(), pthread_exit()
+realisieren die Erzeugung und Termination von Threads in der
+UNIX-Multithreading-Umgebung. Vergleiche ihre Funktionalität mit den
+Systemaufrufen zur Erzeugung und Termination von Prozessen (wait(), fork()
+und exit()). Warum arbeitet pthread_create() deutlich anders als fork()?
+
+### WiSe2526 folien8 S.33 | WiSe2526 folien9 S.31 | WiSe2526 folien10 S.26
+Folienstapel 16, Teil 1
+1. Wie kann man den gegenseitigen Ausschluss gewährleisten? Warum ist ein
+Unterbrechungsausschluss dabei nicht immer das geeignete Mittel?
+2. Nach welchen Kriterien wird die Korrektheit bzw. Güte von Locking-Algorithmen
+bewertet?
+3. Warum sollte man die Bewertung von Locking-Algorithmen auf der Grundlage
+von unteilbaren Operationen durchführen?
+Folienstapel 16, Teil 2
+4. Skizziere einen einfachen Locking-Algorithmus.
+
+### WiSe2526 folien9 S.25 | WiSe2526 folien10 S.20
+Folienstapel 14, Teil 4
+8. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch das
+folgende „klassische“ Szenario ausgedrückt:
+• Speisende Philosophen (Dining Philosophers)?
+9. Auf welche verschiedene Arten kann man Verklemmungen angehen? Wie
+arbeitet der Bankiersalgorithmus?
+
+### WiSe2526 folien9 S.32 | WiSe2526 folien10 S.27 | WiSe2627 folien9 S.12
+Folienstapel 17, Teil 1
+1. Warum kann man das Leser/Schreiber-Problem nicht mit einem einzigen Lock
+lösen?
+
+### WiSe2526 folien9 S.36 | WiSe2526 folien10 S.31 | WiSe2627 folien9 S.16
+Folienstapel 17, Teil 2
+2. Wie kann man eine einseitige Synchronisation mit Hilfe von wait() und
+signal() vornehmen? Wie kann man diese Primitiven in etwa auf lock() und
+unlock() abbilden?
+Folienstapel 17, Teil 3
+3. Grenze die Begriffe aktives und blockierendes Warten gegeneinander ab.
+4. In einer Unix-Multiprozessorumgebung können mehrere Prozesse nebenläufig
+sleep()/wakeup() aufrufen. Warum ist dies ein kritischer Abschnitt? Warum
+kann man ihn nicht einfach dadurch schützen, dass man den Aufruf von
+sleep()/wakeup() von einem Spinlock umgibt? Was wird man stattdessen tun?
+
+### WiSe2526 folien9 S.40 | WiSe2526 folien10 S.35 | WiSe2627 folien9 S.20
+Folienstapel 18, Teil 1
+1. Welche zusätzlichen Eigenschaften zeichnen Semaphore gegenüber
+blockierenden Locks aus?
+2. Wie wird eine einseitige bzw. eine mehrseitige Synchronisation durch Semaphore
+ausgedrückt?
+3. Wie können Semaphore zur Lösung des Problems der speisenden Philosophen
+eingesetzt werden?
+
+### WiSe2526 folien9 S.41 | WiSe2526 folien10 S.36 | WiSe2627 folien9 S.21
+Folienstapel 18, Teil 2
+4. In welches Problem wird eine allzu „einfache“ Semaphor-Implementierung
+laufen?
+Folienstapel 18, Teil 3
+5. Welche Probleme gibt es mit „fairen Semaphoren“? Was sind „Konvois“, und
+was sind „donnernde Herden“?
+
+### WiSe2526 folien10 S.40
+Folienstapel 19, Teil 1
+1. Was ist ein Monitor (als Synchronisationverfahren)?
+2. Unter welchen Bedingungen wird ein Monitor betreten bzw. wieder verlassen?
+Folienstapel 19, Teil 2
+3. Mit Hilfe welcher Synchronisationsmechanismen können Monitore modelliert
+werden?
+
+### WiSe2526 folien11 S.19
+Folienstapel 19, Teil 1
+1. Was ist ein Monitor (als Synchronisationverfahren)?
+2. Unter welchen Bedingungen wird ein Monitor betreten bzw. wieder verlassen?
+Folienstapel 19, Teil 2
+3. Mit Hilfe welcher Synchronisationsmechanismen können Monitore modelliert
+werden?
+Folienstapel 20, Teil 1
+1. Aus welchen Komponenten besteht ein Petrinetz (mit Marken)? Was kann man
+damit beschreiben?
+2. Was kennzeichnet lebendige bzw. todesgefährdete Petrinetze?
+
+### WiSe2526 folien11 S.24
+Folienstapel 20, Teil 2
+3. Wie kann man durch ein Petrinetz typische Synchronisationsvorschriften
+ausdrücken:
+a) Sequenz
+b) Beschränkte Nebenläufigkeit
+c) Alternative
+d) Unabhängigkeit
+4. Wie kann man den Schutz eines kritischen Abschnitts bzw.
+Erzeuger-/Verbraucher-Szenario mit Hilfe eines Petri-Netzes modellieren?
+
+### WiSe2526 folien11 S.28
+Folienstapel 21, Teil 1
+1. Was versteht man unter synchronem bzw. asynchronem Nachrichtenaustausch?
+Inwiefern sind diese beiden Kommunikationsformen aufeinander abbildbar?
+2. Wie kann man die Synchronisationseigenschaften von synchronem bzw.
+asynchronem Nachrichtenaustausch mit Semaphoren modellieren?
+3. Wozu verwendet man Kanäle bzw. Ports? Was ist das?
+
+### WiSe2526 folien11 S.29 | WiSe2526 folien12 S.13
+Folienstapel 21, Teil 2
+4. Was ist ein guarded command? Warum kann die Verwendung eines solchen
+Konzepts gerade in Zusammenhang mit Nachrichtenaustauschvorgängen
+interessant sein?
+Folienstapel 21, Teil 3
+5. Welche Nachteile hat die CSP-Lösung des „Sieb des Eratosthenes“?
+
+### WiSe2526 folien12 S.14
+Folienstapel 22, Teil 1
+1. Was ist STM (Software Transactional Memory)?
+Folienstapel 22, Teil 2
+2. Worin unterscheiden sich die Eigenschaften der folgenden UNIX-Mechanismen
+zur Interprozesskommunikation:
+a) Pipes,
+b) Named Pipes.
+c) Sockets?
+
+### WiSe2526 folien12 S.18
+Folienstapel 22, Teil 3
+3. Wie lässt sich der Zugriff auf Sockets in die generische Systemaufrufschnittstelle
+zum Zugriff auf Dateien einordnen?
+4. Wie können Sockets adressiert werden?
+Folienstapel 22, Teil 4
+5. Wie arbeitet der Korridor-Algorithmus zum Überwachen mehrerer Eingabequellen
+in etwa?
+
+### WiSe2526 folien13 S.11
+Folienstapel 23, Teil 1
+1. Skizziere kurz einige typische Kommunikationsprobleme und je eine mögliche
+Lösung.
+2. Skizziere einige Eigenschaften typischer Netztopologien.
+3. Welche besondere Bedeutung kommt IP zu?
+Folienstapel 23, Teil 2
+4. Was ist ein Remote Procedure Call (RPC), und welche Parameter wird man
+typischerweise dabei übergeben?
+5. Was ist ein (Kommunikations-)Protokoll?
+
+### WiSe2526 folien13 S.12
+Folienstapel 24, Teil 1
+1. Wie kann eine Nachricht im Grundsatz über eine Hierarchie von Protokollen
+versendet werden?
+
+### WiSe2526 folien13 S.18
+Folienstapel 24, Teil 2
+2. Aus welchen Teilen besteht eine IP-Adresse?
+3. Worin unterscheiden sich IPv4 und IPv6?
+4. Wozu enthalten IP-Pakete ein TTL-Feld?
+Folienstapel 24, Teil 3
+5. Welche wesentlichen Aufgaben hat TCP?
+6. Was kann man mit Hilfe von DNS ermitteln?
+Folienstapel 24, Teil 4
+7. Wozu benötigt man URLs?
+8. Welchen grundsätzlichen Aufbau hat HTTP?
+
+### WiSe2526 folien14 S.17
+Nachtrag: Folienstapel 24b
+2. Wie funktioniert der Bestätigungsmechanismus in TCP?
+3. Welche Rolle spielt die Staukontrolle in TCP? Wie funktioniert sie?
+
+### WiSe2526 folien14 S.18
+Folienstapel 25, Teil 1
+1. Nenne einige absichtliche und unabsichtliche Angriffe auf Hardware, Software
+und/oder Daten.
+2. Welche grundsätzlichen Sicherheitsziele kann man unterscheiden?
+3. Was ist eine Sicherheitspolitik?
+4. Auf welche verschiedenen Arten kann sich ein Benutzer authentifizieren?
+5. Welche Komponenten enthält eine Zugriffskontrollmatrix? Wie ordnen sich die
+Dateizugriffsrechte in Unix in dieses Schema ein?
+6. Warum sind Passwörter allein oftmals kein ausreichender Schutz vor
+absichtlichen Angriffen? Nenne typische Angriffe.
+7. Was ist Zweifaktorauthentisierung? Worauf basiert der Zugewinn an Sicherheit
+mit diesen Verfahren?
+
+### WiSe2526 folien14 S.19
+Folienstapel 25, Teil 2
+8. Charakterisiere symmetrische Verschlüsselungsverfahren. Wie können sie zur
+Realisierung von Vertraulichkeit eingesetzt werden?
+9. Was ist Diffie-Hellman?
+10. Charakterisiere asymmetrische Verschlüsselungsverfahren. Wie können sie zur
+Realisierung von Vertraulichkeit eingesetzt werden?
+11. Warum werden häufig Mischformen von symmetrischen und asymmetrischen
+Verfahren eingesetzt?
+12. Was sind Zertifikate? Welche Angaben umfasst ein Zertifikat mindestens? Unter
+welchen Bedingungen kann ein Zertifikat zur Authentisierung im Internet
+eingesetzt werden?
+13. Wozu dient die Secure Multipurpose Internet Mail Extension (S/MIME)?
+14. Wie kann eine digitale Unterschrift erzeugt werden?
+
+### WiSe2627 folien2 S.21
+Folienstapel 2, Teil 2
+5. Welche Vorteile bietet es, auf Geräte in Unix wie auf Dateien zuzugreifen?
+6. Was versteht man unter Ein-/Ausgabeumlenkung?
+
+### WiSe2627 folien2 S.25
+Folienstapel 2, Teil 3
+7. Welche Zugriffsrechte kann man auf eine Unix-Datei haben?
+8. Wer darf was bei folgenden Zugriffsrechten auf eine normale Datei?
+chmod 640 bla
+chmod 511 blub
+
+### WiSe2627 folien6 S.67
+Folienstapel 9, Teil 1
+1. Warum ist ein perfekter Algorithmus zur Verdrängung von Pages aus dem
+Hauptspeicher nicht realisierbar?
+2. Wie arbeiten die folgenden Algorithmen in etwa?
+a) FIFO (First-In-First-Out),
+b) LFU (Least-Frequently-Used),
+c) LRU (Least-Recently-Used)?
+Folienstapel 9, Teil 2
+3. In welche dieser Kategorien kann man NRU (Not-Recently-Used) einordnen?
+4. Wie arbeitet der Clock-Hand-Algorithmus?
+5. Was passiert, wenn die Umlaufzeit des Zeigers beim Clock-Hand-Algorithmus zu
+groß bzw. zu klein gewählt wird? Wie kann ein zweiter Zeiger den Algorithmus
+verbessern?                                                                    28 / 38
+
+### WiSe2627 folien7 S.33
+Folienstapel 12, Teil 1
+1. Wie ist eine Platte intern organisiert?
+2. Wie wirkt sich dies auf den Informationszugriff aus?
+3. Wie geht das Unix Fast File System damit um?
+
+### WiSe2627 folien7 S.37
+Folienstapel 11, Teil 2
+4. Was versteht man beim Zugriff auf Plattenblöcke unter dem Fahrstuhlalgorithmus?
+Folienstapel 11, Teil 3
+5. Welche Eigenschaften hat eine SSD (Solid State Disk)?
+
+### WiSe2627 folien7 S.38
+Folienstapel 11, Teil 4
+6. Nenne Beispiele für potentielle Inkonsistenzen in einem Dateisystem. Wie können
+sie entstehen? Wie kann man sie erkennen/beheben?
+Folienstapel 11, Teil 5
+7. Welche wesentlichen Eigenschaften hat das ZFS-Filesystem?
+
+### WiSe2627 folien7 S.39
+Folienstapel 12, Teil 1
+1. Was ist ein Geräte-Controller? Welche Aufgaben hat er?
+
+### WiSe2627 folien7 S.42
+Folienstapel 12, Teil 2
+2. Welche Vorteile bietet eine vereinheitlichte Betriebssystemschnittstelle zum Zugriff
+auf Geräte? Wie sieht sie in Unix in etwa aus?
+3. Was ist ein Gerätetreiber? Welche Aufgaben hat er?
+4. Warum erfolgt der Zugriff auf Geräte häufig über Warteschlangen?
+5. Worin unterscheidet sich DMA (Direct Memory Access) von Programmed I/O?
+6. Warum werden Terminal-Treiber in Unix parametrisiert? Nenne typische
+Parameter.
+Folienstapel 12, Teil 3
+7. Nenne einige wesentliche Aufgaben beim Booten eines Unix-Systems.
+
+### WiSe2627 folien8 S.29
+Folienstapel 14, Teil 3
+6. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch das
+folgende „klassische“ Szenario ausgedrückt:
+• Erzeuger/Verbraucher (Producer/Consumer)?
+7. Was versteht man unter einseitiger Synchronisation? Gib ein Anwendungsbeispiel
+an.
+Folienstapel 14, Teil 4
+8. Welche Nebenläufigkeitseigenschaften bzw. -probleme werden durch das
+folgende „klassische“ Szenario ausgedrückt:
+• Speisende Philosophen (Dining Philosophers)?
+9. Auf welche verschiedene Arten kann man Verklemmungen angehen? Wie arbeitet
+der Bankiersalgorithmus?
+
+### WiSe2627 folien8 S.33
+Folienstapel 15, Teil 2
+3. Die Routinen pthread_create(), pthread_join(), pthread_exit(), bzw.
+deren Entsprechungen in der C++-Thread- API (als Konstruktor, Methode join()
+und Destruktor), realisieren die Erzeugung und Termination von Threads in der
+Unix-Multithreading- Umgebung. Vergleiche ihre Funktionalität mit den
+Systemaufrufen zur Erzeugung und Termination von Prozessen (wait(), fork()
+und exit()). Warum arbeitet pthread_create(), bzw. der Konstruktor
+thread::thread(), deutlich anders als fork()?
+
+### WiSe2627 folien8 S.34
+Folienstapel 16, Teil 1
+1. Wie kann man den gegenseitigen Ausschluss gewährleisten? Warum ist ein
+Unterbrechungsausschluss dabei nicht immer das geeignete Mittel?
+2. Nach welchen Kriterien wird die Korrektheit bzw. Güte von Locking-Algorithmen
+bewertet?
+3. Warum sollte man die Bewertung von Locking-Algorithmen auf der Grundlage von
+unteilbaren Operationen durchführen?
+Folienstapel 16, Teil 2
+4. Skizziere einen einfachen Locking-Algorithmus.
