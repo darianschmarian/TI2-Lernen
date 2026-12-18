@@ -2,7 +2,7 @@
 
 Dieses Repo dient der Vorbereitung auf das mündliche Fachgespräch **Technische Informatik 2** (Uni Bremen, Prüfer Olaf Bergmann). Sprache: Deutsch.
 
-- Hauptquelle ist `01_Gesamtskript/05_Gesamtskript_Tag1-3.md`. Für Details `04_Vorlesungstranskripte/Zusammenfassung_vollstaendig.md`.
+- Hauptquelle ist `1_Lernmaterial/Gesamtskript/05_Gesamtskript_Tag1-3.md`. Für Details `1_Lernmaterial/Video-Zusammenfassungen/Zusammenfassung_vollstaendig.md`, Originalfolien in `3_Vorlesung/`, Antwort-Skript und Probegespräche in `1_Lernmaterial/Lernzettel/`.
 - Immer die Begriffe aus der Vorlesung verwenden (Page, Page Frame, Seitentabelle, kritischer Abschnitt, Mutex, Semaphore mit P/V bzw. E/V, Erzeuger/Verbraucher …), keine eigenen Synonyme.
 - Abkürzungen beim ersten Vorkommen ausschreiben.
 - Ausführlich erklären, sodass die Person den Stoff selbst erklären kann (Verstehen statt Auswendiglernen). Bei Skizzen-Themen beschreiben, was man auf Papier zeichnet.
